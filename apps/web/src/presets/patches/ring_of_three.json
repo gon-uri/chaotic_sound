@@ -1,0 +1,28 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    { "id": "swell", "type": "modulator", "params": { "shape": "triangle", "period_s": 30.0 } },
+    { "id": "pull", "type": "control_sum", "params": { "gain": 0.2 } },
+    { "id": "one", "type": "dynamical", "params": { "coupling": 0.0 } },
+    { "id": "two", "type": "dynamical", "params": { "cents": 20, "coupling": 0.0, "seed": 2 } },
+    { "id": "three", "type": "dynamical", "params": { "cents": -20, "coupling": 0.0, "seed": 3 } },
+    { "id": "mix", "type": "sum", "params": { "gain": 0.45 } },
+    { "id": "room", "type": "reverb", "params": { "mix": 0.25 } },
+    { "id": "out", "type": "output", "params": { "volume": 0.66 } }
+  ],
+  "cables": [
+    { "from": "one.sync", "to": "two.drive" },
+    { "from": "two.sync", "to": "three.drive" },
+    { "from": "three.sync", "to": "one.drive" },
+    { "from": "swell.out", "to": "pull.in" },
+    { "from": "pull.out", "to": "one.coupling" },
+    { "from": "pull.out", "to": "two.coupling" },
+    { "from": "pull.out", "to": "three.coupling" },
+    { "from": "one.out", "to": "mix.in" },
+    { "from": "two.out", "to": "mix.in" },
+    { "from": "three.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "room.in" },
+    { "from": "room.out", "to": "out.in" }
+  ]
+}

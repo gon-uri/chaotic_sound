@@ -8,6 +8,7 @@ import { Catalog, type CatalogDocument, Engine, type PatchDocument } from "@chao
 import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { describe, expect, test } from "vitest";
 import catalogJson from "../../../catalog/systems.json";
+import { OWN_PRESETS } from "../src/examples.ts";
 import { edgeAt } from "../src/lessons/widgets/Tongue.tsx";
 import {
   centsBetween,
@@ -272,5 +273,68 @@ describe("on the engine's probes (ADR 0039's study numbers)", () => {
     expect(statesOf(pair({ system: "lorenz", coupling: 0.5, seed: 3 }, 0), 3, 1)).toEqual(
       new Set(["copying"]),
     );
+  });
+});
+
+describe("the presets on loops do what their words say (ADR 0041)", () => {
+  const catalog = new Catalog(catalogJson as unknown as CatalogDocument);
+
+  /** Every probe frame of `ids`, with its time, over `seconds`. */
+  function frames(
+    doc: PatchDocument,
+    seconds: number,
+    ids: string[],
+  ): { t: number; v: Record<string, Readonly<Record<string, number>>> }[] {
+    const e = new Engine({ maxFrames: 128 });
+    e.load(doc, catalog, 48_000);
+    e.setProbing(true);
+    const l = new Float64Array(128);
+    const r = new Float64Array(128);
+    const buf = new Float64Array(e.probeLayout().length);
+    const out: { t: number; v: Record<string, Readonly<Record<string, number>>> }[] = [];
+    for (let n = 0, k = 0; n < seconds * 48_000; n += 128, k++) {
+      e.process(128, l, r);
+      if (k % 12 !== 0) continue;
+      e.readProbes(buf);
+      const d = decodeProbeFrame(e.probeLayout(), buf);
+      out.push({ t: n / 48_000, v: Object.fromEntries(ids.map((id) => [id, d.get(id)!.values])) });
+    }
+    return out;
+  }
+
+  test("Ring of Three: free while the pull is low, in step (copying) at its height", { timeout: 60_000 }, () => {
+    const doc = OWN_PRESETS.find((p) => p.name === "ring_of_three")!.patch;
+    const f = frames(doc, 16, ["one", "two", "three"]);
+    for (const id of ["one", "two", "three"]) {
+      let m = NO_STEP;
+      const at: Record<string, string> = {};
+      for (const x of f) {
+        m = stepUpdate(m, readingOf(x.v[id]), 12 * (128 / 48));
+        if (Math.abs(x.t - 3) < 0.02) at.early = m.state;
+        if (Math.abs(x.t - 15) < 0.02) at.top = m.state;
+      }
+      expect(at.early, id).toBe("free");
+      // Chaotic Rössler voices in a ring copy each other once in step (measured: copying).
+      expect(["inStep", "copying"], id).toContain(at.top);
+    }
+  });
+
+  test("Tug of War: one common pitch that moves from low's note toward high's", {
+    timeout: 60_000,
+  }, () => {
+    const doc = OWN_PRESETS.find((p) => p.name === "tug_of_war")!.patch;
+    const f = frames(doc, 13, ["low", "high"]);
+    const cents = (hz: number | undefined) => 1200 * Math.log2((hz ?? Number.NaN) / 220);
+    let m = NO_STEP;
+    const pitch: Record<string, number> = {};
+    for (const x of f) {
+      m = stepUpdate(m, readingOf(x.v.low), 12 * (128 / 48));
+      if (x.t > 1.5) expect(m.state, `at ${x.t.toFixed(1)} s`).not.toBe("free");
+      if (Math.abs(x.t - 1.5) < 0.02) pitch.early = cents(x.v.low!.loop_hz);
+      if (Math.abs(x.t - 12) < 0.02) pitch.top = cents(x.v.low!.loop_hz);
+    }
+    // Measured: +0.9 cents at 1.5 s, +31 cents at 12 s.
+    expect(pitch.early).toBeLessThan(10);
+    expect(pitch.top).toBeGreaterThan(25);
   });
 });
