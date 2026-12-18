@@ -1,0 +1,177 @@
+/* The Stage (ADR 0024). Colours and fonts only through the tokens of theme.css. */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--screen-bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  outline: none;
+}
+
+.stage-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+.stage-canvas {
+  position: absolute !important;
+  inset: 0;
+  touch-action: none;
+}
+
+/* Small labels under the orbits: HTML over the canvas, moved each frame (StageScene.tsx). */
+.stage-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.stage-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The heads-up display: one quiet bar at the bottom. */
+.stage-hud {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: min(640px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition: opacity 0.6s ease;
+}
+.stage-hud[hidden] {
+  display: none;
+}
+.stage-hud-spacer {
+  flex: 1;
+}
+
+.stage-hud-button {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--panel-raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+.stage-hud-button:hover {
+  border-color: var(--line-strong);
+}
+.stage-hud-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.stage[data-playing] .stage-play {
+  color: var(--audio);
+  border-color: var(--audio);
+  box-shadow: var(--glow-audio);
+}
+
+.stage-elapsed {
+  min-width: 5ch;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.stage[data-playing] .stage-elapsed {
+  color: var(--ink);
+}
+
+.stage-scope {
+  display: block;
+}
+
+.stage-focus {
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The hint while nothing plays, and the kind message when there is nothing to show. */
+.stage-hint,
+.stage-message {
+  position: absolute;
+  left: 50%;
+  top: var(--space-8);
+  transform: translateX(-50%);
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  pointer-events: none;
+}
+.stage-message {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 36em;
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  letter-spacing: normal;
+}
+.stage-hint p,
+.stage-message p {
+  margin: 0 0 var(--space-2);
+}
+.stage-hint-title,
+.stage-message-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* Idle: the pointer and the display fade away until the next movement. */
+.stage-idle,
+.stage-idle .stage-canvas {
+  cursor: none;
+}
+.stage-idle .stage-hud:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-hud {
+    transition: none;
+  }
+}
+
+/* The toolbar button that opens the Stage. */
+.stage-button .stage-button-label {
+  font-size: inherit;
+}
+@media (max-width: 900px) {
+  .stage-button-label {
+    display: none;
+  }
+}

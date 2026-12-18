@@ -8,10 +8,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-budget.ts",
     "preview": "vite preview",
     "check": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "icons": "node scripts/make-icons.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@chaotic-sound/engine": "0.3.0",
@@ -31,6 +33,8 @@
     "zustand": "5.0.16"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.186.0",
