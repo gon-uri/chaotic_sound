@@ -1089,6 +1089,18 @@ const PLAYING_PATCHES = (): PatchDocument[] => [
   loadPatch("18_keyboard_voice.json"),
 ];
 
+/**
+ * Coupling, Noise and the Ring modulator (ADR 0026): coupled pairs, a choir, a coupling that
+ * a modulator moves through 0 (the skip rule switching on and off), noise, a product.
+ */
+const COUPLED_PATCHES = (): PatchDocument[] => [
+  loadPatch("19_two_become_one.json"),
+  loadPatch("20_leader_and_choir.json"),
+  loadPatch("21_captured.json"),
+  loadPatch("22_noise_or_chaos.json"),
+  loadPatch("23_ring_of_two.json"),
+];
+
 /** Sites (file (function): bytes per quantum) whose file matches `files`. */
 function sites(bytes: Map<string, number>, files: RegExp): Record<string, number> {
   return Object.fromEntries([...bytes].filter(([where]) => files.test(where)));
@@ -1129,6 +1141,16 @@ describe("real-time safety: no allocation in process()", () => {
     const bytes = await allocationsPerQuantum([...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()]);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
+
+  test("coupled voices, Noise and the Ring modulator allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum(COUPLED_PATCHES());
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 30_000);
+
+  test("with live probes on, coupled voices allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum(COUPLED_PATCHES(), undefined, true);
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 30_000);
 
   // Ten voices are louder than the Output's knee (0.9), so the soft clipper's tanh branch
   // runs all the time. Checked 2026-12-18 after a report of 1 KB per quantum in the Output:

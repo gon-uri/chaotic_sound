@@ -50,6 +50,39 @@ export function rk4Step(
   }
 }
 
+/**
+ * One RK4 step of dx/dτ = F(x) + ε·(v★ − x_j)·e_j (spec §4.2 step 6, coupling): the drive
+ * term is added to component `j` of every stage, after the RHS, at the stage's own point.
+ * Otherwise identical to `rk4Step`.
+ */
+export function rk4StepCoupled(
+  rhs: Rhs,
+  x: Float64Array,
+  p: Float64Array,
+  h: number,
+  s: Rk4Scratch,
+  j: number,
+  eps: number,
+  vstar: number,
+): void {
+  const n = x.length;
+  const { k1, k2, k3, k4, tmp } = s;
+  rhs(x, p, k1);
+  k1[j] = k1[j]! + eps * (vstar - x[j]!);
+  for (let i = 0; i < n; i++) tmp[i] = x[i]! + 0.5 * h * k1[i]!;
+  rhs(tmp, p, k2);
+  k2[j] = k2[j]! + eps * (vstar - tmp[j]!);
+  for (let i = 0; i < n; i++) tmp[i] = x[i]! + 0.5 * h * k2[i]!;
+  rhs(tmp, p, k3);
+  k3[j] = k3[j]! + eps * (vstar - tmp[j]!);
+  for (let i = 0; i < n; i++) tmp[i] = x[i]! + h * k3[i]!;
+  rhs(tmp, p, k4);
+  k4[j] = k4[j]! + eps * (vstar - tmp[j]!);
+  for (let i = 0; i < n; i++) {
+    x[i]! += (h / 6) * (k1[i]! + 2 * k2[i]! + 2 * k3[i]! + k4[i]!);
+  }
+}
+
 /** Wrap phase variables to [0, 2π) with the floating-point remainder (Python's `%`). */
 export function wrapPhases(x: Float64Array, phaseIndices: readonly number[]): void {
   for (const i of phaseIndices) {
@@ -78,17 +111,33 @@ export interface TunedRenderArgs {
   /** State after each sample, row-major (n × dim). */
   readonly out: Float64Array;
   readonly scratch: Rk4Scratch;
+  /**
+   * Coupling (spec §4.2 step 6), optional (`?`: callers without coupling leave it out):
+   * `couple[0]` is the index of the coupled variable, or −1 for none (then `eps` and `vstar`
+   * are not read). A one-element typed array rather than a number field, so the block can
+   * change it per chunk without allocating.
+   */
+  readonly couple?: Int32Array;
+  /** Coupling rate ε per sample (1/system time); needed when `couple[0]` ≥ 0. */
+  readonly eps?: Float64Array;
+  /** Drive value v★ per sample, in the variable's own units; needed when `couple[0]` ≥ 0. */
+  readonly vstar?: Float64Array;
 }
 
 /**
  * Audio-rate integration with a per-sample parameter and time step. For each sample:
- * set the parameter, take clamp(⌈Δτ/h_max⌉, 1, MAX_SUBSTEPS) RK4 steps, wrap phases, run
- * the safety check, record the state. Returns the number of safety resets.
+ * set the parameter, take clamp(⌈Δτ/h_max⌉, 1, MAX_SUBSTEPS) RK4 steps (with the coupling
+ * term when `couple[0]` ≥ 0), wrap phases, run the safety check, record the state.
+ * Returns the number of safety resets.
  */
 export function renderTuned(a: TunedRenderArgs, n: number): number {
   const { rhs, x, p, modIndex, pValues, dtau, hMax, phaseIndices, lo, hi, xReset, out, scratch } =
     a;
   const dim = x.length;
+  // `?.` reads a field of something that may be undefined; `??` gives the fallback.
+  const j = a.couple?.[0] ?? -1;
+  const eps = a.eps!; // `!`: present whenever j ≥ 0 (see TunedRenderArgs)
+  const vstar = a.vstar!;
   let resets = 0;
   for (let i = 0; i < n; i++) {
     p[modIndex] = pValues[i]!;
@@ -99,7 +148,13 @@ export function renderTuned(a: TunedRenderArgs, n: number): number {
       const q = d / hMax;
       if (q > 1) nSub = q >= MAX_SUBSTEPS ? MAX_SUBSTEPS : Math.ceil(q);
       const h = d / nSub;
-      for (let k = 0; k < nSub; k++) rk4Step(rhs, x, p, h, scratch);
+      if (j < 0) {
+        for (let k = 0; k < nSub; k++) rk4Step(rhs, x, p, h, scratch);
+      } else {
+        const e = eps[i]!;
+        const v = vstar[i]!;
+        for (let k = 0; k < nSub; k++) rk4StepCoupled(rhs, x, p, h, scratch, j, e, v);
+      }
       wrapPhases(x, phaseIndices);
     }
     for (let j = 0; j < dim; j++) {

@@ -25,6 +25,12 @@
  * sharing the cosine of Duffing's k2 and k3 stages (same point) measured no faster, because
  * V8 can merge repeated pure calls itself.
  *
+ * Coupling (spec §4.2 step 6, ADR 0026): when `args.couple[0]` = j ≥ 0, every stage adds
+ * ε·(v★ − point_j) to its component j after the RHS, exactly as `rk4StepCoupled` does
+ * (`k += a` is `k = k + a`, the same operation as the Python `k[j] = k[j] + …`). The branch
+ * on j is the same for every step, so the CPU predicts it; with j = −1 nothing is added
+ * and the kernel is bit-identical to v0.7.
+ *
  * The argument arrays must not overlap (they do not in Dynamical): the state is read into
  * locals at the start and written back at the end.
  */
@@ -56,6 +62,10 @@ function wrapPhase(v: number): number {
 export function renderLorenz(args: TunedRenderArgs, n: number): number {
   const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
   const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
   // Parameters that are not modulated stay fixed for the whole call.
   const sigma = p[0]!;
   const beta = p[2]!;
@@ -79,32 +89,46 @@ export function renderLorenz(args: TunedRenderArgs, n: number): number {
       const h = d / nSub;
       const h2 = 0.5 * h;
       const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
       for (let s = 0; s < nSub; s++) {
         // k1 = F(x)
-        const k1x = sigma * (y - x);
-        const k1y = x * (rho - z) - y;
-        const k1z = x * y - beta * z;
+        let k1x = sigma * (y - x);
+        let k1y = x * (rho - z) - y;
+        let k1z = x * y - beta * z;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
         // k2 = F(x + h/2·k1); (tx, ty, tz) plays the role of rk4Step's `tmp`
         let tx = x + h2 * k1x;
         let ty = y + h2 * k1y;
         let tz = z + h2 * k1z;
-        const k2x = sigma * (ty - tx);
-        const k2y = tx * (rho - tz) - ty;
-        const k2z = tx * ty - beta * tz;
+        let k2x = sigma * (ty - tx);
+        let k2y = tx * (rho - tz) - ty;
+        let k2z = tx * ty - beta * tz;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
         // k3 = F(x + h/2·k2)
         tx = x + h2 * k2x;
         ty = y + h2 * k2y;
         tz = z + h2 * k2z;
-        const k3x = sigma * (ty - tx);
-        const k3y = tx * (rho - tz) - ty;
-        const k3z = tx * ty - beta * tz;
+        let k3x = sigma * (ty - tx);
+        let k3y = tx * (rho - tz) - ty;
+        let k3z = tx * ty - beta * tz;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
         // k4 = F(x + h·k3)
         tx = x + h * k3x;
         ty = y + h * k3y;
         tz = z + h * k3z;
-        const k4x = sigma * (ty - tx);
-        const k4y = tx * (rho - tz) - ty;
-        const k4z = tx * ty - beta * tz;
+        let k4x = sigma * (ty - tx);
+        let k4y = tx * (rho - tz) - ty;
+        let k4z = tx * ty - beta * tz;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
         x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
         y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
         z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
@@ -134,6 +158,10 @@ export function renderLorenz(args: TunedRenderArgs, n: number): number {
 export function renderRossler(args: TunedRenderArgs, n: number): number {
   const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
   const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
   const a = p[0]!;
   const b = p[1]!;
   const xLo = lo[0]!;
@@ -155,28 +183,42 @@ export function renderRossler(args: TunedRenderArgs, n: number): number {
       const h = d / nSub;
       const h2 = 0.5 * h;
       const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
       for (let s = 0; s < nSub; s++) {
-        const k1x = -y - z;
-        const k1y = x + a * y;
-        const k1z = b + z * (x - c);
+        let k1x = -y - z;
+        let k1y = x + a * y;
+        let k1z = b + z * (x - c);
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
         let tx = x + h2 * k1x;
         let ty = y + h2 * k1y;
         let tz = z + h2 * k1z;
-        const k2x = -ty - tz;
-        const k2y = tx + a * ty;
-        const k2z = b + tz * (tx - c);
+        let k2x = -ty - tz;
+        let k2y = tx + a * ty;
+        let k2z = b + tz * (tx - c);
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
         tx = x + h2 * k2x;
         ty = y + h2 * k2y;
         tz = z + h2 * k2z;
-        const k3x = -ty - tz;
-        const k3y = tx + a * ty;
-        const k3z = b + tz * (tx - c);
+        let k3x = -ty - tz;
+        let k3y = tx + a * ty;
+        let k3z = b + tz * (tx - c);
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
         tx = x + h * k3x;
         ty = y + h * k3y;
         tz = z + h * k3z;
-        const k4x = -ty - tz;
-        const k4y = tx + a * ty;
-        const k4z = b + tz * (tx - c);
+        let k4x = -ty - tz;
+        let k4y = tx + a * ty;
+        let k4z = b + tz * (tx - c);
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
         x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
         y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
         z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
@@ -208,6 +250,10 @@ export function renderRossler(args: TunedRenderArgs, n: number): number {
 export function renderChua(args: TunedRenderArgs, n: number): number {
   const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
   const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
   const beta = p[1]!;
   const m0 = p[2]!;
   const m1 = p[3]!;
@@ -230,32 +276,46 @@ export function renderChua(args: TunedRenderArgs, n: number): number {
       const h = d / nSub;
       const h2 = 0.5 * h;
       const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
       for (let s = 0; s < nSub; s++) {
         const r1 = m1 * x + 0.5 * (m0 - m1) * (Math.abs(x + 1) - Math.abs(x - 1));
-        const k1x = alpha * (y - x - r1);
-        const k1y = x - y + z;
-        const k1z = -beta * y;
+        let k1x = alpha * (y - x - r1);
+        let k1y = x - y + z;
+        let k1z = -beta * y;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
         let tx = x + h2 * k1x;
         let ty = y + h2 * k1y;
         let tz = z + h2 * k1z;
         const r2 = m1 * tx + 0.5 * (m0 - m1) * (Math.abs(tx + 1) - Math.abs(tx - 1));
-        const k2x = alpha * (ty - tx - r2);
-        const k2y = tx - ty + tz;
-        const k2z = -beta * ty;
+        let k2x = alpha * (ty - tx - r2);
+        let k2y = tx - ty + tz;
+        let k2z = -beta * ty;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
         tx = x + h2 * k2x;
         ty = y + h2 * k2y;
         tz = z + h2 * k2z;
         const r3 = m1 * tx + 0.5 * (m0 - m1) * (Math.abs(tx + 1) - Math.abs(tx - 1));
-        const k3x = alpha * (ty - tx - r3);
-        const k3y = tx - ty + tz;
-        const k3z = -beta * ty;
+        let k3x = alpha * (ty - tx - r3);
+        let k3y = tx - ty + tz;
+        let k3z = -beta * ty;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
         tx = x + h * k3x;
         ty = y + h * k3y;
         tz = z + h * k3z;
         const r4 = m1 * tx + 0.5 * (m0 - m1) * (Math.abs(tx + 1) - Math.abs(tx - 1));
-        const k4x = alpha * (ty - tx - r4);
-        const k4y = tx - ty + tz;
-        const k4z = -beta * ty;
+        let k4x = alpha * (ty - tx - r4);
+        let k4y = tx - ty + tz;
+        let k4z = -beta * ty;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
         x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
         y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
         z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
@@ -284,6 +344,10 @@ export function renderChua(args: TunedRenderArgs, n: number): number {
 export function renderRikitake(args: TunedRenderArgs, n: number): number {
   const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
   const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
   const a = p[0]!;
   const xLo = lo[0]!;
   const xHi = hi[0]!;
@@ -304,28 +368,42 @@ export function renderRikitake(args: TunedRenderArgs, n: number): number {
       const h = d / nSub;
       const h2 = 0.5 * h;
       const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
       for (let s = 0; s < nSub; s++) {
-        const k1x = -mu * x + y * z;
-        const k1y = -mu * y - a * x + x * z;
-        const k1z = 1 - x * y;
+        let k1x = -mu * x + y * z;
+        let k1y = -mu * y - a * x + x * z;
+        let k1z = 1 - x * y;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
         let tx = x + h2 * k1x;
         let ty = y + h2 * k1y;
         let tz = z + h2 * k1z;
-        const k2x = -mu * tx + ty * tz;
-        const k2y = -mu * ty - a * tx + tx * tz;
-        const k2z = 1 - tx * ty;
+        let k2x = -mu * tx + ty * tz;
+        let k2y = -mu * ty - a * tx + tx * tz;
+        let k2z = 1 - tx * ty;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
         tx = x + h2 * k2x;
         ty = y + h2 * k2y;
         tz = z + h2 * k2z;
-        const k3x = -mu * tx + ty * tz;
-        const k3y = -mu * ty - a * tx + tx * tz;
-        const k3z = 1 - tx * ty;
+        let k3x = -mu * tx + ty * tz;
+        let k3y = -mu * ty - a * tx + tx * tz;
+        let k3z = 1 - tx * ty;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
         tx = x + h * k3x;
         ty = y + h * k3y;
         tz = z + h * k3z;
-        const k4x = -mu * tx + ty * tz;
-        const k4y = -mu * ty - a * tx + tx * tz;
-        const k4z = 1 - tx * ty;
+        let k4x = -mu * tx + ty * tz;
+        let k4y = -mu * ty - a * tx + tx * tz;
+        let k4z = 1 - tx * ty;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
         x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
         y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
         z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
@@ -357,6 +435,10 @@ export function renderRikitake(args: TunedRenderArgs, n: number): number {
 export function renderDuffing(args: TunedRenderArgs, n: number): number {
   const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
   const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
   const alpha = p[0]!;
   const beta = p[1]!;
   const delta = p[2]!;
@@ -380,28 +462,42 @@ export function renderDuffing(args: TunedRenderArgs, n: number): number {
       const h = d / nSub;
       const h2 = 0.5 * h;
       const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
       for (let s = 0; s < nSub; s++) {
-        const k1x = y;
-        const k1y = -delta * y - beta * x - alpha * (x * x * x) + gamma * Math.cos(z);
-        const k1z = omega;
+        let k1x = y;
+        let k1y = -delta * y - beta * x - alpha * (x * x * x) + gamma * Math.cos(z);
+        let k1z = omega;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
         let tx = x + h2 * k1x;
         let ty = y + h2 * k1y;
         let tz = z + h2 * k1z;
-        const k2x = ty;
-        const k2y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
-        const k2z = omega;
+        let k2x = ty;
+        let k2y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
+        let k2z = omega;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
         tx = x + h2 * k2x;
         ty = y + h2 * k2y;
         tz = z + h2 * k2z;
-        const k3x = ty;
-        const k3y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
-        const k3z = omega;
+        let k3x = ty;
+        let k3y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
+        let k3z = omega;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
         tx = x + h * k3x;
         ty = y + h * k3y;
         tz = z + h * k3z;
-        const k4x = ty;
-        const k4y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
-        const k4z = omega;
+        let k4x = ty;
+        let k4y = -delta * ty - beta * tx - alpha * (tx * tx * tx) + gamma * Math.cos(tz);
+        let k4z = omega;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
         x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
         y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
         z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);

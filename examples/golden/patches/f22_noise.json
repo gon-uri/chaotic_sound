@@ -1,0 +1,108 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.02
+      }
+    },
+    {
+      "id": "clk",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.005
+      }
+    },
+    {
+      "id": "white",
+      "type": "noise",
+      "params": {
+        "amp": 0.8
+      }
+    },
+    {
+      "id": "pink",
+      "type": "noise",
+      "params": {
+        "color": 1.0,
+        "seed": 12345
+      }
+    },
+    {
+      "id": "moving",
+      "type": "noise",
+      "params": {
+        "seed": 2147483647
+      }
+    },
+    {
+      "id": "hold",
+      "type": "sample_hold"
+    },
+    {
+      "id": "v",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.5
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "tri.out",
+      "to": "moving.color"
+    },
+    {
+      "from": "tri.out",
+      "to": "pink.amp"
+    },
+    {
+      "from": "white.rand",
+      "to": "hold.in"
+    },
+    {
+      "from": "clk.out",
+      "to": "hold.gate"
+    },
+    {
+      "from": "hold.out",
+      "to": "v.pitch"
+    },
+    {
+      "from": "white.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "pink.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "moving.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

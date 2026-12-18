@@ -112,8 +112,8 @@ describe("layout", () => {
     expect(names).toEqual({
       lfo: ["out"],
       cs: ["out"],
-      osc: ["param", "amp", "tonality", "hz", "level"],
-      ross: ["param", "amp", "tonality", "hz", "level"],
+      osc: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
+      ross: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
       mix: ["level"],
       out: ["level_l", "level_r"],
     });
@@ -561,7 +561,10 @@ describe("worklet protocol", () => {
       const d = decoded.get(s.id)!;
       expect(d.dim).toBe(s.trailDim);
       s.names.forEach((name, k) => {
-        expect(d.values[name]).toBe(Math.fround(f64[s.offset + k]!)); // float32 rounding
+        const v = f64[s.offset + k]!;
+        // float32 rounding; NaN values (sync_error without a drive) are left out
+        if (Number.isNaN(v)) expect(d.values[name]).toBeUndefined();
+        else expect(d.values[name]).toBe(Math.fround(v));
       });
       if (s.trailDim === 0) {
         expect(d.trail).toBeNull();
@@ -580,7 +583,7 @@ describe("worklet protocol", () => {
     const f = new Float32Array(layout.length);
     e.readProbes(f);
     const decoded = decodeProbeFrame(layout, f);
-    expect(decoded.get("osc")!.values).toEqual({ level: 0 });
+    expect(decoded.get("osc")!.values).toEqual({ level: 0, drive: 0 });
     expect(decoded.get("lfo")!.values).toEqual({});
   });
 

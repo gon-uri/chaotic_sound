@@ -816,3 +816,118 @@ def schmitt_gate(s, theta, hysteresis, state, out):  # type: ignore[no-untyped-d
             high = True
         out[i] = 1.0 if high else 0.0
     state[0] = 1.0 if high else 0.0
+
+
+# --------------------------------------------------------------------------------------
+# Noise and Ring modulator (spec §4.15, §4.16, ADR 0026)
+# --------------------------------------------------------------------------------------
+
+NOISE_SECTIONS = 6
+"""First-order sections of the pink filter: poles at 20·4^k Hz, zeros an octave above."""
+NOISE_POLE_HZ = 20.0
+NOISE_SPACING = 4.0
+NOISE_RMS = 0.25
+"""RMS of the Noise box at amp 1: the nominal level of a voice (spec §3)."""
+SQRT3 = math.sqrt(3.0)
+RINGMOD_GAIN = 4.0
+"""Product gain 1/0.25: two voices at RMS 0.25 give a product of RMS 0.25 (spec §4.16)."""
+_MASK32 = 0xFFFFFFFF
+
+
+def pink_coefficients(fs: float) -> NDArray[np.float64]:
+    """Pink filter coefficients ``[a_0 … a_5, b_0 … b_5, G]`` at rate ``fs`` (spec §4.15 step 3).
+
+    a_k = exp((−2π·f_p)/fs), b_k = exp((−2π·f_z)/fs), f_p = 20·4^k Hz, f_z = 2·f_p; G makes
+    the pink signal's variance 1 (the impulse response's energy over floor(fs) samples).
+    """
+    coef = np.empty(2 * NOISE_SECTIONS + 1)
+    two_pi = 2.0 * math.pi
+    for k in range(NOISE_SECTIONS):
+        fp = NOISE_POLE_HZ * NOISE_SPACING**k
+        coef[k] = math.exp((-two_pi * fp) / fs)
+        coef[NOISE_SECTIONS + k] = math.exp((-two_pi * (2.0 * fp)) / fs)
+    coef[2 * NOISE_SECTIONS] = 1.0
+    state = np.zeros(2 * NOISE_SECTIONS)
+    energy = _impulse_energy(coef, state, math.floor(fs))
+    coef[2 * NOISE_SECTIONS] = 1.0 / math.sqrt(energy)
+    return coef
+
+
+@njit(cache=True)
+def _pink_step(x, coef, state):  # type: ignore[no-untyped-def]
+    """One sample through the six sections; ``state`` = [x_prev 0…5, y_prev 0…5]."""
+    for k in range(NOISE_SECTIONS):
+        y = x - coef[NOISE_SECTIONS + k] * state[k] + coef[k] * state[NOISE_SECTIONS + k]
+        if abs(y) < FLUSH_TO_ZERO:
+            y = 0.0
+        state[k] = x
+        state[NOISE_SECTIONS + k] = y
+        x = y
+    return x
+
+
+@njit(cache=True)
+def _impulse_energy(coef, state, n):  # type: ignore[no-untyped-def]
+    e = 0.0
+    for i in range(n):
+        h = _pink_step(1.0 if i == 0 else 0.0, coef, state)
+        e += h * h
+    return e
+
+
+@njit(cache=True)
+def _mulberry32(rng):  # type: ignore[no-untyped-def]
+    """Next uniform of mulberry32 (spec §4.2 step 9); ``rng`` = int64[1], the state.
+
+    int64 products wrap around, and only their low 32 bits are kept, as in 32-bit ``imul``.
+    """
+    a = (rng[0] + 0x6D2B79F5) & _MASK32
+    rng[0] = a
+    t = ((a ^ (a >> 15)) * (a | 1)) & _MASK32
+    t = ((t + (((t ^ (t >> 7)) * (t | 61)) & _MASK32)) & _MASK32) ^ t
+    return ((t ^ (t >> 14)) & _MASK32) / 4294967296.0
+
+
+@njit(cache=True)
+def noise(color, rng, coef, state, scal, white_out, rand_out):  # type: ignore[no-untyped-def]
+    """Noise before the amp (spec §4.15 steps 1–4): writes n = g_w·w + g_p·p and U.
+
+    ``color`` (n,) the smoothed color; ``rng`` int64[1] the mulberry32 state; ``coef`` from
+    :func:`pink_coefficients`; ``state`` the pink filter memories; ``scal`` = [c_last, g_w,
+    g_p] (c_last NaN at reset).
+    """
+    g = coef[2 * NOISE_SECTIONS]
+    for i in range(color.shape[0]):
+        u = _mulberry32(rng)
+        w = (2.0 * u - 1.0) * SQRT3
+        u2 = _mulberry32(rng)  # the pink filter gets its own draw: w and p are independent
+        p = g * _pink_step((2.0 * u2 - 1.0) * SQRT3, coef, state)
+        c = color[i]
+        if c != scal[0]:
+            scal[1] = math.sin(HALF_PI * (1.0 - c))
+            scal[2] = math.sin(HALF_PI * c)
+            scal[0] = c
+        white_out[i] = scal[1] * w + scal[2] * p
+        rand_out[i] = u
+
+
+@njit(cache=True)
+def ring_modulate(xa, xb, mix, scal, out):  # type: ignore[no-untyped-def]
+    """Ring modulation: g_a·a + g_p·(4·a·b) per channel (spec §4.16); non-finite inputs → 0.
+
+    ``xa``, ``xb`` (n, 2); ``mix`` (n,) smoothed; ``scal`` = [m_last, g_a, g_p].
+    """
+    for i in range(mix.shape[0]):
+        m = mix[i]
+        if m != scal[0]:
+            scal[1] = math.sin(HALF_PI * (1.0 - m))
+            scal[2] = math.sin(HALF_PI * m)
+            scal[0] = m
+        for ch in range(2):
+            a = xa[i, ch]
+            if not math.isfinite(a):
+                a = 0.0
+            b = xb[i, ch]
+            if not math.isfinite(b):
+                b = 0.0
+            out[i, ch] = scal[1] * a + scal[2] * (RINGMOD_GAIN * a * b)

@@ -17,7 +17,7 @@ import {
 import { catalog } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
-/** The "Default" columns of spec §4.1–4.14, copied from the spec (not from the code). */
+/** The "Default" columns of spec §4.1–4.16, copied from the spec (not from the code). */
 const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   modulator: { shape: "sine", period_s: 4, mode: "loop" },
   dynamical: {
@@ -30,6 +30,7 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
     amp_curve: "perceptual",
     amp: 1,
     tonality: 0.3,
+    coupling: 0.5,
   },
   sum: { gain: 1 },
   control_sum: { gain: 1 },
@@ -49,11 +50,13 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
     pitch_min: "A1",
     pitch_max: "A5",
   },
+  noise: { color: 0, amp: 0.5 },
+  ringmod: { mix: 1 },
 };
 /** Defaults that depend on context: the catalog (param, observable), mono, the block id. */
 const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
   modulator: [],
-  dynamical: ["param", "observable", "observable_right", "seed"],
+  dynamical: ["param", "observable", "observable_right", "couple", "seed"],
   sum: [],
   control_sum: [],
   output: [],
@@ -65,6 +68,8 @@ const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
   chaos: ["param", "seed"],
   sample_hold: [],
   quantizer: [],
+  noise: ["seed"],
+  ringmod: [],
 };
 const TYPES = Object.keys(SPEC_DEFAULTS) as BlockType[];
 /** Types with at least one documented default (the Sample & hold has no settings). */

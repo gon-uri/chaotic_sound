@@ -4,6 +4,11 @@
  */
 
 export {
+  COUPLING_C,
+  couplingPullsPerLoop,
+  DRIVE_LIMIT,
+} from "./core/blocks/dynamical.ts";
+export {
   CHAOS_VARIABLES,
   Chaos,
   Delay,
@@ -12,8 +17,10 @@ export {
   Filter,
   Keyboard,
   Modulator,
+  Noise,
   Quantizer,
   Reverb,
+  RingMod,
   SampleHold,
   seededInitialState,
   shapeValue,
@@ -44,6 +51,7 @@ export {
   reverbLineSeconds,
   reverbSeconds,
 } from "./core/dsp/effects.ts";
+export { NOISE_RMS, RINGMOD_GAIN } from "./core/dsp/noise.ts";
 export { centsBetween, midiToHz, noteToHz, noteToMidi } from "./core/dsp/pitch.ts";
 export {
   CHAOS_HYSTERESIS,

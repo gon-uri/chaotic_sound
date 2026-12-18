@@ -6,6 +6,10 @@
  * system parameter, set the time scale k = P(u)·f, advance the ODE by k/fs with RK4
  * sub-steps, turn the heard variable into a level-normalized signal, make it more harmonic
  * by the tonality amount (harmonic resynthesis, ADR 0015), and apply the amp curve.
+ *
+ * Coupling (spec §4.2 step 6, ADR 0026): with a `drive` cable, the RK4 kernel adds
+ * ε·(v★ − v) to the equation of the variable `couple`; the `sync` output always carries that
+ * variable, level-normalized, so another box can follow this one.
  */
 
 import { type CatalogEntry, interpInto, type ObservableTable } from "../catalog.ts";
@@ -45,8 +49,45 @@ export const DC_BLOCK_HZ = 5;
 export const IC_PERTURBATION = 1e-6;
 /** Perceptual amp curve: g = a^(1/(2·log10 2)), so each halving of a is −10 dB. */
 export const AMP_EXPONENT = 1 / (2 * Math.log10(2));
+/** C of ε = C·c_s²/P(u_s): pulls per loop of the attractor at coupling 1 (spec §4.2 step 6). */
+export const COUPLING_C = 20;
+/** v★ is clipped to μ ± 1.2·π: a drive asks only for values the variable reaches itself. */
+export const DRIVE_LIMIT = 1.2;
+
+/** Strength κ = ε·P in pulls per loop for a smoothed coupling c (for readouts). */
+export function couplingPullsPerLoop(c: number): number {
+  return COUPLING_C * (c * c);
+}
 
 /** Set the first `n` values of `a` to `v` and return `a` (a plain loop: `fill` boxes `v`). */
+/**
+ * sync = s_v·(v − μ_v) of variable `j` after the advance (spec §4.2 step 7), with the tables
+ * of v at u_s written to `sigma`, `peak` and `mu` (the probe reads them). A module function
+ * that takes only arrays and integers: Dynamical.process stays small enough for V8 to inline
+ * its other calls, and nothing here can box a number if V8 does not inline this one.
+ */
+function syncSignal(
+  u: Float64Array,
+  grid: Float64Array,
+  t: ObservableTable,
+  traj: Float64Array,
+  dim: number,
+  j: number,
+  sigma: Float64Array,
+  peak: Float64Array,
+  mu: Float64Array,
+  out: Float64Array,
+  n: number,
+): void {
+  interpInto(u, grid, t.std, sigma, n);
+  interpInto(u, grid, t.peak, peak, n);
+  interpInto(u, grid, t.mean, mu, n);
+  for (let i = 0; i < n; i++) {
+    const scale = Math.min(RMS_TARGET / sigma[i]!, PEAK_TARGET / peak[i]!);
+    out[i] = scale * (traj[i * dim + j]! - mu[i]!);
+  }
+}
+
 function setAll(a: Float64Array, v: number, n: number): Float64Array {
   for (let i = 0; i < n; i++) a[i] = v;
   return a;
@@ -110,6 +151,11 @@ export class Dynamical implements BlockRuntime {
   readonly entry: CatalogEntry;
   readonly observable: string;
   readonly observableRight: string | null;
+  /** The coupled variable (live: see setParam) and its index in the state. */
+  couple: string;
+  private coupleIndex: number;
+  knobCoupling: number;
+  private coupleTable: ObservableTable;
   // Live-editable settings (see setParam): knobs and pitch settings change without a reset.
   knobParam: number;
   knobAmp: number;
@@ -141,6 +187,8 @@ export class Dynamical implements BlockRuntime {
   private readonly qState = new Float64Array(1);
   private readonly aState = new Float64Array(1);
   private readonly tState = new Float64Array(1);
+  /** Coupling smoother: 0 at reset and in every chunk without a drive cable (a fade-in). */
+  private readonly cState = new Float64Array(1);
   private readonly tonalLeft = new TonalChannel();
   private readonly tonalRight = new TonalChannel();
   private readonly dcLeft = new Float64Array(2);
@@ -184,6 +232,19 @@ export class Dynamical implements BlockRuntime {
   private readonly yRight: Float64Array;
   private readonly left: Float64Array;
   private readonly right: Float64Array;
+  /** Coupling: raw and smoothed c, the couple variable's tables at u_s, ε, v★ and `sync`. */
+  private readonly cRaw: Float64Array;
+  private readonly cs: Float64Array;
+  private readonly cSigma: Float64Array;
+  private readonly cPeak: Float64Array;
+  private readonly cMu: Float64Array;
+  private readonly eps: Float64Array;
+  private readonly vstar: Float64Array;
+  private readonly sync: Float64Array;
+  /** [index of the coupled variable, or −1 when the term is skipped for this chunk]. */
+  private readonly couple1 = new Int32Array(1);
+  /** Whether the latest chunk had a drive cable (for the probe). */
+  private driven = false;
   /** Arguments of the RK4 kernel, built once so process() allocates nothing. */
   private readonly rk4: TunedRenderArgs;
   /** The RK4 kernel: this system's specialized one (dsp/kernels.ts), same result as renderTuned. */
@@ -196,6 +257,8 @@ export class Dynamical implements BlockRuntime {
   private lastN = 0;
   private readonly meter = new PeakMeter(1);
   private readonly trail: Trail;
+  /** Probe sums since the last read: [Σ|v★ − v|/π, samples with a drive, peak |d|]. */
+  private readonly syncStats = new Float64Array(3);
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -238,6 +301,17 @@ export class Dynamical implements BlockRuntime {
         );
       }
     }
+    const couple = (params.couple ?? entry.defaultCoupling) as string;
+    if (!audio.includes(couple)) {
+      throw blockError(
+        id,
+        `couple ${couple} is not an audible variable of ${system.name}: ${audio.join(", ")}`,
+      );
+    }
+    this.couple = couple;
+    this.coupleIndex = system.variables.indexOf(couple);
+    this.coupleTable = entry.tables(couple);
+    this.knobCoupling = params.coupling as number;
     this.observable = obs;
     this.observableRight = right;
     this.obsIndex = system.variables.indexOf(obs);
@@ -286,7 +360,19 @@ export class Dynamical implements BlockRuntime {
     this.yRight = new Float64Array(m);
     this.left = new Float64Array(m);
     this.right = new Float64Array(m);
-    this.outputs = [[this.left, this.right]];
+    this.cRaw = new Float64Array(m);
+    this.cs = new Float64Array(m);
+    this.cSigma = new Float64Array(m);
+    this.cPeak = new Float64Array(m);
+    this.cMu = new Float64Array(m);
+    this.eps = new Float64Array(m);
+    this.vstar = new Float64Array(m);
+    this.sync = new Float64Array(m);
+    // `sync` is one buffer on both channels (the same value left and right).
+    this.outputs = [
+      [this.left, this.right],
+      [this.sync, this.sync],
+    ];
     this.rk4 = {
       rhs: system.rhs,
       x: this.x,
@@ -301,11 +387,14 @@ export class Dynamical implements BlockRuntime {
       xReset: this.xReset,
       out: this.traj,
       scratch: makeRk4Scratch(this.dim),
+      couple: this.couple1,
+      eps: this.eps,
+      vstar: this.vstar,
     };
     this.integrate = tunedRenderer(system);
     this.trail = new Trail(this.dim, TRAIL_CAPACITY);
     this.probeInfo = {
-      names: ["param", "amp", "tonality", "hz", "level"],
+      names: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
       trailDim: this.dim,
       trailCapacity: TRAIL_CAPACITY,
     };
@@ -333,6 +422,10 @@ export class Dynamical implements BlockRuntime {
     this.qInit = false;
     this.tInit = false;
     this.tonalWasOn = false;
+    this.cState[0] = 0;
+    this.couple1[0] = -1;
+    this.driven = false;
+    this.syncStats.fill(0);
     this.tonalLeft.reset();
     this.tonalRight.reset();
     this.aState[0] = 0; // amp starts at 0: every box fades in over a few ms
@@ -361,6 +454,8 @@ export class Dynamical implements BlockRuntime {
     const aIn = inputs[1]?.[0] ?? null;
     const qIn = inputs[2]?.[0] ?? null;
     const tIn = inputs[3]?.[0] ?? null;
+    const dIn = inputs[4] ?? null;
+    const cIn = inputs[5]?.[0] ?? null;
 
     // 1. Frequency: the note, or the smoothed pitch input mapped A1..A5 (spec §4.2 step 1).
     if (qIn === null) {
@@ -410,8 +505,8 @@ export class Dynamical implements BlockRuntime {
       this.dtau[i] = (period * this.freq[i]!) / fs;
     }
 
-    // 6. Integrate.
-    this.resets += this.integrate(this.rk4, n);
+    // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
+    this.resets += this.advance(n, dIn, cIn);
 
     // 7. Level-normalized signal, tonality mix, amp curve, then the DC blocker.
     const tRaw = tIn ?? setAll(this.tRaw, this.knobTonality, n);
@@ -466,8 +561,70 @@ export class Dynamical implements BlockRuntime {
     if (this.probing) this.probeChunk(n);
   }
 
+  /**
+   * Step 6 and the `sync` output: coupling, integration, then sync; returns the safety
+   * resets. One call from process() (not three): V8 inlines a smaller process() more
+   * fully, and an un-inlined call that takes a number field (`this.alpha`) can box it.
+   */
+  private advance(n: number, dIn: PortSignal | null, cIn: Float64Array | null): number {
+    this.driven = dIn !== null;
+    if (dIn === null) {
+      this.cState[0] = 0; // a drive cable connected later fades in from 0
+      this.couple1[0] = -1;
+    } else {
+      this.prepareDrive(n, dIn, cIn);
+    }
+    const resets = this.integrate(this.rk4, n);
+    const t = this.coupleTable;
+    syncSignal(
+      this.u,
+      this.entry.uGrid,
+      t,
+      this.traj,
+      this.dim,
+      this.coupleIndex,
+      this.cSigma,
+      this.cPeak,
+      this.cMu,
+      this.sync,
+      n,
+    );
+    return resets;
+  }
+
+  /**
+   * Coupling of a chunk with a drive cable (spec §4.2 step 6): fills ε and v★ and sets
+   * `couple1[0]` to the coupled index, or to −1 when the term is skipped (knob 0, no
+   * coupling cable and c_s = 0 at the chunk start).
+   */
+  private prepareDrive(n: number, dIn: PortSignal, cIn: Float64Array | null): void {
+    const t = this.coupleTable;
+    const grid = this.entry.uGrid;
+    interpInto(this.u, grid, t.std, this.cSigma, n);
+    interpInto(this.u, grid, t.peak, this.cPeak, n);
+    interpInto(this.u, grid, t.mean, this.cMu, n);
+    const on = cIn !== null || this.knobCoupling > 0 || this.cState[0] !== 0;
+    const cRaw = cIn ?? setAll(this.cRaw, this.knobCoupling, n);
+    onePole(cRaw, this.cState, this.alpha, this.cs, n);
+    const dl = dIn[0]!;
+    const dr = dIn[1]!;
+    for (let i = 0; i < n; i++) {
+      const scale = Math.min(RMS_TARGET / this.cSigma[i]!, PEAK_TARGET / this.cPeak[i]!);
+      let d = 0.5 * (dl[i]! + dr[i]!);
+      if (Number.isNaN(d)) d = 0;
+      const bound = DRIVE_LIMIT * this.cPeak[i]!;
+      let delta = d / scale;
+      delta = delta < -bound ? -bound : delta > bound ? bound : delta;
+      this.vstar[i] = this.cMu[i]! + delta;
+      const c = this.cs[i]!;
+      this.eps[i] = (COUPLING_C * (c * c)) / this.periodU[i]!;
+    }
+    this.couple1[0] = on ? this.coupleIndex : -1;
+  }
+
   /** Probe work for the chunk just rendered (only while probing). */
   private probeChunk(n: number): void {
+    if (this.driven) this.probeSync(n);
     this.meter.add(0, this.left, n);
     this.meter.add(0, this.right, n);
     // traj holds the state after each sample: keep about 32 per oscillation.
@@ -478,9 +635,30 @@ export class Dynamical implements BlockRuntime {
     this.trail.capture(this.traj, n, trailStride(this.sampleRate, hz));
   }
 
+  /** Sums for `sync_error` and `drive` (they only read the chunk's signals). */
+  private probeSync(n: number): void {
+    const s = this.syncStats;
+    const dim = this.dim;
+    const j = this.coupleIndex;
+    let err = s[0]!;
+    let peak = s[2]!;
+    for (let i = 0; i < n; i++) {
+      const diff = this.vstar[i]! - this.traj[i * dim + j]!;
+      err += (diff < 0 ? -diff : diff) / this.cPeak[i]!;
+      const scale = Math.min(RMS_TARGET / this.cSigma[i]!, PEAK_TARGET / this.cPeak[i]!);
+      const d = (this.vstar[i]! - this.cMu[i]!) * scale; // the drive as read, after the clip
+      const a = d < 0 ? -d : d;
+      if (a > peak) peak = a;
+    }
+    s[0] = err;
+    s[1] = s[1]! + n;
+    s[2] = peak;
+  }
+
   setProbing(on: boolean): void {
     if (on && !this.probing) {
       this.meter.clear();
+      this.syncStats.fill(0);
       this.trail.clear();
       if (this.lastN === 0) this.startTrail(); // nothing rendered since the reset: t = 0
     }
@@ -490,7 +668,11 @@ export class Dynamical implements BlockRuntime {
   /**
    * Values at the end of the latest chunk: the smoothed `param`, `amp` and `tonality` in use,
    * `hz` (the fundamental heard: f with pitch lock, f·P(u_default)/P(u) without) and `level`
-   * (peak of |out| since the last read); then the trail. NaN before the first chunk.
+   * (peak of |out| since the last read); `coupling` (the smoothed coupling c_s in use, 0
+   * without a drive cable), `sync_error` (the mean of |v★ − v|/π_v since the last read: about
+   * 0.003–0.02 when locked, 0.3–1 when free; NaN when no drive cable was connected) and
+   * `drive` (the peak of |d| since the last read, after the clip); then the trail. NaN before
+   * the first chunk.
    */
   readProbe(out: ProbeBuffer, offset: number): void {
     const n = this.lastN;
@@ -507,7 +689,14 @@ export class Dynamical implements BlockRuntime {
     }
     out[offset + 4] = this.meter.peak[0]!;
     this.meter.clear();
-    this.trail.write(out, offset + 5);
+    // Coupling: the smoothed knob in use (0 without a drive cable), then the mean of
+    // |v★ − v|/π_v and the peak of the drive since the last read (NaN and 0 without a drive).
+    out[offset + 5] = n > 0 ? (this.driven ? this.cs[n - 1]! : 0) : Number.NaN;
+    const s = this.syncStats;
+    out[offset + 6] = s[1]! > 0 ? s[0]! / s[1]! : Number.NaN;
+    out[offset + 7] = s[2]!;
+    s.fill(0);
+    this.trail.write(out, offset + 8);
   }
 
   /** g(a) per sample: a^1.661 (perceptual), a (linear), or a blend while the law glides. */
@@ -564,6 +753,22 @@ export class Dynamical implements BlockRuntime {
       case "pitch_lock":
         this.pitchLock = (value ?? def("pitch_lock")) as boolean;
         return true;
+      case "coupling":
+        this.knobCoupling = (value ?? def("coupling")) as number; // smoothed (5 ms)
+        return true;
+      case "couple": {
+        // Live: from the next chunk, sync sends and drive pulls the new variable.
+        const v = (value ?? this.entry.defaultCoupling) as string;
+        if (!audioVariables(this.system).includes(v))
+          throw blockError(
+            this.id,
+            `couple ${v} is not an audible variable of ${this.system.name}`,
+          );
+        this.couple = v;
+        this.coupleIndex = this.system.variables.indexOf(v);
+        this.coupleTable = this.entry.tables(v);
+        return true;
+      }
       case "amp_curve":
         this.perceptual = (value ?? def("amp_curve")) === "perceptual";
         this.curve.target = this.perceptual ? 1 : 0; // glides over the declick time

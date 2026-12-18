@@ -32,6 +32,7 @@ DUFFING = SystemDef(
     rhs=duffing_rhs,
     dysts_name="Duffing",
     period_hint=7.4496,
+    default_coupling="y",  # docs/studies/coupling.md: locks at every knob position
     phase_indices=(2,),
     drive_frequency_param="omega",
     equations_latex=(

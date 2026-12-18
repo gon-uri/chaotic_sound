@@ -299,6 +299,130 @@ def keyboard_voice() -> Patch:
     return p
 
 
+def two_become_one() -> Patch:
+    """Synchronize chaos: a slow triangle moves a follower's Coupling from 0 to 1 and back.
+
+    Two Lorenz boxes at A3 (different seeds). Uncoupled they beat and drift apart like the
+    twins of demo 07; above κ ≈ 2 pulls per loop (coupling ≈ 0.3) the follower falls onto the
+    leader's orbit and the pair sounds as one voice, still chaotic (spec §4.2 step 6).
+    """
+    p = Patch()
+    p.add_block("modulator", "knob", shape="triangle", period_s=20.0)
+    p.add_block("dynamical", "leader", system="lorenz", note="A3")
+    p.add_block("dynamical", "follower", system="lorenz", note="A3")
+    p.add_block("sum", "mix", gain=0.6)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("leader.sync", "follower.drive")
+    p.connect("knob.out", "follower.coupling")
+    p.connect("leader.out", "mix.in")
+    p.connect("follower.out", "mix.in")
+    p.connect("mix.out", "out.in")
+    return p
+
+
+def leader_and_choir() -> Patch:
+    """Lead three other systems at the same note with one Lorenz: a choir that breathes together.
+
+    Different systems cannot copy each other, but a pull of 10 per loop (coupling 0.7) locks
+    their phase to the leader's (phase synchronization, study Q5): each keeps its own timbre.
+    """
+    p = Patch()
+    p.add_block("dynamical", "leader", system="lorenz", note="A2", amp=0.8)
+    for name, system in (("ross", "rossler"), ("chua", "chua"), ("duff", "duffing")):
+        p.add_block("dynamical", name, system=system, note="A2", coupling=0.7, amp=0.8)
+    p.add_block("sum", "mix", gain=0.7)
+    p.add_block("reverb", "hall", size=0.6, decay=0.5, mix=0.3)
+    p.add_block("output", "out", volume=1.0)
+    for name in ("ross", "chua", "duff"):
+        p.connect("leader.sync", f"{name}.drive")
+        p.connect(f"{name}.out", "mix.in")
+    p.connect("leader.out", "mix.in")
+    p.connect("mix.out", "hall.in")
+    p.connect("hall.out", "out.in")
+    return p
+
+
+def captured() -> Patch:
+    """Capture a follower a fifth above: as Coupling rises it leaves E4 for the leader's A3.
+
+    Chaotic coupling does not lock 3:2 (study Q4): a strong enough pull replaces the
+    follower's own rhythm by the leader's, so the fifth slides into a unison.
+    """
+    p = Patch()
+    p.add_block("modulator", "rise", shape="ramp_up", period_s=12.0, mode="once")
+    p.add_block("dynamical", "leader", system="rossler", note="A3")
+    p.add_block("dynamical", "follower", system="rossler", note="E4")
+    p.add_block("sum", "mix", gain=0.6)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("leader.sync", "follower.drive")
+    p.connect("rise.out", "follower.coupling")
+    p.connect("leader.out", "mix.in")
+    p.connect("follower.out", "mix.in")
+    p.connect("mix.out", "out.in")
+    return p
+
+
+def noise_or_chaos() -> Patch:
+    """Play noise against chaos: two melodies sampled on the same Lorenz clock.
+
+    The low voice plays Noise's ``rand`` (independent draws), the high one Lorenz's own x at
+    the moment of each wing flip (a deterministic sequence with memory). A pink Noise hit on
+    the same gate is the hi-hat.
+    """
+    p = Patch()
+    p.add_block("chaos", "clock", system="lorenz", period_s=0.15, section="x")
+    p.add_block("noise", "dice", color=1.0, amp=0.3)
+    p.add_block("sample_hold", "hold_noise")
+    p.add_block("sample_hold", "hold_chaos")
+    p.add_block("quantizer", "low", pitch_min="A1", pitch_max="A3")
+    p.add_block("quantizer", "high", pitch_min="A3", pitch_max="A5")
+    p.add_block("envelope", "env", attack=0.0, decay=0.35, sustain=0.0, release=0.35)
+    p.add_block("envelope", "hat", attack=0.0, decay=0.15, sustain=0.0, release=0.15)
+    p.add_block("dynamical", "bass", system="rossler", pitch_min="A1", pitch_max="A3")
+    p.add_block("dynamical", "lead", system="duffing", pitch_min="A3", pitch_max="A5",
+                tonality=0.5)  # fmt: skip
+    p.add_block("sum", "mix", gain=0.6)
+    p.add_block("reverb", "room", size=0.3, mix=0.2)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("dice.rand", "hold_noise.in")
+    p.connect("clock.x", "hold_chaos.in")
+    p.connect("clock.gate", "hold_noise.gate")
+    p.connect("clock.gate", "hold_chaos.gate")
+    p.connect("hold_noise.out", "low.in")
+    p.connect("hold_chaos.out", "high.in")
+    p.connect("low.out", "bass.pitch")
+    p.connect("high.out", "lead.pitch")
+    p.connect("clock.gate", "env.gate")
+    p.connect("env.out", "lead.amp")
+    p.connect("clock.gate", "hat.gate")
+    p.connect("hat.out", "dice.amp")
+    p.connect("bass.out", "mix.in")
+    p.connect("lead.out", "mix.in")
+    p.connect("dice.out", "mix.in")
+    p.connect("mix.out", "room.in")
+    p.connect("room.out", "out.in")
+    return p
+
+
+def ring_of_two() -> Patch:
+    """Ring-modulate Lorenz A3 by Rössler E3, a slow sine fading from A alone to the product.
+
+    The product holds the sums and differences of the two voices' frequencies: a metallic,
+    bell-like chord that no single voice has.
+    """
+    p = Patch()
+    p.add_block("modulator", "fade", shape="sine", period_s=12.0)
+    p.add_block("dynamical", "a", system="lorenz", note="A3")
+    p.add_block("dynamical", "b", system="rossler", note="E3")
+    p.add_block("ringmod", "ring")
+    p.add_block("output", "out", volume=0.7)  # the product's peaks are higher than a voice's
+    p.connect("a.out", "ring.a")
+    p.connect("b.out", "ring.b")
+    p.connect("fade.out", "ring.mix")
+    p.connect("ring.out", "out.in")
+    return p
+
+
 KEYBOARD_MELODY = [
     (0.0, "noteOn", 57), (0.4, "noteOff", 57), (0.5, "noteOn", 60), (0.9, "noteOff", 60),
     (1.0, "noteOn", 64), (1.4, "noteOn", 62), (1.8, "noteOff", 62), (1.9, "noteOff", 64),
@@ -351,6 +475,15 @@ DEMOS: list[Demo] = [
          24.0, one_orbit_three_hands),
     Demo("18_keyboard_voice", "Keyboard → Envelope → Duffing (rendered with a scripted phrase)",
          6.0, keyboard_voice),
+    Demo("19_two_become_one", "Coupling: a triangle moves a Lorenz follower in and out of sync",
+         20.0, two_become_one),
+    Demo("20_leader_and_choir", "Coupling: Lorenz leads Rössler, Chua and Duffing at A2",
+         16.0, leader_and_choir),
+    Demo("21_captured", "Coupling: a Rössler a fifth above is pulled into unison", 12.0,
+         captured),
+    Demo("22_noise_or_chaos", "Noise vs chaos: melodies from Noise rand and Lorenz x, one clock",
+         16.0, noise_or_chaos),
+    Demo("23_ring_of_two", "Ring modulator: Lorenz A3 times Rössler E3", 12.0, ring_of_two),
 ]  # fmt: skip
 
 

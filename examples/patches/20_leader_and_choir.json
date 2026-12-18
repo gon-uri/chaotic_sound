@@ -1,0 +1,103 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "leader",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A2",
+        "amp": 0.8
+      }
+    },
+    {
+      "id": "ross",
+      "type": "dynamical",
+      "params": {
+        "note": "A2",
+        "amp": 0.8,
+        "coupling": 0.7
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "A2",
+        "amp": 0.8,
+        "coupling": 0.7
+      }
+    },
+    {
+      "id": "duff",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "A2",
+        "amp": 0.8,
+        "coupling": 0.7
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.7
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "size": 0.6
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "leader.sync",
+      "to": "ross.drive"
+    },
+    {
+      "from": "ross.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "leader.sync",
+      "to": "chua.drive"
+    },
+    {
+      "from": "chua.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "leader.sync",
+      "to": "duff.drive"
+    },
+    {
+      "from": "duff.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "leader.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
+  ]
+}

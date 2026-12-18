@@ -98,6 +98,8 @@ class CatalogEntry:
     """Variable on which P was measured (the most pitched one)."""
     observables: dict[str, ObservableTable]
     default_observable: str
+    default_coupling: str
+    """The variable a Dynamical box couples through by default (spec §4.2 step 6, §7)."""
     h_max: float
     steps_per_period: int
     bounds_lo: NDArray[np.float64]
@@ -147,6 +149,8 @@ class CatalogEntry:
             problems.append(f"observables {sorted(self.observables)} != {system.audio_variables}")
         if self.default_observable not in self.observables:
             problems.append(f"default observable {self.default_observable!r} has no table")
+        if self.default_coupling not in self.observables:
+            problems.append(f"default coupling {self.default_coupling!r} is not audible")
         g = self.u_grid
         if g.size < 2 or g[0] != 0.0 or g[-1] != 1.0 or np.any(np.diff(g) <= 0):
             problems.append("u_grid must increase strictly from 0 to 1")
@@ -184,6 +188,7 @@ class CatalogEntry:
             "period_method": self.period_method,
             "period_observable": self.period_observable,
             "default_observable": self.default_observable,
+            "default_coupling": self.default_coupling,
             "observables": {k: v.to_dict() for k, v in self.observables.items()},
             "h_max": self.h_max,
             "steps_per_period": self.steps_per_period,
@@ -208,6 +213,7 @@ class CatalogEntry:
             period_observable=str(d["period_observable"]),
             observables={k: ObservableTable.from_dict(v) for k, v in d["observables"].items()},
             default_observable=str(d["default_observable"]),
+            default_coupling=str(d["default_coupling"]),
             h_max=float(d["h_max"]),
             steps_per_period=int(d["steps_per_period"]),
             bounds_lo=_arr(d["bounds"]["lo"]),

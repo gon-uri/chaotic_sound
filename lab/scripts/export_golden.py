@@ -10,7 +10,8 @@ Sources:
 - the fixtures in :data:`FIXTURES` below. They cover what the demos leave at one value:
   defaults (a patch with only ``system`` and cables), stereo, other sample rates, the linear
   amp curve, cents, an explicit seed, a pitch cable that starts high, a short ``once``
-  envelope, the output soft clip, and the effect boxes (static and with moving knobs). The
+  envelope, the output soft clip, the effect boxes (static and with moving knobs), the
+  playing boxes, coupling, Noise and the Ring modulator. The
   script writes their patches to ``../examples/golden/patches/`` so that any engine can
   load them like any other patch.
 
@@ -80,7 +81,7 @@ ENSEMBLE = 12  # seed variants per render for the spread of the statistics
 BANDS_HZ = [31.25 * 2**k for k in range(10)]  # octave bands centred 31 Hz … 16 kHz
 PLAYING_TYPES = ("keyboard", "envelope", "chaos", "sample_hold", "quantizer")
 """Boxes whose control outputs are stored as ``controls`` (spec §4.10–4.14)."""
-SEEDED_TYPES = ("dynamical", "chaos")
+SEEDED_TYPES = ("dynamical", "chaos", "noise")
 """Boxes with a seeded initial condition (spec §4.2 step 9): reseeded in the ensemble."""
 
 Doc = dict[str, Any]
@@ -653,6 +654,170 @@ FIXTURES = [
                 (330_000, "noteOff", "leg", 45),
             ]
         ),
+    ),
+    Fixture(
+        "f20_coupling",
+        "Coupling (spec §4.2 step 6, ADR 0026): a locked Lorenz pair (default couple y and "
+        "coupling 0.5); a Chua pair through x below its threshold; a Rössler chain A → B → C; "
+        "a Rikitake follower with a different parameter; a Duffing follower whose coupling a "
+        "triangle moves (through 0, the skip rule); a Lorenz pulled through x by a foreign "
+        "drive (a loud square-ish Chua, clipped at μ ± 1.2π).",
+        patch_doc(
+            [
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.03},
+                },
+                {"id": "sq", "type": "modulator", "params": {"shape": "square", "period_s": 0.02}},
+                {"id": "l1", "type": "dynamical", "params": {"system": "lorenz"}},
+                {"id": "l2", "type": "dynamical", "params": {"system": "lorenz"}},
+                {"id": "c1", "type": "dynamical", "params": {"system": "chua", "note": "E3"}},
+                {
+                    "id": "c2",
+                    "type": "dynamical",
+                    "params": {"system": "chua", "note": "E3", "couple": "x", "coupling": 0.2},
+                },
+                {"id": "r1", "type": "dynamical", "params": {"system": "rossler", "note": "A2"}},
+                {"id": "r2", "type": "dynamical", "params": {"system": "rossler", "note": "A2"}},
+                {
+                    "id": "r3",
+                    "type": "dynamical",
+                    "params": {"system": "rossler", "note": "A2", "coupling": 1.0},
+                },
+                {"id": "k1", "type": "dynamical", "params": {"system": "rikitake", "note": "C4"}},
+                {"id": "k2", "type": "dynamical", "params": {"system": "rikitake", "note": "C4"}},
+                {"id": "d1", "type": "dynamical", "params": {"system": "duffing", "note": "G3"}},
+                {"id": "d2", "type": "dynamical", "params": {"system": "duffing", "note": "G3"}},
+                {"id": "src", "type": "dynamical", "params": {"system": "chua", "note": "A1"}},
+                {
+                    "id": "l3",
+                    "type": "dynamical",
+                    "params": {"system": "lorenz", "note": "A4", "couple": "x", "coupling": 0.8},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.3}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("l1.sync", "l2.drive"),
+                ("c1.sync", "c2.drive"),
+                ("r1.sync", "r2.drive"),
+                ("r2.sync", "r3.drive"),
+                ("sq.out", "k2.param"),
+                ("k1.sync", "k2.drive"),
+                ("d1.sync", "d2.drive"),
+                ("tri.out", "d2.coupling"),
+                ("src.out", "l3.drive"),
+            ]
+            + [(f"{v}.out", "mix.in") for v in ("l2", "c2", "r3", "k2", "d2", "l3")]
+            + [("mix.out", "out.in")],
+        ),
+    ),
+    Fixture(
+        "f21_coupling_44k1",
+        "Coupling at 44.1 kHz with blocks of 100: a Lorenz leader with pitch lock off and a "
+        "moving parameter drives a follower through z (mirror locks), and a Duffing driven by "
+        "white Noise.",
+        patch_doc(
+            [
+                {"id": "lfo", "type": "modulator", "params": {"period_s": 0.02}},
+                {"id": "hiss", "type": "noise", "params": {"amp": 1.0, "seed": 7}},
+                {
+                    "id": "lead",
+                    "type": "dynamical",
+                    "params": {"system": "lorenz", "pitch_lock": False},
+                },
+                {
+                    "id": "fol",
+                    "type": "dynamical",
+                    "params": {"system": "lorenz", "couple": "z", "coupling": 0.4},
+                },
+                {"id": "duff", "type": "dynamical", "params": {"system": "duffing", "note": "D3"}},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.6}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("lfo.out", "lead.param"),
+                ("lead.sync", "fol.drive"),
+                ("hiss.out", "duff.drive"),
+                ("lead.out", "mix.in"),
+                ("fol.out", "mix.in"),
+                ("duff.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        sample_rate=44_100,
+        block_size=100,
+    ),
+    Fixture(
+        "f22_noise",
+        "Noise (spec §4.15): white, pink and a color moved by a triangle, an amp cable, an "
+        "explicit seed, and rand sampled by a Sample & hold into a voice's pitch.",
+        patch_doc(
+            [
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.02},
+                },
+                {
+                    "id": "clk",
+                    "type": "modulator",
+                    "params": {"shape": "square", "period_s": 0.005},
+                },
+                {"id": "white", "type": "noise", "params": {"amp": 0.8}},
+                {"id": "pink", "type": "noise", "params": {"color": 1.0, "seed": 12345}},
+                {"id": "moving", "type": "noise", "params": {"seed": 2**31 - 1}},
+                {"id": "hold", "type": "sample_hold"},
+                {"id": "v", "type": "dynamical", "params": {"system": "rossler"}},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.5}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("tri.out", "moving.color"),
+                ("tri.out", "pink.amp"),
+                ("white.rand", "hold.in"),
+                ("clk.out", "hold.gate"),
+                ("hold.out", "v.pitch"),
+                ("white.out", "mix.in"),
+                ("pink.out", "mix.in"),
+                ("moving.out", "mix.in"),
+                ("v.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        block_size=128,
+    ),
+    Fixture(
+        "f23_ringmod_32k",
+        "Ring modulator (spec §4.16) at 32 kHz: two voices with the mix moved by a sine, a "
+        "ring modulator with only input a (out = g_a·a), and one with the default mix.",
+        patch_doc(
+            [
+                {"id": "lfo", "type": "modulator", "params": {"period_s": 0.03}},
+                {"id": "a", "type": "dynamical", "params": {"system": "lorenz"}},
+                {"id": "b", "type": "dynamical", "params": {"system": "duffing", "note": "E4"}},
+                {"id": "ring", "type": "ringmod"},
+                {"id": "half", "type": "ringmod", "params": {"mix": 0.3}},
+                {"id": "full", "type": "ringmod"},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.5}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("a.out", "ring.a"),
+                ("b.out", "ring.b"),
+                ("lfo.out", "ring.mix"),
+                ("a.out", "half.a"),
+                ("b.out", "full.a"),
+                ("a.out", "full.b"),
+                ("ring.out", "mix.in"),
+                ("half.out", "mix.in"),
+                ("full.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        sample_rate=32_000,
+        block_size=256,
     ),
 ]
 

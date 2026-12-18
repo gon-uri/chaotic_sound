@@ -1,6 +1,10 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.7** (2026-12-18). v0.7 adds playing and "chaos as composer" (ADR 0021): the
+- Status: **v0.8** (2026-12-18). v0.8 adds **coupling** (ADR 0026): one Dynamical box can
+  pull another onto its orbit through a `drive` input, a `sync` output, a `coupling` knob and
+  a `couple` setting (§4.2), with the catalog field `default_coupling` (§7); and two boxes,
+  **Noise** and **Ring modulator** (§4.15, §4.16). A box without a `drive` cable is
+  bit-identical to v0.7. v0.7 added playing and "chaos as composer" (ADR 0021): the
   **gate** convention (§3), key presses as **performance events** (§6), and five boxes:
   **Keyboard**, **Envelope**, **Chaos**, **Sample & hold** and **Quantizer** (§4.10–4.14).
   v0.6 added three effect boxes, **Filter**, **Delay** and **Reverb** (§4.6–4.9, ADR 0018). v0.5 added the owner's **tonality** knob and input (harmonic
@@ -33,14 +37,16 @@ Formulas are exact and are meant to be implemented literally in IEEE-754 float64
 | **Chaos** | `chaos` | control: x, y, z and a gate | A slow attractor: three modulators and a Poincaré-section clock |
 | **Sample & hold** | `sample_hold` | control in [0, 1] | Takes its input at each rise of a gate and keeps it |
 | **Quantizer** | `quantizer` | control (a pitch) | Rounds a pitch control to the nearest note of a scale |
+| **Noise** | `noise` | audio, and control in [0, 1] | White to pink noise; a new random value per sample |
+| **Ring modulator** | `ringmod` | audio (stereo) | Multiplies two audio signals: sum and difference tones |
 
 Systems: **Lorenz, Rössler, Chua, Rikitake dynamo, Duffing (forced)**.
 
-Not in v1 (see the roadmap): modulator properties (duty, min/max, phase), noise, effects
+Not in v1 (see the roadmap): modulator properties (duty, min/max, phase), effects
 other than the three above (chorus, distortion, …), feedback cables, MIDI devices (keys
 arrive as performance events with MIDI note numbers, §6; no velocity, no pitch bend),
 polyphony (one note per Keyboard box), a step sequencer, oversampling, and languages other
-than English.
+than English, and mutual coupling (each of two voices pulling the other, §4.2).
 
 ## 2. Glossary
 
@@ -143,7 +149,11 @@ and output shape(φ):
 | `amp` | knob + control input | [0, 1] | 1.0 |
 | `pitch` | control input | [0, 1] (no knob: `note` is the manual value) | |
 | `tonality` | knob + control input | [0, 1]: 0 = the raw attractor, 1 = fully harmonic | 0.3 |
+| `couple` | setting | an audible variable of the system: the one `sync` sends and `drive` pulls | catalog `default_coupling` |
+| `coupling` | knob + control input | [0, 1]: how hard `drive` pulls (step 6) | 0.5 |
+| `drive` | input (one cable) | audio: another box's `sync` (or any audio) | |
 | `out` | output | audio | |
+| `sync` | output | audio: the variable `couple`, level-normalized, before tonality, amp and the DC blocker (step 7) | |
 
 **Note grammar**: a letter `A`–`G` (either case), at most one accidental (`#` or `♯` sharp,
 `b` or `♭` flat), and an octave from −1 to 9, with no spaces. MIDI number
@@ -173,6 +183,7 @@ Per chunk and per sample i:
    | parameter u (**slew**, ADR 0013) | 1 − exp(−1/(τ_n·fs)), τ_n = max(0.005, 2/f_n) | the first control value (no initial glide) |
    | pitch q | α = 1 − exp(−1/(0.005·fs)) | the first control value (no initial glide) |
    | tonality τ | α = 1 − exp(−1/(0.005·fs)) | the first control value (no initial glide) |
+   | coupling c | α = 1 − exp(−1/(0.005·fs)) | 0; the state is also set to 0 in every chunk without a `drive` cable, so coupling always fades in |
 
    Here x is the cable value if connected, otherwise the knob. A state with |y| < 1e-30 is
    set to 0 (flush-to-zero).
@@ -190,6 +201,32 @@ Per chunk and per sample i:
    - Wrap phase variables (Duffing's z) to [0, 2π) with the floating-point remainder: r = fmod(x, 2π), plus 2π if r < 0, and −0 becomes +0 (Python's `%`).
    - h_max comes from the catalog.
    - **Sample timing**: the sample's output is the state *after* this advance.
+   - **Coupling** (v0.8, ADR 0026). With a `drive` cable, the equation of the variable v =
+     `couple` (index j) gains a diffusive term: dv/dτ = f_v(x) + ε·(v★ − v). Per sample,
+     before the advance, in this order (u_s from step 2, P(u_s) from step 5, and μ_v, σ_v,
+     π_v the catalog tables of v interpolated at u_s as in step 7):
+     1. c_s from the step 2 smoother (x = the `coupling` cable if connected, else the knob).
+     2. d = 0.5·(L + R), the mean of the cable's two channels; a NaN d becomes 0.
+     3. s_v = min(0.25/σ_v, 0.8/π_v) (step 7's scale), δ = d/s_v, then
+        δ = clip(δ, −B, B) with B = 1.2·π_v; v★ = μ_v + δ. (So a `sync` signal of another
+        box with the same system and knob position comes back as its own v, and any other
+        audio, even a full-scale square wave, asks only for values the variable reaches on
+        its own attractor: ±1.2 robust peaks. ±∞ is clipped like any large value.)
+     4. ε = (C·(c_s·c_s))/P(u_s), with C = 20 (`COUPLING_C`), in 1/system time: κ = ε·P =
+        20·c_s² pulls per loop of the attractor, whatever the knob `param` does. With pitch
+        lock off P(u_s) is still used (it is the orbit's own loop time).
+
+     Every RK4 stage adds the term after the right-hand side, at the stage's own point:
+     k_q[j] ← k_q[j] + ε·(v★ − point_q[j]) for q = 1 … 4 (point_1 = x, point_2,3 = x + h/2·k,
+     point_4 = x + h·k3). ε and v★ are held constant during the sample (like p). n_sub is
+     unchanged: ε·h ≤ C·h_max/P_min = C/256 < 0.08, far inside RK4's stability limit 2.78.
+     Phase variables are never coupled. The safety reset of step 8 applies unchanged.
+
+     The term is **skipped** for a chunk (the v0.7 step runs, bit-identical) when no `drive`
+     cable is connected, or when, at the chunk's start, the `coupling` knob is 0, no
+     `coupling` cable is connected and c_s = 0. Otherwise it is added on every sample of the
+     chunk (also where ε = 0). The leader is processed first (topological order, §6), so
+     a follower reads the leader's state of the same sample: there is no delay.
 7. **Audio.**
    - Per channel, the level-normalized signal r = s(u_s) · (x_obs − μ(u_s)), with
      s(u) = min(0.25/σ(u), 0.8/π(u)).
@@ -244,8 +281,13 @@ Per chunk and per sample i:
      flush-to-zero.
    - Mono puts `observable` on both channels; stereo puts `observable` on the left and
      `observable_right` on the right. Each channel has its own tonality state.
+   - **`sync`** (v0.8) = s_v·(v − μ_v) on both channels, with v = `couple` after the advance
+     and s_v, μ_v at u_s as above: the r of this step for the variable `couple`, computed
+     whether or not anything listens. It is the raw orbit, whatever tonality, amp, mute
+     (§6) and the DC blocker do to the sound. After a safety reset it carries the reset
+     state like every other output.
 8. **Safety.**
-   - A reset happens if the state becomes non-finite, leaves the catalog's bounding box
+   - A reset happens if the state becomes non-finite (also through the drive term), leaves the catalog's bounding box
      [`bounds.lo`, `bounds.hi`], or Δτ is non-finite or negative.
    - On a reset, the state goes back to the perturbed initial condition of step 9, and a
      `safety_resets` counter is incremented and reported as diagnostics.
@@ -662,6 +704,62 @@ Per sample, with x_in = `in` (0 without a cable):
 
 The output jumps from note to note; the voice that reads it smooths the jump (§4.2 step 1).
 
+### 4.15 Noise
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `color` | knob + control input | [0, 1]: 0 = white, 1 = pink | 0 |
+| `amp` | knob + control input | [0, 1] | 0.5 |
+| `seed` | setting | integer in [0, 2³¹) | stable hash of the block id |
+| `out` | output | audio (the same signal on both channels) | |
+| `rand` | output | control: a new uniform value in [0, 1) every sample | |
+
+At reset: a mulberry32 generator (§4.2 step 9) seeded with `seed` (or the CRC-32 hash of the
+block id, as for a Dynamical box), every filter state 0, and the pink gain G (below). Per
+sample:
+
+1. Two draws per sample, in this order: U and then V, uniforms of the generator. `rand` = U.
+2. White: w = (2·U − 1)·√3, with √3 = sqrt(3) in float64 (unit variance), and likewise
+   w' = (2·V − 1)·√3, the pink filter's own input (so w and p are independent).
+3. Pink: w' through six first-order sections k = 0 … 5 in series, each
+   y = x − b_k·x_prev + a_k·y_prev (then x_prev ← x, y_prev ← y, and y_prev flushed to 0
+   below 1e-30), with a_k = exp((−2π·f_p)/fs), b_k = exp((−2π·f_z)/fs),
+   f_p = 20·4^k Hz and f_z = 40·4^k Hz (2π = 2·π). A pole every two octaves and a zero an
+   octave above it: the slope alternates between −6 and 0 dB per octave, −3 dB per octave
+   (pink) on average, within about ±1 dB from 20 Hz to 20 kHz. q = the last section's
+   output, p = G·q. G = 1/√E, with E = Σ h[n]² for n = 0 … floor(fs) − 1 (in that order),
+   h the cascade's response to a unit impulse: so p has unit variance at every rate.
+4. Color: c_s from the 5 ms smoother of §4.6 (y[−1] = the first value). The mix law of §4.6:
+   g_w = sin(h·(1 − c_s)), g_p = sin(h·c_s), h = 0.5·π, recomputed when c_s changes; then
+   n = g_w·w + g_p·p. (w and p are independent, so the power stays constant: unit variance.)
+5. Level: a_s from the 5 ms smoother with y[−1] = 0 (it fades in, like a voice), g =
+   a_s^(1/(2·log₁₀2)) (§4.2 step 3, perceptual), and out = g·(0.25·n) on both channels.
+   At amp 1 the RMS is 0.25, the nominal level of a voice (§3).
+
+The pink filter runs at every color, so a live change of `color` cross-fades two running
+signals. A live change of `seed` rebuilds the box.
+
+### 4.16 Ring modulator
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `a`, `b` | inputs (one cable each) | audio | |
+| `mix` | knob + control input | [0, 1]: 0 = `a` alone, 1 = the product | 1.0 |
+| `out` | output | audio | |
+
+Per sample and channel, with x_a and x_b the inputs (0 without a cable; a non-finite sample
+is read as 0, as in §4.6):
+
+1. m_s from the 5 ms smoother of §4.6 (y[−1] = the first value) and the §4.6 mix law:
+   g_a = sin(h·(1 − m_s)), g_p = sin(h·m_s), recomputed when m_s changes.
+2. The product r = 4·x_a·x_b (the factor 4 = 1/0.25 is a power of two, so the order of the
+   two multiplications does not matter). Two independent voices at the nominal RMS 0.25
+   give a product of RMS 0.25.
+3. out = g_a·x_a + g_p·r.
+
+Without a cable on `a` or `b` the product is silence. The product of two tones at f₁ and f₂
+holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
+
 ## 5. Patch format (JSON, version 0)
 
 ```json
@@ -713,10 +811,10 @@ The output jumps from note to note; the voice that reads it smooths the jump (§
   engine.
 - **Live parameter changes** (real-time engines: `EnginePort.setParam`, or an `edit` with
   `op: "setParams"`, which behave identically; ADR 0014):
-  - Knobs (`param`, `amp`, `tonality`, `gain`, `volume`, and every knob of the effect boxes)
+  - Knobs (`param`, `amp`, `tonality`, `coupling`, `gain`, `volume`, and every knob of the effect boxes)
     and the pitch settings (`note`, `cents`, `pitch_min`, `pitch_max`, `pitch_lock`,
     `amp_curve`) update inside the running block, which keeps its state.
-  - `param`, `amp` and `tonality` move through the step 2 smoothers. `gain`, `volume` and
+  - `param`, `amp`, `tonality` and `coupling` move through the step 2 smoothers. `gain`, `volume` and
     `amp_curve` glide with the same one-pole as `amp` (5 ms); the glide snaps to its target
     within 1e-9, and a steady value is applied exactly (so renders without live changes are
     bit-identical to the reference). For `volume` the curve is applied to the gliding
@@ -724,6 +822,15 @@ The output jumps from note to note; the voice that reads it smooths the jump (§
     g = m·a_s^1.661 + (1 − m)·a_s, with m going from 1 to 0 or back.
   - Turning `tonality` to 0 live glides out over 5 ms like any knob; the step is skipped only
     once τ_s has reached 0. Turning it up again starts the tonal state from its reset value.
+  - **Coupling** (§4.2 step 6). `couple` is live too: from the next chunk `sync` sends and
+    `drive` pulls the new variable (the orbit keeps running; `sync` jumps to the new
+    variable's value). Turning `coupling` to 0 glides out like `tonality`; the term is
+    skipped once c_s has reached 0. A `drive` cable connected live fades the coupling in
+    from 0 over the step 2 smoother; removing it drops the term at the next chunk (the
+    orbit stays continuous: only its derivative changes). Edits of the leader never
+    reset the follower, and the other way round.
+  - **Noise and Ring modulator** (§4.15, §4.16): `color`, `amp` and `mix` are live knobs
+    (their smoothers); the Noise box's `seed` recreates the block.
   - `note`, `cents`, `pitch_min`, `pitch_max` and `pitch_lock` take effect from the next
     chunk. They change only how fast the ODE runs, so they do not click.
   - **Effects** (§4.6–4.9). Their knobs move through the §4.6 smoother; Delay's `time`
@@ -760,7 +867,9 @@ The output jumps from note to note; the voice that reads it smooths the jump (§
   are not part of the patch: they are not stored in the document, not undone, and absent
   from offline renders (except scripted key events, below).
   - **Mute** (`EnginePort.setMuted(id, muted)`). A muted block keeps running, so its state
-    moves on exactly as if it were heard. Each sample of its audio outputs is multiplied by
+    moves on exactly as if it were heard. Each sample of its audio outputs, except a
+    Dynamical box's `sync` (the orbit, not a sound: muting a leader must not let its
+    followers go), is multiplied by
     a gain g that moves in a straight line toward 0 (muted) or 1 (not muted) by
     1/(0.005·fs) per sample, clamped at its target: a fade of 5 ms. Control outputs are not
     touched. A block whose gain is 1 and stays 1 is not multiplied at all. The Output
@@ -797,14 +906,17 @@ The output jumps from note to note; the voice that reads it smooths the jump (§
 
 The numbers are generated by `lab/scripts/build_catalog.py` into `catalog/systems.json`
 (format `chaotic-sound-catalog`, version 2): per system the range, P(u) and μ, σ, π per
-variable, h_max, the bounding box, the initial condition and the reference value. Engines read
+variable, h_max, the bounding box, the initial condition, the reference value, and (v0.8)
+`default_coupling`, the variable a Dynamical box couples through by default (chosen by
+`docs/studies/coupling.md`: the variable that locks for every knob position and survives
+any drive). Engines read
 them from there and never hard-code them. The current catalog (details in `math/tuning.md` §4,
 ADR 0012):
 
-| System | State | Modulated parameter | Knob range | Default (dysts value) | Heard by default | Tuned by |
-|---|---|---|---|---|---|---|
-| Lorenz | x, y, z | ρ | [24.8, 69.45] | 48.03 (28) | z | peak centroid |
-| Rössler | x, y, z | c | [4.237, 8.815] | 6.562 (5.7) | x | peak centroid |
-| Chua | x, y, z | α | [13.7, 18.05] | 15.8 (15.6) | y | peak centroid |
-| Rikitake dynamo | x, y, z | μ | [0.513, 1.8] | 1.153 (1) | z | peak centroid |
-| Duffing (forced) | x, y, z = drive phase | γ | [0.3858, 0.5083] | 0.4471 (0.35) | y | drive 2π/ω |
+| System | State | Modulated parameter | Knob range | Default (dysts value) | Heard by default | Tuned by | Coupled by default |
+|---|---|---|---|---|---|---|---|
+| Lorenz | x, y, z | ρ | [24.8, 69.45] | 48.03 (28) | z | peak centroid | y |
+| Rössler | x, y, z | c | [4.237, 8.815] | 6.562 (5.7) | x | peak centroid | y |
+| Chua | x, y, z | α | [13.7, 18.05] | 15.8 (15.6) | y | peak centroid | y |
+| Rikitake dynamo | x, y, z | μ | [0.513, 1.8] | 1.153 (1) | z | peak centroid | y |
+| Duffing (forced) | x, y, z = drive phase | γ | [0.3858, 0.5083] | 0.4471 (0.35) | y | drive 2π/ω | y |

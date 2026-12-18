@@ -8,14 +8,17 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
 - `src/core/`: the pure core. No DOM, Web Audio, Node, `fetch`, timers or `async`.
   - `dsp/`: C-style kernels: `systems.ts`, `rk4.ts` (the generic RK4 renderer, the
     reference), `kernels.ts` (one hand-written, bit-identical kernel per system: a new
-    system needs one, and `test/kernels.test.ts` checks them bitwise against `rk4.ts`),
+    system needs one, and `test/kernels.test.ts` checks them bitwise against `rk4.ts`, with
+    and without the coupling term of spec §4.2 step 6: every stage adds ε·(v★ − v) to the
+    coupled component when `args.couple[0]` ≥ 0),
     `filters.ts` (smoothers, DC blocker, soft clip, `Glide` for live knobs), `effects.ts`
     (the Filter, Delay and Reverb kernels and their state, spec §4.7-4.9, and their control
     mappings as functions, e.g. `filterCutoffHz` and `filterGain`, for the editor's readouts
     and screens), `playing.ts` (the playing boxes' kernels and mappings, spec §4.10–4.14:
     `envelopeKernel`, `sampleHoldKernel`, `quantizeKernel`, `schmittGate`, and the helpers
     the editor uses for readouts: `envelopeSeconds`, `glideSeconds`, `SCALES`,
-    `quantizeMidi`, `chaosOutput`, …), `tonal.ts`
+    `quantizeMidi`, `chaosOutput`, …), `noise.ts` (the Noise and Ring modulator kernels,
+    spec §4.15–4.16, ADR 0026), `tonal.ts`
     (the tonality resynthesis), `pitch.ts`, `rng.ts`.
   - `catalog.ts` (catalog model, numpy-compatible `interp`), `patch.ts` (document rules,
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,
@@ -36,12 +39,12 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     audio with probes on or off, load/edit/reset, the worklet frame protocol).
   - `rules-*.test.ts`: one spec rule each (`rules-effects.test.ts`: the effect boxes;
     `rules-playing.test.ts`: Keyboard, Envelope, Chaos, Sample & hold, Quantizer and key
-    events).
+    events; `rules-coupling.test.ts`: coupling, Noise and the Ring modulator).
   - `documents.test.ts`: the shared document rules.
   - `kernels.test.ts`, `tonality.test.ts`, `diff.test.ts`, `engine.test.ts`, `dsp.test.ts`,
     `patch.test.ts`.
-- `bench/kernels.ts`: integrator and box timings (`node packages/engine/bench/kernels.ts`);
-  `bench/effects.ts`: the effect boxes; `bench/playing.ts`: the playing boxes.
+- `bench/kernels.ts`: integrator and box timings, and a coupled voice, Noise and the Ring
+  modulator (`node packages/engine/bench/kernels.ts`); `bench/effects.ts`: the effect boxes; `bench/playing.ts`: the playing boxes.
 
 ## Commands (from the repository root)
 
@@ -70,7 +73,11 @@ parameter properties.
   `reset()` and reuse typed arrays. Hot loops use typed arrays and scalar locals, no closures.
   In V8 also avoid, inside sample loops, calling a function that returns a number, writing
   a number into an object field, and `fill(v)`: each can box the number. Batch per chunk
-  (`interpInto`, `Glide.fill`) instead. `live.test.ts` measures this. That is also what keeps
+  (`interpInto`, `Glide.fill`) instead. `live.test.ts` measures this. Keep
+  `Dynamical.process` small: V8 inlines its calls within a total budget, and a call it stops
+  inlining boxes the numbers passed to it (seen 2026-12-18 with the coupling code). New
+  per-chunk work goes into module functions that take only arrays and integers
+  (`syncSignal`), or into branches that run only when needed (`prepareDrive`). That is also what keeps
   a C++ port mechanical.
 - **Readable for a Python programmer.** Comment TypeScript idioms when they first appear:
   `x!` means "this is not undefined" (needed with `noUncheckedIndexedAccess`); `import type`
@@ -86,6 +93,9 @@ parameter properties.
   allocate in `process()`; a held-key list lives in a typed array.
 - **Golden files** may carry `events` (key events on exact frames) and `controls` (prefixes
   of every playing box output); `renderOffline` takes `events` and `taps` for them.
+- **Coupling** (ADR 0026): a Dynamical box without a drive cable must stay bit-identical to
+  v0.7 (the skip rule sets `couple[0]` to −1). The engine's mute skips the `sync` port: a
+  muted leader keeps driving its followers.
 - **Live probes** (ADR 0017) only read signals: never let them change a sample. A block
   reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
   without them is simply left out of the frames. Keep probe work behind one

@@ -86,6 +86,16 @@ is a float64. JavaScript has no separate int type, so `3` and `3.0` are the same
 - **`>>> 0`, `Math.imul`, `| 0`.** 32-bit integer arithmetic for the random number generator
   and CRC-32 (`src/core/dsp/rng.ts`). JavaScript numbers are float64, so these operators force
   unsigned or signed 32-bit wrap-around, like `& 0xFFFFFFFF` in Python.
+- **`field?: T` in an `interface`** is an optional field (it may be missing, so reading it
+  gives `T | undefined`). `TunedRenderArgs` has `couple?`, `eps?` and `vstar?`: callers
+  without coupling leave them out, and the kernels read `args.couple?.[0] ?? -1`
+  ("index 0 of `couple` if it exists, else −1"). `a.eps!` then says "present whenever
+  `couple` is".
+- **A one-element typed array as a mutable box** (`new Int32Array(1)`, `new Float64Array(1)`):
+  a kernel argument that the caller changes between chunks or that the kernel writes back,
+  like passing a one-element numpy array to a numba function. The Dynamical box sets
+  `couple[0]` to the coupled index, or to −1 to skip the term, without rebuilding the
+  argument object.
 
 ## Classes and errors
 

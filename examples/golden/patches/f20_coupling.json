@@ -1,0 +1,206 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.03
+      }
+    },
+    {
+      "id": "sq",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.02
+      }
+    },
+    {
+      "id": "l1",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "l2",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "c2",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "E3",
+        "couple": "x",
+        "coupling": 0.2
+      }
+    },
+    {
+      "id": "r1",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "A2"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "A2"
+      }
+    },
+    {
+      "id": "r3",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "A2",
+        "coupling": 1.0
+      }
+    },
+    {
+      "id": "k1",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "note": "C4"
+      }
+    },
+    {
+      "id": "k2",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "note": "C4"
+      }
+    },
+    {
+      "id": "d1",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "G3"
+      }
+    },
+    {
+      "id": "d2",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "G3"
+      }
+    },
+    {
+      "id": "src",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "A1"
+      }
+    },
+    {
+      "id": "l3",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A4",
+        "couple": "x",
+        "coupling": 0.8
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "l1.sync",
+      "to": "l2.drive"
+    },
+    {
+      "from": "c1.sync",
+      "to": "c2.drive"
+    },
+    {
+      "from": "r1.sync",
+      "to": "r2.drive"
+    },
+    {
+      "from": "r2.sync",
+      "to": "r3.drive"
+    },
+    {
+      "from": "sq.out",
+      "to": "k2.param"
+    },
+    {
+      "from": "k1.sync",
+      "to": "k2.drive"
+    },
+    {
+      "from": "d1.sync",
+      "to": "d2.drive"
+    },
+    {
+      "from": "tri.out",
+      "to": "d2.coupling"
+    },
+    {
+      "from": "src.out",
+      "to": "l3.drive"
+    },
+    {
+      "from": "l2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "c2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "r3.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "k2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "d2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "l3.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}
