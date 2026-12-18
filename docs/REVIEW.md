@@ -1283,3 +1283,39 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     mutual coupling does (11 % against 5 % each), and the older per-variable hint
     ("copies from about 22 %") sits next to the new one ("in step from about 8 %"); a
     copied pair turned back to Coupling 0 sometimes stays copied for many seconds.
+
+**The first preset and the quiet presets (ADR 0043), at your request.**
+
+82. **Welcome card 1 is now "Butterfly Sings"** (Spanish "La mariposa canta"). A slow
+    Lorenz orbit in a Chaos box plays one Lorenz voice through a scale (A minor
+    pentatonic); each loop of the orbit is a breath; an echo and a room give it space. It
+    sounds at one press, needs one system (one 17 kB download), and answers the computer
+    keys: a key moves the running tune to that note, H brings it home. Nine boxes.
+83. **How it was chosen**: four designs from four angles (one voice made alive, chaos
+    writes the tune, two voices in a relation, plays itself and answers you), each
+    measured offline; three judges (a newcomer, a musician, an engineer) re-measured and
+    scored them. All three picked the first; the build grafted the keys from the fourth
+    and a room from the second. Three reviewers then looked for faults, and a second pass
+    fixed what held. *Nobody listened: the numbers cannot say whether the runs inside a
+    breath sound sung or like a scale exercise. Listen to it beside Endless Melody.*
+84. **The featured order**: Butterfly Sings, Strange Attractor Choir, Butterfly Twins,
+    Play Me. **Endless Melody leaves the welcome** (card 1 now carries its idea) and
+    stays in the gallery. Two cards are now called "Butterfly …" (your call).
+85. **No preset is excused from the loudness window any more** (one demo is:
+    `15_lorenz_drummer`). What changed, for your ear:
+    - **Play Me** (−24.7 → −16.6 LUFS): a linear amp curve, more sustain, less resonance.
+    - **Clock and Trigger** (−33.9 → −17.5): the kick an octave up (A2) with a 437 ms
+      decay, the hat at A6. *Is the kick still a kick?*
+    - **Dynamo Drummer** (−28.7 → −17.8): the drum moved from D2 to C4, a tom. Its "try
+      this" now also sets the decay to 100 ms.
+    - **Melody and Weather** (−26.1 → −16.4): the pluck now also opens the filter, and
+      the loudness range fell from 6.5 to 1.6 LU. *Is the weather still audible?*
+    - **Pendulum Swing** (−19.1 → −16.7): one knob, the filter's resonance.
+    A first pass had made the two drum presets loud by making the hits long; two reviewers
+    measured that the pauses were gone, and the second pass got the level from pitch,
+    Tonality and the hat instead.
+86. **Limits of Butterfly Sings, kept and documented**: keys above F5 pin the tune at the
+    top of the voice's range (C7); once a key has moved the tune, the Quantizer's face
+    shows the note before the move.
+87. "All five systems sing" on Strange Attractor Choir became "Five systems" (there are
+    nine voices now).

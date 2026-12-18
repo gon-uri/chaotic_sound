@@ -13,12 +13,19 @@ musicians curious about math.
   0014), the effect boxes Filter, Delay and Reverb (ADR 0018), and the playing boxes
   Keyboard, Envelope, Chaos, Sample & hold and Quantizer with gates and key events (ADR
   0021). Spec v0.8 adds one-way coupling between voices (synchronization) and the Noise and
-  Ring modulator boxes (ADR 0026). The catalog has nine systems: Lorenz, Rössler, Chua,
+  Ring modulator boxes (ADR 0026). The catalog has nine voices: Lorenz, Rössler, Chua,
   Rikitake, Duffing, and Moore–Spiegel, Aizawa, Rucklidge and Sprott's jerk (ADR 0029).
+  **Spec v0.9** (batch 4, on `improve/batch-4`) adds a `route` range that walks through
+  period doubling into chaos on Rössler, Chua and Sprott's jerk (ADR 0033), a tenth system
+  that only the Chaos box runs, the Hindmarsh–Rose bursting neuron (catalog field `boxes`,
+  period method `burst`; ADR 0038), and drive loops: voices that drive each other are
+  integrated as one joint system (ADR 0039).
 - Phase 2 is done for the engine: the TypeScript engine in `packages/engine/`, verified
   against the golden vectors and run live in the browser through `apps/playground/`. It
   also reports live probes for the displays (ADR 0017) and takes performance state that is
-  not part of a patch: mutes and key events (spec §6).
+  not part of a patch: mutes and key events (spec §6), and more systems for a running
+  engine (`addSystems`, ADR 0034). Probes that only the faces read (the phase probe of a
+  driven voice, `loop_hz`, the neuron's dense trail) exist in TypeScript only.
 - Phase 3 is under way in `apps/web/` (React + React Flow + Zustand): the instrument UI
   with live screens on every box and three themes (ADR 0019, `docs/design/web-app.md`,
   `docs/design/visual-identity.md`), Learn more as an exhibit with an Atlas of the systems
@@ -29,7 +36,17 @@ musicians curious about math.
   `docs/design/lessons.md`), touch, phones and accessibility (ADR 0028,
   `docs/design/touch-and-accessibility.md`), the faces of coupling with a lock meter (ADR
   0031), Spanish (ADR 0030, `docs/design/spanish-glossary.md`), and a catalog that loads
-  one system at a time (ADR 0032).
+  one system at a time (ADR 0032). Batch 4 added the face of the route (ADR 0040), of
+  mutual coupling (ADR 0041) and of the neuron (ADR 0042), nine lessons (ids
+  `what-is-chaos`, `in-tune`, `section`, `order`, `two-become-one`, `chaos-or-noise`,
+  `road-to-chaos`, `huygens-clocks`, `neuron`), a teacher's page with a curtain that hides
+  the wiring (ADR 0035, `docs/design/teaching.md`), and the first preset, Butterfly Sings
+  (ADR 0043).
+- **Every preset and every demo the gallery shows sits in a loudness window** (−16 LUFS ±
+  2.5, ADR 0036). `apps/web/test/presetLevels.test.ts` fails otherwise and says what to
+  change. Envelope, glide, filter and delay knobs are positions, not seconds or hertz.
+- **History is sourced** (ADR 0037): a claim on a system page is supported by a source in
+  its Sources section, marked as ours, or left out.
 - **Every text a visitor reads has a Spanish twin** in a `*.es.ts` file beside the English
   one (system pages: `docs/systems/es/`). A new string, preset, lesson or system page
   without Spanish fails `npm run check` or `npm test`. Never read a strings table (`t.x`)
@@ -39,7 +56,8 @@ musicians curious about math.
   names it. Code that needs the tables must wait for them (see ADR 0032).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
-  batch 1), batch 3 on `improve/batch-3` (which contains both). None is merged into `main`.
+  batch 1), batch 3 on `improve/batch-3`, batch 4 on `improve/batch-4` (each contains the
+  ones before). None is merged into `main`.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map
@@ -83,10 +101,17 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
   grows past the size budget in `apps/web/scripts/check-budget.ts`)
 - `npm run e2e`: end-to-end browser tests (Playwright driving the installed Chrome against
   the production build; not part of `npm test`). More address flags: `?nowelcome` (skip the
-  welcome), `?nosw` (no offline service worker), `?lesson=<id>` (open a guided lesson)
+  welcome), `?nosw` (no offline service worker), `?lesson=<id>` (open a guided lesson),
+  `?teach` or `?teach=<lesson id>` (the teacher's page; `?print` for the worksheet),
+  `?curtain` (hide the wiring)
   Others: `?lang=es` / `?lang=en` (the language), and in development only
   `?slowcatalog=<ms>` and `?failcatalog` (a slow or failing download of the systems).
   `E2E_PORT=<n> npm run e2e` runs the tests on another port (for parallel worktrees).
+- `npm run audit`: renders and measures every preset, lesson patch and demo (about 4
+  minutes) and rewrites `docs/studies/preset-audit.md`, `docs/figures/audit/` and the data
+  of the listening booth (`?booth`, development only). Rerun it after changing a patch.
+- Run one engine test from `packages/engine` (`npx vitest run <name>`): from the root, a
+  path filter also matches copies in `.claude/worktrees/`.
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
 - The `.claude/launch.json` configs call Node by absolute path, because `~/.local/bin` may not
   be on the app's PATH.

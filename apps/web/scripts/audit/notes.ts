@@ -6,13 +6,12 @@
 
 export const NOTES: Readonly<Record<string, string>> = {
   "lesson/chaos_or_noise":
-    "Its Envelope times were fixed (decay and release 0.575 = 0.2 s, attack 0.175 = 5 ms): " +
-    "it rose from −53.7 to about −28 LUFS. Still sparse by design: one plucked voice (the " +
-    "other starts muted) with sustain 0, a note every 0.3 s, so about half of its 50 ms " +
-    "windows are silent. Output volume 0.8 → 1.0 would gain 3.2 dB (agent T, lessons).",
+    "Reworked twice (it was −53.7 LUFS: envelope times written as seconds). Now Output 1, " +
+    "decay and release 0.4 s and a sustain floor of 0.3: no silent stretches. Listen for " +
+    "whether the two melodies are still easy to compare now that the notes are less plucked.",
   "lesson/section":
     "One note a second (period_s 1) with a 100 ms decay to sustain 0.3: sparse by design, " +
-    "so quiet in LUFS. Its Output volume 0.8 → 1.0 would gain 3.2 dB (agent T, lessons).",
+    "so quiet in LUFS. Its Output volume is 1.0 already.",
   "lesson/in_tune":
     "Not flagged (under 25 cents): its Lorenz voice reads about +10 cents. It is the " +
     "tonality mix, not the tuning table nor the estimator: Lorenz at A3 reads +0.7 cents " +
@@ -34,24 +33,21 @@ export const NOTES: Readonly<Record<string, string>> = {
     "seconds) at Output volume 1 and amp 1: no gain stage left, peaks 18 dB over the " +
     "loudness. Excused from the window by name in presetLevels.test.ts (ADR 0036 addendum).",
   "preset/play_me":
-    "The first featured preset, 6 LU under the window with the audit's phrase. Its Output " +
-    "volume is 0.9; turning it to 1.0 gains only 1.5 dB, and no other knob in the patch " +
-    "raises the level (the filter's resonance 0.45 costs 4.7 dB of pass band, spec §4.7). " +
-    "Left as it is: louder means another sound (envelope sustain, resonance). Owner's call.",
+    "Reworked (ADR 0043; it was −24.7 LUFS): a linear amp curve, sustain 0.7, resonance " +
+    "0.45 → 0.25, a little more echo. Now the fourth welcome card. Listen for whether the " +
+    "filter still opens with each note.",
   "preset/clock_and_trigger":
-    "Two short percussive voices (25 ms and 158 ms decays) at Output volume 1.0: there is " +
-    "no gain stage left. Its peaks are 24 dB above its loudness, typical of drums; it may " +
-    "sound less quiet than its LUFS say. Owner's call.",
+    "Reworked (ADR 0043; it was −33.9 LUFS): the kick an octave up (A2) with a 437 ms " +
+    "decay and Tonality 0.6, the hat at A6. Listen: is the kick still a kick?",
   "preset/dynamo_drummer":
-    "A Duffing drum at D2 (73 Hz) with a 251 ms decay, Output volume 1.0: no gain stage " +
-    "left. (Its pitch reads −116 cents with a broad peak, prominence 0.21: a drum, not a " +
-    "tuning fault, and not flagged.)",
+    "Reworked (ADR 0043; it was −28.7 LUFS): the drum moved from D2 to C4 (a tom) with a " +
+    "437 ms decay and Tonality 0.6. Listen: bursts, then pauses.",
   "preset/melody_and_weather":
-    "A plucked melody through a filter, an echo and a hall at Output volume 1.0: no gain " +
-    "stage left. Owner's call.",
+    "Reworked (ADR 0043; it was −26.1 LUFS): the pluck envelope now also opens the filter " +
+    "(a Control sum, `bright`), so the weather no longer closes it to 80 Hz. The loudness " +
+    "range fell from 6.5 to 1.6 LU. Listen: is the weather still audible?",
   "preset/pendulum_swing":
-    "0.6 LU under the window at Output volume 1.0. Its amp follows a ramp with the linear " +
-    "curve (the swing is the point), so no level knob is left.",
+    "Reworked (ADR 0043): one knob, the filter's resonance 0.3 → 0.1 (+2.5 dB).",
   "preset/simplest_choir":
     "Three mono voices through the hall (mix 0.35). The imbalance comes from the Reverb with " +
     "a low drone: without the hall the patch is balanced (0.0 dB); with it, −4.8 dB at A2 " +
@@ -67,4 +63,8 @@ export const NOTES: Readonly<Record<string, string>> = {
     "Its Chaos box (period 10 s) moves the filter's cutoff and the echo time, so the level " +
     "breathes by design (loudness range 19 LU). Listen for whether the quiet stretches " +
     "drop out.",
+  "preset/butterfly_sings":
+    "The first welcome card (ADR 0043): a slow Lorenz orbit plays one Lorenz voice through " +
+    "a scale; each loop is a breath. Listen for whether the runs inside a breath sound " +
+    "sung or like a scale exercise, and compare with the demo Endless Melody.",
 };

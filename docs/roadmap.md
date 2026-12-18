@@ -176,7 +176,7 @@ below the chaotic range and a study of the tuning there). Still waiting for the 
 historical photographs (3.4), a listening pass, and the review of the Spanish and of the
 history on the four new system pages.
 
-### Batch 4 (in progress, started 2026-12-18; branch `improve/batch-4`)
+### Batch 4 (done, 2026-12-18; branch `improve/batch-4`)
 
 What the first three batches left open, by what they would give a visitor:
 
@@ -209,8 +209,37 @@ How the batch is cut (one agent per row; the engine chain goes one agent at a ti
 | U `mutual` | Mutual coupling (a drive loop between two voices) and a phase-lock probe, spec, both engines | 0039 | 2, after R and V |
 | F `routefaces` | The face of the route (a live bifurcation diagram) and the lesson "The road to chaos" | 0040 | 2, after R |
 | G `mutualfaces` | The faces of mutual coupling and the lesson "Huygens' clocks" | 0041 | 3, after U |
+| N `neuronface` | The neuron's face in the Chaos box (a scrolling spike train) and the lesson "A neuron that keeps time" | 0042 | 3, after H |
+| D `demos` | The demos' levels, fixed in the lab script, with their golden files; the level guard covers the gallery's demos; the Reverb's balance study | 0036 (addendum) | 3, after A |
+| panel `presets` | The first preset a visitor hears (four designs, three judges, three reviewers) and the five quiet presets reworked, at the owner's request | 0043 | 3 |
 
 Item 1 (listening) stays with the owner; agent A prepares it with measurements.
+
+What it delivered: spec v0.9 (a `route` range through period doubling on Rössler, Chua and
+Sprott's jerk; the Hindmarsh–Rose neuron as a tenth system for the Chaos box; drive loops
+between voices integrated as one system; `addSystems` on a running engine), nine lessons
+with a teacher's page and six classes, an audit that renders and measures every patch
+(`npm run audit`, the booth at `?booth`), sourced history on every system page, and a new
+first preset. Results and open decisions: `docs/REVIEW.md` G5.
+
+### Batch 5 (proposed)
+
+Batch 4 ends with the owner's listening pass; batch 5 starts from its notes.
+
+1. **Fixes from the listening pass** (the booth exports the notes as Markdown).
+2. **A Reverb that is balanced for drones**: modulated line lengths (spec change, every
+   golden file with a Reverb regenerated); `docs/studies/reverb-balance.md`.
+3. **Tonality that stays in tune**: at Tonality 0.3–0.5 a Lorenz voice reads 9 cents
+   sharp (0.8 at 0 and 1). A study of where the offset comes from, then a fix in the mix.
+4. **Rhythm pieces**: rework the demo `15_lorenz_drummer` (the last patch excused from the
+   loudness window), a second neuron preset (two neurons as a polyrhythm).
+5. **The Stage for loops**: voices of a ring on a circle, so the links do not overlap.
+6. **Faster drive loops**: hand-written loop kernels per system (a loop costs 1.6–2.4
+   times two free voices today).
+7. **Real devices**: a phone, a MIDI keyboard, a screen reader and a printed worksheet,
+   with the owner.
+8. **Release**: merge batches 1 to 4 into `main` and deploy (the owner's step), then the
+   historical photographs if the owner says yes.
 
 ### Verdict on the ideas recorded below
 

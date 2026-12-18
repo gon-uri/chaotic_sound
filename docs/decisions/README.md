@@ -56,6 +56,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0040](0040-the-face-of-the-route.md) | The face of the route: a chaos/route switch, a live bifurcation diagram that is a slider, the ladder of sub-tones, the lesson "The road to chaos", slimmer system chunks | Proposed |
 | [0041](0041-the-faces-of-mutual-coupling.md) | The faces of mutual coupling: four states (free, in step, copying, silent), two pendulums for the phase, the common pitch from a `loop_hz` probe, hints from the tongue table, the lesson "Huygens' clocks" | Proposed |
 | [0042](0042-the-face-of-the-neuron.md) | The face of the neuron: a scrolling spike train in the Chaos box (a denser probe trail for bursters), the lesson "A neuron that keeps time", burst histograms in Learn more | Proposed |
+| [0043](0043-the-first-thing-a-visitor-hears.md) | The first thing a visitor hears: Butterfly Sings as welcome card 1 (chosen by a panel of four designs and three judges), the five quiet presets reworked into the loudness window | Proposed |
 
 Template:
 
