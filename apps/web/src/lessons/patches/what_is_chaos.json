@@ -1,0 +1,61 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "twin_a",
+      "type": "chaos",
+      "params": { "system": "lorenz", "period_s": 0.5 },
+      "ui": { "x": 40, "y": 40 }
+    },
+    {
+      "id": "twin_b",
+      "type": "chaos",
+      "params": { "system": "lorenz", "period_s": 0.5 },
+      "ui": { "x": 40, "y": 550 }
+    },
+    {
+      "id": "voice_a",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "pitch_min": "A2",
+        "pitch_max": "A4",
+        "tonality": 0.8,
+        "seed": 1
+      },
+      "ui": { "x": 410, "y": 40 }
+    },
+    {
+      "id": "voice_b",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "pitch_min": "A2",
+        "pitch_max": "A4",
+        "tonality": 0.8,
+        "seed": 1
+      },
+      "ui": { "x": 410, "y": 550 }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": { "gain": 0.5 },
+      "ui": { "x": 772, "y": 450 }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": { "volume": 0.8 },
+      "ui": { "x": 1074, "y": 403 }
+    }
+  ],
+  "cables": [
+    { "from": "twin_a.x", "to": "voice_a.pitch" },
+    { "from": "twin_b.x", "to": "voice_b.pitch" },
+    { "from": "voice_a.out", "to": "mix.in" },
+    { "from": "voice_b.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "out.in" }
+  ]
+}

@@ -118,6 +118,7 @@ function Transport(): ReactNode {
       <button
         type="button"
         className={`play-button${playing ? " playing" : ""}`}
+        data-lesson="play"
         aria-pressed={playing}
         title={withShortcut(t.play, "play")}
         onClick={togglePlay}

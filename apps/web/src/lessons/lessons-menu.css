@@ -1,0 +1,105 @@
+/* The ways into the lessons: the toolbar's menu and the welcome's entry (first load). */
+
+.lesson-menu {
+  width: 340px;
+}
+.lesson-menu .lesson-item {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 7px var(--space-3);
+}
+/* The open lesson: a bar on the left (a tinted background would dim the muted text). */
+.lesson-menu .lesson-item.current {
+  box-shadow: inset 2px 0 0 var(--control);
+}
+.lesson-item-n {
+  grid-row: 1 / 3;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.lesson-item-title {
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.lesson-item-meta {
+  display: inline-flex;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lesson-check {
+  color: var(--control);
+}
+.lesson-item-promise {
+  grid-column: 2 / 4;
+  font-family: var(--font-text);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  line-height: 1.35;
+}
+.lesson-item-mark {
+  color: var(--control);
+}
+.lesson-restore {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.lesson-loading {
+  position: fixed;
+  right: var(--space-4);
+  bottom: 40px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* The welcome's entry: the most inviting way in, so it spans its own line. */
+.lesson-entry {
+  order: -1;
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--control) 8%, var(--panel));
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease);
+}
+.lesson-entry:hover {
+  background: color-mix(in oklab, var(--control) 16%, var(--panel));
+}
+.lesson-entry-kicker {
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--control);
+}
+.lesson-entry-text {
+  font-family: var(--font-text);
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+.lesson-entry-arrow {
+  font-size: var(--text-lg);
+  color: var(--control);
+}
+
+@media (max-width: 1120px) {
+  .lesson-button-label {
+    display: none;
+  }
+}
