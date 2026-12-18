@@ -15,7 +15,7 @@
       "type": "envelope",
       "params": {
         "attack": 0.0,
-        "decay": 0.6,
+        "decay": 0.68,
         "sustain": 0.0,
         "release": 0.55
       }
@@ -25,8 +25,9 @@
       "type": "dynamical",
       "params": {
         "system": "duffing",
-        "note": "D2",
-        "tonality": 0.2
+        "note": "C4",
+        "tonality": 0.6,
+        "amp_curve": "linear"
       }
     },
     {

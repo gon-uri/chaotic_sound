@@ -27,13 +27,7 @@ const SLACK = 1;
  * audit report, docs/studies/preset-audit.md).
  */
 const QUIET_BY_DESIGN: Readonly<Record<string, string>> = {
-  clock_and_trigger:
-    "two short percussive voices at Output volume 1; peaks 24 dB over the loudness",
-  dynamo_drummer: "one percussive voice at Output volume 1",
-  melody_and_weather: "a sparse plucked melody at Output volume 1",
-  play_me: "a filtered lead (resonance costs 4.7 dB); Output volume 0.9 → 1 gains only 1.5 dB",
-  pendulum_swing: "its amp swings (linear curve, ramp) by design, at Output volume 1",
-  // Demos (examples/patches/, written by lab/scripts/render_demos.py).
+  // Demos (examples/patches/, written by lab/scripts/render_demos.py). No preset is excused.
   "15_lorenz_drummer":
     "one percussive Chua voice (a 251 ms hit) at Output volume 1 and amp 1; peaks 18 dB " +
     "over the loudness, so the window would need a longer, other sound",

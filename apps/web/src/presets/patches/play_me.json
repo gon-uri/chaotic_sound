@@ -15,7 +15,7 @@
       "params": {
         "attack": 0.2,
         "decay": 0.55,
-        "sustain": 0.55,
+        "sustain": 0.7,
         "release": 0.6
       }
     },
@@ -24,7 +24,8 @@
       "type": "dynamical",
       "params": {
         "system": "lorenz",
-        "tonality": 0.7
+        "tonality": 0.7,
+        "amp_curve": "linear"
       }
     },
     {
@@ -32,7 +33,7 @@
       "type": "filter",
       "params": {
         "cutoff": 0.75,
-        "resonance": 0.45
+        "resonance": 0.25
       }
     },
     {
@@ -40,8 +41,8 @@
       "type": "delay",
       "params": {
         "time": 0.55,
-        "feedback": 0.35,
-        "mix": 0.25,
+        "feedback": 0.4,
+        "mix": 0.3,
         "ping_pong": true
       }
     },
@@ -49,7 +50,7 @@
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 0.9
+        "volume": 1
       }
     }
   ],

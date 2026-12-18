@@ -45,7 +45,19 @@ export interface PresetMeta {
 }
 
 export const PRESET_META: readonly PresetMeta[] = [
-  // Featured: the welcome's big cards (one to play, one chord, one that composes, one lesson).
+  // Featured: the welcome's big cards (ADR 0043): one that sings at once and answers the keys,
+  // one chord, one lesson, one to play yourself.
+  {
+    file: "butterfly_sings",
+    title: "Butterfly Sings",
+    description:
+      "A slow Lorenz butterfly sings: where its trail is drawing, left to right, is the note.",
+    tags: ["start here", "generative", "playable", "voice"],
+    system: "lorenz",
+    tryThis:
+      "Watch the bright head of the trail on the Chaos box (wings): further right, higher note; each loop is a breath. Press a key (A S D F G H J, or tap the Keyboard box): the tune moves to that key; H brings it home.",
+    featured: 1,
+  },
   {
     file: "play_me",
     title: "Play Me",
@@ -54,13 +66,13 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "lorenz",
     tryThis:
       "Play with A S D F G H J K (W E T Y U for the sharps); Z and X change the octave. Hold one key and press another to hear the glide.",
-    featured: 1,
+    featured: 4,
     needsKeys: true,
   },
   {
     file: "strange_attractor_choir",
     title: "Strange Attractor Choir",
-    description: "All five systems sing an A minor chord in a large hall.",
+    description: "Five systems sing an A minor chord in a large hall.",
     tags: ["start here", "chord", "drone", "effects"],
     system: "rikitake",
     tryThis: "Turn one voice's Tonality down to 0: its smooth tone turns back into raw chaos.",
@@ -91,7 +103,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "rossler",
     tryThis:
       "They start as one voice and part within a fraction of a second: the butterfly effect. Press Stop, then Play, to hear the start again.",
-    featured: 4,
+    featured: 3,
   },
   {
     file: "16_endless_melody",
@@ -101,7 +113,6 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "rossler",
     tryThis:
       "Change the Quantizer's scale while it plays, or set the Chaos box's section to x: every note becomes the same (the plane always cuts x at the same value).",
-    featured: 3,
   },
   // Playing and composing (batch 2).
   {
@@ -116,11 +127,11 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "dynamo_drummer",
     title: "Dynamo Drummer",
-    description:
-      "Rikitake's dynamo drums at each reversal of its field: bursts, then long silences.",
+    description: "Rikitake's dynamo drums at each reversal of its field: bursts, then pauses.",
     tags: ["rhythm", "generative", "science"],
     system: "rikitake",
-    tryThis: "Switch the Chaos box's section to z: the reversals give way to a steady beat.",
+    tryThis:
+      "Switch the Chaos box's section to z and set the Envelope's decay to 100 ms: the reversals give way to a steady drum roll.",
   },
   {
     file: "clock_and_trigger",
@@ -398,7 +409,7 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "06_chaotic_chord",
     title: "Chaotic Chord",
-    description: "All five systems in one chord, Lorenz slowly swept.",
+    description: "Five systems in one chord, Lorenz slowly swept.",
     tags: ["chord", "drone"],
     system: "lorenz",
     tryThis: "Mute voices one at a time with their Amp knobs.",

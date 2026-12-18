@@ -135,13 +135,22 @@ describe("the catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("four featured presets, in order: the first one is played, another composes", () => {
+  test("four featured presets, in order: the first sounds at one press, another is played", () => {
     const f = featured();
     expect(f.map((p) => p.featured)).toEqual([1, 2, 3, 4]);
-    expect(f[0]!.needsKeys).toBe(true);
-    expect(f.some((p) => p.patch.blocks.some((b) => b.type === "chaos") && !p.needsKeys)).toBe(
-      true,
+    // ADR 0043: the first card sounds at once (no keys to find), composes with a Chaos box,
+    // answers the keys, and waits for one system's download only.
+    const first = f[0]!;
+    expect(first.id).toBe("butterfly_sings");
+    expect(first.needsKeys).toBe(false);
+    expect(first.patch.blocks.some((b) => b.type === "chaos")).toBe(true);
+    expect(first.patch.blocks.some((b) => b.type === "keyboard")).toBe(true);
+    const systems = new Set(
+      first.patch.blocks.map((b) => b.params?.system).filter((s) => s !== undefined),
     );
+    expect([...systems]).toEqual(["lorenz"]);
+    // One card still waits for the visitor's own playing (Play Me).
+    expect(f.some((p) => p.needsKeys)).toBe(true);
   });
 
   test("the featured system is played by the patch (a voice or a Chaos box)", () => {
