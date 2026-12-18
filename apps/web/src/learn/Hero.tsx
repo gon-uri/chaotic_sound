@@ -378,7 +378,7 @@ function CameraFit(): null {
     // Distance at which the attractor (radius about 1.1, more for portrait views, where
     // perspective and the turning make its corners swing out) fits the narrower direction.
     const radius = aspect >= 1 ? 1.1 : 1.4;
-    const dist = Math.max(3, radius / Math.tan(halfFov) / Math.min(1, aspect));
+    const dist = Math.max(3.1, radius / Math.tan(halfFov) / Math.min(1, aspect));
     camera.position.setLength(dist);
     camera.updateProjectionMatrix();
   }, [camera, size]);
@@ -404,12 +404,21 @@ export function Hero({
     <div className="hero-canvas" role="img" aria-label={label}>
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0.25, 0.5, 3], fov: 42 }}
+        camera={{ position: [0.25, 0.2, 3], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <Trace shape={shape} tokens={tokens} stage={stage} />
-        <Tracers shape={shape} tokens={tokens} stage={stage} blockId={blockId} reduced={reduced} />
-        <Axes shape={shape} tokens={tokens} />
+        {/* A little smaller than [-1, 1]³, so that turning corners stay in view. */}
+        <group scale={0.88}>
+          <Trace shape={shape} tokens={tokens} stage={stage} />
+          <Tracers
+            shape={shape}
+            tokens={tokens}
+            stage={stage}
+            blockId={blockId}
+            reduced={reduced}
+          />
+          <Axes shape={shape} tokens={tokens} />
+        </group>
         <CameraFit />
         <OrbitControls
           autoRotate={!reduced}
