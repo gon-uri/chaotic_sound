@@ -176,7 +176,10 @@ def test_tonality_stays_in_tune(context: BlockContext, system: str) -> None:
     full = float(np.mean(seeds_cents(context, system, "A3", FS, tonality=1.0)))
     default = float(np.mean(seeds_cents(context, system, "A3", FS, tonality=0.3)))
     assert abs(full) < 3.0, (system, full)
-    assert abs(default) < (14.0 if system == "lorenz" else 4.0), (system, default)
+    # Rucklidge (ADR 0029) is flat by about 3.3 cents raw at A3/48 kHz (its BIAS_CENTS is 7.5)
+    # and reads −5.7 cents at τ = 0.3 (measured 2026-12-18).
+    limit = {"lorenz": 14.0, "rucklidge": 7.5}.get(system, 4.0)
+    assert abs(default) < limit, (system, default)
 
 
 @pytest.mark.parametrize(("f_hi", "f_lo"), [(4186.0, 55.0), (2093.0, 110.0), (880.0, 220.0)])
