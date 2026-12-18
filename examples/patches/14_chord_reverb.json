@@ -7,8 +7,7 @@
       "type": "modulator",
       "params": {
         "shape": "square",
-        "period_s": 8.0,
-        "mode": "once"
+        "period_s": 16.0
       }
     },
     {
@@ -70,7 +69,7 @@
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 0.9
+        "volume": 0.73
       }
     }
   ],
