@@ -125,6 +125,58 @@ def one_voice(params: Doc, *, control: Doc | None = None, port: str = "") -> Doc
     return patch_doc(blocks, cables)
 
 
+def system_tour(system: str, *, other: str, couple_note: str = "A3") -> Doc:
+    """One new system in every role (ADR 0029).
+
+    A leader whose knob a triangle sweeps (heard on its tuning variable and, on the right, on
+    ``other``); a follower pulled through its default variable by the leader's ``sync``; a
+    voice at the top of the knob with pitch lock off; and a Chaos box of the same system that
+    drives that voice's amp.
+    """
+    return patch_doc(
+        [
+            {"id": "tri", "type": "modulator", "params": {"shape": "triangle", "period_s": 0.05}},
+            {
+                "id": "lead",
+                "type": "dynamical",
+                "params": {"system": system, "note": couple_note, "observable_right": other},
+            },
+            {
+                "id": "fol",
+                "type": "dynamical",
+                "params": {"system": system, "note": couple_note, "coupling": 0.8},
+            },
+            {
+                "id": "top",
+                "type": "dynamical",
+                "params": {
+                    "system": system,
+                    "note": "E2",
+                    "param": 1.0,
+                    "pitch_lock": False,
+                    "observable": other,
+                },
+            },
+            {
+                "id": "slow",
+                "type": "chaos",
+                "params": {"system": system, "period_s": 0.01, "section": "y"},
+            },
+            {"id": "mix", "type": "sum", "params": {"gain": 0.4}},
+            {"id": "out", "type": "output"},
+        ],
+        [
+            ("tri.out", "lead.param"),
+            ("lead.sync", "fol.drive"),
+            ("slow.z", "top.amp"),
+            ("lead.out", "mix.in"),
+            ("fol.out", "mix.in"),
+            ("top.out", "mix.in"),
+            ("mix.out", "out.in"),
+        ],
+    )
+
+
 @dataclass(frozen=True)
 class Fixture:
     """A golden-only patch: what it covers, the patch and how to render it."""
@@ -816,6 +868,35 @@ FIXTURES = [
                 ("mix.out", "out.in"),
             ],
         ),
+        sample_rate=32_000,
+        block_size=256,
+    ),
+    Fixture(
+        "f24_moorespiegel",
+        "Moore–Spiegel (ADR 0029) in every role: swept leader, follower through y, the top of "
+        "the knob with pitch lock off, and a Chaos box.",
+        system_tour("moorespiegel", other="z"),
+    ),
+    Fixture(
+        "f25_aizawa_44k1",
+        "Aizawa (ADR 0029) at 44.1 kHz with blocks of 100: swept leader, follower through z "
+        "(its default), the top of the knob with pitch lock off, and a Chaos box.",
+        system_tour("aizawa", other="z"),
+        sample_rate=44_100,
+        block_size=100,
+    ),
+    Fixture(
+        "f26_rucklidge",
+        "Rucklidge (ADR 0029) in every role: swept leader, follower through y, the top of the "
+        "knob with pitch lock off, and a Chaos box.",
+        system_tour("rucklidge", other="x"),
+    ),
+    Fixture(
+        "f27_sprottjerk_32k",
+        "Sprott's jerk (ADR 0029) at 32 kHz with blocks of 256: swept leader, follower through y "
+        "(locked to its own kind: no resets), the top of the knob with pitch lock off, and a "
+        "Chaos box.",
+        system_tour("sprottjerk", other="z"),
         sample_rate=32_000,
         block_size=256,
     ),
