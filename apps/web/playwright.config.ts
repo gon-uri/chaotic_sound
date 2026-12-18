@@ -19,6 +19,9 @@ const PORT = 4190;
 
 export default defineConfig({
   testDir: "e2e",
+  // Screenshots and traces of failed tests. Inside node_modules/, which git and the linter
+  // already ignore.
+  outputDir: "node_modules/.e2e-results",
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
