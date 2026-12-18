@@ -9,6 +9,10 @@ Per sample:
 5. turn the heard variable into a level-normalized signal, make it more harmonic by the
    ``tonality`` amount (harmonic resynthesis, ADR 0015), and apply the perceptual amp curve.
 
+The ``range`` setting (spec v0.9, ADR 0033) picks the catalog tables: the chaotic range
+(default), or the route to chaos, where the knob travels from a period-1 limit cycle through
+the period-doubling cascade into chaos (:meth:`CatalogEntry.for_range`).
+
 With a ``drive`` cable, step 4 adds the coupling term ε·(v★ − v) to the equation of the
 variable ``couple`` (spec §4.2 step 6, ADR 0026), and the ``sync`` output always carries that
 variable, level-normalized, so that another box can be driven by this one.
@@ -33,7 +37,7 @@ from chaotic_sound.blocks.base import (
     _check_unit,
     check_signal,
 )
-from chaotic_sound.catalog import CatalogEntry
+from chaotic_sound.catalog import RANGES, CatalogEntry
 from chaotic_sound.dsp import (
     AMP_EXPONENT,
     TONAL_COHERENCE_FLOOR,
@@ -114,6 +118,7 @@ class DynamicalParams(BlockParams):
     """
 
     system: str = "rossler"
+    range: str = "chaos"
     note: str = "A3"
     cents: float = 0.0
     pitch_min: str = "A1"
@@ -133,6 +138,8 @@ class DynamicalParams(BlockParams):
         self.check_types()
         if self.system not in SYSTEMS:
             raise ValueError(f"unknown system {self.system!r}; available: {sorted(SYSTEMS)}")
+        if self.range not in RANGES:
+            raise ValueError(f"range must be one of {RANGES}, got {self.range!r}")
         check_note_settings(self, ("note", "pitch_min", "pitch_max"))
         if not -100.0 <= self.cents <= 100.0:
             raise ValueError(f"cents must be in [-100, 100], got {self.cents}")
@@ -186,8 +193,11 @@ class Dynamical(Block):
         super().__init__(block_id, context=context, **params)
         p = self.params
         self.system = get_system(p.system)
-        self.entry: CatalogEntry = self.context.require_catalog()[p.system]
-        self.entry.check_against(self.system)
+        full = self.context.require_catalog()[p.system]
+        full.check_against(self.system)
+        # spec v0.9 §4.2: the tables of the chosen range; "route" on a system without a
+        # route plays the chaotic range (ADR 0033), so changing `system` never invalidates.
+        self.entry: CatalogEntry = full.for_range(p.range)
         self.observable = p.observable or self.entry.default_observable
         self.observable_right = p.observable_right
         self.couple = p.couple or self.entry.default_coupling

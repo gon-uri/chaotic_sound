@@ -9,12 +9,16 @@ Two estimators of the characteristic period of a scalar observable s(τ):
   more stable; the centroid is the project's definition of P (ADR 0010).
 - :func:`mean_return_time`: the mean time between successive local maxima above the mean
   (a Poincaré return time). Used as a cross-check: for phase-coherent attractors both agree.
+- :func:`section_return_time`: the mean time between upward crossings of the mean (a
+  Poincaré section crossed once per loop). The route to chaos tunes by it (ADR 0033): it
+  measures the time of one loop, which stays continuous through a period doubling.
 
 All times are in the units of ``sample_spacing`` (system time in the lab).
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -143,6 +147,20 @@ def mean_return_time(signal: NDArray[np.float64], sample_spacing: float) -> Retu
     return ReturnTimes(mean=float(gaps.mean()), std=float(gaps.std()), count=int(k.size))
 
 
+def section_return_time(signal: NDArray[np.float64], sample_spacing: float) -> float:
+    """Mean time between upward crossings of the signal's mean (linear interpolation).
+
+    The section is crossed once per loop, so through a period doubling this measures the
+    time of one loop: half the orbit's period in period 2, a quarter in period 4.
+    """
+    s = np.asarray(signal, dtype=np.float64) - float(np.mean(signal))
+    k = np.flatnonzero((s[:-1] < 0.0) & (s[1:] >= 0.0))
+    if k.size < 3:
+        return math.nan
+    t = (k + s[k] / (s[k] - s[k + 1])) * sample_spacing
+    return float(np.mean(np.diff(t)))
+
+
 def measure_pitch(
     audio: NDArray[np.float64], sample_rate: float, method: str, nominal_hz: float
 ) -> float:
@@ -153,7 +171,11 @@ def measure_pitch(
     - ``"drive"``: the interpolated spectral maximum (the drive line is sharp, and the
       centroid would be biased by the broadband power next to it);
     - ``"peak_centroid"``: the peak centroid;
-    - ``"return_time"``: the mean return time between maxima.
+    - ``"return_time"``: the mean return time between maxima;
+    - ``"section_return_time"`` (the route to chaos, ADR 0033): the peak centroid too. The
+      route's P is the loop time, whose spectral line is the component at the note; the
+      lines an octave and two below it (period 2 and 4) are the route's sub-octaves, not its
+      pitch.
 
     ``nominal_hz`` (the expected pitch) sets the low-frequency cut-off at a quarter of it.
     Use at least ~2000 cycles of audio for a few-cent accuracy.

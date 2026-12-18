@@ -23,7 +23,11 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
-from chaotic_sound.analysis.spectrum import mean_return_time, spectral_peak
+from chaotic_sound.analysis.spectrum import (
+    mean_return_time,
+    section_return_time,
+    spectral_peak,
+)
 from chaotic_sound.integrate import max_lyapunov, trajectory
 from chaotic_sound.systems.base import SystemDef
 
@@ -95,6 +99,8 @@ class VariableStats:
     drift: float
     peak: float = math.nan
     """Robust peak: 99.9th percentile of ``|x − mean|`` (for the level normalization)."""
+    section_time: float = math.nan
+    """Mean time between upward crossings of the mean (the route's loop time, ADR 0033)."""
 
 
 @dataclass(frozen=True)
@@ -158,8 +164,9 @@ def _measure(
             pk = spectral_peak(s, dt, nperseg=nperseg, f_min=f_min)
             peak_period, centroid_period, prominence = pk.period, pk.centroid_period, pk.prominence
             return_time = mean_return_time(s, dt).mean
+            section_time = section_return_time(s, dt)
         else:  # a fixed point: no oscillation at all
-            peak_period = centroid_period = return_time = math.nan
+            peak_period = centroid_period = return_time = section_time = math.nan
             prominence = 0.0
         stats[name] = VariableStats(
             mean=mean,
@@ -172,6 +179,7 @@ def _measure(
             return_time=return_time,
             drift=drift,
             peak=float(np.percentile(np.abs(s - mean), 99.9)),
+            section_time=section_time,
         )
     lyap = max_lyapunov(
         system,

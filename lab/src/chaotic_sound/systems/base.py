@@ -66,6 +66,12 @@ class SystemDef:
         ``docs/studies/coupling.md`` and copied into the catalog as ``default_coupling``.
     equations_latex
         The equations in LaTeX (KaTeX-compatible), for documentation and the Learn-more page.
+    route_interval
+        ``(start, end)`` of the modulated parameter for the route to chaos (spec §4.2
+        ``range = "route"``, ADR 0033): ``start`` is a period-1 limit cycle a little before
+        the first period doubling, ``end`` lies inside chaos. ``end`` may be below ``start``
+        (the cascade then runs downward in the parameter). ``None``: the system has no clean
+        period-doubling cascade and no route (``docs/studies/route-to-chaos.md``).
     """
 
     name: str
@@ -83,6 +89,7 @@ class SystemDef:
     drive_frequency_param: str | None = None
     default_coupling: str | None = None
     equations_latex: str = ""
+    route_interval: tuple[float, float] | None = None
     notes: str = field(default="", compare=False)
 
     def __post_init__(self) -> None:

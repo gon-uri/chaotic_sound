@@ -5,11 +5,15 @@ Usage (from ``lab/``; takes about a minute)::
     caffeinate -is uv run python scripts/build_catalog.py [--systems lorenz rossler ...]
 
 With ``--systems``, only those entries are rebuilt and merged into the existing catalog.
+With ``--route-only``, the chaotic ranges are not rebuilt: the routes to chaos (ADR 0033)
+of the chosen systems are computed and attached to the existing entries, whose other fields
+stay byte-identical.
 
 Writes:
 
 - ``../catalog/systems.json``: the catalog consumed by engines (committed);
 - ``outputs/catalog/<system>.png``: sweep diagnostics (Lyapunov exponent, period, levels);
+- ``outputs/catalog/<system>_route.png``: the route's bifurcation diagram, knob map and P(u);
 - ``outputs/catalog/summary.md``: a Markdown table of the results, for the docs.
 """
 
@@ -26,7 +30,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from chaotic_sound.analysis.catalog_builder import SystemBuild, build_catalog
+from chaotic_sound.analysis.catalog_builder import (
+    RouteBuild,
+    SystemBuild,
+    build_catalog,
+    route_for_entry,
+    with_route,
+)
 from chaotic_sound.catalog import Catalog, default_catalog_path
 from chaotic_sound.integrate import trajectory
 from chaotic_sound.systems import get_system, list_systems
@@ -120,6 +130,50 @@ def plot_build(build: SystemBuild, path: Path) -> None:
     plt.close(fig)
 
 
+def plot_route(build: RouteBuild, path: Path) -> None:
+    """Route diagnostics: bifurcation diagram against the knob, knob map, P(u), levels."""
+    system, route = build.system, build.route
+    param = system.modulated_param
+    ua, pa = build.anchors
+    order = np.argsort(pa)
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    fig.suptitle(f"{system.display_name}: route to chaos ({param} {pa[0]:.5g} → {pa[-1]:.5g})")
+    ax = axes[0, 0]
+    for r in build.scan:
+        u = np.interp(r.value, pa[order], ua[order])
+        ax.plot(np.full(r.sections.size, u), r.sections, ",k", alpha=0.5)
+    for name, mark in route.landmarks.items():
+        for u in np.atleast_1d(mark["u"]):
+            ax.axvline(float(u), color="tab:red", lw=0.6, ls=":")
+        ax.text(float(np.atleast_1d(mark["u"])[0]), ax.get_ylim()[1], name, fontsize=6,
+                rotation=90, va="top")  # fmt: skip
+    ax.set_xlabel("knob u")
+    ax.set_title(f"maxima of {build.observable} (one per loop)")
+    ax = axes[0, 1]
+    ax.plot(route.u_grid, route.p_table, "k-")
+    ax.plot(ua, pa, "ro", ms=3)
+    ax.set_xlabel("knob u")
+    ax.set_ylabel(param)
+    ax.set_title("knob map p(u)")
+    ax = axes[1, 0]
+    for m, vals in route.info["period_by_method"].items():
+        ax.plot(route.u_grid, vals, ".", ms=3, label=m)
+    ax.plot(route.u_grid, route.period_table, "k-", lw=1, label="catalog P(u)")
+    ax.set_ylim(0.9 * route.period_table.min(), 1.15 * route.period_table.max())
+    ax.set_xlabel("knob u")
+    ax.set_title("period estimators (system time)")
+    ax.legend(fontsize=7)
+    ax = axes[1, 1]
+    for var, t in route.observables.items():
+        ax.plot(route.u_grid, t.std, label=f"σ {var}")
+        ax.plot(route.u_grid, t.prominence, ":", label=f"prominence {var}")
+    ax.set_xlabel("knob u")
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
+
+
 def summary_table(builds: dict[str, SystemBuild]) -> str:
     """Markdown summary of the build (pasted into docs/math/tuning.md)."""
     rows = [
@@ -156,9 +210,22 @@ def main() -> None:
     parser.add_argument("--systems", nargs="*", default=list_systems())
     parser.add_argument("--no-plots", action="store_true")
     parser.add_argument("--output", type=Path, default=default_catalog_path())
+    parser.add_argument("--route-only", action="store_true")
     args = parser.parse_args()
 
     start = time.time()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if args.route_only:
+        old = Catalog.load(args.output)
+        entries = dict(old.entries)
+        for name in args.systems:
+            rb = route_for_entry(get_system(name), entries[name], progress=print)
+            entries[name] = with_route(entries[name], None if rb is None else rb.route)
+            if rb is not None and not args.no_plots:
+                plot_route(rb, OUT / f"{name}_route.png")
+        Catalog(entries=entries, metadata=old.metadata).save(args.output)
+        print(f"wrote {args.output} (routes only) in {time.time() - start:.0f} s")
+        return
     systems = [get_system(n) for n in args.systems]
     catalog, builds = build_catalog(systems, progress=print)
     if set(args.systems) != set(list_systems()) and args.output.exists():
@@ -172,11 +239,12 @@ def main() -> None:
     catalog.save(args.output)
     print(f"wrote {args.output}")
 
-    OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "summary.md").write_text(summary_table(builds), encoding="utf-8")
     if not args.no_plots:
         for name, build in builds.items():
             plot_build(build, OUT / f"{name}.png")
+            if build.route is not None:
+                plot_route(build.route, OUT / f"{name}_route.png")
         print(f"plots in {OUT}")
     print(f"done in {time.time() - start:.0f} s")
 

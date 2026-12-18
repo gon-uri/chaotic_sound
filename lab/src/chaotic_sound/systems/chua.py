@@ -31,6 +31,7 @@ CHUA = SystemDef(
     initial_condition=(1.1262351, -0.11386474, -0.78324421),
     modulated_param="alpha",
     candidate_range=(8.0, 20.0),
+    route_interval=(12.6, 14.05),  # ADR 0033: one scroll, period 1 → chaos
     rhs=chua_rhs,
     dysts_name="Chua",
     period_hint=1.4235,

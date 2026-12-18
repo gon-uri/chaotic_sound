@@ -34,6 +34,7 @@ SPROTTJERK = SystemDef(
     # so the knob starts at 2.026. With (2.016, 2.1) it started at 2.0196, and a square
     # modulator on the knob took safety resets (2 in 8 s at A1).
     candidate_range=(2.0, 2.3),
+    route_interval=(2.16, 2.0265),  # ADR 0033: the cascade runs downward in μ
     rhs=sprottjerk_rhs,
     dysts_name="SprottJerk",
     period_hint=11.921,

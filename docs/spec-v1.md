@@ -1,6 +1,10 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.8** (2026-12-18). v0.8 adds **coupling** (ADR 0026): one Dynamical box can
+- Status: **v0.9** (2026-12-18). v0.9 adds the **route to chaos** (ADR 0033): a Dynamical
+  box's `range` setting can be `route`, where the knob travels from a period-1 limit cycle
+  through the period-doubling cascade into chaos, with the note held (§4.2 "Range"), from
+  the catalog's new per-system `route` object (§7). With the default `range` (`chaos`) every
+  v0.8 patch renders bit-identically. v0.8 added **coupling** (ADR 0026): one Dynamical box can
   pull another onto its orbit through a `drive` input, a `sync` output, a `coupling` knob and
   a `couple` setting (§4.2), with the catalog field `default_coupling` (§7); and two boxes,
   **Noise** and **Ring modulator** (§4.15, §4.16). A box without a `drive` cable is
@@ -67,6 +71,8 @@ than English, and mutual coupling (each of two voices pulling the other, §4.2).
 | **Normalized parameter u** | The [0, 1] knob, mapped linearly onto the system parameter's range [p_min, p_max]. |
 | **Pitch lock** | Adjusting k as the parameter moves, so that the note stays fixed and only the timbre changes. |
 | **Catalog** | The generated JSON (`catalog/systems.json`): per system, ranges and tables. |
+| **Route to chaos** | (v0.9) A second knob range of a system: from a period-1 limit cycle through the period-doubling cascade into chaos. |
+| **Loop time** | The time of one turn of the orbit around its centre: the mean time between upward crossings of the tuning variable's mean. Through a period doubling the orbit's period doubles but the loop time does not. |
 
 ## 3. Signal conventions and graph rules
 
@@ -138,6 +144,7 @@ and output shape(φ):
 | Name | Kind | Values | Default |
 |---|---|---|---|
 | `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` | `rossler` |
+| `range` | setting (v0.9) | `chaos` (the chaotic range) or `route` (the route to chaos) | `chaos` |
 | `note` | setting | note name, C0 … C8 (grammar below) | `A3` (220 Hz) |
 | `cents` | setting | −100 … +100 | 0 |
 | `pitch_min`, `pitch_max` | settings | note names, C0 … C8, pitch_min < pitch_max | `A1`, `A5` |
@@ -155,6 +162,24 @@ and output shape(φ):
 | `drive` | input (one cable) | audio: another box's `sync` (or any audio) | |
 | `out` | output | audio | |
 | `sync` | output | audio: the variable `couple`, level-normalized, before tonality, amp and the DC blocker (step 7) | |
+
+**Range** (v0.9, ADR 0033). The setting picks which tables of the catalog entry the box
+plays (§7):
+
+- `chaos`: the entry's own tables, as in v0.8. The knob covers the chaotic range.
+- `route`: the tables of the entry's `route` object. Knob 0 is a period-1 limit cycle a
+  little before the first period doubling; the knob then crosses the cascade (period 2,
+  period 4, …) into chaos at knob 1. Wherever the steps below read a catalog quantity
+  (`u_grid`, `u_default`, the `period` table, the `mean`, `std` and `peak` tables of the
+  observables, `h_max`, `bounds`, `initial_condition`), they read the route's; step 4 maps
+  the knob through the route's table `p` instead of the linear map. The entry's
+  `default_observable` and `default_coupling` keep their meaning (the route has none of its
+  own). The route's `period` table is the **loop time** (glossary), so the component at the
+  note stays at the note while the orbit's period doubles: tones one and two octaves below
+  it appear, and the note itself does not move.
+- A system without a `route` object treats `route` as `chaos` (so a box whose `system`
+  changes never becomes invalid). In catalog v2 with routes, Rössler, Chua and Sprott's
+  jerk have one (§7).
 
 **Note grammar**: a letter `A`–`G` (either case), at most one accidental (`#` or `♯` sharp,
 `b` or `♭` flat), and an octave from −1 to 9, with no spaces. MIDI number
@@ -190,7 +215,9 @@ Per chunk and per sample i:
    set to 0 (flush-to-zero).
 3. **Amp curve.** g = a_s^(1/(2·log₁₀2)) ≈ a_s^1.6609640474436813 (`perceptual`: halving a
    is −10 dB) or g = a_s (`linear`).
-4. **Parameter.** p = p_min + clip(u_s, 0, 1)·(p_max − p_min).
+4. **Parameter.** p = p_min + clip(u_s, 0, 1)·(p_max − p_min). With `range` = `route`
+   (v0.9): p = interp(clip(u_s, 0, 1), route `u_grid`, route `p`), linear interpolation
+   between grid nodes as in step 5 (the table is monotone; it may decrease).
 5. **Time scale.**
    - With pitch lock: k = P(u_s)·f.
    - Without: k = P(u_default)·f.
@@ -313,7 +340,8 @@ Per chunk and per sample i:
    - For each state variable j in order, z_j = √(−2·ln(1 − U₁))·cos(2π·U₂) (two uniforms per
      variable).
    - x₀_j = IC_j + 10⁻⁶·σ_j(u_default)·z_j, where σ_j is replaced by 1 for phase variables
-     and IC is the catalog's `initial_condition`.
+     and IC is the catalog's `initial_condition` (with `range` = `route`: the route's IC, σ
+     table and `u_default`).
 
 ### 4.3 Sum
 
@@ -856,8 +884,10 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     `period_s` only changes how fast the ODE runs (and its smoother's τ); a `threshold`
     or `section` change can flip the gate once. The Quantizer's settings change which
     note comes out, which the voice smooths.
-  - Other settings (`system`, `observable`, `observable_right`, `seed`, modulator settings)
-    recreate the block from t = 0. Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
+  - Other settings (`system`, `range`, `observable`, `observable_right`, `seed`, modulator
+    settings) recreate the block from t = 0. (`range` needs other tables and another initial
+    condition; moving the knob across a bifurcation inside the route is a knob move like any
+    other and does not click.) Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
   - Blocks that are not edited are never reset.
   - Loads and edits are atomic: an invalid patch, edit or value raises an error and leaves
     the running patch exactly as it was. A `setParams` edit whose final settings are valid is
@@ -910,7 +940,35 @@ The numbers are generated by `lab/scripts/build_catalog.py` into `catalog/system
 variable, h_max, the bounding box, the initial condition, the reference value, and (v0.8)
 `default_coupling`, the variable a Dynamical box couples through by default (chosen by
 `docs/studies/coupling.md`: the variable that locks for every knob position and survives
-any drive). Engines read
+any drive), and (v0.9) for the systems with a route to chaos, an optional `route` object:
+
+```json
+"route": {
+  "u_grid": [0, 0.0078125, …, 1],      // 129 knob positions
+  "p": [2.5, …, 5.7],                   // the parameter at each, strictly monotone
+  "u_default": 0,                       // the knob's default with range = route
+  "period": […],                        // the loop time on u_grid (system time)
+  "period_method": "section_return_time",
+  "period_observable": "x",
+  "observables": {"x": {"mean": […], "std": […], "peak": […], "prominence": […]}, …},
+  "h_max": …, "steps_per_period": 256,
+  "bounds": {"lo": […], "hi": […]},
+  "initial_condition": […],             // on the period-1 cycle at knob 0
+  "landmarks": {
+    "first_doubling": {"u": 0.25, "p": …}, "second_doubling": {"u": 0.5, "p": …},
+    "third_doubling": {"u": 0.625, "p": …}, "chaos": {"u": 0.75, "p": …},
+    "period3": {"u": [start, end], "p": [start, end]}   // only when inside the route
+  },
+  "info": {…}                           // build diagnostics, not read by the engines
+}
+```
+
+Every other field of an entry is unchanged by the route. The landmarks are where the
+orbit's period first doubles, doubles again and again, where chaos sets in (the end of the
+cascade), and the period-3 window past it; the face and the lessons label the route with
+them. Engines read only `u_grid`, `p`, `u_default`, `period`, `observables`, `h_max`,
+`bounds` and `initial_condition` (§4.2 "Range"). How the route is found:
+`math/tuning.md` §9. Engines read
 them from there and never hard-code them. The current catalog (details in `math/tuning.md` §4,
 ADR 0012):
 
@@ -925,6 +983,19 @@ ADR 0012):
 | Aizawa | x, y, z | e | [0.1267, 0.2508] | 0.1867 (0.25) | x | peak centroid (= 2π/d exactly) | z |
 | Rucklidge | x, y, z | b | [4.6, 7.6] | 6.1 (6.7) | z | peak centroid | y |
 | Sprott's jerk | x, y, z | μ | [2.0263, 2.055] | 2.0413 (2.017, below the knob) | x | peak centroid | y |
+
+Routes to chaos (v0.9, ADR 0033; `docs/studies/route-to-chaos.md`): knob 0 → 1, and the
+parameter at the landmarks.
+
+| System | Route (knob 0 → 1) | 1st doubling (u 0.25) | 2nd (u 0.5) | 3rd (u 0.625) | Chaos (u 0.75) | Period-3 window |
+|---|---|---|---|---|---|---|
+| Rössler | c: 2.5 → 5.7 | 2.8328 | 3.8378 | 4.1251 | 4.2060 | 5.1851–5.3797 |
+| Chua | α: 12.6 → 14.05 | 13.141 | 13.579 | 13.669 | 13.709 | 13.9168–13.9201 |
+| Sprott's jerk | μ: 2.16 → 2.0265 (downward) | 2.1259 | 2.0713 | 2.0606 | 2.0574 | 2.03005–2.02909 |
+
+The others have no route: Lorenz's cascade at ρ ≈ 214–314 starts with a symmetry-breaking
+bifurcation and has mirror twins, Duffing's lies in one of two mirror wells, and Rikitake,
+Moore–Spiegel, Aizawa and Rucklidge have no clean cascade.
 
 ADR 0029: Sprott's jerk is the one system whose default coupled variable does not survive any
 drive. A foreign drive (another system, Noise, an audio output) pushes it out of its thin basin
