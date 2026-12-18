@@ -38,8 +38,8 @@ nothing played):
 | two in dialogue | Follow the Leader | 8.5 |
 
 All three judges picked the same winner: one slow Lorenz orbit (a Chaos box) plays one
-Lorenz voice. The dot's left–right position (x) goes continuously through a Quantizer to
-the voice's pitch, so **what moves on the screen is what you hear**. The top of each loop
+Lorenz voice. The left–right position (x) of the bright head of the Chaos box's trail goes
+continuously through a Quantizer to the voice's pitch, so **what moves on the screen is what you hear**. The top of each loop
 fires the gate, and an Envelope makes each loop a breath (about 18 dB of swell inside a
 loop, while every 5 s slice stays level). It needs one system (one 17 kB download), it
 sounds at 0.1 s, and the knobs read as the notes say (all three judges checked them against
@@ -60,11 +60,20 @@ make the patch easier to follow or more engaging):
    musician asked: the breaths' tails get a room, at −0.3 LU.
 4. `wings.period_s` 1.2 → **1.5 s**: one loop every 1.5 s, 3.8 note changes per second
    instead of 4.7. The runs sound less like a scale exercise, and the eye can follow the
-   dot. (The newcomer named this as the fallback.)
+   head of the trail. (The newcomer named this as the fallback.)
 5. Box ids say their jobs: `wings`, `scale`, `keys`, `transpose`, `breath` (the Envelope),
    `voice`, `echo`, `room`, `out`.
 6. Box positions are written in the file (`ui`), so no cable crosses another: the keyboard
    above the Quantizer, the `transpose` sum between them, the voice's pitch above its amp.
+   The layout is four columns (`wings`; `keys` over `scale` over `breath`; `transpose`;
+   `voice`) with the effects (`echo`, `room`, `out`) in a row underneath: about 1 180
+   units wide, so the whole patch fits a 375 px screen at the canvas's least zoom (0.25).
+   (The candidate's single row of seven columns was 2 300 units wide: on a phone, Fit view
+   cut off the Chaos box that the "try this" asks to watch. Checked in the muted app at
+   375 × 812: every box is on the screen, and the Chaos box stays above the toast.)
+7. The words say "the bright head of the trail", not "the dot": the Chaos box's screen also
+   draws up to 40 dots where the orbit crosses the section plane, the newest larger than the
+   head, and those dots stay still.
 
 **Pitch ranges, so the boxes show the notes you hear.** The transposition works because a
 Control sum adds pitch controls, and pitch controls are linear in MIDI notes (spec §3): two
@@ -82,7 +91,17 @@ The heard note is n + (k − 57), with n the Quantizer's note and k the key pres
 (k = A3 = 57) the voice plays exactly the note that the Quantizer's face shows (A3 … E5, A
 minor pentatonic; checked in the browser: Quantizer D4, voice 293.7 Hz). Pressing C3 moves
 the tune to C minor pentatonic (C3 … G4), F4 to F minor pentatonic (F4 … C6). Notes clip at
-C7, so every key up to F5 (the top key, ', one octave up with X) plays whole.
+C7, so every key up to F5 (the top key, ', one octave up with X) plays whole. Above F5 the
+tune presses against C7 (C6: C7 for 40 % of the time; C7: a held C7). The default computer
+keys (A = C3) and the piano's default two octaves (C3 … B4) stay below that. Lowering the
+Keyboard's `pitch_max` would not help: the Keyboard's span must equal the voice's for the
+keys to add in semitones, and the limit is the voice's top (C7), which cannot rise without
+widening the Quantizer's range past C8, the highest note a box accepts. The keys that
+reach past F5 (two octave presses up, or a MIDI keyboard) are left as they are.
+
+Once a key has moved the tune, the Quantizer's face still shows the untransposed note (for
+C3, 9 semitones above the one heard); the `transpose` box is where the key is added. This
+is accepted: at home, with no key, the face and the sound agree.
 
 **Measured** (offline, 48 kHz, the audit's `renderPatch` and `measure`):
 
@@ -102,7 +121,7 @@ No safety resets, `waitsForKeys` false. Notes in 60 s: A3 … E5, 9 notes, 41 br
 **Not settled by numbers.** Whether the legato runs inside a breath sound sung or
 mechanical: the notes move by step (a continuous x through a Quantizer passes every note
 in between; 100 % of the steps are 3 semitones or less). A Sample & hold would give leaps,
-but the dot would no longer *be* the pitch, which is the point of the patch. The owner
+but the trail's head would no longer *be* the pitch, which is the point of the patch. The owner
 should listen to it, and to "chaos composes" (`Endless Melody` is its near twin) beside it.
 
 ### The featured order
@@ -113,8 +132,8 @@ should listen to it, and to "chaos composes" (`Endless Melody` is its near twin)
 3. **Butterfly Twins**: the lesson, the butterfly effect (was 4).
 4. **Play Me**: the instrument you play yourself (was 1).
 
-**Endless Melody** leaves the welcome (it stays in the gallery and the File menu's preset
-list): its idea, a slow orbit writing a tune through a Quantizer, is now card 1's, and two
+**Endless Melody** leaves the welcome (it stays in the gallery, File > Presets; the File
+menu's short list shows only the featured cards): its idea, a slow orbit writing a tune through a Quantizer, is now card 1's, and two
 melody cards would say the same thing. Play Me stays featured because one card should
 still be an instrument that waits for the visitor's own hands. It moved to 4, not 3, so
 that its Lorenz miniature does not sit under card 1's Lorenz in the two-column welcome
@@ -128,13 +147,21 @@ waits for keys.
 ### The quiet presets
 
 Each sat at Output volume 1 already, so the work was gain staging and density, not volume.
-All five now sit in the window, and `QUIET_BY_DESIGN` is empty.
+All five now sit in the window, and no preset is in `QUIET_BY_DESIGN`. (On
+`improve/batch-4` the same list also excuses one demo, `15_lorenz_drummer`; that entry
+stays.)
+
+The two drum presets keep their drums. A first pass reached the window by lengthening the
+hits (the kick's decay 0.8 = 1.58 s, the dynamo drum's 0.8 with a larger room) and turned
+them into held tones that filled the pauses; the reviewers measured it (Clock and Trigger's
+kick fell 3.8 dB in the 100 ms after its peak). The level now comes from pitch, Tonality and
+the hat instead, with hits of 437 ms (decay 0.68) that fall about 17 dB in 150 ms.
 
 | preset | before (30 s / 8 s, peak) | after (30 s / 8 s, peak) | what changed | kept |
 |---|---|---|---|---|
 | Play Me | −24.70 / −24.80, 0.223 | −16.64 / −16.74, 0.468 | `lead.amp_curve` linear (the perceptual curve took 3.4 dB off the sustain), `env.sustain` 0.55 → 0.7, `tone.resonance` 0.45 → 0.25 (its level compensation cost 4.7 dB, now 1.9), echo feedback 0.35 → 0.4, mix 0.25 → 0.3, Output 0.9 → 1 | the same keys, glide and filter that opens with each note (attack to 20 kHz, then the sustain at 2.5 kHz instead of 890 Hz) |
-| Clock and Trigger | −33.95 / −34.78, 0.333 | −16.95 / −16.92, 0.794 | the tick's decay 0.35 → 0.65 (25 ms → 398 ms to −60 dB) and the kick's 0.55 → 0.8 (158 ms → 1.58 s), both voices `amp_curve` linear, the kick A1 → A2 (55 Hz was under the loudness filter's knee), room mix 0.2 → 0.3 and decay 0.25 → 0.35, the Sum's gain 1 → 0.9 to keep the peak under 0.8 | the clock ticks four times a second (120 rises in 30 s); raising the Lorenz threshold to 70 % still doubles the kicks (61 → 124) and makes them more irregular (CV 0.42 → 0.68), at −16.69 LUFS |
-| Dynamo Drummer | −28.71 / −29.00, 0.369 | −16.69 / −16.58, 0.666 | the drum D2 → D3 (73 Hz → 147 Hz; centroid 65 → 127 Hz), `amp_curve` linear, decay 0.6 → 0.8, release 0.55 → 0.65, room mix 0.3 → 0.35 and decay 0.3 → 0.45 | one hit per field reversal (87 in 30 s, gaps up to 1.1 s). The description now says "bursts, then pauses" (it said "long silences", which the long decay fills in; it was a stretch before too: the longest gap is 1.1 s). Section z still gives a regular roll (−12.6 LUFS, peak 0.754), now called "a steady drum roll" |
+| Clock and Trigger | −33.95 / −34.78, 0.333 | −17.53 / −17.50, 0.697 | the hat A5 → A6 (the loudness filter weighs 1.8 kHz more than 880 Hz) and its tick's decay 0.35 → 0.6 (25 ms → 251 ms, cut by the gate after about 125 ms; release 0.35 → 0.4), the kick A1 → A2 (55 Hz was under the loudness filter's knee) with Tonality 0.2 → 0.6 (a lower peak for the same level) and decay 0.55 → 0.68 (158 → 437 ms to −60 dB; release 0.5), both voices `amp_curve` linear; the room as before (mix 0.2, decay 0.25) | the clock ticks four times a second (119 rises in 30 s); the kick soloed and dry falls 17 dB in 150 ms and leaves 41 % of the 100 ms windows more than 10 dB under its median (pauses); raising the Lorenz threshold to 70 % still doubles the kicks (61 → 124) and makes them more irregular (CV 0.42 → 0.68), at −16.78 LUFS |
+| Dynamo Drummer | −28.71 / −29.00, 0.369 | −17.76 / −17.67, 0.496 | the drum D2 → C4 (73 Hz → 262 Hz, a tom rather than a bass drum; centroid 65 → 258 Hz) with Tonality 0.2 → 0.6, `amp_curve` linear, decay 0.6 → 0.68 (251 → 437 ms); release (0.55) and room (mix 0.3, decay 0.3) as before | one hit per field reversal (87 in 30 s, gaps up to 1.1 s), and the pauses: 18 % of the 100 ms windows lie more than 10 dB under the median (16 % before; the first pass had 4 %). The description says "bursts, then pauses" (it said "long silences"; the longest gap is 1.1 s). The "try this" now says section z *and* the Envelope's decay at 100 ms: a roll of 434 hits 69 ms apart at −17.58 LUFS (section z alone, with the 437 ms decay, blurs into a held tone at −10.3 LUFS) |
 | Melody and Weather | −26.14 / −26.61, 0.327 | −16.42 / −16.86, 0.589 | a **Control sum** `bright` (gain 0.6) adds the pluck envelope to `weather.z` on the filter's cutoff: before, z alone put the cutoff at 80 Hz at the low end of the orbit and the tune vanished for whole slices (LRA 7.8 LU after the other changes); now each note opens the filter and the weather still moves the brightness (5 s centroids 219 … 293 Hz). Also `lead.amp_curve` linear, pluck sustain 0.35 → 0.6 and decay 0.55 → 0.6, resonance 0.4 → 0.25, the Quantizer one step up (0.2–0.8 → 0.3–0.85) | the fast Chua writes the notes, the slow Lorenz (20 s) the brightness and the timbre; the "try this" (period 20 s → 2 s) is unchanged |
 | Pendulum Swing | −19.11 / −19.32, 0.518 | −16.66 / −16.87, 0.682 | `body.resonance` 0.3 → 0.1 only (Q 1.3 → 0.69: the filter's level compensation no longer takes 2.6 dB) | everything else: the plucked ramp, the two LFOs on the drive, the 632 Hz low-pass |
 
@@ -155,8 +182,8 @@ Every "after" render: first sound under 0.4 s, 0 clicks, 0 safety resets, DC und
 - **Home on the A key (C3)**. Then the tune's home note and the key pressed differ by a
   minor third (C3 → A minor). With home on H (A3), the key pressed is the new home note.
 - **Sample & hold, for leaps instead of runs.** Tried by the designer (v4): Lorenz x
-  sampled at the top of a loop is almost binary (which wing), a poor melody, and the dot
-  no longer equals the note.
+  sampled at the top of a loop is almost binary (which wing), a poor melody, and the
+  trail's head no longer equals the note.
 - **A Modulator turning the Tonality or the Quantizer's range over 30 s** (the engineer's
   idea, for a long arc). One more box with no story a newcomer could name.
 - **Leaving Pendulum Swing in `QUIET_BY_DESIGN`** (−19.32 LUFS over 8 s passes the guard's
@@ -167,12 +194,14 @@ Every "after" render: first sound under 0.4 s, 0 clicks, 0 safety resets, DC und
 
 - The first card plays a sound at −16.4 LUFS within 0.1 s of the press (plus one 17 kB
   download), and shows on two screens what makes it.
-- On a 375 px screen the editor cannot fit nine boxes in one view (the canvas's least zoom
-  is 0.25): it opens centred on the voice, with the Keyboard, the sum, the Envelope and
-  their cables in view. The Chaos box is a pan away. The same holds for any wide preset.
+- On a 375 px screen the whole first preset fits in one view (small, at the canvas's least
+  zoom); a visitor zooms in on the box they want. Other wide presets still need a pan.
 - Play Me now sounds as loud as the rest when played; it is the only featured card that
   waits for keys.
-- `QUIET_BY_DESIGN` is empty; a new quiet preset has to sit in the window or argue its case
-  there.
+- No preset is in `QUIET_BY_DESIGN` (one demo is, on `improve/batch-4`); a new quiet
+  preset has to sit in the window or argue its case there.
+- Melody and Weather's loudness range falls from 6.5 to 1.6 LU: the weather still moves the
+  cutoff, but less of it is heard as level. The owner should hear whether the weather is
+  still audible.
 - The audit report (`docs/studies/preset-audit.md`) still shows the old numbers until it
   is regenerated (another agent owns it in batch 4).
