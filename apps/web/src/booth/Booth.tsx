@@ -8,19 +8,52 @@
  * React notes for a Python reader: a component is a function that returns markup (JSX);
  * `useState` keeps a value between renders and re-renders when it is set; `useEffect`
  * runs code after a render (here: the keyboard listener), and its returned function
- * cleans up; `useMemo` caches a computed value.
+ * cleans up; `useMemo` caches a computed value; `useSyncExternalStore` re-renders when an
+ * outside value changes (here: the systems' downloads).
+ *
+ * On opening, the booth downloads every system (so a later stop of the development server
+ * cannot matter), and a patch plays only once its systems are here (sequence.ts). A verdict
+ * remembers the patch's fingerprint: a patch changed since then is "to listen again"
+ * (verdicts.ts, relisten.ts). Variants and earlier versions of a patch (variants/,
+ * compare.ts) sit directly under it, indented, for comparing by ear.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
-import { AUDIT, type BoothItem, boothItems } from "./data.ts";
-import { playPatch, stopPatch } from "./player.ts";
 import {
+  catalogChanges,
+  isLoaded,
+  loadAllSystems,
+  onCatalogChange,
+  SYSTEM_NAMES,
+  systemStatus,
+} from "../store/catalog.ts";
+import { usePatchStore } from "../store/patchStore.ts";
+import { systemLabel } from "../store/strings.ts";
+import { LESSON_NOTE } from "./about.ts";
+import {
+  type Comparison,
+  comparisons,
+  comparisonsMarkdown,
+  placeVariants,
+  realItems,
+  withKeys,
+} from "./compare.ts";
+import { AUDIT, type BoothItem, boothItems } from "./data.ts";
+import { playPatch, stopPatch, useBoothPlayer } from "./player.ts";
+import { RELISTEN, RELISTEN_SINCE } from "./relisten.ts";
+import { downloadFailedMessage } from "./sequence.ts";
+import { PARENT_LABEL } from "./variants/index.ts";
+import {
+  chooseVerdict,
   exportMarkdown,
+  type Hearing,
+  hearing,
   loadReviews,
   type Review,
   type Reviews,
   saveReviews,
+  stampOldVerdicts,
   VERDICTS,
   type Verdict,
 } from "./verdicts.ts";
@@ -28,53 +61,123 @@ import {
 const MUTED = new URLSearchParams(location.search).has("mute");
 const VERDICT_LABEL: Record<Verdict, string> = { fine: "Fine", fix: "Fix", drop: "Drop" };
 const EMPTY: Review = { verdict: null, note: "" };
+const RELISTEN_LIST = { since: RELISTEN_SINCE, reasons: RELISTEN };
+
+/** Where a patch stands for the owner (heard as it is now, not heard, to hear again). */
+const hearingOf = (it: BoothItem, reviews: Reviews): Hearing =>
+  hearing(it.key, reviews[it.key], it.fp, RELISTEN_LIST);
+
+/**
+ * The booth's systems: download them all on opening, and say how far it got ("loading the
+ * systems: 7 of 10"), or which failed (with a Retry).
+ */
+function useAllSystems() {
+  // Re-render on every change of a download (the value itself is not needed).
+  useSyncExternalStore(onCatalogChange, catalogChanges);
+  useEffect(() => {
+    loadAllSystems().catch(() => undefined); // a failure shows below, by its status
+  }, []);
+  return {
+    loaded: SYSTEM_NAMES.filter(isLoaded).length,
+    total: SYSTEM_NAMES.length,
+    failed: SYSTEM_NAMES.filter((n) => systemStatus(n) === "failed"),
+    retry: () => loadAllSystems().catch(() => undefined),
+  };
+}
 
 const fmt = (x: number | null | undefined, d = 1, unit = "") =>
   x === null || x === undefined ? "–" : `${x.toFixed(d)}${unit}`;
 
-/** Does this patch get the key phrase? (The audit decided; unaudited: has a Keyboard.) */
-const withKeys = (it: BoothItem) =>
-  it.row?.waitsForKeys ?? (it.patch.blocks ?? []).some((b) => b.type === "keyboard");
-
 export function Booth() {
-  const items = useMemo(boothItems, []);
+  const [reviews, setReviews] = useState<Reviews>(() => {
+    // Old verdicts (before fingerprints) of patches the relisten list does not name: stamp
+    // them with today's fingerprint, so a later change is caught (verdicts.ts).
+    const loaded = loadReviews();
+    const fps = Object.fromEntries(boothItems().map((it) => [it.key, it.fp]));
+    const stamped = stampOldVerdicts(loaded, fps, RELISTEN_LIST);
+    if (stamped === null) return loaded;
+    saveReviews(stamped);
+    return stamped;
+  });
+  // The patches to hear again first, then the audit's order; each patch's variants stay
+  // directly under it. Sorted once, when the page opens: a patch heard again stays where it
+  // is until the next reload (so the list does not jump under the owner's hands).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sorted once, on purpose
+  const items = useMemo(() => {
+    const all = boothItems();
+    const real = realItems(all);
+    const again = real.filter((it) => hearingOf(it, reviews).state === "again");
+    const sorted = [...again, ...real.filter((it) => !again.includes(it))];
+    return placeVariants(
+      sorted,
+      all.filter((it) => it.variantOf !== undefined),
+    );
+  }, []);
+  /** The real patches (variants do not count in "N / 69 heard"), and each one's rank. */
+  const real = useMemo(() => realItems(items), [items]);
   const [index, setIndex] = useState(0);
-  const [reviews, setReviews] = useState<Reviews>(() => loadReviews());
   const [onlyUnheard, setOnlyUnheard] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
   const playing = useAudioStore((s) => s.playing);
   const audioError = useAudioStore((s) => s.error);
+  const patchError = usePatchStore((s) => s.error);
+  const player = useBoothPlayer();
+  const systems = useAllSystems();
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const exportRef = useRef<HTMLTextAreaElement>(null);
 
   const item = items[index]!;
   const review = reviews[item.key] ?? EMPTY;
-  const heard = items.filter((i) => reviews[i.key]?.verdict != null).length;
-  const shown = onlyUnheard
-    ? items.filter((i) => reviews[i.key]?.verdict == null || i.key === item.key)
-    : items;
+  const itemHearing = hearingOf(item, reviews);
+  const isHeard = (it: BoothItem) => hearingOf(it, reviews).state === "heard";
+  const heard = real.filter(isHeard).length;
+  const again = real.filter((i) => hearingOf(i, reviews).state === "again").length;
+  const compared = comparisons(items, PARENT_LABEL, (it) => hearingOf(it, reviews));
+  /** The comparison this item belongs to (as the parent or as a variant), if any. */
+  const comparison =
+    compared.find((c) => c.parent.key === item.key || c.others.some((o) => o.key === item.key)) ??
+    null;
+  const parentItem =
+    item.variantOf === undefined
+      ? null
+      : (items.find((i) => i.key === item.variantOf!.parent) ?? null);
+  const shown = onlyUnheard ? items.filter((i) => !isHeard(i) || i.key === item.key) : items;
+  /** Busy: a patch is getting ready, or sounds (the transport button then says Stop). */
+  const busy = player.loading || playing;
+  const soundingItem = items.find((i) => i.key === player.sounding) ?? null;
+  const askedItem = items.find((i) => i.key === player.asked) ?? null;
 
-  function update(key: string, change: Partial<Review>): void {
+  /** Change a patch's review (`replace`: the whole review, else only the fields given). */
+  function update(key: string, change: Partial<Review>, replace = false): void {
     setReviews((r) => {
-      const next = { ...r, [key]: { ...(r[key] ?? EMPTY), ...change } };
+      const next = {
+        ...r,
+        [key]: replace ? { ...EMPTY, ...change } : { ...(r[key] ?? EMPTY), ...change },
+      };
       saveReviews(next);
       return next;
     });
   }
 
+  /** Go to the item with this key; keep playing if we were. */
+  function goKey(key: string): void {
+    const i = items.findIndex((it) => it.key === key);
+    if (i >= 0) go(i);
+  }
+
   /** Go to item `i`; keep playing if we were. */
-  function go(i: number, andPlay = playing): void {
+  function go(i: number, andPlay = busy): void {
     const j = Math.max(0, Math.min(items.length - 1, i));
     setIndex(j);
     const it = items[j]!;
-    if (andPlay) void playPatch(it.patch, withKeys(it));
+    if (andPlay) void playPatch(it.key, it.patch, withKeys(it));
   }
 
   /** The next item in the shown order (skipping heard ones when "only unheard" is on). */
-  function step(dir: 1 | -1, andPlay = playing): void {
+  function step(dir: 1 | -1, andPlay = busy): void {
     for (let j = index + dir; j >= 0 && j < items.length; j += dir) {
-      if (!onlyUnheard || reviews[items[j]!.key]?.verdict == null) {
+      if (!onlyUnheard || !isHeard(items[j]!)) {
         go(j, andPlay);
         return;
       }
@@ -82,12 +185,12 @@ export function Booth() {
   }
 
   function toggle(): void {
-    if (playing) stopPatch();
-    else void playPatch(item.patch, withKeys(item));
+    if (busy) stopPatch();
+    else void playPatch(item.key, item.patch, withKeys(item));
   }
 
   function setVerdict(v: Verdict): void {
-    update(item.key, { verdict: review.verdict === v ? null : v });
+    update(item.key, chooseVerdict(review, v, itemHearing, item.fp), true);
   }
 
   // Keyboard shortcuts (ignored while typing in the note, except Escape).
@@ -147,13 +250,15 @@ export function Booth() {
   function openExport(): void {
     setExported(
       exportMarkdown(
-        items.map((i) => ({
+        real.map((i) => ({
           key: i.key,
           title: i.title,
           file: i.file,
           flags: i.row?.flags.map((f) => f.code) ?? [],
+          hearing: hearingOf(i, reviews),
         })),
         reviews,
+        comparisonsMarkdown(compared, reviews),
       ),
     );
   }
@@ -174,8 +279,43 @@ export function Booth() {
       <header className="booth-bar">
         <h1>Listening booth</h1>
         <span className="booth-progress" aria-live="polite">
-          {heard} / {items.length} heard
+          {heard} / {real.length} heard
+          {again > 0 && <span className="booth-again-count"> · {again} to hear again</span>}
         </span>
+        <span className="booth-now" aria-live="polite">
+          {player.loading && askedItem !== null ? (
+            <>
+              <span className="booth-dot booth-dot-loading" aria-hidden="true" /> loading{" "}
+              <b>{askedItem.title}</b>…
+            </>
+          ) : playing && soundingItem !== null ? (
+            <>
+              <span className="booth-dot booth-dot-on" aria-hidden="true" /> sounding:{" "}
+              <b>{soundingItem.title}</b>
+              {soundingItem.key !== item.key && " (not the one shown)"}
+            </>
+          ) : (
+            "silent"
+          )}
+        </span>
+        {systems.loaded < systems.total && (
+          <span
+            className={
+              systems.failed.length > 0 ? "booth-systems booth-systems-failed" : "booth-systems"
+            }
+          >
+            {systems.failed.length > 0 ? (
+              <>
+                {downloadFailedMessage(systems.failed.map(systemLabel))}{" "}
+                <button type="button" className="booth-btn" onClick={systems.retry}>
+                  Retry
+                </button>
+              </>
+            ) : (
+              `loading the systems: ${systems.loaded} of ${systems.total}`
+            )}
+          </span>
+        )}
         {MUTED && (
           <span
             className="booth-muted"
@@ -200,14 +340,35 @@ export function Booth() {
       <main className="booth-main">
         <section className="booth-current" aria-label={`Current patch: ${item.title}`}>
           <p className="booth-rank">
-            #{index + 1} of {items.length} · {item.group} · <code>{item.file}</code>
+            {parentItem !== null ? (
+              <>
+                {item.variantOf!.kind === "before" ? "earlier version" : "variant"} of{" "}
+                <b>{parentItem.title}</b>
+              </>
+            ) : (
+              <>
+                #{real.indexOf(item) + 1} of {real.length} · {item.group}
+              </>
+            )}{" "}
+            · <code>{item.file}</code>
             {withKeys(item) && " · played the key phrase"}
           </p>
           <h2>{item.title}</h2>
+          {comparison !== null && (
+            <CompareLine comparison={comparison} current={item.key} onGo={goKey} />
+          )}
+          {itemHearing.state === "again" && (
+            <p className="booth-again">
+              <b>Listen again:</b> {itemHearing.reason}. Your old verdict:{" "}
+              <b>{review.verdict === null ? "none" : VERDICT_LABEL[review.verdict]}</b>
+              {review.note.trim() !== "" && " (its note is kept below)"}. Give a verdict again to
+              confirm or change it.
+            </p>
+          )}
 
           <div className="booth-transport">
-            <button type="button" className="booth-play" aria-pressed={playing} onClick={toggle}>
-              {playing ? "■ Stop" : "▶ Play"} <kbd>Space</kbd>
+            <button type="button" className="booth-play" aria-pressed={busy} onClick={toggle}>
+              {busy ? "■ Stop" : "▶ Play"} <kbd>Space</kbd>
             </button>
             <button
               type="button"
@@ -229,7 +390,12 @@ export function Booth() {
               Next &amp; play <kbd>N</kbd>
             </button>
           </div>
-          {audioError !== null && <p className="booth-error">{audioError}</p>}
+          {player.loading && player.asked === item.key && (
+            <p className="booth-loading">Loading… (waiting for its system, then it plays)</p>
+          )}
+          {player.error !== null && <p className="booth-error">{player.error}</p>}
+          {audioError !== null && <p className="booth-error">Audio: {audioError}</p>}
+          {patchError !== null && <p className="booth-error">Patch store: {patchError}</p>}
 
           <fieldset className="booth-verdicts">
             <legend>Verdict</legend>
@@ -259,9 +425,18 @@ export function Booth() {
           </label>
 
           {item.row === null ? (
-            <p className="booth-flagtext">
-              Not in the audit yet: run <code>npm run audit</code>.
-            </p>
+            <>
+              <p className="booth-flagtext">
+                {item.variantOf !== undefined ? (
+                  "Not measured by the audit (it measures only the real patches)."
+                ) : (
+                  <>
+                    Not in the audit yet: run <code>npm run audit</code>.
+                  </>
+                )}
+              </p>
+              <AboutBox item={item} />
+            </>
           ) : (
             <>
               {item.row.flags.length > 0 ? (
@@ -277,9 +452,10 @@ export function Booth() {
               )}
               {item.row.note !== null && (
                 <p className="booth-closer">
-                  <b>A closer look:</b> {item.row.note}
+                  <b>Listen for (the audit's note):</b> {item.row.note}
                 </p>
               )}
+              <AboutBox item={item} />
               {item.figureUrl !== null && (
                 <img
                   className="booth-figure"
@@ -325,19 +501,39 @@ export function Booth() {
           <ol className="booth-list" ref={listRef}>
             {shown.map((it) => {
               const i = items.indexOf(it);
+              const tag = it.variantOf?.kind;
               const v = reviews[it.key]?.verdict ?? null;
+              const h = hearingOf(it, reviews);
+              const now =
+                player.sounding === it.key && playing
+                  ? "♪"
+                  : player.loading && player.asked === it.key
+                    ? "…"
+                    : "";
               return (
                 <li key={it.key}>
                   <button
                     type="button"
                     aria-current={i === index}
                     onClick={() => go(i)}
-                    className="booth-row"
+                    className={tag === undefined ? "booth-row" : "booth-row booth-row-variant"}
                   >
-                    <span className="booth-row-rank">{i + 1}</span>
+                    <span className="booth-row-rank">
+                      {now !== "" ? (
+                        <b className="booth-row-now">{now}</b>
+                      ) : tag === undefined ? (
+                        real.indexOf(it) + 1
+                      ) : (
+                        <span aria-hidden="true">↳</span>
+                      )}
+                    </span>
                     <span className="booth-row-title">
                       {it.title}
-                      <small>{it.group}</small>
+                      {tag === undefined ? (
+                        <small>{it.group}</small>
+                      ) : (
+                        <small className={`booth-tag booth-tag-${tag}`}>{tag}</small>
+                      )}
                     </span>
                     <span className="booth-row-flags">
                       {it.row?.flags.map((f) => (
@@ -346,8 +542,11 @@ export function Booth() {
                         </b>
                       ))}
                     </span>
-                    <span className={`booth-row-verdict booth-${v ?? "none"}`}>
-                      {v === null ? "·" : VERDICT_LABEL[v]}
+                    <span
+                      className={`booth-row-verdict booth-${h.state === "again" ? "again" : (v ?? "none")}`}
+                      title={h.state === "again" ? `Listen again: ${h.reason}` : undefined}
+                    >
+                      {h.state === "again" ? "again" : v === null ? "·" : VERDICT_LABEL[v]}
                     </span>
                   </button>
                 </li>
@@ -392,5 +591,88 @@ export function Booth() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * "Compare with: now, (before), variant B…": buttons that jump between a patch and its
+ * variants and earlier versions (the one shown is marked, not a button).
+ */
+function CompareLine({
+  comparison,
+  current,
+  onGo,
+}: {
+  comparison: Comparison;
+  current: string;
+  onGo: (key: string) => void;
+}) {
+  const all = [comparison.parent, ...comparison.others];
+  const name = (e: (typeof all)[number]) =>
+    e === comparison.parent
+      ? `${e.label === "now" ? "the patch now" : `${e.label} (the patch now)`}`
+      : e.label === "before"
+        ? "(before)"
+        : `variant ${e.label}`;
+  return (
+    <p className="booth-compare">
+      <b>Compare with:</b>{" "}
+      {all.map((e, i) => (
+        <span key={e.key}>
+          {i > 0 && " "}
+          {e.key === current ? (
+            <span className="booth-compare-here" aria-current="true">
+              {name(e)}
+            </span>
+          ) : (
+            <button type="button" className="booth-btn" onClick={() => onGo(e.key)} title={e.title}>
+              {name(e)}
+            </button>
+          )}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** "What this is": the words a visitor reads with this patch (about.ts). */
+function AboutBox({ item }: { item: BoothItem }) {
+  const a = item.about;
+  return (
+    <section className="booth-about" aria-label="What this is">
+      <h3>What this is</h3>
+      {item.group === "lesson" && <p className="booth-about-lesson">{LESSON_NOTE}</p>}
+      {a.title !== null && a.title !== item.title && (
+        <p>
+          <b>{a.title}</b>
+        </p>
+      )}
+      {a.description !== "" && <p>{a.description}</p>}
+      {a.tryThis !== null && (
+        <p>
+          <b>Try this:</b> {a.tryThis}
+        </p>
+      )}
+      {a.steps.length > 0 && (
+        <>
+          <p>
+            <b>The learner's first steps:</b>
+          </p>
+          <ol className="booth-about-steps">
+            {a.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {a.link !== null && (
+        <p>
+          <a href={a.link} target="_blank" rel="noreferrer">
+            Open the lesson
+          </a>{" "}
+          (in a new tab; it replaces the editor's current patch)
+        </p>
+      )}
+    </section>
   );
 }

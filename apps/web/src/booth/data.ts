@@ -11,9 +11,15 @@
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
+import { type About, aboutPatch } from "./about.ts";
 import audit from "./audit.json";
+import { placeVariants, type VariantOf, variantItems } from "./compare.ts";
+import { VARIANTS } from "./variants/index.ts";
+import { fingerprint } from "./verdicts.ts";
 
 export type Group = "preset" | "lesson" | "demo";
+/** A booth item's group: a real patch's, or "variant" (variants/index.ts, compare.ts). */
+export type ItemGroup = Group | "variant";
 
 export interface BoothFlag {
   code: string;
@@ -51,12 +57,18 @@ export interface AuditRow {
 /** A patch the booth can play: its audit row (null if the audit has not seen it yet). */
 export interface BoothItem {
   key: string;
-  group: Group;
+  group: ItemGroup;
   title: string;
   file: string;
   patch: PatchDocument;
   row: AuditRow | null;
   figureUrl: string | null;
+  /** The patch's fingerprint (verdicts.ts): it changes when the patch file changes. */
+  fp: string;
+  /** What a visitor reads about it (about.ts); for a variant, its entry's text. */
+  about: About;
+  /** Only on a variant or an earlier version: the patch it is compared with (compare.ts). */
+  variantOf?: VariantOf;
 }
 
 const byGroup: Record<Group, Record<string, PatchDocument>> = {
@@ -73,6 +85,13 @@ const byGroup: Record<Group, Record<string, PatchDocument>> = {
     import: "default",
   }),
 };
+
+/** The variants and earlier versions (variants/index.ts), by file name. */
+const variantDocs: Record<string, PatchDocument> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<PatchDocument>("./variants/*.json", { eager: true, import: "default" }),
+  ).map(([path, patch]) => [path.split("/").pop()!, patch]),
+);
 
 const figures = import.meta.glob<string>("../../../../docs/figures/audit/*.svg", {
   eager: true,
@@ -93,10 +112,17 @@ export const AUDIT = audit as unknown as {
 };
 
 /**
- * Every patch, in the audit's order ("listen to this first"); patches the audit has not
- * seen (added after the last `npm run audit`) come last, so a stale audit never hides one.
+ * Every real patch, in the audit's order ("listen to this first"), each followed by its
+ * variants and earlier versions (compare.ts); patches the audit has not seen (added after
+ * the last `npm run audit`) come last, so a stale audit never hides one.
  */
 export function boothItems(): BoothItem[] {
+  const real = realBoothItems();
+  return placeVariants(real, variantItems(VARIANTS, variantDocs, real));
+}
+
+/** The real patches (presets, lessons, demos), without variants. */
+function realBoothItems(): BoothItem[] {
   const figureUrl = new Map(Object.entries(figures).map(([p, url]) => [fileName(p), url]));
   const docs = new Map<string, { group: Group; name: string; patch: PatchDocument }>();
   for (const group of ["preset", "lesson", "demo"] as const) {
@@ -117,6 +143,8 @@ export function boothItems(): BoothItem[] {
       patch: d.patch,
       row,
       figureUrl: figureUrl.get(fileName(row.figure)) ?? null,
+      fp: fingerprint(d.patch),
+      about: aboutPatch(d.group, d.name),
     });
     docs.delete(row.key);
   }
@@ -129,6 +157,8 @@ export function boothItems(): BoothItem[] {
       patch: d.patch,
       row: null,
       figureUrl: null,
+      fp: fingerprint(d.patch),
+      about: aboutPatch(d.group, d.name),
     });
   }
   return out;
