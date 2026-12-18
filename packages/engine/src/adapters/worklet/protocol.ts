@@ -23,6 +23,11 @@ export type ToWorklet =
   | { type: "play"; playing: boolean }
   /** Mute or unmute a box (performance state, spec §6; forgotten on the next `load`). */
   | { type: "mute"; blockId: string; muted: boolean }
+  /**
+   * A key pressed or released on a Keyboard box (performance state, spec §6): applied
+   * before the next 128-sample quantum. `note` is a MIDI number.
+   */
+  | { type: "noteOn" | "noteOff"; blockId: string; note: number }
   /** Switch probe frames on or off; `framesPerSecond` defaults to 30. */
   | { type: "probe"; enabled: boolean; framesPerSecond?: number }
   /** Give a decoded frame back for reuse (transfer its buffer). */

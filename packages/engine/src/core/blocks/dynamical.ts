@@ -66,17 +66,39 @@ function blockError(id: string, msg: string): PatchError {
   return new PatchError(`dynamical '${id}': ${msg}`);
 }
 
-/** MIDI number of a note setting, restricted to C0 … C8 (spec §4.2). */
-function noteToMidiChecked(id: string, name: string, value: string): number {
+/**
+ * MIDI number of a note setting, restricted to C0 … C8 (spec §4.2). `where` names the
+ * block in error messages, e.g. "keyboard 'kb'" (also used by the Keyboard and Quantizer).
+ */
+export function noteSetting(where: string, name: string, value: string): number {
   let m: number;
   try {
     m = noteToMidi(value);
   } catch (e) {
-    throw blockError(id, (e as Error).message);
+    throw new PatchError(`${where}: ${(e as Error).message}`);
   }
   if (m < NOTE_MIN || m > NOTE_MAX)
-    throw blockError(id, `${name} must be between C0 and C8, got ${value}`);
+    throw new PatchError(`${where}: ${name} must be between C0 and C8, got ${value}`);
   return m;
+}
+
+function noteToMidiChecked(id: string, name: string, value: string): number {
+  return noteSetting(`dynamical '${id}'`, name, value);
+}
+
+/**
+ * Catalog initial condition plus the seeded perturbation (spec §4.2 step 9), shared by the
+ * Dynamical and the Chaos boxes: x₀_j = IC_j + 10⁻⁶·σ_j(u_default)·z_j (σ = 1 for phases).
+ */
+export function seededInitialState(system: SystemDef, e: CatalogEntry, seed: number): Float64Array {
+  const rng = new Mulberry32(seed);
+  const x = Float64Array.from(e.initialCondition);
+  for (let j = 0; j < system.variables.length; j++) {
+    const name = system.variables[j]!;
+    const scale = system.phaseIndices.includes(j) ? 1 : e.std(name, e.uDefault);
+    x[j] = x[j]! + IC_PERTURBATION * scale * rng.normal();
+  }
+  return x;
 }
 
 export class Dynamical implements BlockRuntime {
@@ -291,15 +313,7 @@ export class Dynamical implements BlockRuntime {
 
   /** Catalog initial condition plus the seeded perturbation (spec §4.2 step 9). */
   initialState(): Float64Array {
-    const e = this.entry;
-    const rng = new Mulberry32(this.seed);
-    const x = Float64Array.from(e.initialCondition);
-    for (let j = 0; j < this.dim; j++) {
-      const name = this.system.variables[j]!;
-      const scale = this.system.phaseIndices.includes(j) ? 1 : e.std(name, e.uDefault);
-      x[j] = x[j]! + IC_PERTURBATION * scale * rng.normal();
-    }
-    return x;
+    return seededInitialState(this.system, this.entry, this.seed);
   }
 
   reset(sampleRate: number): void {

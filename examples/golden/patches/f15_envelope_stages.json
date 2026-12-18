@@ -1,0 +1,95 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "sq",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.02
+      }
+    },
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.013
+      }
+    },
+    {
+      "id": "env1",
+      "type": "envelope",
+      "params": {
+        "attack": 0.1,
+        "decay": 0.2,
+        "sustain": 0.5,
+        "release": 0.3
+      }
+    },
+    {
+      "id": "env2",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.0,
+        "sustain": 0.0,
+        "release": 0.15
+      }
+    },
+    {
+      "id": "v1",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum"
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "sq.out",
+      "to": "env1.gate"
+    },
+    {
+      "from": "tri.out",
+      "to": "env2.gate"
+    },
+    {
+      "from": "env1.out",
+      "to": "v1.amp"
+    },
+    {
+      "from": "env2.out",
+      "to": "v2.amp"
+    },
+    {
+      "from": "v1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
+import { Chaos } from "../src/core/blocks/chaos.ts";
 import { Dynamical } from "../src/core/blocks/dynamical.ts";
 import { Engine } from "../src/core/engine.ts";
 import { type PatchDocument, PatchError } from "../src/core/patch.ts";
@@ -69,8 +70,9 @@ describe("shared document rules (examples/documents.json)", () => {
         expect(left.every(Number.isFinite) && right.every(Number.isFinite)).toBe(true);
         for (const [id, seed] of Object.entries(c.seeds ?? {})) {
           const block = engine.block(id);
-          expect(block).toBeInstanceOf(Dynamical);
-          expect((block as Dynamical).seed).toBe(seed);
+          // Seeded boxes: voices and Chaos boxes (spec §4.2 step 9, §4.12).
+          expect(block instanceof Dynamical || block instanceof Chaos).toBe(true);
+          expect((block as Dynamical | Chaos).seed).toBe(seed);
         }
       });
     } else {

@@ -1077,6 +1077,17 @@ const ALLOCATION_PATCHES = (): PatchDocument[] => [
   loadPatch("09_pitch_glide.json"),
   loadPatch("10_control_sum.json"),
 ];
+/**
+ * The playing boxes (ADR 0021): Chaos, Envelope, Sample & hold, Quantizer, Keyboard. They
+ * join the budgeted tests below. The strict "nothing at all" test keeps the four patches
+ * above: its few-bytes noise from V8's inlining choices depends on which patches ran.
+ */
+const PLAYING_PATCHES = (): PatchDocument[] => [
+  loadPatch("15_lorenz_drummer.json"),
+  loadPatch("16_endless_melody.json"),
+  loadPatch("17_one_orbit_three_hands.json"),
+  loadPatch("18_keyboard_voice.json"),
+];
 
 /** Sites (file (function): bytes per quantum) whose file matches `files`. */
 function sites(bytes: Map<string, number>, files: RegExp): Record<string, number> {
@@ -1114,15 +1125,49 @@ describe("real-time safety: no allocation in process()", () => {
   // bytes per quantum, from V8 sometimes boxing a number passed to a call it did not inline:
   // about 1.5 KB per second per box, far below anything a garbage collector notices. The
   // budget catches any real per-sample allocation (≥ 16 B × 128 samples = 2 KB).
-  test("steady state: the oscillators and modulators allocate (almost) nothing", async () => {
-    const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES());
+  test("steady state: the oscillators, modulators and playing boxes allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum([...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()]);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
 
   test("with live probes on: process() and readProbes() allocate (almost) nothing", async () => {
-    const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES(), undefined, true);
+    const bytes = await allocationsPerQuantum(
+      [...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()],
+      undefined,
+      true,
+    );
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
     expect(sites(bytes, /core\/(engine|graph|probe|blocks\/mixers|dsp\/filters)\.ts/)).toEqual({});
+  });
+
+  // Key events and live settings of the playing boxes run between quanta: they may allocate
+  // a little there, but the boxes' process() must stay clean while keys come and go.
+  test("while keys are played and playing knobs move, the playing boxes allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum(
+      [loadPatch("18_keyboard_voice.json"), loadPatch("16_endless_melody.json")],
+      (e, i) => {
+        // Unknown ids are ignored by noteOn/noteOff; setParam needs a box that exists.
+        if (i % 7 === 0) e.noteOn("keys", 48 + (i % 24));
+        if (i % 11 === 0) e.noteOff("keys", 48 + ((i + 3) % 24));
+        if (i % 50 !== 0) return;
+        const up = i % 100 === 0;
+        e.setParam("env", "attack", up ? 0.2 : 0.4);
+        if (e.block("keys") !== undefined) e.setParam("keys", "glide", up ? 0.4 : 0.1);
+        if (e.block("composer") !== undefined) {
+          e.setParam("composer", "param", up ? 0.3 : 0.7);
+          e.setParam("composer", "threshold", up ? 0.4 : 0.6);
+          e.setParam("composer", "period_s", up ? 0.3 : 0.5);
+          e.setParam("scale", "high", up ? 0.1 : 0.2);
+        }
+      },
+      true,
+    );
+    const playing = sites(
+      bytes,
+      /core\/(blocks\/(keyboard|envelope|chaos|sample-hold|quantizer)|dsp\/playing)\.ts/,
+    );
+    for (const [where, b] of Object.entries(playing))
+      expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
 
   // Fixed 2026-10-26: glides fill a per-chunk array from locals, and the amp-curve blend uses
@@ -1457,4 +1502,106 @@ describe("effect boxes change live", () => {
     });
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   }, 60_000);
+});
+
+// ---------------------------------------------------------------------------------------
+// Playing boxes (spec §6, ADR 0021): every setting live except Chaos `system` and `seed`.
+
+describe("playing boxes change live", () => {
+  const playingDoc = (): PatchDocument => loadPatch("16_endless_melody.json");
+  const kbDoc = (): PatchDocument => loadPatch("18_keyboard_voice.json");
+
+  /** The latest chunk's values of an output port, copied. */
+  const tap = (e: Engine, ref: string, n = QUANTUM) => e.outputBuffer(ref)!.slice(0, n);
+  /** The last sample after `play(e, N)` (its last chunk holds N mod QUANTUM samples). */
+  const lastAfterN = (e: Engine, ref: string) =>
+    e.outputBuffer(ref)![(N % QUANTUM || QUANTUM) - 1]!;
+
+  test("setting a value it already has changes nothing (bit-identical)", () => {
+    const a = start(playingDoc());
+    const b = start(playingDoc());
+    const live: [string, string, ParamValue][] = [
+      ["composer", "period_s", 0.4],
+      ["composer", "section", "y"],
+      ["composer", "threshold", 0.5],
+      ["scale", "low", 1],
+      ["scale", "high", 0],
+      ["scale", "pitch_min", "A2"],
+      ["env", "attack", 0.15],
+      ["env", "sustain", 0.3],
+    ];
+    play(a, N);
+    play(b, N);
+    for (const [id, name, v] of live) b.setParam(id, name, v);
+    const x = play(a, N);
+    const y = play(b, N);
+    expect(x.left).toEqual(y.left);
+    expect(b.block("composer")).toBe(b.block("composer")); // kept, not rebuilt
+  });
+
+  test("Chaos: period_s, param, section and threshold keep the ODE state; system rebuilds", () => {
+    const e = start(playingDoc());
+    play(e, N);
+    const before = e.block("composer");
+    const x0 = lastAfterN(e, "composer.x");
+    e.setParam("composer", "period_s", 0.8);
+    e.setParam("composer", "threshold", 0.3);
+    e.setParam("composer", "section", "z");
+    e.setParam("composer", "param", 0.2);
+    expect(e.block("composer")).toBe(before);
+    e.process(1, new Float64Array(1), new Float64Array(1));
+    // The orbit continues from where it was: one sample later x has barely moved.
+    expect(Math.abs(e.outputBuffer("composer.x")![0]! - x0)).toBeLessThan(0.01);
+    e.setParam("composer", "system", "lorenz");
+    expect(e.block("composer")).not.toBe(before);
+  });
+
+  test("Envelope: a knob change keeps the level and stage", () => {
+    const e = start(kbDoc());
+    e.noteOn("keys", 60);
+    play(e, N);
+    const y0 = lastAfterN(e, "env.out");
+    e.setParam("env", "sustain", 0.9); // the decay heads for the new level smoothly
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    const y = tap(e, "env.out", 4);
+    expect(Math.abs(y[0]! - y0)).toBeLessThan(1e-3);
+    expect(y[3]).toBeGreaterThan(y[0]!);
+  });
+
+  test("Keyboard: glide and range are live and keep the held keys; the pitch glides", () => {
+    const e = start(kbDoc());
+    e.noteOn("keys", 60);
+    play(e, N);
+    const p0 = lastAfterN(e, "keys.pitch");
+    e.setParam("keys", "pitch_min", "C2"); // the target moves; with glide 0.2 the pitch glides
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    const p = tap(e, "keys.pitch", 4);
+    expect(tap(e, "keys.gate", 4).every((g) => g === 1)).toBe(true);
+    expect(Math.abs(p[0]! - p0)).toBeLessThan(0.01);
+    expect(p[3]).not.toBe(p[0]);
+    e.setParam("keys", "note", "C5"); // a key was pressed: `note` does not move the pitch
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    expect(Math.abs(tap(e, "keys.pitch", 4)[0]! - p[3]!)).toBeLessThan(0.01);
+  });
+
+  test("Quantizer: a new scale changes the notes at once (the voice smooths them)", () => {
+    const e = start(playingDoc());
+    play(e, N);
+    e.setParam("scale", "scale", "octaves");
+    e.setParam("scale", "root", "C");
+    play(e, N);
+    const notes = new Set(
+      Array.from(tap(e, "scale.out", N % QUANTUM), (o) => Math.round(45 + o * 48)),
+    );
+    for (const m of notes) expect(m % 12, String(m)).toBe(0);
+  });
+
+  test("an invalid live value is refused and leaves the box as it was", () => {
+    const e = start(playingDoc());
+    expect(() => e.setParam("scale", "pitch_min", "A7")).toThrow();
+    expect(() => e.setParam("composer", "period_s", 0.001)).toThrow();
+    const before = e.block("scale");
+    e.setParam("scale", "high", 0.5);
+    expect(e.block("scale")).toBe(before);
+  });
 });

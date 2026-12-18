@@ -75,6 +75,15 @@ export interface EnginePort {
    */
   setMuted(blockId: string, muted: boolean): void;
   /**
+   * Key events for a Keyboard box (spec §4.10 and §6, ADR 0021): a key with MIDI number
+   * `note` (an integer in 0 … 127) is pressed or released. Performance state, not part of
+   * the patch: it applies from the next sample rendered, and `reset`, `load` and an edit
+   * that rebuilds the box forget the held keys. An unknown id, a box without keys and an
+   * invalid note are ignored.
+   */
+  noteOn(blockId: string, note: number): void;
+  noteOff(blockId: string, note: number): void;
+  /**
    * Switch the live probes on or off (ADR 0017). Off by default; while off they cost
    * nothing. The sound is bit-identical either way. Survives `load`, `edit` and `reset`.
    */

@@ -204,6 +204,32 @@ export class Engine implements EnginePort {
     if (state !== undefined) state[1] = muted ? 0 : 1;
   }
 
+  /**
+   * Key events (spec §6): forwarded to the block's `noteOn` / `noteOff` hook, which only a
+   * Keyboard box has. `?.` calls the method only if it exists (an optional hook), so an
+   * unknown id or a box without keys is ignored.
+   */
+  noteOn(blockId: string, note: number): void {
+    this.blocks.get(blockId)?.noteOn?.(note);
+  }
+
+  noteOff(blockId: string, note: number): void {
+    this.blocks.get(blockId)?.noteOff?.(note);
+  }
+
+  /**
+   * The buffer an output port writes into ("block.port"; for an audio port, its left
+   * channel). It holds the latest chunk: read its first `n` values right after a
+   * `process(n, …)` call with n ≤ maxFrames. For offline taps and tests; null if unknown.
+   */
+  outputBuffer(ref: string): Float64Array | null {
+    const dot = ref.indexOf(".");
+    const block = this.blocks.get(ref.slice(0, dot));
+    if (dot < 0 || block === undefined) return null;
+    const k = block.spec.outputs.findIndex((o) => o.name === ref.slice(dot + 1));
+    return k < 0 ? null : block.outputs[k]![0]!;
+  }
+
   /** Is this block muted (or fading out)? For adapters and tests. */
   isMuted(blockId: string): boolean {
     return this.mutes.get(blockId)?.[1] === 0;

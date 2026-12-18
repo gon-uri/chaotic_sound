@@ -1,0 +1,212 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "ramp",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_up",
+        "period_s": 0.011
+      }
+    },
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.017
+      }
+    },
+    {
+      "id": "clk",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.007
+      }
+    },
+    {
+      "id": "ch",
+      "type": "chaos",
+      "params": {
+        "system": "rossler",
+        "period_s": 0.01,
+        "section": "y"
+      }
+    },
+    {
+      "id": "sh1",
+      "type": "sample_hold"
+    },
+    {
+      "id": "sh2",
+      "type": "sample_hold"
+    },
+    {
+      "id": "sh3",
+      "type": "sample_hold"
+    },
+    {
+      "id": "q1",
+      "type": "quantizer",
+      "params": {
+        "scale": "major",
+        "root": "C",
+        "low": 0.1,
+        "high": 0.9,
+        "pitch_min": "C2",
+        "pitch_max": "C6"
+      }
+    },
+    {
+      "id": "q2",
+      "type": "quantizer",
+      "params": {
+        "scale": "blues",
+        "root": "E",
+        "low": 0.9,
+        "high": 0.2
+      }
+    },
+    {
+      "id": "q3",
+      "type": "quantizer",
+      "params": {
+        "scale": "octaves",
+        "root": "C",
+        "low": 0.0,
+        "high": 1.0,
+        "pitch_min": "D3",
+        "pitch_max": "A3"
+      }
+    },
+    {
+      "id": "q4",
+      "type": "quantizer",
+      "params": {
+        "scale": "whole_tone",
+        "root": "F#",
+        "low": 0.0,
+        "high": 1.0
+      }
+    },
+    {
+      "id": "v1",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "pitch_min": "C2",
+        "pitch_max": "C6"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "v3",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "pitch_min": "D3",
+        "pitch_max": "A3"
+      }
+    },
+    {
+      "id": "v4",
+      "type": "dynamical",
+      "params": {
+        "system": "chua"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.5
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "ramp.out",
+      "to": "q1.in"
+    },
+    {
+      "from": "ch.x",
+      "to": "sh1.in"
+    },
+    {
+      "from": "ch.gate",
+      "to": "sh1.gate"
+    },
+    {
+      "from": "sh1.out",
+      "to": "q2.in"
+    },
+    {
+      "from": "tri.out",
+      "to": "sh2.in"
+    },
+    {
+      "from": "sh2.out",
+      "to": "q3.in"
+    },
+    {
+      "from": "ch.y",
+      "to": "sh3.in"
+    },
+    {
+      "from": "clk.out",
+      "to": "sh3.gate"
+    },
+    {
+      "from": "sh3.out",
+      "to": "q4.in"
+    },
+    {
+      "from": "q1.out",
+      "to": "v1.pitch"
+    },
+    {
+      "from": "q2.out",
+      "to": "v2.pitch"
+    },
+    {
+      "from": "q3.out",
+      "to": "v3.pitch"
+    },
+    {
+      "from": "q4.out",
+      "to": "v4.pitch"
+    },
+    {
+      "from": "v1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v3.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v4.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

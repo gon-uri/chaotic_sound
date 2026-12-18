@@ -1,0 +1,118 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "ck",
+      "type": "chaos",
+      "params": {
+        "system": "rikitake",
+        "period_s": 0.02,
+        "seed": 99,
+        "threshold": 0.6
+      }
+    },
+    {
+      "id": "cd",
+      "type": "chaos",
+      "params": {
+        "system": "duffing",
+        "period_s": 0.01,
+        "section": "z",
+        "threshold": 0.25
+      }
+    },
+    {
+      "id": "ek",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.2,
+        "sustain": 0.2,
+        "release": 0.2
+      }
+    },
+    {
+      "id": "ed",
+      "type": "envelope",
+      "params": {
+        "attack": 0.1,
+        "sustain": 1.0,
+        "release": 0.1
+      }
+    },
+    {
+      "id": "vk",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "note": "D3"
+      }
+    },
+    {
+      "id": "vd",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "A2"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.7
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "ck.y",
+      "to": "vk.pitch"
+    },
+    {
+      "from": "ck.z",
+      "to": "vd.param"
+    },
+    {
+      "from": "cd.x",
+      "to": "vk.param"
+    },
+    {
+      "from": "cd.y",
+      "to": "vd.pitch"
+    },
+    {
+      "from": "ck.gate",
+      "to": "ek.gate"
+    },
+    {
+      "from": "cd.gate",
+      "to": "ed.gate"
+    },
+    {
+      "from": "ek.out",
+      "to": "vk.amp"
+    },
+    {
+      "from": "ed.out",
+      "to": "vd.amp"
+    },
+    {
+      "from": "vk.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "vd.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

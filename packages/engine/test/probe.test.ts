@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { ProbeSender } from "../src/adapters/worklet/probe-sender.ts";
 import { decodeProbeFrame, type FromWorklet } from "../src/adapters/worklet/protocol.ts";
+import type { Chaos } from "../src/core/blocks/chaos.ts";
 import type { Dynamical } from "../src/core/blocks/dynamical.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { noteToHz } from "../src/core/dsp/pitch.ts";
@@ -650,5 +651,105 @@ describe("worklet protocol", () => {
     const m = after[1]!.msg as Extract<FromWorklet, { type: "probeFrame" }>;
     expect(m.frame.length).toBe(e.probeLayout().length);
     expect(m.version).toBe(e.probeLayout().version);
+  });
+});
+
+describe("playing boxes (ADR 0021)", () => {
+  function playing(): PatchDocument {
+    return doc(
+      [
+        { id: "kb", type: "keyboard", params: { glide: 0.2 } },
+        { id: "env", type: "envelope" },
+        { id: "ch", type: "chaos", params: { period_s: 0.05, threshold: 0.4 } },
+        { id: "sh", type: "sample_hold" },
+        { id: "q", type: "quantizer" },
+        { id: "v", type: "dynamical" },
+        { id: "out", type: "output" },
+      ],
+      [
+        ["kb.gate", "env.gate"],
+        ["ch.x", "sh.in"],
+        ["ch.gate", "sh.gate"],
+        ["sh.out", "q.in"],
+        ["q.out", "v.pitch"],
+        ["env.out", "v.amp"],
+        ["v.out", "out.in"],
+      ],
+    );
+  }
+
+  test("names and trails", () => {
+    const layout = start(playing()).probeLayout();
+    expect(slot(layout, "kb").names).toEqual(["pitch", "gate", "note"]);
+    expect(slot(layout, "env").names).toEqual(["out", "gate", "stage"]);
+    expect(slot(layout, "ch").names).toEqual(["x", "y", "z", "gate", "param", "threshold"]);
+    expect(slot(layout, "sh").names).toEqual(["in", "out", "gate"]);
+    expect(slot(layout, "q").names).toEqual(["in", "out", "note"]);
+    expect([slot(layout, "ch").trailDim, slot(layout, "ch").trailCapacity]).toEqual([
+      3,
+      TRAIL_CAPACITY,
+    ]);
+    expect(slot(layout, "kb").trailDim).toBe(0);
+  });
+
+  test("values are the outputs at the end of the latest chunk", () => {
+    const e = start(playing());
+    const before = values(e, "kb");
+    expect(Number.isNaN(before.pitch!)).toBe(true);
+    expect(before.note).toBe(57); // the `note` setting (A3) before any key
+    e.noteOn("kb", 64);
+    const l = new Float64Array(QUANTUM);
+    e.process(QUANTUM, l, new Float64Array(QUANTUM));
+    const last = (ref: string) => e.outputBuffer(ref)![QUANTUM - 1]!;
+    expect(values(e, "kb")).toEqual({ pitch: last("kb.pitch"), gate: 1, note: 64 });
+    const env = values(e, "env");
+    expect([env.out, env.gate, env.stage]).toEqual([last("env.out"), 1, 1]); // attack
+    const ch = values(e, "ch");
+    expect([ch.x, ch.y, ch.z, ch.gate, ch.threshold]).toEqual([
+      last("ch.x"),
+      last("ch.y"),
+      last("ch.z"),
+      last("ch.gate"),
+      0.4,
+    ]);
+    expect(ch.param).toBeCloseTo(new Catalog(catalog).get("lorenz").uDefault, 15);
+    const sh = values(e, "sh");
+    expect([sh.in, sh.out, sh.gate]).toEqual([last("ch.x"), last("sh.out"), last("ch.gate")]);
+    const q = values(e, "q");
+    expect([q.in, q.out]).toEqual([last("sh.out"), last("q.out")]);
+    expect(q.note).toBe(Math.round(33 + q.out! * 48));
+    e.noteOff("kb", 64);
+    e.process(QUANTUM, l, new Float64Array(QUANTUM));
+    expect(values(e, "env").stage).toBe(3); // release
+    expect(values(e, "kb").note).toBe(64); // the last key played
+  });
+
+  test("the chaos trail starts at the initial state, about 32 points per period_s", () => {
+    const e = start(playing());
+    const layout = e.probeLayout();
+    const s = slot(layout, "ch");
+    const frame = new Float64Array(layout.length);
+    e.readProbes(frame);
+    expect(frame[s.trailOffset]).toBe(1);
+    const x0 = (e.block("ch") as Chaos).initialState();
+    expect(Array.from(frame.subarray(s.trailOffset + 1, s.trailOffset + 4))).toEqual(
+      Array.from(x0),
+    );
+    const stride = trailStride(FS, 1 / 0.05); // 75 samples
+    const l = new Float64Array(QUANTUM);
+    for (let k = 0; k < 75; k++) e.process(QUANTUM, l, new Float64Array(QUANTUM)); // 9600
+    e.readProbes(frame);
+    expect(frame[s.trailOffset]).toBe(1 + Math.floor((9600 - stride) / stride) + 1);
+  });
+
+  test("probes never change a sample", () => {
+    const a = start(playing(), true);
+    const b = start(playing(), false);
+    for (const e of [a, b]) e.noteOn("kb", 60);
+    const la = new Float64Array(4800);
+    const lb = new Float64Array(4800);
+    a.process(4800, la, new Float64Array(4800));
+    b.process(4800, lb, new Float64Array(4800));
+    expect(la).toEqual(lb);
   });
 });

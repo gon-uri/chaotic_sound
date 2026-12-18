@@ -17,7 +17,7 @@ import {
 import { catalog } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
-/** The "Default" columns of spec §4.1–4.9, copied from the spec (not from the code). */
+/** The "Default" columns of spec §4.1–4.14, copied from the spec (not from the code). */
 const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   modulator: { shape: "sine", period_s: 4, mode: "loop" },
   dynamical: {
@@ -37,6 +37,18 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   filter: { mode: "lowpass", cutoff: 0.6, resonance: 0.3 },
   delay: { time: 0.55, feedback: 0.4, mix: 0.35, ping_pong: false },
   reverb: { size: 0.5, decay: 0.5, damping: 0.4, mix: 0.3 },
+  keyboard: { note: "A3", pitch_min: "A1", pitch_max: "A5", glide: 0, retrigger: true },
+  envelope: { attack: 0.25, decay: 0.6, sustain: 0.6, release: 0.65 },
+  chaos: { system: "lorenz", period_s: 1, section: "x", threshold: 0.5 },
+  sample_hold: {},
+  quantizer: {
+    scale: "pentatonic_minor",
+    root: "A",
+    low: 0.25,
+    high: 0.75,
+    pitch_min: "A1",
+    pitch_max: "A5",
+  },
 };
 /** Defaults that depend on context: the catalog (param, observable), mono, the block id. */
 const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
@@ -48,8 +60,15 @@ const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
   filter: [],
   delay: [],
   reverb: [],
+  keyboard: [],
+  envelope: [],
+  chaos: ["param", "seed"],
+  sample_hold: [],
+  quantizer: [],
 };
 const TYPES = Object.keys(SPEC_DEFAULTS) as BlockType[];
+/** Types with at least one documented default (the Sample & hold has no settings). */
+const WITH_PARAMS = TYPES.filter((t) => Object.keys(SPEC_DEFAULTS[t]).length > 0);
 
 describe.each(TYPES)("%s defaults", (type) => {
   test("withDefaults and defaultParam give the spec §4 defaults", () => {
@@ -65,7 +84,7 @@ describe.each(TYPES)("%s defaults", (type) => {
     );
   });
 
-  test("given values win over defaults", () => {
+  test.runIf(WITH_PARAMS.includes(type))("given values win over defaults", () => {
     const [name] = Object.keys(SPEC_DEFAULTS[type]);
     const given = {
       [name!]:
@@ -96,6 +115,13 @@ test("a patch that omits every optional param renders exactly like one that spel
       { id: "filter", type: "filter" },
       { id: "delay", type: "delay" },
       { id: "reverb", type: "reverb" },
+      { id: "chaos", type: "chaos" },
+      { id: "hold", type: "sample_hold" },
+      { id: "scale", type: "quantizer" },
+      { id: "env", type: "envelope" },
+      { id: "keys", type: "keyboard" },
+      { id: "played", type: "dynamical" },
+      { id: "keyed", type: "dynamical" },
       { id: "out", type: "output" },
     ],
     [
@@ -107,6 +133,15 @@ test("a patch that omits every optional param renders exactly like one that spel
       ["swept.out", "mix.in"],
       ["pitched.out", "mix.in"],
       ["faded.out", "mix.in"],
+      ["chaos.x", "hold.in"],
+      ["chaos.gate", "hold.gate"],
+      ["hold.out", "scale.in"],
+      ["scale.out", "played.pitch"],
+      ["chaos.gate", "env.gate"],
+      ["env.out", "played.amp"],
+      ["keys.pitch", "keyed.pitch"],
+      ["played.out", "mix.in"],
+      ["keyed.out", "mix.in"],
       ["mix.out", "filter.in"],
       ["filter.out", "delay.in"],
       ["delay.out", "reverb.in"],
@@ -122,6 +157,10 @@ test("a patch that omits every optional param renders exactly like one that spel
       params.observable = rossler.default_observable;
       params.observable_right = null; // null means omitted: mono
       params.seed = stableSeed(b.id); // CRC-32 of the id (spec §4.2 step 9)
+    }
+    if (b.type === "chaos") {
+      params.param = catalog.systems.lorenz!.u_default;
+      params.seed = stableSeed(b.id);
     }
     return { ...b, params };
   });

@@ -75,6 +75,14 @@ is a float64. JavaScript has no separate int type, so `3` and `3.0` are the same
   is deliberately not awaited (`void play()`).
 - **`test.each(cases)(name, fn)` / `describe.each`** (Vitest) are `@pytest.mark.parametrize`:
   `%s` and `%i` in the name are replaced by the case's values.
+- **`x satisfies T`.** Checks that `x` fits type `T` without changing `x`'s own (narrower)
+  type. `SCALES = {…} as const satisfies Record<string, readonly number[]>` keeps the exact
+  scale names as a type and still checks every value is a list of numbers.
+- **`(typeof X)[number]`, `keyof typeof X`.** Types computed from values: the type of an
+  element of the constant array `X`, and the union of the keys of the object `X`. Like
+  building a `Literal[...]` from a tuple at type-check time.
+- **`const [a, b] = arr`** (destructuring) is Python's unpacking, but it runs the iterator
+  protocol: avoid it in hot paths (`process()`), where it may allocate. Index instead.
 - **`>>> 0`, `Math.imul`, `| 0`.** 32-bit integer arithmetic for the random number generator
   and CRC-32 (`src/core/dsp/rng.ts`). JavaScript numbers are float64, so these operators force
   unsigned or signed 32-bit wrap-around, like `& 0xFFFFFFFF` in Python.
@@ -123,7 +131,8 @@ memory and talk only by `port.postMessage(msg)`, like two processes with a
 `multiprocessing.Queue`. A message is copied, except the buffers named in the second
 argument, `postMessage(msg, [frame.buffer])`: those are *transferred* (moved without a copy,
 and unusable by the sender afterwards). The live probes use this to pass a frame back and
-forth without allocating a new one each time (ADR 0017).
+forth without allocating a new one each time (ADR 0017). Key presses travel the same way, as
+`{type: "noteOn", blockId, note}` messages, applied between two 128-sample quanta.
 
 ## React, in two lines (apps/web only)
 

@@ -27,6 +27,13 @@ For each source this writes ``../examples/golden/<name>.json`` with:
   (spec §6). ``ts_max_abs_error`` and ``ts_platform`` record what the TypeScript engine
   achieves. The TypeScript test writes them (``GOLDEN_RECORD=1``); this script keeps them
   while the prefix stays bit-identical and resets them to ``null`` when it changes.
+- ``events`` (only when the render plays key events, spec §6): the key events placed on
+  exact frames, ``{"frame", "type", "blockId", "note"}``; every render of the file plays
+  them (prefix, statistics and their ensemble).
+- ``controls`` (only for patches with playing boxes, spec §4.10–4.14): the first
+  :data:`PREFIX` samples of every output of every Keyboard, Envelope, Chaos, Sample & hold
+  and Quantizer box, by ``"block.port"``. Engines agree to about 1e-12 (gates and notes
+  exactly), so a wrong edge shows here even when the voice it drives hides it.
 - ``stats``: statistics of a longer render (level, level per segment, octave-band levels and
   safety resets), of the whole patch and, for patches with several voices, of each voice
   alone (``solo``: the other dynamical boxes and their cables removed). Each statistic has a
@@ -43,7 +50,9 @@ from __future__ import annotations
 
 import base64
 import copy
+import importlib.util
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -51,8 +60,8 @@ from typing import Any
 import numpy as np
 
 from chaotic_sound.analysis.spectrum import measure_pitch
-from chaotic_sound.blocks import Dynamical, Modulator
-from chaotic_sound.patch import PATCH_FORMAT, PATCH_VERSION, Patch
+from chaotic_sound.blocks import Chaos, Dynamical, Modulator
+from chaotic_sound.patch import PATCH_FORMAT, PATCH_VERSION, KeyEvent, Patch
 from chaotic_sound.rng import stable_seed
 
 LAB = Path(__file__).resolve().parents[1]
@@ -69,6 +78,10 @@ STATS_SECONDS = 8.0  # long enough to hear the end of 11_amp_envelope (6 s)
 SEGMENT_S = 2.0
 ENSEMBLE = 12  # seed variants per render for the spread of the statistics
 BANDS_HZ = [31.25 * 2**k for k in range(10)]  # octave bands centred 31 Hz … 16 kHz
+PLAYING_TYPES = ("keyboard", "envelope", "chaos", "sample_hold", "quantizer")
+"""Boxes whose control outputs are stored as ``controls`` (spec §4.10–4.14)."""
+SEEDED_TYPES = ("dynamical", "chaos")
+"""Boxes with a seeded initial condition (spec §4.2 step 9): reseeded in the ensemble."""
 
 Doc = dict[str, Any]
 
@@ -120,6 +133,7 @@ class Fixture:
     doc: Doc
     sample_rate: int = FS
     block_size: int = BLOCK
+    events: tuple[KeyEvent, ...] = ()
 
 
 FIXTURES = [
@@ -314,6 +328,332 @@ FIXTURES = [
             (({"shape": "triangle", "period_s": 0.011}, "mix"),),
         ),
     ),
+    Fixture(
+        "f15_envelope_stages",
+        "Envelope (spec §4.11): a fast square gate (10 ms on, 10 ms off) restarts the attack "
+        "from the release level; a triangle crossing 0.5 is a gate too (1 ms attack and "
+        "decay to 0, short release); AudioWorklet quanta.",
+        patch_doc(
+            [
+                {"id": "sq", "type": "modulator", "params": {"shape": "square", "period_s": 0.02}},
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.013},
+                },
+                {
+                    "id": "env1",
+                    "type": "envelope",
+                    "params": {"attack": 0.1, "decay": 0.2, "sustain": 0.5, "release": 0.3},
+                },
+                {
+                    "id": "env2",
+                    "type": "envelope",
+                    "params": {"attack": 0.0, "decay": 0.0, "sustain": 0.0, "release": 0.15},
+                },
+                {"id": "v1", "type": "dynamical", "params": {"system": "rossler"}},
+                {"id": "v2", "type": "dynamical", "params": {"system": "chua", "note": "E3"}},
+                {"id": "mix", "type": "sum"},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("sq.out", "env1.gate"),
+                ("tri.out", "env2.gate"),
+                ("env1.out", "v1.amp"),
+                ("env2.out", "v2.amp"),
+                ("v1.out", "mix.in"),
+                ("v2.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        block_size=128,
+    ),
+    Fixture(
+        "f16_chaos_lorenz_rossler_chua",
+        "Chaos (spec §4.12), fast enough for many gate edges in the prefix: Lorenz (section "
+        "x, its param moved by a sine), Rössler (section y, threshold 0.3) and Chua (section "
+        "z, threshold 0.7). Each drives a voice: x → pitch, y → param, z → tonality, gate → "
+        "envelope → amp.",
+        patch_doc(
+            [
+                {"id": "lfo", "type": "modulator", "params": {"period_s": 0.05}},
+                {"id": "cl", "type": "chaos", "params": {"period_s": 0.01}},
+                {
+                    "id": "cr",
+                    "type": "chaos",
+                    "params": {
+                        "system": "rossler",
+                        "period_s": 0.02,
+                        "section": "y",
+                        "threshold": 0.3,
+                    },
+                },
+                {
+                    "id": "cc",
+                    "type": "chaos",
+                    "params": {
+                        "system": "chua",
+                        "period_s": 0.013,
+                        "section": "z",
+                        "threshold": 0.7,
+                        "param": 0.2,
+                    },
+                },
+                *[
+                    {"id": f"e{k}", "type": "envelope", "params": {"attack": 0.05, "decay": 0.3}}
+                    for k in "lrc"
+                ],
+                {"id": "vl", "type": "dynamical", "params": {"system": "lorenz"}},
+                {"id": "vr", "type": "dynamical", "params": {"system": "rossler", "note": "E3"}},
+                {"id": "vc", "type": "dynamical", "params": {"system": "chua", "note": "C3"}},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.6}},
+                {"id": "out", "type": "output"},
+            ],
+            [("lfo.out", "cl.param")]
+            + [
+                cable
+                for c, v, e in (("cl", "vl", "el"), ("cr", "vr", "er"), ("cc", "vc", "ec"))
+                for cable in (
+                    (f"{c}.x", f"{v}.pitch"),
+                    (f"{c}.y", f"{v}.param"),
+                    (f"{c}.z", f"{v}.tonality"),
+                    (f"{c}.gate", f"{e}.gate"),
+                    (f"{e}.out", f"{v}.amp"),
+                    (f"{v}.out", "mix.in"),
+                )
+            ]
+            + [("mix.out", "out.in")],
+        ),
+    ),
+    Fixture(
+        "f17_chaos_rikitake_duffing_44k1",
+        "Chaos with Rikitake (section x, an explicit seed) and Duffing (section z: the drive "
+        "phase comes out as a ramp, the gate is a steady clock), at 44.1 kHz in AudioWorklet "
+        "quanta.",
+        patch_doc(
+            [
+                {
+                    "id": "ck",
+                    "type": "chaos",
+                    "params": {
+                        "system": "rikitake",
+                        "period_s": 0.02,
+                        "seed": 99,
+                        "threshold": 0.6,
+                    },
+                },
+                {
+                    "id": "cd",
+                    "type": "chaos",
+                    "params": {
+                        "system": "duffing",
+                        "period_s": 0.01,
+                        "section": "z",
+                        "threshold": 0.25,
+                    },
+                },
+                {
+                    "id": "ek",
+                    "type": "envelope",
+                    "params": {"attack": 0.0, "decay": 0.2, "sustain": 0.2, "release": 0.2},
+                },
+                {
+                    "id": "ed",
+                    "type": "envelope",
+                    "params": {"attack": 0.1, "sustain": 1.0, "release": 0.1},
+                },
+                {"id": "vk", "type": "dynamical", "params": {"system": "rikitake", "note": "D3"}},
+                {"id": "vd", "type": "dynamical", "params": {"system": "duffing", "note": "A2"}},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.7}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("ck.y", "vk.pitch"),
+                ("ck.z", "vd.param"),
+                ("cd.x", "vk.param"),
+                ("cd.y", "vd.pitch"),
+                ("ck.gate", "ek.gate"),
+                ("cd.gate", "ed.gate"),
+                ("ek.out", "vk.amp"),
+                ("ed.out", "vd.amp"),
+                ("vk.out", "mix.in"),
+                ("vd.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        sample_rate=44_100,
+        block_size=128,
+    ),
+    Fixture(
+        "f18_hold_and_scales_32k",
+        "Sample & hold (spec §4.13) and Quantizer (§4.14) at 32 kHz in chunks of 100: a ramp "
+        "into C major (C2–C6, low 0.1, high 0.9); Rössler maxima held at each gate rise into "
+        "E blues upside down (low 0.9, high 0.2); a held triangle without a gate cable (it "
+        "follows) into C octaves over D3–A3 (no scale note: every semitone); Rössler y held "
+        "by a square clock into F# whole-tone. Each feeds a voice with the same range.",
+        patch_doc(
+            [
+                {
+                    "id": "ramp",
+                    "type": "modulator",
+                    "params": {"shape": "ramp_up", "period_s": 0.011},
+                },
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.017},
+                },
+                {
+                    "id": "clk",
+                    "type": "modulator",
+                    "params": {"shape": "square", "period_s": 0.007},
+                },
+                {
+                    "id": "ch",
+                    "type": "chaos",
+                    "params": {"system": "rossler", "period_s": 0.01, "section": "y"},
+                },
+                {"id": "sh1", "type": "sample_hold"},
+                {"id": "sh2", "type": "sample_hold"},
+                {"id": "sh3", "type": "sample_hold"},
+                {
+                    "id": "q1",
+                    "type": "quantizer",
+                    "params": {
+                        "scale": "major",
+                        "root": "C",
+                        "low": 0.1,
+                        "high": 0.9,
+                        "pitch_min": "C2",
+                        "pitch_max": "C6",
+                    },
+                },
+                {
+                    "id": "q2",
+                    "type": "quantizer",
+                    "params": {"scale": "blues", "root": "E", "low": 0.9, "high": 0.2},
+                },
+                {
+                    "id": "q3",
+                    "type": "quantizer",
+                    "params": {
+                        "scale": "octaves",
+                        "root": "C",
+                        "low": 0.0,
+                        "high": 1.0,
+                        "pitch_min": "D3",
+                        "pitch_max": "A3",
+                    },
+                },
+                {
+                    "id": "q4",
+                    "type": "quantizer",
+                    "params": {"scale": "whole_tone", "root": "F#", "low": 0.0, "high": 1.0},
+                },
+                {
+                    "id": "v1",
+                    "type": "dynamical",
+                    "params": {"system": "rossler", "pitch_min": "C2", "pitch_max": "C6"},
+                },
+                {"id": "v2", "type": "dynamical", "params": {"system": "lorenz"}},
+                {
+                    "id": "v3",
+                    "type": "dynamical",
+                    "params": {"system": "duffing", "pitch_min": "D3", "pitch_max": "A3"},
+                },
+                {"id": "v4", "type": "dynamical", "params": {"system": "chua"}},
+                {"id": "mix", "type": "sum", "params": {"gain": 0.5}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("ramp.out", "q1.in"),
+                ("ch.x", "sh1.in"),
+                ("ch.gate", "sh1.gate"),
+                ("sh1.out", "q2.in"),
+                ("tri.out", "sh2.in"),
+                ("sh2.out", "q3.in"),
+                ("ch.y", "sh3.in"),
+                ("clk.out", "sh3.gate"),
+                ("sh3.out", "q4.in"),
+                ("q1.out", "v1.pitch"),
+                ("q2.out", "v2.pitch"),
+                ("q3.out", "v3.pitch"),
+                ("q4.out", "v4.pitch"),
+            ]
+            + [(f"v{k}.out", "mix.in") for k in range(1, 5)]
+            + [("mix.out", "out.in")],
+        ),
+        sample_rate=32_000,
+        block_size=100,
+    ),
+    Fixture(
+        "f19_keyboard_events",
+        "Keyboard (spec §4.10) with key events on exact frames (spec §6): a gliding, "
+        "retriggering keyboard over C2–C6 (overlapping keys, a fall back to a held key, a key "
+        "outside the range, a release tail) and a legato one without glide; each drives a "
+        "voice's pitch and, through an envelope, its amp.",
+        patch_doc(
+            [
+                {
+                    "id": "kb",
+                    "type": "keyboard",
+                    "params": {"glide": 0.3, "pitch_min": "C2", "pitch_max": "C6"},
+                },
+                {"id": "leg", "type": "keyboard", "params": {"retrigger": False, "note": "E3"}},
+                {
+                    "id": "env",
+                    "type": "envelope",
+                    "params": {"attack": 0.1, "decay": 0.3, "sustain": 0.5, "release": 0.2},
+                },
+                {"id": "env2", "type": "envelope", "params": {"attack": 0.05}},
+                {
+                    "id": "v",
+                    "type": "dynamical",
+                    "params": {"system": "rossler", "pitch_min": "C2", "pitch_max": "C6"},
+                },
+                {"id": "v2", "type": "dynamical", "params": {"system": "rikitake"}},
+                {"id": "mix", "type": "sum"},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("kb.pitch", "v.pitch"),
+                ("kb.gate", "env.gate"),
+                ("env.out", "v.amp"),
+                ("leg.pitch", "v2.pitch"),
+                ("leg.gate", "env2.gate"),
+                ("env2.out", "v2.amp"),
+                ("v.out", "mix.in"),
+                ("v2.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        block_size=128,
+        events=tuple(
+            KeyEvent(f, t, b, m)
+            for f, t, b, m in [
+                (0, "noteOn", "kb", 60),
+                (0, "noteOn", "leg", 52),
+                (300, "noteOn", "kb", 67),
+                (300, "noteOn", "leg", 55),
+                (700, "noteOff", "kb", 67),
+                (900, "noteOn", "kb", 100),
+                (1000, "noteOff", "leg", 52),
+                (1200, "noteOff", "kb", 100),
+                (1500, "noteOff", "kb", 60),
+                (1600, "noteOn", "kb", 48),
+                (1600, "noteOff", "leg", 55),
+                (1601, "noteOn", "leg", 40),
+                (2000, "noteOn", "kb", 72),
+                (48_000, "noteOff", "kb", 72),
+                (96_000, "noteOff", "kb", 48),
+                (100_000, "noteOn", "kb", 55),
+                (200_000, "noteOff", "kb", 55),
+                (250_000, "noteOn", "leg", 45),
+                (300_000, "noteOff", "leg", 40),
+                (330_000, "noteOff", "leg", 45),
+            ]
+        ),
+    ),
 ]
 
 
@@ -335,7 +675,8 @@ def octave_bands_db(x: np.ndarray, fs: float) -> list[float]:
     out = []
     for fc in BANDS_HZ:
         band = (freqs >= fc / np.sqrt(2)) & (freqs < fc * np.sqrt(2))
-        out.append(float(10 * np.log10(max(spec[band].sum() / total, 1e-30))))
+        share = spec[band].sum() / total if total > 0 else 0.0  # silence: every band −300 dB
+        out.append(float(10 * np.log10(max(share, 1e-30))))
     return out
 
 
@@ -366,13 +707,14 @@ def solo(doc: Doc, voice: str) -> Doc:
 
 
 def reseeded(doc: Doc, k: int) -> Doc:
-    """``doc`` for ensemble member ``k``: each voice's seed s becomes s + k·1000003 mod 2³¹.
+    """``doc`` for ensemble member ``k``: each seed s becomes s + k·1000003 mod 2³¹.
 
-    Voices that share a seed keep sharing one, so the patch keeps its structure.
+    Every seeded box (voices and Chaos boxes) is reseeded. Boxes that share a seed keep
+    sharing one, so the patch keeps its structure.
     """
     out = copy.deepcopy(doc)
     for b in out["blocks"]:
-        if b["type"] == "dynamical":
+        if b["type"] in SEEDED_TYPES:
             params = b.get("params", {})
             seed = params.get("seed")
             seed = stable_seed(b["id"]) if seed is None else seed
@@ -380,20 +722,29 @@ def reseeded(doc: Doc, k: int) -> Doc:
     return out
 
 
-def render(doc: Doc, fs: int, block: int, **length: Any) -> tuple[np.ndarray, Patch]:
+def render(
+    doc: Doc, fs: int, block: int, events: tuple[KeyEvent, ...] = (), **length: Any
+) -> tuple[np.ndarray, Patch]:
     patch = Patch.from_dict(doc)
-    return patch.render(sample_rate=fs, block_size=block, **length), patch
+    return patch.render(sample_rate=fs, block_size=block, events=events, **length), patch
 
 
 def stats_with_spread(
-    doc: Doc, fs: int, block: int, channels: int, audio: np.ndarray | None = None
+    doc: Doc,
+    fs: int,
+    block: int,
+    channels: int,
+    audio: np.ndarray | None = None,
+    events: tuple[KeyEvent, ...] = (),
 ) -> dict[str, Any]:
     """Statistics of ``doc`` (rendered as ``audio`` if given) and their spread over the seeds."""
     if audio is None:
-        audio = render(doc, fs, block, seconds=STATS_SECONDS)[0]
+        audio = render(doc, fs, block, events, seconds=STATS_SECONDS)[0]
     value = statistics(audio, fs, channels)
     members = [value] + [
-        statistics(render(reseeded(doc, k), fs, block, seconds=STATS_SECONDS)[0], fs, channels)
+        statistics(
+            render(reseeded(doc, k), fs, block, events, seconds=STATS_SECONDS)[0], fs, channels
+        )
         for k in range(1, ENSEMBLE + 1)
     ]
     spread = {name: np.std([m[name] for m in members], axis=0, ddof=1).tolist() for name in value}
@@ -410,22 +761,45 @@ def modulator_windows(block: Modulator, fs: int) -> list[dict[str, Any]]:
     return [{"start": a, "values_f64_b64": b64(y[a:b])} for a, b in starts]
 
 
-def export(doc: Doc, patch_path: str, about: str, fs: int, block: int) -> dict[str, Any]:
+def control_taps(patch: Patch) -> list[str]:
+    """``"block.port"`` of every output of every playing box, in patch order."""
+    return [
+        f"{b.id}.{port.name}"
+        for b in patch.blocks.values()
+        if b.type_name in PLAYING_TYPES
+        for port in b.OUTPUTS
+    ]
+
+
+def export(
+    doc: Doc,
+    patch_path: str,
+    about: str,
+    fs: int,
+    block: int,
+    events: tuple[KeyEvent, ...] = (),
+) -> dict[str, Any]:
     patch = Patch.from_dict(doc)
     initial = {
-        b.id: b.initial_state().tolist() for b in patch.blocks.values() if isinstance(b, Dynamical)
+        b.id: b.initial_state().tolist()
+        for b in patch.blocks.values()
+        if isinstance(b, Dynamical | Chaos)
     }
     modulators = {
         b.id: modulator_windows(b, fs) for b in patch.blocks.values() if isinstance(b, Modulator)
     }
-    prefix = patch.render(n_samples=PREFIX, sample_rate=fs, block_size=block)
-    long, long_patch = render(doc, fs, block, seconds=STATS_SECONDS)
+    taps = control_taps(patch)
+    prefix = patch.render(
+        n_samples=PREFIX, sample_rate=fs, block_size=block, events=events, taps=taps
+    )
+    controls = {ref: b64(patch.last_taps[ref]) for ref in taps}
+    long, long_patch = render(doc, fs, block, events, seconds=STATS_SECONDS)
     channels = 1 if np.array_equal(long[:, 0], long[:, 1]) else 2
     voices = [b for b in patch.blocks.values() if isinstance(b, Dynamical)]
-    renders = [{"solo": None, **stats_with_spread(doc, fs, block, channels, long)}]
+    renders = [{"solo": None, **stats_with_spread(doc, fs, block, channels, long, events)}]
     if len(voices) > 1:
         renders += [
-            {"solo": v.id, **stats_with_spread(solo(doc, v.id), fs, block, channels)}
+            {"solo": v.id, **stats_with_spread(solo(doc, v.id), fs, block, channels, None, events)}
             for v in voices
         ]
     last = long_patch.last_render
@@ -450,13 +824,19 @@ def export(doc: Doc, patch_path: str, about: str, fs: int, block: int) -> dict[s
         )
         stats["pitch_method"] = v.entry.period_method
         stats["nominal_hz"] = v.frequency_hz
-    return {
+    out: dict[str, Any] = {
         "about": about,
         "patch": patch_path,
         "sample_rate": fs,
         "block_size": block,
         "initial_states": initial,
         "modulators": modulators,
+    }
+    if events:  # only in files that need them: older files stay byte-identical
+        out["events"] = [e.to_dict() for e in events]
+    if controls:
+        out["controls"] = controls
+    return out | {
         "prefix": {
             "n": PREFIX,
             "left_f64_b64": b64(prefix[:, 0]),
@@ -484,17 +864,35 @@ def keep_typescript_record(data: dict[str, Any], path: Path) -> bool:
     return new["ts_max_abs_error"] is not None
 
 
-def sources() -> list[tuple[str, Doc, str, str, int, int]]:
-    """(name, patch, path relative to examples/, about, sample rate, block size) per golden."""
+def demo_events(name: str) -> tuple[KeyEvent, ...]:
+    """Return the scripted key events a demo is rendered with (``render_demos.py``), if any."""
+    if name != "18_keyboard_voice":
+        return ()
+    spec = importlib.util.spec_from_file_location(
+        "render_demos", LAB / "scripts" / "render_demos.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up here
+    spec.loader.exec_module(module)
+    return tuple(module.keyboard_events(fs=FS))
+
+
+Source = tuple[str, Doc, str, str, int, int, tuple[KeyEvent, ...]]
+
+
+def sources() -> list[Source]:
+    """(name, patch, path relative to examples/, about, sample rate, block size, key events)."""
     demos = [
         (p.stem, json.loads(p.read_text(encoding="utf-8")), f"patches/{p.name}", "demo patch")
         for p in sorted(PATCHES.glob("*.json"))
     ]
-    out = [(name, doc, rel, about, FS, BLOCK) for name, doc, rel, about in demos]
+    out: list[Source] = [
+        (name, doc, rel, about, FS, BLOCK, demo_events(name)) for name, doc, rel, about in demos
+    ]
     for f in FIXTURES:
-        out.append(
-            (f.name, f.doc, f"golden/patches/{f.name}.json", f.about, f.sample_rate, f.block_size)
-        )
+        rel = f"golden/patches/{f.name}.json"
+        out.append((f.name, f.doc, rel, f.about, f.sample_rate, f.block_size, f.events))
     return out
 
 
@@ -508,8 +906,11 @@ def write_fixture_patches() -> None:
 def main() -> None:
     write_fixture_patches()
     stale = []
-    for name, doc, rel, about, fs, block in sources():
-        data = export(doc, rel, about, fs, block)
+    only = set(sys.argv[1:])  # optional: export only these names
+    for name, doc, rel, about, fs, block, events in sources():
+        if only and name not in only:
+            continue
+        data = export(doc, rel, about, fs, block, events)
         path = GOLDEN / f"{name}.json"
         if not keep_typescript_record(data, path):
             stale.append(name)

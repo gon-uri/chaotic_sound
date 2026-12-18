@@ -46,7 +46,7 @@ from chaotic_sound.dsp import (
 from chaotic_sound.integrate import render_tuned
 from chaotic_sound.pitch import NOTE_MAX, NOTE_MIN, midi_to_hz, note_to_hz, note_to_midi
 from chaotic_sound.rng import Mulberry32, stable_seed
-from chaotic_sound.systems import SYSTEMS, get_system
+from chaotic_sound.systems import SYSTEMS, SystemDef, get_system
 
 RMS_TARGET = 0.25
 """RMS of a dynamical block at amp = 1 (≈ −12 dBFS), spec §3."""
@@ -64,6 +64,34 @@ TONALITY_DEFAULT = 0.3
 """Default tonality: mostly the raw attractor, noticeably more pitched (owner's choice)."""
 AMP_CURVES = ("perceptual", "linear")
 SEED_LIMIT = 2**31
+
+
+def seeded_initial_state(system: SystemDef, entry: CatalogEntry, seed: int) -> np.ndarray:
+    """Catalog initial condition plus the seeded perturbation (spec §4.2 step 9).
+
+    Shared by the Dynamical and the Chaos boxes: x₀_j = IC_j + 10⁻⁶·σ_j(u_default)·z_j, with
+    z_j a mulberry32 Box–Muller deviate and σ_j = 1 for phase variables.
+    """
+    rng = Mulberry32(seed)
+    x = entry.initial_condition.copy()
+    for j, var in enumerate(system.variables):
+        scale = 1.0 if j in system.phase_indices else float(entry.std(var, entry.u_default))
+        x[j] += IC_PERTURBATION * scale * rng.normal()
+    return x
+
+
+def check_note_settings(params: Any, names: tuple[str, ...]) -> None:
+    """Raise ``ValueError`` unless the note settings ``names`` are valid.
+
+    Each must be a note from C0 to C8, and ``pitch_min`` < ``pitch_max`` (spec §4.2; also the
+    Keyboard and the Quantizer).
+    """
+    for name in names:
+        midi = note_to_midi(getattr(params, name))  # raises on a bad note name
+        if not NOTE_MIN <= midi <= NOTE_MAX:
+            raise ValueError(f"{name} must be between C0 and C8, got {getattr(params, name)!r}")
+    if note_to_midi(params.pitch_min) >= note_to_midi(params.pitch_max):
+        raise ValueError("pitch_min must be lower than pitch_max")
 
 
 @dataclass(frozen=True)
@@ -92,12 +120,7 @@ class DynamicalParams(BlockParams):
         self.check_types()
         if self.system not in SYSTEMS:
             raise ValueError(f"unknown system {self.system!r}; available: {sorted(SYSTEMS)}")
-        for name in ("note", "pitch_min", "pitch_max"):
-            midi = note_to_midi(getattr(self, name))  # raises on a bad note name
-            if not NOTE_MIN <= midi <= NOTE_MAX:
-                raise ValueError(f"{name} must be between C0 and C8, got {getattr(self, name)!r}")
-        if note_to_midi(self.pitch_min) >= note_to_midi(self.pitch_max):
-            raise ValueError("pitch_min must be lower than pitch_max")
+        check_note_settings(self, ("note", "pitch_min", "pitch_max"))
         if not -100.0 <= self.cents <= 100.0:
             raise ValueError(f"cents must be in [-100, 100], got {self.cents}")
         audio = get_system(self.system).audio_variables
@@ -162,13 +185,7 @@ class Dynamical(Block):
 
     def initial_state(self) -> np.ndarray:
         """Catalog initial condition plus the seeded perturbation (spec §4.2 step 9)."""
-        system, entry = self.system, self.entry
-        rng = Mulberry32(self.seed)
-        x = entry.initial_condition.copy()
-        for j, var in enumerate(system.variables):
-            scale = 1.0 if j in system.phase_indices else float(entry.std(var, entry.u_default))
-            x[j] += IC_PERTURBATION * scale * rng.normal()
-        return x
+        return seeded_initial_state(self.system, self.entry, self.seed)
 
     def reset(self, sample_rate: float) -> None:
         """Restart at t = 0 from the seeded initial condition."""

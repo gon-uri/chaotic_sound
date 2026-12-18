@@ -24,7 +24,7 @@ import numpy as np
 from chaotic_sound.analysis.spectrum import measure_pitch
 from chaotic_sound.blocks import Dynamical
 from chaotic_sound.catalog import load_default_catalog
-from chaotic_sound.patch import Patch
+from chaotic_sound.patch import KeyEvent, Patch
 from chaotic_sound.pitch import cents_between, note_to_hz
 from chaotic_sound.systems import list_systems
 from chaotic_sound.wav import write_wav
@@ -221,6 +221,99 @@ def chord_reverb() -> Patch:
     return p
 
 
+def lorenz_drummer() -> Patch:
+    """Chaos as a drummer: Lorenz's x changes wing at irregular times; each flip hits a Chua."""
+    p = Patch()
+    p.add_block("chaos", "lorenz", system="lorenz", period_s=0.1, section="x")
+    p.add_block("envelope", "hit", attack=0.0, decay=0.6, sustain=0.0, release=0.6)
+    p.add_block("dynamical", "drum", system="chua", note="E2", tonality=0.0)
+    p.add_block("reverb", "room", size=0.2, decay=0.25, mix=0.25)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("lorenz.gate", "hit.gate")
+    p.connect("hit.out", "drum.amp")
+    p.connect("lorenz.z", "drum.param")
+    p.connect("drum.out", "room.in")
+    p.connect("room.out", "out.in")
+    return p
+
+
+def endless_melody() -> Patch:
+    """Chaos as composer: Rössler's successive maxima (its Poincaré map) become a melody.
+
+    The gate watches y, so it rises once per loop, when x is near its maximum; the Sample &
+    hold keeps that maximum, the Quantizer rounds it to A minor pentatonic (low above high
+    turns the narrow band of maxima into a wide, downward melody of about eight notes).
+    """
+    p = Patch()
+    p.add_block("chaos", "composer", system="rossler", period_s=0.4, section="y")
+    p.add_block("sample_hold", "hold")
+    p.add_block("quantizer", "scale", low=1.0, high=0.0, pitch_min="A2", pitch_max="A6")
+    p.add_block("envelope", "env", attack=0.15, decay=0.5, sustain=0.3, release=0.5)
+    p.add_block("dynamical", "lead", system="rossler", pitch_min="A2", pitch_max="A6",
+                tonality=0.6)  # fmt: skip
+    p.add_block("delay", "echo", time=0.62, feedback=0.45, mix=0.3, ping_pong=True)
+    p.add_block("reverb", "hall", size=0.7, decay=0.6, mix=0.3)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("composer.x", "hold.in")
+    p.connect("composer.gate", "hold.gate")
+    p.connect("hold.out", "scale.in")
+    p.connect("scale.out", "lead.pitch")
+    p.connect("composer.gate", "env.gate")
+    p.connect("env.out", "lead.amp")
+    p.connect("lead.out", "echo.in")
+    p.connect("echo.out", "hall.in")
+    p.connect("hall.out", "out.in")
+    return p
+
+
+def one_orbit_three_hands() -> Patch:
+    """One slow Lorenz orbit moves a filter (x), a delay time (y) and a voice's timbre (z)."""
+    p = Patch()
+    p.add_block("chaos", "orbit", system="lorenz", period_s=6.0)
+    p.add_block("dynamical", "drone", system="rossler", note="A2")
+    p.add_block("filter", "filter", resonance=0.6)
+    p.add_block("delay", "echo", feedback=0.5, mix=0.4)
+    p.add_block("output", "out")  # the default volume: the resonant filter is loud enough
+    p.connect("orbit.x", "filter.cutoff")
+    p.connect("orbit.y", "echo.time")
+    p.connect("orbit.z", "drone.param")
+    p.connect("drone.out", "filter.in")
+    p.connect("filter.out", "echo.in")
+    p.connect("echo.out", "out.in")
+    return p
+
+
+def keyboard_voice() -> Patch:
+    """Play it: Keyboard pitch → voice pitch; its gate → Envelope → amp. Silent without keys."""
+    p = Patch()
+    p.add_block("keyboard", "keys", glide=0.2)
+    p.add_block("envelope", "env")
+    p.add_block("dynamical", "voice", system="duffing", tonality=0.5)
+    p.add_block("reverb", "room", mix=0.25)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("keys.pitch", "voice.pitch")
+    p.connect("keys.gate", "env.gate")
+    p.connect("env.out", "voice.amp")
+    p.connect("voice.out", "room.in")
+    p.connect("room.out", "out.in")
+    return p
+
+
+KEYBOARD_MELODY = [
+    (0.0, "noteOn", 57), (0.4, "noteOff", 57), (0.5, "noteOn", 60), (0.9, "noteOff", 60),
+    (1.0, "noteOn", 64), (1.4, "noteOn", 62), (1.8, "noteOff", 62), (1.9, "noteOff", 64),
+    (2.0, "noteOn", 69), (3.0, "noteOff", 69), (3.5, "noteOn", 45), (3.6, "noteOn", 52),
+    (3.7, "noteOn", 57), (4.5, "noteOff", 57), (4.6, "noteOff", 52), (4.7, "noteOff", 45),
+]  # fmt: skip
+"""A scripted phrase (seconds, event, MIDI note) for ``18_keyboard_voice``: the offline
+render and the golden vectors play it, since a patch alone holds no key presses (spec §6)."""
+
+
+def keyboard_events(block_id: str = "keys", fs: float = FS) -> list[KeyEvent]:
+    """:data:`KEYBOARD_MELODY` as key events on exact frames."""
+    return [KeyEvent(round(t * fs), kind, block_id, m) for t, kind, m in KEYBOARD_MELODY]
+
+
 DEMOS: list[Demo] = [
     *[
         Demo(f"01_voice_{s}", f"{s} alone at A3, default parameter", 6.0, voice(s))
@@ -250,6 +343,14 @@ DEMOS: list[Demo] = [
          12.0, ping_pong_echo),
     Demo("14_chord_reverb", "Reverb: the chaotic chord for 4 s in a 12 s hall", 16.0,
          chord_reverb),
+    Demo("15_lorenz_drummer", "Chaos: Lorenz's wing flips hit a Chua drum", 16.0,
+         lorenz_drummer),
+    Demo("16_endless_melody", "Chaos → Sample & hold → Quantizer: Rössler's maxima as a melody",
+         20.0, endless_melody),
+    Demo("17_one_orbit_three_hands", "One slow Lorenz orbit on a filter, a delay and a timbre",
+         24.0, one_orbit_three_hands),
+    Demo("18_keyboard_voice", "Keyboard → Envelope → Duffing (rendered with a scripted phrase)",
+         6.0, keyboard_voice),
 ]  # fmt: skip
 
 
@@ -304,7 +405,8 @@ def main() -> None:
         patch = demo.build()
         patch.save(PATCHES / f"{demo.name}.json")
         start = time.time()
-        audio = patch.render(seconds=demo.seconds, sample_rate=FS)
+        events = keyboard_events() if demo.name == "18_keyboard_voice" else []
+        audio = patch.render(seconds=demo.seconds, sample_rate=FS, events=events)
         elapsed = time.time() - start
         write_wav(OUT / f"{demo.name}.wav", audio, FS)
         spectrogram(audio, OUT / f"{demo.name}.png", f"{demo.name}: {demo.description}")

@@ -580,3 +580,239 @@ def reverb_fdn(  # type: ignore[no-untyped-def]
             w = 0
     scal[7] = w
     return 0 if bad == 0.0 else 1
+
+
+# -- Playing boxes: Keyboard, Envelope, Chaos, Sample & hold, Quantizer (spec §4.10–4.14) --
+
+GATE_HIGH = 0.5
+"""A gate is high at or above this value (spec §3)."""
+
+KEYBOARD_MAX_KEYS = 16
+"""Held keys a Keyboard box remembers; pressing a 17th forgets the oldest (spec §4.10)."""
+GLIDE_T_MIN = 0.002
+GLIDE_T_SPAN = 500.0
+"""Keyboard glide time constant T_g = 0.002·500^u seconds (2 ms … 1 s); u = 0 is no glide."""
+
+ENVELOPE_T_MIN = 0.001
+ENVELOPE_T_SPAN = 10_000.0
+"""Envelope times T = 0.001·10000^u seconds (1 ms … 10 s), spec §4.11."""
+ENVELOPE_ATTACK_TARGET = 1.2
+"""The attack is a one-pole toward 1.2 that stops at 1 (the analog shape)."""
+LN6 = math.log(6.0)
+"""ln 6: a one-pole toward 1.2 from 0 reaches 1 when (1 − a)^N = 1/6."""
+LN1000 = math.log(1000.0)
+"""ln 1000: a one-pole loses 60 dB of its distance to the target when (1 − d)^N = 1/1000."""
+ENVELOPE_IDLE, ENVELOPE_ATTACK, ENVELOPE_DECAY, ENVELOPE_RELEASE = 0, 1, 2, 3
+"""Envelope stages (the probe reports these numbers); sustain is where the decay settles."""
+
+CHAOS_PERIOD_MIN = 0.01
+CHAOS_PERIOD_MAX = 600.0
+"""Seconds per loop of a Chaos box's attractor (spec §4.12)."""
+CHAOS_SLEW_MIN = 0.005
+CHAOS_SLEW_PERIODS = 2.0
+CHAOS_SLEW_MAX = 0.25
+"""Chaos parameter slew τ = min(max(0.005, 2·T), 0.25) seconds: §4.2's rule with f = 1/T,
+capped so that the knob does not feel dead at slow periods."""
+CHAOS_HYSTERESIS = 0.01
+"""The Chaos gate falls only below threshold − 0.01: one clean edge per crossing."""
+TWO_PI = 2.0 * math.pi
+
+NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+"""Roots of the Quantizer, by pitch class (C = 0)."""
+SCALES: dict[str, tuple[int, ...]] = {
+    "chromatic": (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
+    "major": (0, 2, 4, 5, 7, 9, 11),
+    "minor": (0, 2, 3, 5, 7, 8, 10),
+    "pentatonic_major": (0, 2, 4, 7, 9),
+    "pentatonic_minor": (0, 3, 5, 7, 10),
+    "blues": (0, 3, 5, 6, 7, 10),
+    "dorian": (0, 2, 3, 5, 7, 9, 10),
+    "phrygian": (0, 1, 3, 5, 7, 8, 10),
+    "lydian": (0, 2, 4, 6, 7, 9, 11),
+    "mixolydian": (0, 2, 4, 5, 7, 9, 10),
+    "harmonic_minor": (0, 2, 3, 5, 7, 8, 11),
+    "whole_tone": (0, 2, 4, 6, 8, 10),
+    "fifths": (0, 7),
+    "octaves": (0,),
+}
+"""Quantizer scales as semitones above the root (spec §4.14), in menu order."""
+
+
+def glide_seconds(u: float) -> float:
+    """Keyboard glide time constant (s) for the knob ``u``; 0 means no glide (spec §4.10)."""
+    return 0.0 if u <= 0.0 else GLIDE_T_MIN * GLIDE_T_SPAN**u
+
+
+def envelope_seconds(u: float) -> float:
+    """Envelope time T = 0.001·10000^u seconds for a knob ``u`` (spec §4.11)."""
+    return ENVELOPE_T_MIN * ENVELOPE_T_SPAN**u
+
+
+def envelope_coefficients(
+    attack: float, decay: float, release: float, fs: float
+) -> tuple[float, float, float]:
+    """One-pole coefficients (a, d, r) of the attack, decay and release (spec §4.11).
+
+    a = 1 − exp(−ln 6/(T_a·fs)); d and r = 1 − exp(−ln 1000/(T·fs)).
+    """
+    a = 1.0 - math.exp(-LN6 / (envelope_seconds(attack) * fs))
+    d = 1.0 - math.exp(-LN1000 / (envelope_seconds(decay) * fs))
+    r = 1.0 - math.exp(-LN1000 / (envelope_seconds(release) * fs))
+    return a, d, r
+
+
+def keyboard_pitch(midi: float, midi_min: float, midi_max: float) -> float:
+    """Pitch control of a MIDI note: clip((m − m_min)/(m_max − m_min), 0, 1) (spec §4.10)."""
+    q = (midi - midi_min) / (midi_max - midi_min)
+    return 0.0 if q < 0.0 else (1.0 if q > 1.0 else q)
+
+
+def chaos_slew_coefficient(period_s: float, fs: float) -> float:
+    """α of the Chaos parameter smoother: τ = min(max(0.005, 2·T), 0.25) (spec §4.12 step 1)."""
+    tau = min(max(CHAOS_SLEW_MIN, CHAOS_SLEW_PERIODS * period_s), CHAOS_SLEW_MAX)
+    return 1.0 - math.exp(-1.0 / (tau * fs))
+
+
+def chaos_output(v: NDArray[np.float64], mean: NDArray[np.float64],
+                 peak: NDArray[np.float64]) -> NDArray[np.float64]:  # fmt: skip
+    """Scale a variable: clip(0.5 + 0.5·((v − μ)/π), 0, 1), so 0.5 is the mean (§4.12 step 4)."""
+    return np.clip(0.5 + 0.5 * ((v - mean) / peak), 0.0, 1.0)
+
+
+def chaos_phase_output(v: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Scale a phase variable in [0, 2π) as clip(v/(2π), 0, 1): a ramp (spec §4.12 step 4)."""
+    return np.clip(v / TWO_PI, 0.0, 1.0)
+
+
+def quantizer_tables(
+    scale: str, root: str, midi_min: int, midi_max: int
+) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
+    """Return the allowed notes of a Quantizer as two lookup tables over k = m_min … m_max.
+
+    ``lower[k − m_min]`` is the largest allowed note ≤ k and ``upper[k − m_min]`` the
+    smallest allowed note ≥ k, or −1 where there is none. A note is allowed when it lies in
+    the range and its pitch class above the root is in the scale; a range holding no note
+    of the scale allows every semitone (spec §4.14).
+    """
+    r = NOTE_NAMES.index(root)
+    steps = set(SCALES[scale])
+    notes = [k for k in range(midi_min, midi_max + 1) if (k - r) % 12 in steps]
+    if not notes:
+        notes = list(range(midi_min, midi_max + 1))
+    allowed = set(notes)
+    size = midi_max - midi_min + 1
+    lower = np.full(size, -1, dtype=np.int64)
+    upper = np.full(size, -1, dtype=np.int64)
+    last = -1
+    for i in range(size):
+        if midi_min + i in allowed:
+            last = midi_min + i
+        lower[i] = last
+    last = -1
+    for i in range(size - 1, -1, -1):
+        if midi_min + i in allowed:
+            last = midi_min + i
+        upper[i] = last
+    return lower, upper
+
+
+@njit(cache=True)
+def quantize(x_in, low, high, m_min, m_max, lower, upper, out, notes):  # type: ignore[no-untyped-def]
+    """Quantizer (spec §4.14), ``n = len(x_in)`` samples.
+
+    x = low + in·(high − low), m = m_min + x·(m_max − m_min), then the nearest allowed
+    note (a tie goes to the lower one); ``out`` = (n − m_min)/(m_max − m_min) and ``notes``
+    the MIDI number chosen.
+    """
+    span = m_max - m_min
+    for i in range(x_in.shape[0]):
+        x = low + x_in[i] * (high - low)
+        m = m_min + x * span
+        f = math.floor(m)
+        c = math.ceil(m)
+        lo = lower[int(f - m_min)] if f >= m_min else -1
+        hi = upper[int(c - m_min)] if c <= m_max else -1
+        note = lo if hi < 0 or (lo >= 0 and m - lo <= hi - m) else hi  # a tie goes down
+        notes[i] = note
+        out[i] = (note - m_min) / span
+
+
+@njit(cache=True)
+def envelope(gate, has_gate, a, d, r, sustain, state, out):  # type: ignore[no-untyped-def]
+    """Envelope (spec §4.11), ``n = len(out)`` samples.
+
+    ``state`` = [y, stage, gate high on the previous sample (0/1)]; ``gate`` is read only
+    when ``has_gate`` (without a cable the gate is 0).
+    """
+    y = state[0]
+    stage = int(state[1])
+    prev = state[2] != 0.0
+    for i in range(out.shape[0]):
+        high = has_gate and gate[i] >= GATE_HIGH
+        if high and not prev:
+            stage = ENVELOPE_ATTACK
+        elif not high and stage in (ENVELOPE_ATTACK, ENVELOPE_DECAY):
+            stage = ENVELOPE_RELEASE
+        prev = high
+        if stage == ENVELOPE_ATTACK:
+            y = y + a * (ENVELOPE_ATTACK_TARGET - y)
+            if y >= 1.0:
+                y = 1.0
+                stage = ENVELOPE_DECAY
+        elif stage == ENVELOPE_DECAY:
+            y = y + d * (sustain - y)
+        elif stage == ENVELOPE_RELEASE:
+            y = y + r * (0.0 - y)
+        if abs(y) < FLUSH_TO_ZERO:
+            y = 0.0
+            if stage == ENVELOPE_RELEASE:
+                stage = ENVELOPE_IDLE
+        out[i] = y
+    state[0] = y
+    state[1] = stage
+    state[2] = 1.0 if prev else 0.0
+
+
+@njit(cache=True)
+def sample_hold(x_in, gate, has_gate, state, out):  # type: ignore[no-untyped-def]
+    """Sample & hold (spec §4.13), ``n = len(out)`` samples.
+
+    ``state`` = [h, gate high on the previous sample (0/1), samples since the reset > 0
+    (0/1)]. Without a gate cable it follows its input.
+    """
+    h = state[0]
+    prev = state[1] != 0.0
+    started = state[2] != 0.0
+    for i in range(out.shape[0]):
+        x = x_in[i]
+        if has_gate:
+            high = gate[i] >= GATE_HIGH
+            if (high and not prev) or not started:
+                h = x
+            prev = high
+        else:
+            h = x
+            prev = False
+        started = True
+        out[i] = h
+    state[0] = h
+    state[1] = 1.0 if prev else 0.0
+    state[2] = 1.0 if started else 0.0
+
+
+@njit(cache=True)
+def schmitt_gate(s, theta, hysteresis, state, out):  # type: ignore[no-untyped-def]
+    """Chaos gate (spec §4.12 step 5): up when s ≥ θ, down when s < θ − hysteresis.
+
+    ``state[0]`` is 1 while the gate is high (0 at reset). Writes 0 or 1 to ``out``.
+    """
+    high = state[0] != 0.0
+    fall = theta - hysteresis
+    for i in range(s.shape[0]):
+        if high:
+            if s[i] < fall:
+                high = False
+        elif s[i] >= theta:
+            high = True
+        out[i] = 1.0 if high else 0.0
+    state[0] = 1.0 if high else 0.0

@@ -3,7 +3,21 @@
  * Platform adapters live under `adapters/` and are imported from their own entry points.
  */
 
-export { Delay, Dynamical, Filter, Modulator, Reverb, shapeValue } from "./core/blocks/index.ts";
+export {
+  CHAOS_VARIABLES,
+  Chaos,
+  Delay,
+  Dynamical,
+  Envelope,
+  Filter,
+  Keyboard,
+  Modulator,
+  Quantizer,
+  Reverb,
+  SampleHold,
+  seededInitialState,
+  shapeValue,
+} from "./core/blocks/index.ts";
 export {
   Catalog,
   type CatalogDocument,
@@ -31,6 +45,36 @@ export {
   reverbSeconds,
 } from "./core/dsp/effects.ts";
 export { centsBetween, midiToHz, noteToHz, noteToMidi } from "./core/dsp/pitch.ts";
+export {
+  CHAOS_HYSTERESIS,
+  CHAOS_PERIOD_MAX,
+  CHAOS_PERIOD_MIN,
+  chaosOutput,
+  chaosPhaseOutput,
+  chaosSlewCoefficient,
+  chaosValue,
+  ENVELOPE_ATTACK,
+  ENVELOPE_DECAY,
+  ENVELOPE_IDLE,
+  ENVELOPE_RELEASE,
+  envelopeAttackCoefficient,
+  envelopeControl,
+  envelopeFallCoefficient,
+  envelopeSeconds,
+  GATE_HIGH,
+  glideControl,
+  glideSeconds,
+  isKeyNumber,
+  KEYBOARD_MAX_KEYS,
+  keyboardPitch,
+  NOTE_NAMES,
+  type NoteName,
+  quantizeMidi,
+  quantizerTables,
+  SCALE_NAMES,
+  SCALES,
+  type ScaleName,
+} from "./core/dsp/playing.ts";
 export { crc32, Mulberry32, stableSeed } from "./core/dsp/rng.ts";
 export { audioVariables, getSystem, SYSTEMS, type SystemDef } from "./core/dsp/systems.ts";
 export { Engine, type EngineOptions } from "./core/engine.ts";
