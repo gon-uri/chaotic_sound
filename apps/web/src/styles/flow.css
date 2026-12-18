@@ -1,0 +1,131 @@
+/* The React Flow canvas, restyled to the theme, and the patch cables (nodes/CableEdge.tsx). */
+
+/* React Flow reads its colours from --xy-* variables: point them at our tokens. */
+.react-flow {
+  --xy-background-color: var(--bg);
+  --xy-background-pattern-color: var(--bg-grid);
+  --xy-edge-stroke: var(--muted);
+  --xy-connectionline-stroke: var(--ink);
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-background-color-hover: var(--panel-raised);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+  --xy-controls-box-shadow: none;
+  --xy-attribution-background-color: color-mix(in oklab, var(--panel) 70%, transparent);
+  background: var(--bg);
+}
+/* Two backgrounds: fine dots, then coarse lines on top (transparent fill). */
+.react-flow__background + .react-flow__background {
+  background-color: transparent;
+}
+
+/* Zoom controls */
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
+  max-width: 11px;
+  max-height: 11px;
+}
+
+/* React Flow's attribution stays visible (its MIT licence asks for nothing, but we keep it
+   as a courtesy); it is just set in the theme's type. */
+.react-flow__attribution {
+  padding: 2px 6px;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+.react-flow__attribution a {
+  color: var(--muted);
+}
+
+/* Rubber-band selection and the cable being drawn. */
+.react-flow__selection,
+.react-flow__nodesselection-rect {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  border: 1px dashed var(--muted);
+}
+.react-flow__connection-path {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+
+/* Cables */
+.cable {
+  --sig: var(--audio);
+}
+.cable-control {
+  --sig: var(--control);
+}
+.cable-halo {
+  fill: none;
+  stroke: var(--sig);
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: calc(var(--glow) * 0.16);
+  pointer-events: none;
+}
+.react-flow__edge .cable-core.react-flow__edge-path {
+  stroke: var(--sig);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.react-flow__edge .cable-control .cable-core.react-flow__edge-path {
+  stroke-width: 2.2;
+  stroke-dasharray: 7 5;
+}
+.cable-flow {
+  fill: none;
+  stroke: color-mix(in oklab, var(--sig) 50%, var(--ink));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 38;
+  opacity: 0;
+  pointer-events: none;
+}
+.react-flow__edge.selected .cable-core.react-flow__edge-path,
+.react-flow__edge:focus-visible .cable-core.react-flow__edge-path {
+  stroke-width: 4;
+}
+.react-flow__edge.selected .cable-halo {
+  opacity: calc(0.12 + var(--glow) * 0.2);
+  stroke-width: 12;
+}
+.react-flow__edge:hover .cable-halo {
+  opacity: calc(0.08 + var(--glow) * 0.2);
+}
+
+/* While the patch plays: light runs along audio cables; control dashes march. */
+.app[data-playing] .cable-audio .cable-flow {
+  opacity: calc(0.45 + var(--glow) * 0.45);
+  animation: cable-flow 1.8s linear infinite;
+}
+.app[data-playing] .cable-control .cable-core.react-flow__edge-path {
+  animation: cable-march 1.2s linear infinite;
+}
+@keyframes cable-flow {
+  to {
+    stroke-dashoffset: -39;
+  }
+}
+@keyframes cable-march {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-playing] .cable-audio .cable-flow,
+  .app[data-playing] .cable-control .cable-core.react-flow__edge-path {
+    animation: none;
+  }
+}

@@ -1,0 +1,491 @@
+/* The app chrome: header (front panel), status bar, menus, popovers and toasts. */
+
+.toolbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 60px;
+  padding: 0 var(--space-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  /* A hairline highlight under the top edge, like the bevel of a front panel. */
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent);
+}
+
+/* Brand */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.mark {
+  flex: none;
+  overflow: visible;
+}
+.mark-trace {
+  fill: none;
+  stroke: var(--audio);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 calc(var(--glow) * 2px) var(--audio));
+}
+.mark-dot {
+  fill: var(--audio);
+  filter: drop-shadow(0 0 calc(var(--glow) * 3px) var(--audio));
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+.tagline {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Tool buttons */
+.tools,
+.app-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.app-tools {
+  margin-left: auto;
+}
+.tool {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.tool:hover:not(:disabled),
+.tool.open {
+  border-color: var(--line-strong);
+  background: color-mix(in oklab, var(--ink) 7%, var(--panel-raised));
+}
+.tool.icon {
+  width: 32px;
+  justify-content: center;
+  padding: 0;
+  font-size: var(--text-md);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tool.accent {
+  border-color: var(--line-strong);
+}
+.tool-pair {
+  display: inline-flex;
+}
+.tool-pair .tool:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.tool-pair .tool:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-left: none;
+}
+
+/* Transport */
+.transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.play-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  min-width: 92px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-raised);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.play-icon {
+  color: var(--accent);
+  font-size: var(--text-md);
+  line-height: 1;
+}
+.play-button:hover {
+  border-color: var(--accent);
+}
+.play-button.playing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.play-button.playing .play-icon {
+  color: var(--accent-ink);
+}
+.elapsed {
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 5.2ch;
+  text-align: right;
+}
+.elapsed.on {
+  color: var(--ink);
+}
+.master {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.master .screen {
+  border-radius: 2px;
+}
+
+/* Theme switch: three swatches, each painted with its own theme's tokens. */
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.theme-switch button {
+  width: 28px;
+  height: 26px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+}
+.theme-switch button.on {
+  border-color: var(--line-strong);
+}
+.swatch {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.swatch-audio,
+.swatch-control {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--audio);
+}
+.swatch-control {
+  background: var(--control);
+}
+
+/* Popovers and menus (rendered in <body>, see ui/Popover.tsx). */
+.popover {
+  position: fixed;
+  z-index: 60;
+  min-width: 180px;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: var(--space-1);
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 6px var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+}
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  box-shadow: none;
+}
+.menu-sep {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: var(--space-1) 0;
+}
+.menu-heading {
+  padding: 6px var(--space-3) 2px;
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.example-item {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+/* The Add menu: one line per box type, with its ports as coloured dots. */
+.add-menu {
+  min-width: 300px;
+}
+.add-menu .menu-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  padding: 7px var(--space-3);
+}
+.add-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.add-blurb {
+  grid-row: 2;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.add-ports {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+}
+.add-ports b {
+  font-weight: 400;
+  margin: 0 2px;
+}
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--audio);
+}
+.dot-control {
+  border-color: var(--control);
+}
+
+/* Help panel */
+.help-panel {
+  width: 360px;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+.help-panel h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.help-panel ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.help-panel li + li {
+  margin-top: 4px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+}
+.legend-cable {
+  width: 28px;
+  border-top: 2.5px solid var(--audio);
+}
+.legend-cable.control {
+  border-top: 2px dashed var(--control);
+  margin-left: var(--space-2);
+}
+
+/* Status bar */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  padding: 0 var(--space-4);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.statusbar .spacer {
+  flex: 1;
+}
+.status-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.status-led.on {
+  background: var(--audio);
+  box-shadow: var(--glow-audio);
+}
+.about-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.about-link:hover {
+  color: var(--ink);
+}
+
+/* Toasts */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+  width: min(640px, calc(100vw - 32px));
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  font-size: var(--text-sm);
+  animation: toast-in var(--dur) var(--ease);
+}
+.toast-error {
+  border-color: var(--warn);
+}
+.toast-mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 600;
+  color: var(--muted);
+}
+.toast-error .toast-mark {
+  background: var(--warn);
+  color: var(--panel);
+}
+.toast-text {
+  line-height: 1.4;
+}
+.toast-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+.toast-close:hover {
+  color: var(--ink);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Narrow windows: drop the words, keep the instruments. */
+@media (max-width: 1280px) {
+  .tagline {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .toolbar {
+    gap: var(--space-3);
+  }
+  .wordmark {
+    font-size: var(--text-sm);
+    letter-spacing: 0.16em;
+  }
+  .play-label {
+    display: none;
+  }
+  .play-button {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (max-width: 900px) {
+  .brand-text,
+  .atlas-label,
+  .master {
+    display: none;
+  }
+}

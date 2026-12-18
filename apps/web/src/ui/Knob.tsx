@@ -1,0 +1,283 @@
+/**
+ * A rotary knob (SVG).
+ *
+ * - Drag up or down to turn it (Shift = fine), or use the mouse wheel, or the keyboard
+ *   (arrows, Page Up/Down, Home, End) when it has focus. Double-click resets the default.
+ * - Click the readout to type an exact value (when the knob knows how to parse it).
+ * - When a cable drives the knob's input, the cable's value replaces the knob's (spec §3):
+ *   the knob then shows the live value as an arc in the cable's colour, and the hand-set
+ *   pointer dims. The live arc is updated by the shared animation loop, not by React.
+ * - Optional ticks mark notable values (for example the classic parameter of a system);
+ *   clicking a tick sets the knob there.
+ */
+
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { getProbe } from "../audio/probes.ts";
+import { onFrame } from "./frameLoop.ts";
+import {
+  angleOf,
+  arcPath,
+  dragNorm,
+  type KnobScale,
+  keyNorm,
+  polar,
+  wheelNorm,
+} from "./knobMath.ts";
+
+export interface KnobLive {
+  /** The probe to read: `getProbe(blockId)?.values[name]` (in the knob's own units). */
+  readonly blockId: string;
+  readonly name: string;
+  /** Colour of the driving cable. */
+  readonly signal: "audio" | "control";
+}
+
+export interface KnobTick {
+  readonly value: number;
+  /** Tooltip and accessible name, e.g. "Classic value ρ = 28". */
+  readonly title: string;
+}
+
+export interface KnobProps {
+  readonly label: string;
+  readonly value: number;
+  readonly scale: KnobScale;
+  readonly onChange: (value: number) => void;
+  /** Double-click: back to the default (e.g. remove the param from the patch). */
+  readonly onReset: () => void;
+  /** The readout, e.g. "ρ = 48.03". */
+  readonly format: (value: number) => string;
+  /** Text typed in the readout → a value in the knob's units, or null if invalid. */
+  readonly parse?: (text: string) => number | null;
+  /** Set when a cable drives this knob's input. */
+  readonly live?: KnobLive | null;
+  /** A note under the readout when driven, e.g. "cable". */
+  readonly drivenNote?: string;
+  readonly ticks?: readonly KnobTick[];
+  /** Draw the value arc from the centre (for signed values such as cents). */
+  readonly bipolar?: boolean;
+  readonly size?: number;
+}
+
+const R_ARC = 16;
+const R_BODY = 11.5;
+
+export function Knob(props: KnobProps): ReactNode {
+  const { scale, value } = props;
+  const size = props.size ?? 44;
+  const c = 22; // the SVG is drawn in a 44 × 44 box and scaled
+  const n = scale.toNorm(value);
+  const labelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const liveArcRef = useRef<SVGPathElement>(null);
+  const liveGlowRef = useRef<SVGPathElement>(null);
+  const liveTextRef = useRef<HTMLSpanElement>(null);
+  const [editing, setEditing] = useState(false);
+
+  // Latest props for event handlers and the animation loop (latest-ref pattern).
+  const latest = useRef(props);
+  latest.current = props;
+
+  // Coalesce changes to one per animation frame: a fast drag fires many pointer events,
+  // and each accepted change is validated by the engine and stored in the undo history.
+  const pending = useRef<number | null>(null);
+  const commit = (v: number): void => {
+    if (pending.current === null) {
+      requestAnimationFrame(() => {
+        const next = pending.current;
+        pending.current = null;
+        if (next !== null && next !== latest.current.value) latest.current.onChange(next);
+      });
+    }
+    pending.current = v;
+  };
+  const setNorm = (next: number): void => commit(scale.fromNorm(next));
+  // The position the user is steering from (the pending value during a fast drag).
+  const currentNorm = (): number =>
+    pending.current !== null ? scale.toNorm(pending.current) : scale.toNorm(latest.current.value);
+
+  // Wheel: React registers wheel listeners as "passive" (they cannot cancel scrolling), so
+  // we add our own listener with { passive: false } to keep the page from scrolling.
+  useEffect(() => {
+    const el = rootRef.current?.querySelector<SVGSVGElement>(".knob-dial");
+    if (!el) return;
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      setNorm(wheelNorm(currentNorm(), e.deltaY, e.shiftKey));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  // The live arc: read the probe on every frame while a cable drives the knob.
+  const live = props.live ?? null;
+  const liveBlock = live?.blockId;
+  const liveName = live?.name;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (liveBlock === undefined || liveName === undefined || !root) {
+      if (root) root.dataset.live = "off";
+      return;
+    }
+    let last = Number.NaN;
+    const off = onFrame(() => {
+      const v = getProbe(liveBlock)?.values[liveName];
+      if (v === last) return;
+      last = v ?? Number.NaN;
+      const on = v !== undefined && Number.isFinite(v);
+      root.dataset.live = on ? "on" : "off";
+      const p = latest.current;
+      const ln = on ? p.scale.toNorm(v) : 0;
+      const d = on ? arcPath(c, c, R_ARC, p.bipolar ? 0.5 : 0, ln) : "";
+      liveArcRef.current?.setAttribute("d", d);
+      liveGlowRef.current?.setAttribute("d", d);
+      if (liveTextRef.current) liveTextRef.current.textContent = on ? p.format(v) : "";
+    });
+    return () => {
+      off();
+      root.dataset.live = "off";
+    };
+  }, [liveBlock, liveName]);
+
+  // Pointer dragging. `setPointerCapture` keeps sending pointer events to the knob even
+  // when the pointer leaves it, so a drag never "drops" the knob.
+  const drag = useRef<{ y: number; n: number } | null>(null);
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>): void => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.parentElement?.focus();
+    drag.current = { y: e.clientY, n };
+  };
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>): void => {
+    const d = drag.current;
+    if (!d) return;
+    const next = dragNorm(d.n, d.y - e.clientY, e.shiftKey);
+    // Move the reference point each event, so pressing Shift mid-drag changes the speed
+    // from here on instead of jumping.
+    drag.current = { y: e.clientY, n: next };
+    setNorm(next);
+  };
+  const endDrag = (): void => {
+    drag.current = null;
+  };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    const next = keyNorm(currentNorm(), e.key, e.shiftKey);
+    if (next === null) return;
+    e.preventDefault();
+    e.stopPropagation(); // keep arrows from moving the selected box
+    setNorm(next);
+  };
+
+  const pointer = polar(c, c, R_BODY - 2, angleOf(n));
+  const pointerIn = polar(c, c, 3, angleOf(n));
+  const valueText = props.format(value);
+  const driven = live !== null;
+
+  return (
+    <div
+      ref={rootRef}
+      className={`knob nodrag nowheel${driven ? " driven" : ""}`}
+      data-signal={live?.signal}
+    >
+      {/* role="slider" + aria-value* make the knob a slider for screen readers. */}
+      <div
+        className="knob-focus"
+        role="slider"
+        tabIndex={0}
+        aria-labelledby={labelId}
+        aria-valuemin={scale.min}
+        aria-valuemax={scale.max}
+        aria-valuenow={value}
+        aria-valuetext={valueText}
+        onKeyDown={onKeyDown}
+      >
+        <svg
+          className="knob-dial"
+          viewBox="0 0 44 44"
+          width={size}
+          height={size}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={() => props.onReset()}
+          aria-hidden="true"
+        >
+          <path className="knob-track" d={arcPath(c, c, R_ARC, 0, 1)} />
+          <path className="knob-arc" d={arcPath(c, c, R_ARC, props.bipolar ? 0.5 : 0, n)} />
+          <path ref={liveGlowRef} className="knob-live-glow" d="" />
+          <path ref={liveArcRef} className="knob-live" d="" />
+          <circle className="knob-body" cx={c} cy={c} r={R_BODY} />
+          <line
+            className="knob-pointer"
+            x1={pointerIn[0]}
+            y1={pointerIn[1]}
+            x2={pointer[0]}
+            y2={pointer[1]}
+          />
+        </svg>
+        {props.ticks?.map((tick) => {
+          const tn = scale.toNorm(tick.value);
+          if (tn <= 0 || tn >= 1) return null;
+          const [x0, y0] = polar(c, c, R_ARC + 3, angleOf(tn));
+          return (
+            <button
+              key={tick.title}
+              type="button"
+              className="knob-tick"
+              title={tick.title}
+              aria-label={tick.title}
+              style={{ left: `${(x0 / 44) * 100}%`, top: `${(y0 / 44) * 100}%` }}
+              onClick={() => props.onChange(tick.value)}
+            />
+          );
+        })}
+      </div>
+      <div className="knob-text">
+        <span className="knob-label label" id={labelId}>
+          {props.label}
+        </span>
+        {editing && props.parse ? (
+          <input
+            className="knob-input"
+            // biome-ignore lint/a11y/noAutofocus: the user just clicked the readout to type
+            autoFocus
+            defaultValue={valueText.replace(/^.*= /, "")}
+            aria-label={props.label}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Escape") setEditing(false);
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            onBlur={(e) => {
+              const v = props.parse?.(e.currentTarget.value);
+              if (v !== null && v !== undefined) props.onChange(v);
+              setEditing(false);
+            }}
+          />
+        ) : props.parse ? (
+          <button
+            type="button"
+            className="knob-value knob-manual"
+            title={valueText}
+            onClick={() => setEditing(true)}
+          >
+            {valueText}
+          </button>
+        ) : (
+          <span className="knob-value knob-manual">{valueText}</span>
+        )}
+        <span ref={liveTextRef} className="knob-value knob-livevalue" />
+        {driven && props.drivenNote && <span className="knob-note">{props.drivenNote}</span>}
+      </div>
+    </div>
+  );
+}

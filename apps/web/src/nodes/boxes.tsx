@@ -1,216 +1,195 @@
-/** One React Flow node component per box type (spec §4). */
+/**
+ * One React Flow node component per box type (spec §4), and a generic face for any type the
+ * engine knows but this file does not (new boxes appear without new UI code).
+ */
 
-import { type BlockJson, defaultParam, getSystem, shapeValue } from "@chaotic-sound/engine";
-import type { NodeProps } from "@xyflow/react";
+import { BLOCK_SPECS, type BlockType, type ParamSpec } from "@chaotic-sound/engine";
+import type { NodeProps, NodeTypes } from "@xyflow/react";
 import type { ReactNode } from "react";
-import { play, stop, useAudioStore } from "../audio/engineBridge.ts";
 import { exportWav } from "../audio/exportWav.ts";
-import { catalog } from "../store/catalog.ts";
-import { usePatchStore } from "../store/patchStore.ts";
+import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
-import { t } from "../strings.ts";
-import { BoxFrame } from "./BoxFrame.tsx";
-import { Knob, NumberField, Select, Toggle } from "./controls.tsx";
-
-export interface BoxData extends Record<string, unknown> {
-  block: BlockJson;
-}
+import { labelOf, t } from "../strings.ts";
+import {
+  NumberField,
+  Segmented,
+  SelectField,
+  SHAPES,
+  ShapeIcon,
+  type ShapeName,
+  Switch,
+  TextField,
+} from "../ui/controls.tsx";
+import { Knob } from "../ui/Knob.tsx";
+import { linearScale, logScale } from "../ui/knobMath.ts";
+import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
+import { WaveScreen } from "../ui/screens/WaveScreen.tsx";
+import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
+import { DynamicalBox } from "./DynamicalBox.tsx";
 
 type BoxProps = NodeProps & { data: BoxData };
 
-const param = (b: BlockJson, name: string): unknown => b.params?.[name] ?? undefined;
+const UNIT = linearScale(0, 1);
+/** The period knob covers 50 ms (a buzz) to 10 minutes (a slow drift), logarithmically. */
+const PERIOD = logScale(0.05, 600);
+const two = (v: number): string => v.toFixed(2);
+const parseUnit = (text: string): number | null => {
+  const v = Number(text.replace(",", "."));
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null;
+};
+const formatSeconds = (s: number): string =>
+  s >= 60
+    ? `${(s / 60).toFixed(s >= 600 ? 0 : 1)} min`
+    : s >= 10
+      ? `${s.toFixed(1)} s`
+      : `${s.toFixed(2)} s`;
+
 const setter =
   (id: string) =>
   (name: string, value: number | string | boolean | null): void =>
     usePatchStore.getState().setParam(id, name, value);
 
-const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const NOTES = Array.from({ length: 12 * 7 + 1 }, (_, i) => {
-  const name = `${NOTE_NAMES[i % 12]}${Math.floor(i / 12) + 1}`;
-  return { value: name, label: name };
-}); // C1 … C8
-
-const SYSTEM_OPTIONS = ["lorenz", "rossler", "chua", "rikitake", "duffing"].map((s) => ({
-  value: s,
-  label: getSystem(s).displayName,
-}));
-
-const PARAM_SYMBOLS: Record<string, string> = { rho: "ρ", c: "c", alpha: "α", mu: "μ", gamma: "γ" };
-
-export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
-  const b = data.block;
-  const set = setter(id);
-  const system = (param(b, "system") as string | undefined) ?? "rossler";
-  const entry = catalog.get(system);
-  const u = (param(b, "param") as number | undefined) ?? entry.uDefault;
-  const audio = getSystem(system).variables.filter(
-    (_, i) => !getSystem(system).phaseIndices.includes(i),
-  );
-  const resets = useAudioStore((s) => s.diagnostics[id]?.safety_resets ?? 0);
-  const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
-  const tonality =
-    (param(b, "tonality") as number | undefined) ??
-    (defaultParam("dynamical", "tonality") as number);
-  return (
-    <BoxFrame type="dynamical" id={id} selected={selected} title={getSystem(system).displayName}>
-      <Select
-        label={t.system}
-        value={system}
-        options={SYSTEM_OPTIONS}
-        onChange={(v) => {
-          set("system", v);
-        }}
-      />
-      <div className="row">
-        <Select
-          label={t.note}
-          value={(param(b, "note") as string | undefined) ?? "A3"}
-          options={NOTES}
-          onChange={(v) => set("note", v)}
-        />
-        <NumberField
-          label={t.cents}
-          value={(param(b, "cents") as number | undefined) ?? 0}
-          min={-100}
-          max={100}
-          step={1}
-          onChange={(v) => set("cents", v)}
-        />
-      </div>
-      <Knob
-        label={`${t.parameter} ${symbol}`}
-        value={u}
-        display={`${symbol} = ${entry.paramValue(u).toPrecision(4)}`}
-        onChange={(v) => set("param", v)}
-      />
-      <Knob
-        label={t.amp}
-        value={(param(b, "amp") as number | undefined) ?? 1}
-        onChange={(v) => set("amp", v)}
-      />
-      <Knob
-        label={t.tonality}
-        value={tonality}
-        display={`${Math.round(tonality * 100)}%`}
-        onChange={(v) => set("tonality", v)}
-      />
-      <Select
-        label={t.observable}
-        value={(param(b, "observable") as string | undefined) ?? entry.defaultObservable}
-        options={audio.map((v) => ({ value: v, label: v }))}
-        onChange={(v) => set("observable", v)}
-      />
-      <div className="row">
-        <Toggle
-          label={t.pitchLock}
-          value={(param(b, "pitch_lock") as boolean | undefined) ?? true}
-          onChange={(v) => set("pitch_lock", v)}
-        />
-        <Toggle
-          label={t.perceptualAmp}
-          value={((param(b, "amp_curve") as string | undefined) ?? "perceptual") === "perceptual"}
-          onChange={(v) => set("amp_curve", v ? "perceptual" : "linear")}
-        />
-      </div>
-      <div className="row">
-        <button
-          type="button"
-          className="nodrag link"
-          onClick={() => useUiStore.getState().openLearnMore(id)}
-        >
-          {t.learnMore} →
-        </button>
-        {resets > 0 && (
-          <span className="warn">
-            {resets} {t.resets}
-          </span>
-        )}
-      </div>
-    </BoxFrame>
-  );
-}
-
-const SHAPES = ["sine", "triangle", "square", "ramp_up", "ramp_down"] as const;
-
-function ShapePreview({ shape }: { shape: (typeof SHAPES)[number] }): ReactNode {
-  const pts = Array.from({ length: 41 }, (_, i) => {
-    const phase = i / 40;
-    return `${phase * 60},${18 - shapeValue(shape, phase) * 16}`;
-  }).join(" ");
-  return (
-    <svg className="shape-preview" viewBox="0 0 60 20" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
+/** Inner width of a box's screen: the box width minus the padding on both sides. */
+const screenWidth = (type: BlockType): number => boxSize(type).width - 24;
 
 export function ModulatorBox({ id, data, selected }: BoxProps): ReactNode {
   const b = data.block;
   const set = setter(id);
-  const shape = ((param(b, "shape") as string | undefined) ?? "sine") as (typeof SHAPES)[number];
+  const shape = (paramOf<string>(b, "shape") ?? "sine") as ShapeName;
+  const period = paramOf<number>(b, "period_s") ?? 4;
+  const once = paramOf<string>(b, "mode") === "once";
   return (
-    <BoxFrame type="modulator" id={id} selected={selected}>
-      <ShapePreview shape={shape} />
-      <Select
-        label={t.shape}
-        value={shape}
-        options={SHAPES.map((s) => ({ value: s, label: s.replace("_", " ") }))}
-        onChange={(v) => set("shape", v)}
-      />
-      <NumberField
-        label={t.period}
-        value={(param(b, "period_s") as number | undefined) ?? 4}
-        min={0.001}
-        max={3600}
-        step={0.1}
-        onChange={(v) => set("period_s", v)}
-      />
-      <Toggle
-        label={`${t.loop} (off = ${t.once})`}
-        value={((param(b, "mode") as string | undefined) ?? "loop") === "loop"}
-        onChange={(v) => set("mode", v ? "loop" : "once")}
-      />
+    <BoxFrame
+      data={data}
+      selected={selected}
+      width={boxSize("modulator").width}
+      screen={
+        <WaveScreen
+          blockId={id}
+          shape={shape}
+          periodS={period}
+          once={once}
+          width={screenWidth("modulator")}
+          height={64}
+        />
+      }
+    >
+      <div className="field-row">
+        <Segmented
+          label={t.shape}
+          className="shapes"
+          value={shape}
+          options={SHAPES.map((s) => ({
+            value: s,
+            label: <ShapeIcon shape={s} />,
+            title: t.shapes[s],
+          }))}
+          onChange={(v) => set("shape", v)}
+        />
+      </div>
+      <Row data={data}>
+        <Knob
+          label={t.period}
+          value={period}
+          scale={PERIOD}
+          format={formatSeconds}
+          parse={(s) => {
+            const v = Number(s.replace(",", ".").replace(/\s*s$/, ""));
+            return Number.isFinite(v) && v >= 0.001 ? v : null;
+          }}
+          onChange={(v) => set("period_s", v)}
+          onReset={() => set("period_s", null)}
+        />
+        <Segmented
+          label={t.mode}
+          className="vertical"
+          value={once ? "once" : "loop"}
+          options={[
+            { value: "loop", label: t.loop },
+            { value: "once", label: t.once },
+          ]}
+          onChange={(v) => set("mode", v)}
+        />
+      </Row>
     </BoxFrame>
   );
 }
 
-export function SumBox({ id, data, selected, type }: BoxProps): ReactNode {
+export function SumBox({ id, data, selected }: BoxProps): ReactNode {
   const b = data.block;
+  const type = b.type;
+  const control = type === "control_sum";
   return (
-    <BoxFrame type={type === "box_control_sum" ? "control_sum" : "sum"} id={id} selected={selected}>
-      <Knob
-        label={t.gain}
-        value={(param(b, "gain") as number | undefined) ?? 1}
-        onChange={(v) => setter(id)("gain", v)}
-      />
+    <BoxFrame
+      data={data}
+      selected={selected}
+      width={boxSize(type).width}
+      screen={
+        <MeterScreen
+          read={() => readLevels(id, control ? "control" : "audio")}
+          channels={1}
+          signal={control ? "control" : "audio"}
+          linear={control}
+          width={screenWidth(type)}
+          height={16}
+        />
+      }
+    >
+      <Row data={data} port="in" />
+      <Row data={data}>
+        <Knob
+          label={t.gain}
+          value={paramOf<number>(b, "gain") ?? 1}
+          scale={UNIT}
+          format={two}
+          parse={parseUnit}
+          onChange={(v) => setter(id)("gain", v)}
+          onReset={() => setter(id)("gain", null)}
+        />
+      </Row>
     </BoxFrame>
   );
 }
 
 export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
   const b = data.block;
-  const playing = useAudioStore((s) => s.playing);
   const notify = useUiStore((s) => s.notify);
+  const w = screenWidth("output");
   return (
-    <BoxFrame type="output" id={id} selected={selected}>
-      <Knob
-        label={t.volume}
-        value={(param(b, "volume") as number | undefined) ?? 0.8}
-        onChange={(v) => setter(id)("volume", v)}
-      />
-      <div className="row">
-        {playing ? (
-          <button type="button" className="nodrag primary" onClick={stop}>
-            ■ {t.stop}
-          </button>
-        ) : (
-          <button type="button" className="nodrag primary" onClick={() => void play()}>
-            ▶ {t.play}
-          </button>
-        )}
+    <BoxFrame
+      data={data}
+      selected={selected}
+      width={boxSize("output").width}
+      screen={
+        <div className="output-screens">
+          <ScopeScreen width={w} height={60} />
+          <MeterScreen
+            read={() => readLevels(id, "stereo", true)}
+            channels={2}
+            signal="audio"
+            width={w}
+            height={14}
+          />
+        </div>
+      }
+    >
+      <Row data={data} port="in" />
+      <Row data={data}>
+        <Knob
+          label={t.volume}
+          value={paramOf<number>(b, "volume") ?? 0.8}
+          scale={UNIT}
+          format={two}
+          parse={parseUnit}
+          onChange={(v) => setter(id)("volume", v)}
+          onReset={() => setter(id)("volume", null)}
+        />
+      </Row>
+      <div className="box-foot">
         <button
           type="button"
-          className="nodrag"
+          className="small-button nodrag"
+          title={t.exportWavTitle}
           onClick={() => {
             notify(t.rendering);
             exportWav(usePatchStore.getState().doc, 10, "chaotic_sound.wav")
@@ -218,17 +197,136 @@ export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
               .catch((e: unknown) => notify(`${t.error}: ${String(e)}`));
           }}
         >
-          {t.exportWav} (10 {t.seconds})
+          ⤓ {t.exportWav} · 10 {t.seconds}
         </button>
       </div>
     </BoxFrame>
   );
 }
 
-export const nodeTypes = {
-  box_dynamical: DynamicalBox,
-  box_modulator: ModulatorBox,
-  box_sum: SumBox,
-  box_control_sum: SumBox,
-  box_output: OutputBox,
+/** One control for a parameter of a box type we have no custom face for. */
+function GenericControl(props: { data: BoxData; name: string; spec: ParamSpec }): ReactNode {
+  const { data, name, spec } = props;
+  const b = data.block;
+  const set = setter(b.id);
+  const label = labelOf(name);
+  const value = paramOf<number | string | boolean>(b, name) ?? spec.default;
+  switch (spec.kind) {
+    case "number":
+    case "integer": {
+      const n = typeof value === "number" ? value : spec.min;
+      if (spec.kind === "number" && spec.min === 0 && spec.max === 1) {
+        const live = driven(data, name);
+        return (
+          <Knob
+            label={label}
+            value={n}
+            scale={UNIT}
+            format={two}
+            parse={parseUnit}
+            live={live ? { blockId: b.id, name, signal: live } : null}
+            drivenNote={t.driven}
+            onChange={(v) => set(name, v)}
+            onReset={() => set(name, null)}
+          />
+        );
+      }
+      return (
+        <>
+          <span className="row-label label">{label}</span>
+          <NumberField
+            label={label}
+            value={n}
+            min={spec.min}
+            max={spec.max}
+            step={spec.kind === "integer" ? 1 : undefined}
+            onChange={(v) => set(name, v)}
+          />
+        </>
+      );
+    }
+    case "enum":
+      return (
+        <>
+          <span className="row-label label">{label}</span>
+          <SelectField
+            label={label}
+            value={typeof value === "string" ? value : (spec.values[0] ?? "")}
+            options={spec.values.map((v) => ({ value: v, label: labelOf(v) }))}
+            onChange={(v) => set(name, v)}
+          />
+        </>
+      );
+    case "boolean":
+      return <Switch label={label} value={value === true} onChange={(v) => set(name, v)} />;
+    default:
+      return (
+        <>
+          <span className="row-label label">{label}</span>
+          <TextField
+            label={label}
+            value={typeof value === "string" ? value : ""}
+            onChange={(v) => set(name, v)}
+          />
+        </>
+      );
+  }
+}
+
+/**
+ * The face of any box type without a custom one: a meter of its output, then one row per
+ * input port that has no parameter of the same name, then one row per parameter (an input
+ * port named like a parameter sits on that parameter's row).
+ */
+export function GenericBox({ id, data, selected }: BoxProps): ReactNode {
+  const type = data.block.type;
+  const spec = BLOCK_SPECS[type];
+  const params = Object.entries(spec?.params ?? {});
+  const paramNames = new Set(params.map(([n]) => n));
+  const loneInputs = (spec?.inputs ?? []).filter((p) => !paramNames.has(p.name));
+  const out = spec?.outputs[0];
+  return (
+    <BoxFrame
+      data={data}
+      selected={selected}
+      width={boxSize(type).width}
+      screen={
+        out && (
+          <MeterScreen
+            read={() => readLevels(id, out.type)}
+            channels={1}
+            signal={out.type}
+            linear={out.type === "control"}
+            width={screenWidth(type)}
+            height={16}
+          />
+        )
+      }
+    >
+      {loneInputs.map((p) => (
+        <Row key={p.name} data={data} port={p.name} />
+      ))}
+      {params.map(([name, ps]) => (
+        <Row key={name} data={data} port={name}>
+          <GenericControl data={data} name={name} spec={ps} />
+        </Row>
+      ))}
+    </BoxFrame>
+  );
+}
+
+const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
+  dynamical: DynamicalBox,
+  modulator: ModulatorBox,
+  sum: SumBox,
+  control_sum: SumBox,
+  output: OutputBox,
 };
+
+/**
+ * React Flow node types, built from the engine's list of block types. Names are prefixed
+ * ("box_output") because React Flow has built-in types called "input" and "output".
+ */
+export const nodeTypes: NodeTypes = Object.fromEntries(
+  Object.keys(BLOCK_SPECS).map((type) => [`box_${type}`, CUSTOM_FACES[type] ?? GenericBox]),
+) as NodeTypes;

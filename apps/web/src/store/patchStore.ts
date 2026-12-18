@@ -7,6 +7,7 @@
 
 import {
   applyEdit,
+  BLOCK_SPECS,
   type BlockJson,
   type BlockType,
   checkAndOrder,
@@ -80,7 +81,11 @@ export function defaultPatch(): PatchDocument {
   };
 }
 
-const ID_PREFIX: Record<BlockType, string> = {
+/**
+ * Id prefixes for new boxes ("osc1", "mod2", …). A type without an entry (for example one
+ * added to the engine later) uses its own name without underscores ("filter1").
+ */
+const ID_PREFIX: Readonly<Record<string, string>> = {
   modulator: "mod",
   dynamical: "osc",
   sum: "mix",
@@ -88,8 +93,8 @@ const ID_PREFIX: Record<BlockType, string> = {
   output: "out",
 };
 
-function freshId(doc: PatchDocument, type: BlockType): string {
-  const prefix = ID_PREFIX[type];
+export function freshId(doc: PatchDocument, type: BlockType): string {
+  const prefix = ID_PREFIX[type] ?? type.replace(/_/g, "");
   for (let i = 1; ; i++) {
     const id = `${prefix}${i}`;
     if (!doc.blocks.some((b) => b.id === id)) return id;
@@ -241,8 +246,43 @@ export const usePatchStore = create<PatchState>((set, get) => {
 });
 
 /**
+ * The size of a box on the canvas, in flow units (pixels at zoom 1), as the automatic
+ * layout assumes it. The faces in `nodes/` have fixed row heights, so these numbers are
+ * close to the real ones; `test/layout.test.ts` checks that boxes never overlap.
+ * Unknown types (the generic face) grow with their number of parameters and inputs.
+ */
+export function boxSize(type: BlockType): { width: number; height: number } {
+  switch (type) {
+    case "dynamical":
+      return { width: 272, height: 470 };
+    case "modulator":
+      return { width: 232, height: 224 };
+    case "sum":
+    case "control_sum":
+      return { width: 212, height: 190 };
+    case "output":
+      return { width: 248, height: 284 };
+    default: {
+      // Looked up by name, so this branch also covers types added to the engine later.
+      const specs: Readonly<Record<string, (typeof BLOCK_SPECS)[BlockType] | undefined>> =
+        BLOCK_SPECS;
+      const spec = specs[type as string];
+      const params = spec ? Object.keys(spec.params).length : 0;
+      const inputs = spec ? spec.inputs.length : 0;
+      return { width: 236, height: 96 + 50 * (params + inputs) };
+    }
+  }
+}
+
+/** Horizontal and vertical gaps between automatically placed boxes. */
+const GAP_X = 90;
+const GAP_Y = 40;
+
+/**
  * Positions for every block: its saved `ui` position, or an automatic left-to-right layout
  * by signal flow (column = longest path from a source block), for patches without positions.
+ * Boxes in a column are stacked by their real heights (`boxSize`), and a column is as wide
+ * as its widest box, so tall boxes never overlap.
  */
 export function layout(doc: PatchDocument): Map<string, Position> {
   const depth = new Map<string, number>();
@@ -261,8 +301,9 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     depth.set(id, d);
     return d;
   };
-  const rows = new Map<number, number>();
   const out = new Map<string, Position>();
+  // Pass 1: the column of every block that needs a position, and each column's width.
+  const columns = new Map<number, BlockJson[]>();
   for (const b of doc.blocks) {
     const ui = b.ui as Partial<Position> | undefined;
     if (ui && typeof ui.x === "number" && typeof ui.y === "number") {
@@ -270,9 +311,25 @@ export function layout(doc: PatchDocument): Map<string, Position> {
       continue;
     }
     const col = visit(b.id, new Set());
-    const row = rows.get(col) ?? 0;
-    rows.set(col, row + 1);
-    out.set(b.id, { x: 40 + 300 * col, y: 40 + 290 * row });
+    columns.set(col, [...(columns.get(col) ?? []), b]);
+  }
+  const nCols = Math.max(-1, ...columns.keys()) + 1;
+  const widths = Array.from({ length: nCols }, (_, c) =>
+    Math.max(0, ...(columns.get(c) ?? []).map((b) => boxSize(b.type).width)),
+  );
+  // Pass 2: stack each column; columns are vertically centred on the tallest one.
+  const heights = Array.from({ length: nCols }, (_, c) =>
+    (columns.get(c) ?? []).reduce((h, b) => h + boxSize(b.type).height + GAP_Y, -GAP_Y),
+  );
+  const tallest = Math.max(0, ...heights);
+  let x = 40;
+  for (let c = 0; c < nCols; c++) {
+    let y = 40 + Math.max(0, (tallest - heights[c]!) / 2);
+    for (const b of columns.get(c) ?? []) {
+      out.set(b.id, { x, y: Math.round(y) });
+      y += boxSize(b.type).height + GAP_Y;
+    }
+    x += widths[c]! + GAP_X;
   }
   return out;
 }
