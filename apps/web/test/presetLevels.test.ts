@@ -24,14 +24,7 @@ const SLACK = 1;
  * knob left to raise, so louder would mean another sound. The owner decides (see the
  * audit report, docs/studies/preset-audit.md).
  */
-const QUIET_BY_DESIGN: Readonly<Record<string, string>> = {
-  clock_and_trigger:
-    "two short percussive voices at Output volume 1; peaks 24 dB over the loudness",
-  dynamo_drummer: "one percussive voice at Output volume 1",
-  melody_and_weather: "a sparse plucked melody at Output volume 1",
-  play_me: "a filtered lead (resonance costs 4.7 dB); Output volume 0.9 → 1 gains only 1.5 dB",
-  pendulum_swing: "its amp swings (linear curve, ramp) by design, at Output volume 1",
-};
+const QUIET_BY_DESIGN: Readonly<Record<string, string>> = {};
 
 /** The Output volume that moves the level by `db` (spec §4.4: gain = volume^(1/(2·log10 2))). */
 function volumeFor(volume: number, db: number): number {

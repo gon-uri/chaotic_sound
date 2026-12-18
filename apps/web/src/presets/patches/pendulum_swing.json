@@ -49,7 +49,7 @@
       "params": {
         "mode": "lowpass",
         "cutoff": 0.5,
-        "resonance": 0.3
+        "resonance": 0.1
       }
     },
     {

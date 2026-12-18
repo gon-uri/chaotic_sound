@@ -16,9 +16,9 @@
       "type": "envelope",
       "params": {
         "attack": 0.0,
-        "decay": 0.35,
+        "decay": 0.65,
         "sustain": 0.0,
-        "release": 0.35
+        "release": 0.5
       }
     },
     {
@@ -27,7 +27,8 @@
       "params": {
         "system": "chua",
         "note": "A5",
-        "tonality": 0.0
+        "tonality": 0,
+        "amp_curve": "linear"
       }
     },
     {
@@ -43,9 +44,9 @@
       "type": "envelope",
       "params": {
         "attack": 0.0,
-        "decay": 0.55,
+        "decay": 0.8,
         "sustain": 0.0,
-        "release": 0.5
+        "release": 0.6
       }
     },
     {
@@ -53,22 +54,25 @@
       "type": "dynamical",
       "params": {
         "system": "duffing",
-        "note": "A1",
-        "tonality": 0.2
+        "note": "A2",
+        "tonality": 0.2,
+        "amp_curve": "linear"
       }
     },
     {
       "id": "mix",
       "type": "sum",
-      "params": {}
+      "params": {
+        "gain": 0.9
+      }
     },
     {
       "id": "room",
       "type": "reverb",
       "params": {
         "size": 0.2,
-        "decay": 0.25,
-        "mix": 0.2
+        "decay": 0.35,
+        "mix": 0.3
       }
     },
     {

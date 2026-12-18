@@ -22,8 +22,8 @@
       "params": {
         "scale": "dorian",
         "root": "D",
-        "low": 0.2,
-        "high": 0.8
+        "low": 0.3,
+        "high": 0.85
       }
     },
     {
@@ -31,8 +31,8 @@
       "type": "envelope",
       "params": {
         "attack": 0.1,
-        "decay": 0.55,
-        "sustain": 0.35,
+        "decay": 0.6,
+        "sustain": 0.6,
         "release": 0.5
       }
     },
@@ -49,14 +49,15 @@
       "type": "dynamical",
       "params": {
         "system": "rossler",
-        "tonality": 0.6
+        "tonality": 0.6,
+        "amp_curve": "linear"
       }
     },
     {
       "id": "tone",
       "type": "filter",
       "params": {
-        "resonance": 0.4
+        "resonance": 0.25
       }
     },
     {
@@ -76,6 +77,13 @@
         "size": 0.6,
         "decay": 0.55,
         "mix": 0.3
+      }
+    },
+    {
+      "id": "bright",
+      "type": "control_sum",
+      "params": {
+        "gain": 0.6
       }
     },
     {
@@ -128,12 +136,20 @@
       "to": "lead.amp"
     },
     {
-      "from": "weather.z",
-      "to": "tone.cutoff"
-    },
-    {
       "from": "weather.x",
       "to": "lead.tonality"
+    },
+    {
+      "from": "weather.z",
+      "to": "bright.in"
+    },
+    {
+      "from": "pluck.out",
+      "to": "bright.in"
+    },
+    {
+      "from": "bright.out",
+      "to": "tone.cutoff"
     }
   ]
 }
