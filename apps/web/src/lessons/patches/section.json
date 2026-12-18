@@ -1,0 +1,50 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "composer",
+      "type": "chaos",
+      "params": { "system": "rossler", "period_s": 1.0, "section": "x", "threshold": 0.5 },
+      "ui": { "x": 40, "y": 40 }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": { "attack": 0.15, "decay": 0.5, "sustain": 0.3, "release": 0.5 },
+      "ui": { "x": 410, "y": 40 }
+    },
+    {
+      "id": "hold",
+      "type": "sample_hold",
+      "params": {},
+      "ui": { "x": 410, "y": 380 }
+    },
+    {
+      "id": "scale",
+      "type": "quantizer",
+      "params": { "low": 1.0, "high": 0.0, "pitch_min": "A2", "pitch_max": "A6" },
+      "ui": { "x": 736, "y": 380 }
+    },
+    {
+      "id": "voice",
+      "type": "dynamical",
+      "params": { "pitch_min": "A2", "pitch_max": "A6", "tonality": 0.6 },
+      "ui": { "x": 1062, "y": 40 }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": { "volume": 0.8 },
+      "ui": { "x": 1062, "y": 560 }
+    }
+  ],
+  "cables": [
+    { "from": "composer.gate", "to": "env.gate" },
+    { "from": "composer.gate", "to": "hold.gate" },
+    { "from": "hold.out", "to": "scale.in" },
+    { "from": "scale.out", "to": "voice.pitch" },
+    { "from": "env.out", "to": "voice.amp" },
+    { "from": "voice.out", "to": "out.in" }
+  ]
+}

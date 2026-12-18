@@ -1,0 +1,44 @@
+/**
+ * The list of lessons, as the toolbar menu and the welcome show it: a title, a one-line
+ * promise and a length. Small on purpose: this file is part of the editor's first load,
+ * while the lessons themselves (content/) load with the rail, on first use.
+ */
+
+export interface LessonMeta {
+  id: string;
+  title: string;
+  promise: string;
+  /** About how long it takes, in minutes. */
+  minutes: number;
+}
+
+export const LESSON_LIST: readonly LessonMeta[] = [
+  {
+    id: "what-is-chaos",
+    title: "What is chaos?",
+    promise: "Two machines, one rule, a millionth apart. Hear them part.",
+    minutes: 3,
+  },
+  {
+    id: "in-tune",
+    title: "Why is it in tune?",
+    promise: "An attractor has no pitch. Find out how it plays a note.",
+    minutes: 3,
+  },
+  {
+    id: "section",
+    title: "A section you can hear",
+    promise: "Cut an orbit with a plane and turn it into a melody.",
+    minutes: 4,
+  },
+  {
+    id: "order",
+    title: "Order inside chaos",
+    promise: "Turn one knob slowly and find a window where chaos stops.",
+    minutes: 3,
+  },
+];
+
+export function lessonMeta(id: string): LessonMeta | undefined {
+  return LESSON_LIST.find((l) => l.id === id);
+}
