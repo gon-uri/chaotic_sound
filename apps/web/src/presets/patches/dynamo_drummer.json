@@ -15,9 +15,9 @@
       "type": "envelope",
       "params": {
         "attack": 0.0,
-        "decay": 0.8,
+        "decay": 0.68,
         "sustain": 0.0,
-        "release": 0.65
+        "release": 0.55
       }
     },
     {
@@ -25,8 +25,8 @@
       "type": "dynamical",
       "params": {
         "system": "duffing",
-        "note": "D3",
-        "tonality": 0.2,
+        "note": "C4",
+        "tonality": 0.6,
         "amp_curve": "linear"
       }
     },
@@ -35,8 +35,8 @@
       "type": "reverb",
       "params": {
         "size": 0.25,
-        "decay": 0.45,
-        "mix": 0.35
+        "decay": 0.3,
+        "mix": 0.3
       }
     },
     {

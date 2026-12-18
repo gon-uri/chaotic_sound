@@ -25,9 +25,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   butterfly_sings: {
     title: "La mariposa canta",
     description:
-      "Una mariposa lenta de Lorenz canta: su punto, de izquierda a derecha, marca la nota.",
+      "Una mariposa lenta de Lorenz canta: donde se dibuja su trazo, de izquierda a derecha, marca la nota.",
     tryThis:
-      "Mira el punto en el módulo wings: más a la derecha, nota más aguda; cada vuelta es un respiro. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
+      "Mira la punta brillante del trazo en el módulo Caos (wings): más a la derecha, nota más aguda; cada vuelta es una respiración. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
   },
   play_me: {
     title: "Tócame",
@@ -38,7 +38,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   strange_attractor_choir: {
     title: "Coro de atractores extraños",
-    description: "Los cinco sistemas cantan un acorde de La menor en una sala grande.",
+    description: "Cinco sistemas cantan un acorde de La menor en una sala grande.",
     tryThis: "Baja la Tonalidad de una voz a 0: su tono limpio vuelve a ser caos en bruto.",
   },
   butterfly_wings: {
@@ -77,7 +77,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "La dinamo baterista",
     description:
       "La dinamo de Rikitake toca un golpe en cada inversión de su campo: ráfagas y después pausas.",
-    tryThis: "Pon la sección del módulo Caos en z: las inversiones dan paso a un redoble regular.",
+    tryThis:
+      "Pon la sección del módulo Caos en z y la Caída de la Envolvente en 100 ms: las inversiones dan paso a un redoble regular.",
   },
   clock_and_trigger: {
     title: "Reloj y disparo",
@@ -244,7 +245,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   "06_chaotic_chord": {
     title: "Acorde caótico",
-    description: "Los cinco sistemas en un acorde, con Lorenz recorrido despacio.",
+    description: "Cinco sistemas en un acorde, con Lorenz recorrido despacio.",
     tryThis: "Silencia las voces una a una con sus perillas Amp.",
   },
   "09_pitch_glide": {
