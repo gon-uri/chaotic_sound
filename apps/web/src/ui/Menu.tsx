@@ -23,10 +23,22 @@ export function MenuButton(props: {
   children: (close: () => void) => ReactNode;
   /** Use "dialog" for a panel of free content (help text) rather than a list of actions. */
   kind?: "menu" | "dialog";
+  /**
+   * Optional: whether it is open, owned by the caller (a "controlled" component in React's
+   * words), e.g. so that a key can open the Help panel. Without it the button owns the state.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }): ReactNode {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = props.open ?? ownOpen;
+  const { onOpenChange } = props;
+  const setOpen = useCallback(
+    (next: boolean) => (onOpenChange ? onOpenChange(next) : setOwnOpen(next)),
+    [onOpenChange],
+  );
   const anchor = useRef<HTMLButtonElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => setOpen(false), [setOpen]);
   const kind = props.kind ?? "menu";
 
   // When a menu opens, focus its first item (keyboard users land inside it).
@@ -62,7 +74,7 @@ export function MenuButton(props: {
         aria-expanded={open}
         aria-label={props.ariaLabel}
         title={props.title}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
       >
         {props.label}
       </button>

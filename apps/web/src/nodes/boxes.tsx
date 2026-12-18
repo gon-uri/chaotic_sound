@@ -6,9 +6,8 @@
 import { BLOCK_SPECS, type BlockType, type ParamSpec } from "@chaotic-sound/engine";
 import type { NodeProps, NodeTypes } from "@xyflow/react";
 import type { ReactNode } from "react";
-import { exportWav } from "../audio/exportWav.ts";
+import { ExportButton } from "../editor/ExportButton.tsx";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
-import { useUiStore } from "../store/uiStore.ts";
 import { labelOf, t } from "../strings.ts";
 import {
   NumberField,
@@ -148,7 +147,6 @@ export function SumBox({ id, data, selected }: BoxProps): ReactNode {
 
 export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
   const b = data.block;
-  const notify = useUiStore((s) => s.notify);
   const w = screenWidth("output");
   return (
     <BoxFrame
@@ -181,19 +179,7 @@ export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
         />
       </Row>
       <div className="box-foot">
-        <button
-          type="button"
-          className="small-button nodrag"
-          title={t.exportWavTitle}
-          onClick={() => {
-            notify(t.rendering);
-            exportWav(usePatchStore.getState().doc, 10, "chaotic_sound.wav")
-              .then((msg) => notify(msg))
-              .catch((e: unknown) => notify(`${t.error}: ${String(e)}`));
-          }}
-        >
-          ⤓ {t.exportWav} · 10 {t.seconds}
-        </button>
+        <ExportButton />
       </div>
     </BoxFrame>
   );

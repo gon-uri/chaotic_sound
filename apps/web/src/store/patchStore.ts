@@ -78,18 +78,45 @@ export function validateParamChange(doc: PatchDocument, blockId: string): PatchD
 }
 
 /**
- * Tell the engine to go from `from` to `to` (undo, redo). If every intermediate patch is
- * valid, send the few edits that differ, so unchanged boxes keep playing; otherwise reload.
+ * Can the engine apply `edits` one after the other, starting from `from`? Each step must be
+ * a valid graph, because the worklet applies (and validates) every edit on its own.
  */
-function emitTransition(from: PatchDocument, to: PatchDocument): void {
-  const edits = diffPatch(from, to);
+function stepsAreValid(from: PatchDocument, edits: readonly PatchEdit[]): boolean {
   try {
     let doc = from;
     for (const e of edits) {
       doc = applyEdit(doc, e);
       checkAndOrder(doc);
     }
+    return true;
   } catch {
+    return false;
+  }
+}
+
+/**
+ * The editor's own data of each block (`ui`: position, mute) is not an undo step, like the
+ * position of a box: an undo restores the patch, but blocks that exist before and after keep
+ * their current `ui`. So undoing a knob turn never moves a box back or unmutes it.
+ */
+function keepUi(current: PatchDocument, restored: PatchDocument): PatchDocument {
+  const uiOf = new Map(current.blocks.map((b) => [b.id, b.ui]));
+  const blocks = restored.blocks.map((b) => {
+    if (!uiOf.has(b.id)) return b;
+    const ui = uiOf.get(b.id);
+    const { ui: _old, ...rest } = b; // `_old` is dropped: `rest` is the block without `ui`
+    return ui === undefined ? rest : { ...rest, ui };
+  });
+  return { ...restored, blocks };
+}
+
+/**
+ * Tell the engine to go from `from` to `to` (undo, redo). If every intermediate patch is
+ * valid, send the few edits that differ, so unchanged boxes keep playing; otherwise reload.
+ */
+function emitTransition(from: PatchDocument, to: PatchDocument): void {
+  const edits = diffPatch(from, to);
+  if (!stepsAreValid(from, edits)) {
     emit({ type: "load", patch: to, catalog: catalogDocument });
     return;
   }
@@ -131,6 +158,13 @@ export function freshId(doc: PatchDocument, type: BlockType): string {
   }
 }
 
+/** A block's `ui` as an object we can spread (`ui` is free-form JSON in the patch format). */
+export function uiObject(ui: unknown): Record<string, unknown> {
+  return ui !== null && typeof ui === "object" && !Array.isArray(ui)
+    ? (ui as Record<string, unknown>)
+    : {};
+}
+
 function loadSaved(): PatchDocument {
   try {
     const text = globalThis.localStorage?.getItem(STORAGE_KEY);
@@ -160,12 +194,25 @@ export interface PatchState {
   load: (doc: PatchDocument) => void;
   /** Apply a structural edit (validated). Returns false and sets `error` if rejected. */
   edit: (edit: PatchEdit) => boolean;
+  /**
+   * Apply several edits as one change: validated as a whole (all or nothing), one undo
+   * step, and the engine receives the edits in order (or one reload if a step in between
+   * would not be a valid patch). Paste, duplicate and "drop a cable on empty space" use it.
+   */
+  editMany: (edits: readonly PatchEdit[]) => boolean;
   /** Change one parameter (knob or setting). */
   setParam: (blockId: string, name: string, value: ParamValue | null) => void;
   /** Add a block of `type` at `pos`; returns its id. */
   addBlock: (type: BlockType, pos: Position) => string | null;
   /** Move a block in the editor (UI only; not sent to the engine). */
   moveBlock: (blockId: string, pos: Position) => void;
+  /** Move several blocks at once (UI only), e.g. nudging the selection with the arrows. */
+  moveBlocks: (positions: ReadonlyMap<string, Position>) => void;
+  /**
+   * Merge `fields` into a block's `ui` object (UI only, saved, not an undo step and not sent
+   * to the engine). The mute switch lives there (`ui.muted`, see editor/mutes.ts).
+   */
+  setBlockUi: (blockId: string, fields: Readonly<Record<string, unknown>>) => void;
   undo: () => void;
   redo: () => void;
   clearError: () => void;
@@ -217,6 +264,26 @@ export const usePatchStore = create<PatchState>((set, get) => {
       }
     },
 
+    editMany: (edits) => {
+      if (edits.length === 0) return true;
+      const before = get().doc;
+      try {
+        let doc = before;
+        for (const e of edits) doc = applyEdit(doc, e);
+        const next = validatePatch(doc);
+        commit(next, null);
+        if (stepsAreValid(before, edits)) {
+          for (const edit of edits) emit({ type: "edit", edit });
+        } else {
+          emit({ type: "load", patch: next, catalog: catalogDocument });
+        }
+        return true;
+      } catch (err) {
+        set({ error: (err as Error).message });
+        return false;
+      }
+    },
+
     setParam: (blockId, name, value) => {
       const { doc } = get();
       if (!doc.blocks.some((b) => b.id === blockId)) return;
@@ -242,10 +309,25 @@ export const usePatchStore = create<PatchState>((set, get) => {
       return get().edit({ op: "addBlock", block }) ? id : null;
     },
 
-    moveBlock: (blockId, pos) => {
+    moveBlock: (blockId, pos) => get().moveBlocks(new Map([[blockId, pos]])),
+
+    moveBlocks: (positions) => {
       const { doc } = get();
+      const blocks = doc.blocks.map((b) => {
+        const pos = positions.get(b.id);
+        // Keep the other fields of `ui` (the mute switch): spread the old object first.
+        return pos ? { ...b, ui: { ...uiObject(b.ui), x: pos.x, y: pos.y } } : b;
+      });
+      const next = { ...doc, blocks };
+      set({ doc: next });
+      save(next);
+    },
+
+    setBlockUi: (blockId, fields) => {
+      const { doc } = get();
+      if (!doc.blocks.some((b) => b.id === blockId)) return;
       const blocks = doc.blocks.map((b) =>
-        b.id === blockId ? { ...b, ui: { x: pos.x, y: pos.y } } : b,
+        b.id === blockId ? { ...b, ui: { ...uiObject(b.ui), ...fields } } : b,
       );
       const next = { ...doc, blocks };
       set({ doc: next });
@@ -257,9 +339,10 @@ export const usePatchStore = create<PatchState>((set, get) => {
       const prev = past[past.length - 1];
       if (prev === undefined) return;
       lastKey = undefined;
-      set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], error: null });
-      save(prev);
-      emitTransition(doc, prev);
+      const restored = keepUi(doc, prev);
+      set({ doc: restored, past: past.slice(0, -1), future: [doc, ...future], error: null });
+      save(restored);
+      emitTransition(doc, restored);
     },
 
     redo: () => {
@@ -267,9 +350,10 @@ export const usePatchStore = create<PatchState>((set, get) => {
       const next = future[0];
       if (next === undefined) return;
       lastKey = undefined;
-      set({ doc: next, past: [...past, doc], future: future.slice(1), error: null });
-      save(next);
-      emitTransition(doc, next);
+      const restored = keepUi(doc, next);
+      set({ doc: restored, past: [...past, doc], future: future.slice(1), error: null });
+      save(restored);
+      emitTransition(doc, restored);
     },
 
     clearError: () => set({ error: null }),

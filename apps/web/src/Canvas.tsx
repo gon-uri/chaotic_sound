@@ -1,6 +1,11 @@
 /**
  * The patch editor canvas (React Flow). Nodes and edges are derived from the patch document;
  * every user action becomes a store action, which the engine validates.
+ *
+ * Editor ergonomics (ADR 0022) live here too: the selection is kept in the editor store (so
+ * keyboard shortcuts can act on it), a dragged cable lights the ports it can land on, a
+ * cable dropped on empty canvas or a double-click opens the quick-add palette, and the
+ * minimap can be shown.
  */
 
 import {
@@ -14,23 +19,37 @@ import {
   Background,
   BackgroundVariant,
   type Connection,
+  ControlButton,
   Controls,
   type EdgeChange,
+  type FinalConnectionState,
   type IsValidConnection,
+  MiniMap,
   type Node,
   type NodeChange,
+  type OnConnectStartParams,
   ReactFlow,
   useReactFlow,
 } from "@xyflow/react";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import { candidatePorts } from "./editor/cableRules.ts";
+import { type CableStart, useEditorStore } from "./editor/editorStore.ts";
+import { cableId, deleteEdits } from "./editor/fragment.ts";
+import { isMutedInUi } from "./editor/mutes.ts";
+import { setPointer } from "./editor/pointer.ts";
+import { withShortcut } from "./editor/shortcuts.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
-import { layout, usePatchStore } from "./store/patchStore.ts";
-
-function cableId(from: string, to: string): string {
-  return `${from}->${to}`;
-}
+import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
+import { t } from "./strings.ts";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
 function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
@@ -40,11 +59,29 @@ function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
   return spec?.type ?? "audio";
 }
 
+/** A box whose "More" section is open is drawn above the others (it may reach over them). */
+const EXPANDED_Z = 1000;
+
+/** Open the quick-add palette at a point of the screen (CSS pixels). */
+export function usePaletteOpener(): (screen: { x: number; y: number }, from?: CableStart) => void {
+  const { screenToFlowPosition } = useReactFlow();
+  return useCallback(
+    (screen, from) => {
+      const flow = screenToFlowPosition(screen);
+      useEditorStore.getState().openPalette({ screen, flow, from: from ?? null });
+    },
+    [screenToFlowPosition],
+  );
+}
+
 export function Canvas(): ReactNode {
   const doc = usePatchStore((s) => s.doc);
   const loads = usePatchStore((s) => s.loads);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const selected = useEditorStore((s) => s.selection);
+  const expanded = useEditorStore((s) => s.expanded);
+  const minimap = useEditorStore((s) => s.minimap);
   const { fitView } = useReactFlow();
+  const openPalette = usePaletteOpener();
   useEffect(() => {
     if (loads === 0) return;
     // Wait one frame so React Flow has measured the new boxes.
@@ -74,10 +111,11 @@ export function Canvas(): ReactNode {
       live.add(block.id);
       const cin = cablesIn.get(block.id) ?? {};
       const cout = outConnected.get(block.id) ?? [];
-      const key = JSON.stringify([block.type, block.params, cin, cout]);
+      const muted = isMutedInUi(block);
+      const key = JSON.stringify([block.type, block.params, cin, cout, muted]);
       let entry = cache.get(block.id);
       if (!entry || entry.key !== key) {
-        entry = { key, data: { block, cablesIn: cin, outConnected: cout } };
+        entry = { key, data: { block, cablesIn: cin, outConnected: cout, muted } };
         cache.set(block.id, entry);
       }
       return {
@@ -87,11 +125,12 @@ export function Canvas(): ReactNode {
         data: entry.data,
         selected: selected.has(block.id),
         deletable: block.type !== "output",
+        ...(expanded.has(block.id) ? { zIndex: EXPANDED_Z } : {}),
       };
     });
     for (const id of cache.keys()) if (!live.has(id)) cache.delete(id);
     return result;
-  }, [doc, selected, positions]);
+  }, [doc, selected, positions, expanded]);
 
   const edges: CableEdgeType[] = useMemo(
     () =>
@@ -113,30 +152,20 @@ export function Canvas(): ReactNode {
   );
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
-    const store = usePatchStore.getState();
+    const editor = useEditorStore.getState();
+    // Dragging several boxes reports one change per box: move them all in one store update.
+    const moved = new Map<string, Position>();
     for (const ch of changes) {
-      if (ch.type === "position" && ch.position) store.moveBlock(ch.id, ch.position);
-      if (ch.type === "select") {
-        setSelected((prev) => {
-          const next = new Set(prev);
-          if (ch.selected) next.add(ch.id);
-          else next.delete(ch.id);
-          return next;
-        });
-      }
+      if (ch.type === "position" && ch.position) moved.set(ch.id, ch.position);
+      if (ch.type === "select") editor.toggleSelected(ch.id, ch.selected);
     }
+    if (moved.size > 0) usePatchStore.getState().moveBlocks(moved);
   }, []);
 
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    const editor = useEditorStore.getState();
     for (const ch of changes) {
-      if (ch.type === "select") {
-        setSelected((prev) => {
-          const next = new Set(prev);
-          if (ch.selected) next.add(ch.id);
-          else next.delete(ch.id);
-          return next;
-        });
-      }
+      if (ch.type === "select") editor.toggleSelected(ch.id, ch.selected);
     }
   }, []);
 
@@ -163,21 +192,48 @@ export function Canvas(): ReactNode {
     }
   }, []);
 
+  // A cable starts: light every port it may land on (the engine's rules, computed once).
+  const onConnectStart = useCallback((_e: MouseEvent | TouchEvent, p: OnConnectStartParams) => {
+    if (p.nodeId === null || p.handleId === null || p.handleType === null) return;
+    const start: CableStart = { ref: `${p.nodeId}.${p.handleId}`, side: p.handleType };
+    useEditorStore.getState().setCandidates(candidatePorts(usePatchStore.getState().doc, start));
+  }, []);
+
+  // A cable ends. Dropped on the bare canvas: offer the boxes that can take it.
+  const onConnectEnd = useCallback(
+    (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      useEditorStore.getState().setCandidates(new Set());
+      if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
+      const target = e.target as Element | null;
+      if (!target?.classList.contains("react-flow__pane")) return;
+      const point = "changedTouches" in e ? e.changedTouches[0] : e;
+      if (!point) return;
+      openPalette(
+        { x: point.clientX, y: point.clientY },
+        { ref: `${state.fromNode.id}.${state.fromHandle.id}`, side: state.fromHandle.type },
+      );
+    },
+    [openPalette],
+  );
+
+  // React Flow passes the boxes and cables to delete: one undo step for all of them.
   const onDelete = useCallback(
     ({ nodes: ns, edges: es }: { nodes: Node[]; edges: CableEdgeType[] }) => {
       const store = usePatchStore.getState();
-      for (const e of es) {
-        const cable = store.doc.cables.find((c) => cableId(c.from, c.to) === e.id);
-        if (cable) store.edit({ op: "disconnect", from: cable.from, to: cable.to });
-      }
-      for (const n of ns) {
-        if (store.doc.blocks.some((b) => b.id === n.id && b.type !== "output")) {
-          store.edit({ op: "removeBlock", id: n.id });
-        }
-      }
-      setSelected(new Set());
+      const ids = new Set([...ns.map((n) => n.id), ...es.map((e) => e.id)]);
+      store.editMany(deleteEdits(store.doc, ids));
+      useEditorStore.getState().setSelection([]);
     },
     [],
+  );
+
+  // Double-click on the bare canvas: quick add at that spot.
+  const onDoubleClick = useCallback(
+    (e: ReactMouseEvent) => {
+      if (!(e.target as Element).classList.contains("react-flow__pane")) return;
+      openPalette({ x: e.clientX, y: e.clientY });
+    },
+    [openPalette],
   );
 
   return (
@@ -189,8 +245,14 @@ export function Canvas(): ReactNode {
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onConnect={onConnect}
+      onConnectStart={onConnectStart}
+      onConnectEnd={onConnectEnd}
       isValidConnection={isValidConnection}
       onDelete={onDelete}
+      onDoubleClick={onDoubleClick}
+      onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
+      onPointerLeave={() => setPointer(null)}
+      zoomOnDoubleClick={false}
       deleteKeyCode={["Backspace", "Delete"]}
       fitView
       fitViewOptions={{ maxZoom: 1, padding: 0.12 }}
@@ -201,7 +263,34 @@ export function Canvas(): ReactNode {
       {/* A lab bench grid: fine dots and a coarser line every five cells. */}
       <Background id="fine" variant={BackgroundVariant.Dots} gap={24} size={1.2} />
       <Background id="coarse" variant={BackgroundVariant.Lines} gap={120} />
-      <Controls showInteractive={false} />
+      <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.12 }}>
+        <ControlButton
+          onClick={() => useEditorStore.getState().setMinimap(!minimap)}
+          title={withShortcut(t.minimapTitle, "minimap")}
+          aria-label={t.minimap}
+          aria-pressed={minimap}
+          className={minimap ? "on" : ""}
+        >
+          {/* A small map: a frame with a box in it (drawn, so it takes the theme's colour). */}
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" />
+            <rect x="3" y="4" width="4" height="3" fill="currentColor" />
+          </svg>
+        </ControlButton>
+      </Controls>
+      {minimap && (
+        <MiniMap
+          pannable
+          zoomable
+          ariaLabel={t.minimap}
+          nodeClassName={(n) => {
+            const data = n.data as BoxData;
+            const out = BLOCK_SPECS[data.block.type]?.outputs[0]?.type ?? "sink";
+            return `minimap-box minimap-${out}${data.muted ? " muted" : ""}`;
+          }}
+          nodeBorderRadius={3}
+        />
+      )}
     </ReactFlow>
   );
 }

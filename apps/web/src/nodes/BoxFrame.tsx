@@ -16,7 +16,11 @@
 import { BLOCK_SPECS, type BlockJson, type BlockType, type PortSpec } from "@chaotic-sound/engine";
 import { Handle, Position } from "@xyflow/react";
 import type { CSSProperties, ReactNode } from "react";
-import { boxName, labelOf } from "../strings.ts";
+import { useEditorStore } from "../editor/editorStore.ts";
+import { canMute, canSolo } from "../editor/mutes.ts";
+import { withShortcut } from "../editor/shortcuts.ts";
+import { usePatchStore } from "../store/patchStore.ts";
+import { boxName, labelOf, t } from "../strings.ts";
 
 /** What a box component receives from the canvas (Canvas.tsx). */
 export interface BoxData extends Record<string, unknown> {
@@ -25,6 +29,58 @@ export interface BoxData extends Record<string, unknown> {
   cablesIn: Readonly<Record<string, number>>;
   /** Output ports with at least one cable. */
   outConnected: readonly string[];
+  /** Is the box's mute switch on (saved in its `ui`, editor/mutes.ts)? */
+  muted: boolean;
+}
+
+/** The class that lights a port while a dragged cable could land on it (Canvas.tsx). */
+function useCandidateClass(ref: string): string {
+  // A selector that returns a string: the box re-renders only when this port's answer changes.
+  return useEditorStore((s) =>
+    s.candidates.size === 0 ? "" : s.candidates.has(ref) ? " candidate" : " not-candidate",
+  );
+}
+
+/**
+ * The mute and solo switches in the title strip. Mute is saved with the patch (in the box's
+ * `ui`, not an undo step); solo is for the moment only. Both act on the running engine.
+ */
+function MuteSolo(props: { block: BlockJson; muted: boolean }): ReactNode {
+  const { block, muted } = props;
+  const soloed = useEditorStore((s) => s.solo.has(block.id));
+  const toggleSolo = useEditorStore((s) => s.toggleSolo);
+  if (!canMute(block)) return null;
+  return (
+    <span className="mute-solo nodrag">
+      <button
+        type="button"
+        className={`ms-button mute${muted ? " on" : ""}`}
+        aria-pressed={muted}
+        aria-label={`${t.mute} ${block.id}`}
+        title={withShortcut(t.muteTitle, "mute")}
+        onClick={() => usePatchStore.getState().setBlockUi(block.id, { muted: !muted })}
+      >
+        M
+      </button>
+      {canSolo(block) && (
+        <button
+          type="button"
+          className={`ms-button solo${soloed ? " on" : ""}`}
+          aria-pressed={soloed}
+          aria-label={`${t.solo} ${block.id}`}
+          title={withShortcut(t.soloTitle, "solo")}
+          onClick={() => toggleSolo(block.id)}
+        >
+          S
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Is this box silent because another voice is soloed? */
+function useSilencedBySolo(block: BlockJson): boolean {
+  return useEditorStore((s) => s.solo.size > 0 && canSolo(block) && !s.solo.has(block.id));
 }
 
 export function inputSpec(type: BlockType, port: string): PortSpec | undefined {
@@ -47,13 +103,25 @@ export function BoxFrame(props: {
   children?: ReactNode;
   className?: string;
 }): ReactNode {
-  const { block } = props.data;
+  const { block, muted } = props.data;
   const spec = BLOCK_SPECS[block.type];
   const outs = spec?.outputs ?? [];
+  const bySolo = useSilencedBySolo(block);
+  const flashing = useEditorStore((s) => s.flashing.has(block.id));
+  const silent = muted || bySolo;
+  const classes = [
+    "box",
+    `box-${block.type}`,
+    props.selected ? "selected" : "",
+    silent ? "silent" : "",
+    flashing ? "flash" : "",
+    props.className ?? "",
+  ];
   return (
     <div
-      className={`box box-${block.type}${props.selected ? " selected" : ""} ${props.className ?? ""}`}
+      className={classes.filter(Boolean).join(" ")}
       style={{ "--box-w": `${props.width}px` } as CSSProperties}
+      title={bySolo && !muted ? t.silencedBySolo : undefined}
     >
       <div className="box-title">
         <span className="box-screw" aria-hidden="true" />
@@ -61,24 +129,43 @@ export function BoxFrame(props: {
         <span className="box-id" title={block.id}>
           {block.id}
         </span>
+        <MuteSolo block={block} muted={muted} />
         <span className="box-screw" aria-hidden="true" />
       </div>
       <div className="box-screen">
         {props.screen}
         {outs.map((port, i) => (
-          <Handle
+          <OutputHandle
             key={`out-${port.name}`}
-            id={port.name}
-            type="source"
-            position={Position.Right}
-            title={portTitle(port)}
-            className={`port port-${port.type}${props.data.outConnected.includes(port.name) ? " connected" : ""}`}
-            style={outs.length > 1 ? { top: `${((i + 1) / (outs.length + 1)) * 100}%` } : undefined}
+            blockId={block.id}
+            port={port}
+            connected={props.data.outConnected.includes(port.name)}
+            top={outs.length > 1 ? `${((i + 1) / (outs.length + 1)) * 100}%` : undefined}
           />
         ))}
       </div>
       <div className="box-body">{props.children}</div>
     </div>
+  );
+}
+
+function OutputHandle(props: {
+  blockId: string;
+  port: PortSpec;
+  connected: boolean;
+  top: string | undefined;
+}): ReactNode {
+  const { port } = props;
+  const candidate = useCandidateClass(`${props.blockId}.${port.name}`);
+  return (
+    <Handle
+      id={port.name}
+      type="source"
+      position={Position.Right}
+      title={portTitle(port)}
+      className={`port port-${port.type}${props.connected ? " connected" : ""}${candidate}`}
+      style={props.top !== undefined ? { top: props.top } : undefined}
+    />
   );
 }
 
@@ -94,6 +181,7 @@ export function Row(props: {
 }): ReactNode {
   const spec = props.port ? inputSpec(props.data.block.type, props.port) : undefined;
   const cables = props.port ? (props.data.cablesIn[props.port] ?? 0) : 0;
+  const candidate = useCandidateClass(`${props.data.block.id}.${props.port ?? ""}`);
   return (
     <div className={`row${spec ? " has-port" : ""} ${props.className ?? ""}`}>
       {spec && (
@@ -102,7 +190,7 @@ export function Row(props: {
           type="target"
           position={Position.Left}
           title={portTitle(spec)}
-          className={`port port-${spec.type}${spec.multi ? " multi" : ""}${cables > 0 ? " connected" : ""}`}
+          className={`port port-${spec.type}${spec.multi ? " multi" : ""}${cables > 0 ? " connected" : ""}${candidate}`}
         />
       )}
       {props.children ??
