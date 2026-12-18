@@ -6,7 +6,9 @@
  * The views were chosen to match the pictures in the literature: Lorenz's butterfly in
  * (x, z), Rössler's spiral seen from above with its fold rising, Chua's double scroll,
  * Rikitake's two lobes, and Duffing's (x, y) phase plane (its third variable is the phase of
- * the drive, so it is not a spatial axis: we never rotate it).
+ * the drive, so it is not a spatial axis: we never rotate it). ADR 0029 added Moore–Spiegel's
+ * (height, velocity) ring, Aizawa's ball seen a little from above (it turns about its z axis,
+ * so it sways further), Rucklidge's two lobes in (x, z), and Sprott's jerk in (x, ẋ).
  */
 
 export interface View {
@@ -28,6 +30,10 @@ const VIEWS: Readonly<Record<string, View>> = {
   chua: { across: 0, up: 1, depth: 2, tilt: 0, yaw: 0.35, sway: 0.4 },
   rikitake: { across: 0, up: 2, depth: 1, tilt: 0.2, yaw: 0.2, sway: 0.35 },
   duffing: { across: 0, up: 1, depth: 2, tilt: 0, yaw: 0, sway: 0 },
+  moorespiegel: { across: 0, up: 1, depth: 2, tilt: 0, yaw: 0.3, sway: 0.35 },
+  aizawa: { across: 0, up: 2, depth: 1, tilt: 0.3, yaw: 0, sway: 0.6 },
+  rucklidge: { across: 0, up: 2, depth: 1, tilt: 0.1, yaw: 0.25, sway: 0.35 },
+  sprottjerk: { across: 0, up: 1, depth: 2, tilt: 0.2, yaw: 0.2, sway: 0.35 },
 };
 const DEFAULT_VIEW: View = { across: 0, up: 1, depth: 2, tilt: 0, yaw: 0, sway: 0.3 };
 

@@ -41,6 +41,27 @@ export const EQUATIONS: Readonly<Record<string, SystemText>> = {
     lines: ["ẋ = y", "ẏ = − δ y − β x − α x³ + γ cos z", "ż = ω"],
     symbols: { alpha: "α", beta: "β", delta: "δ", gamma: "γ", omega: "ω" },
   },
+  moorespiegel: {
+    lines: ["ẋ = y", "ẏ = a z", "ż = − z + ε y − y x² − b x"],
+    symbols: { a: "a", b: "b", eps: "ε" },
+  },
+  aizawa: {
+    lines: [
+      "ẋ = (z − b) x − d y",
+      "ẏ = d x + (z − b) y",
+      "ż = c + a z − z³/3",
+      "× − (x² + y²)(1 + e z) + f z x³",
+    ],
+    symbols: { a: "a", b: "b", c: "c", d: "d", e: "e", f: "f" },
+  },
+  rucklidge: {
+    lines: ["ẋ = − a x + b y − y z", "ẏ = x", "ż = − z + y²"],
+    symbols: { a: "a", b: "b" },
+  },
+  sprottjerk: {
+    lines: ["ẋ = y", "ẏ = z", "ż = − x + y² − μ z"],
+    symbols: { mu: "μ" },
+  },
 };
 
 /** A parameter value with at most 4 significant digits ("28", "0.4471", "−1.143"). */

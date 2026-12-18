@@ -1,0 +1,97 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "rolls",
+      "type": "chaos",
+      "params": {
+        "system": "rucklidge",
+        "period_s": 0.4,
+        "section": "y"
+      }
+    },
+    {
+      "id": "accent",
+      "type": "envelope",
+      "params": {
+        "attack": 0.01,
+        "decay": 0.5,
+        "sustain": 0.3,
+        "release": 0.4
+      }
+    },
+    {
+      "id": "pulse",
+      "type": "dynamical",
+      "params": {
+        "system": "rucklidge",
+        "note": "D2",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "flip",
+      "type": "dynamical",
+      "params": {
+        "system": "rucklidge",
+        "note": "D3",
+        "observable": "y",
+        "tonality": 0.3
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.4,
+        "decay": 0.4,
+        "mix": 0.25
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.85
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "rolls.gate",
+      "to": "accent.gate"
+    },
+    {
+      "from": "accent.out",
+      "to": "flip.amp"
+    },
+    {
+      "from": "rolls.x",
+      "to": "pulse.param"
+    },
+    {
+      "from": "pulse.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "flip.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

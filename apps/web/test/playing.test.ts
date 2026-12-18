@@ -11,6 +11,7 @@ import {
   envelopeSeconds,
   glideSeconds,
   SCALES,
+  SYSTEMS,
 } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import {
@@ -140,8 +141,8 @@ describe("the Chaos box", () => {
   });
 
   test("the section table covers every system and section of the study", () => {
-    for (const s of ["lorenz", "rossler", "chua", "rikitake", "duffing"]) {
-      for (const v of ["x", "y", "z"] as const) expect(SECTION_TABLE[s]?.[v]).toBeDefined();
+    for (const s of SYSTEMS.map((d) => d.name)) {
+      for (const v of ["x", "y", "z"] as const) expect(SECTION_TABLE[s]?.[v], s).toBeDefined();
     }
   });
 
@@ -152,7 +153,8 @@ describe("the Chaos box", () => {
     expect(sectionFacts("lorenz", "x", 1)!.kind).toBe("trigger");
     expect(sectionFacts("rikitake", "x", 1)!.kind).toBe("wild");
     expect(sectionFacts("duffing", "z", 1)!.kind).toBe("exact");
-    expect(sectionFacts("halvorsen", "x", 1)).toBeNull();
+    expect(sectionFacts("aizawa", "x", 1)!.kind).toBe("exact");
+    expect(sectionFacts("no-such-system", "x", 1)).toBeNull();
   });
 
   test("how often: loops and seconds between rises", () => {
