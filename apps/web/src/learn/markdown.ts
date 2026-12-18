@@ -155,6 +155,21 @@ export function references(body: string | null): Map<number, string> {
   return out;
 }
 
+/**
+ * The "Sources" section (ADR 0037): an intro paragraph, then one "- " line per work that the
+ * history was checked against. Returns the intro and the works, in order.
+ */
+export function sourcesList(body: string | null): { intro: string; items: string[] } {
+  const intro: string[] = [];
+  const items: string[] = [];
+  for (const line of (body ?? "").split("\n")) {
+    const t = line.trim();
+    if (t.startsWith("- ")) items.push(t.slice(2).trim());
+    else if (items.length === 0 && t) intro.push(t);
+  }
+  return { intro: intro.join(" "), items };
+}
+
 /** A piece of a Markdown body: plain Markdown, or a pipe table already split into cells. */
 export type Chunk =
   | { kind: "md"; text: string }

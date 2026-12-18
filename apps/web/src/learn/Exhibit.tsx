@@ -33,12 +33,16 @@ import { ls } from "./strings.ts";
 import { type TabId, Text } from "./Text.tsx";
 import { Twins } from "./Twins.tsx";
 
-// Vite reads the Markdown pages at build time (`?raw` imports the file as a string).
-const pages = import.meta.glob<string>("../../../../docs/systems/*.md", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
+// Vite reads the Markdown pages at build time (`?raw` imports the file as a string). A "!"
+// pattern leaves a file out: the sources log (ADR 0037) is for maintainers, not the app.
+const pages = import.meta.glob<string>(
+  ["../../../../docs/systems/*.md", "!../../../../docs/systems/sources-check.md"],
+  {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  },
+);
 
 function pageOf(system: string): string | null {
   const entry = Object.entries(pages).find(([path]) => path.endsWith(`/${system}.md`));

@@ -20,7 +20,13 @@ import {
   type SystemFacts,
   wordCount,
 } from "../src/learn/facts.ts";
-import { localizePage, type PageSections, section, splitPage } from "../src/learn/markdown.ts";
+import {
+  localizePage,
+  type PageSections,
+  section,
+  sourcesList,
+  splitPage,
+} from "../src/learn/markdown.ts";
 
 const DOCS = join(import.meta.dirname, "../../../docs/systems");
 const read = (path: string): string => readFileSync(join(DOCS, path), "utf8");
@@ -238,5 +244,71 @@ describe("the Spanish fact cards", () => {
         );
       expect(strip(localizeFacts(f, es.systems[name])), name).toBe(strip(f));
     }
+  });
+});
+
+/**
+ * The history stays sourced (ADR 0037). A page carries no "needs checking" or "unverified"
+ * mark: a claim is sourced, the project's own ("ours"), or gone. Every page ends with a
+ * Sources section listing the works its history was checked against, each with a stable
+ * address and a note on what was read; the Spanish page lists the same works.
+ */
+const OPEN_MARKS = /needs checking|unverified|not checked/i;
+const OPEN_MARKS_ES = /por comprobar|sin verificar|no comprobad[oa]|sin comprobar/i;
+const NOTES = /\((full text|abstract|excerpt|catalogue record)\)$/;
+const NOTES_ES = /\((texto completo|resumen|fragmento|ficha de catálogo)\)$/;
+
+/** The last `##` heading of a page and its body. */
+function lastSection(p: PageSections): [string, string] {
+  const entries = [...p.sections.entries()];
+  return entries[entries.length - 1] ?? ["", ""];
+}
+
+describe("the history is sourced", () => {
+  for (const name of NAMES) {
+    test(`${name}: no open marks, a Sources section, the same sources in both languages`, () => {
+      const enMd = read(`${name}.md`).replace(/<!--[\s\S]*?-->/g, "");
+      const esMd = read(`es/${name}.md`).replace(/<!--[\s\S]*?-->/g, "");
+      const problems: string[] = [];
+      const marks = (md: string, re: RegExp): string[] =>
+        md
+          .split("\n")
+          .filter((l) => re.test(l))
+          .map((l) => l.trim().slice(0, 80));
+      for (const l of marks(enMd, OPEN_MARKS)) problems.push(`en mark: ${l}`);
+      for (const l of marks(esMd, OPEN_MARKS_ES)) problems.push(`es mark: ${l}`);
+
+      const [enHead, enBody] = lastSection(splitPage(enMd));
+      const [esHead, esBody] = lastSection(splitPage(esMd));
+      if (enHead !== "Sources") problems.push(`en: last section is "${enHead}", not "Sources"`);
+      if (esHead !== "Fuentes") problems.push(`es: last section is "${esHead}", not "Fuentes"`);
+      const en = sourcesList(enBody).items;
+      const es = sourcesList(esBody).items;
+      if (en.length === 0) problems.push("en: no sources listed");
+      if (en.length !== es.length) problems.push(`sources: ${en.length} in en, ${es.length} in es`);
+      en.forEach((item, i) => {
+        if (!NOTES.test(item)) problems.push(`en source ${i + 1}: no note on what was read`);
+        if (urls(item).length === 0) problems.push(`en source ${i + 1}: no address`);
+        const twin = es[i] ?? "";
+        if (!NOTES_ES.test(twin)) problems.push(`es source ${i + 1}: no note on what was read`);
+        // Titles are not translated: the entry is the same but for its note.
+        if (item.replace(NOTES, "").trim() !== twin.replace(NOTES_ES, "").trim()) {
+          problems.push(`source ${i + 1} differs:\n  en ${item}\n  es ${twin}`);
+        }
+      });
+      expect(problems.join("\n")).toBe("");
+    });
+  }
+
+  test("a Sources section is read as its intro and its works", () => {
+    const { intro, items } = sourcesList(
+      "Checked against these.\n\n- A, B. (1963). T. https://doi.org/x (full text)\n- C. (2001). U. https://e.org (abstract)\n",
+    );
+    expect(intro).toBe("Checked against these.");
+    expect(items).toEqual([
+      "A, B. (1963). T. https://doi.org/x (full text)",
+      "C. (2001). U. https://e.org (abstract)",
+    ]);
+    expect(sourcesList(null)).toEqual({ intro: "", items: [] });
   });
 });

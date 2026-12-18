@@ -101,6 +101,8 @@ const en = {
   noPage: "No page yet for this system.",
   plainWords: "In plain words",
   history: "History",
+  /** Heading of a page's "## Sources" section, shown under the references. */
+  sources: "Sources",
 };
 
 /** The type of the English table: its translations (strings.*.ts beside it) must match it. */

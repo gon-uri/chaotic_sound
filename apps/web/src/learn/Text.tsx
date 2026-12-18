@@ -1,6 +1,6 @@
 /**
  * The system's page, cut at its headings into tabs: Story, Equations, In the synth, Deep
- * dive, (Sound notes, once written) and References. The Markdown is the fact-checked page,
+ * dive, (Sound notes, once written) and References (with the page's Sources under them). The Markdown is the fact-checked page,
  * unchanged; only its layout differs.
  */
 
@@ -14,6 +14,7 @@ import {
   references,
   section,
   soundNotesReady,
+  sourcesList,
   splitTables,
   synthItems,
 } from "./markdown.ts";
@@ -52,7 +53,12 @@ function Reference({ text }: { text: string }): ReactNode {
             {part}
           </a>
         ) : (
-          <Inline key={at} text={part} />
+          // Markdown drops the spaces at the ends of a piece; keep the ones beside a link.
+          <span key={at}>
+            {/^\s/.test(part) && " "}
+            <Inline text={part} />
+            {/\s$/.test(part) && " "}
+          </span>
         ),
       )}
     </>
@@ -229,14 +235,36 @@ export function Text({
         return <Md text={section(page, "Sound notes") ?? ""} />;
       case "references": {
         const refs = references(section(page, "References"));
+        // The works the history was checked against (ADR 0037), under the numbered list.
+        const sources = sourcesList(section(page, "Sources"));
         return (
-          <ol className="lx-refs" ref={refsBox}>
-            {[...refs].map(([n, text]) => (
-              <li key={n} value={n} data-ref={n} tabIndex={-1} id={`lx-ref-${system}-${n}`}>
-                <Reference text={text} />
-              </li>
-            ))}
-          </ol>
+          <>
+            <ol className="lx-refs" ref={refsBox}>
+              {[...refs].map(([n, text]) => (
+                <li key={n} value={n} data-ref={n} tabIndex={-1} id={`lx-ref-${system}-${n}`}>
+                  <Reference text={text} />
+                </li>
+              ))}
+            </ol>
+            {sources.items.length > 0 && (
+              <>
+                <h3 id={`lx-sources-${system}`}>{ls.sources}</h3>
+                {sources.intro && <Md text={sources.intro} />}
+                <ul className="lx-refs lx-sources" aria-labelledby={`lx-sources-${system}`}>
+                  {sources.items.map((text) => {
+                    // The closing note says how much of the work was read: shown muted.
+                    const note = /\s*(\([^()]*\))$/.exec(text);
+                    return (
+                      <li key={text}>
+                        <Reference text={note ? text.slice(0, note.index) : text} />
+                        {note && <span className="lx-source-note"> {note[1]}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </>
         );
       }
     }
