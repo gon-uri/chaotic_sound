@@ -1,4 +1,4 @@
-<!-- Traducción al español de docs/systems/aizawa.md (ADR 0030). El texto inglés es la fuente; esta página cambia palabras, nunca contenido. -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Atractor de Aizawa
 
@@ -8,7 +8,7 @@
 
 Imagina una cuenta que gira alrededor de un poste vertical siempre a la misma velocidad, como la aguja de un reloj. Su distancia al poste y su altura son otra historia: crecen, se desploman y suben y bajan a la deriva sin repetirse nunca. La figura es una bola casi esférica atravesada por un tubo a lo largo de su eje, que suele dibujarse en colores brillantes en los pósteres de atractores extraños.
 
-Las ecuaciones son un caso de manual de lo que ocurre cerca de una bifurcación de *toro*, donde un giro estable se encuentra con una segunda oscilación más lenta y el movimiento deja de ser regular. En las décadas de 1970 y 1980, siguiendo a Ruelle y Takens [3, 4], los matemáticos usaron modelos como este para estudiar cómo el movimiento cuasiperiódico se descompone en caos.
+Las ecuaciones vienen del estudio de lo que ocurre cerca de una bifurcación de *toro*, donde un giro estable se encuentra con una segunda oscilación más lenta y el movimiento deja de ser regular. El matemático William F. Langford las escribió en 1984 para ver cómo el movimiento cuasiperiódico se descompone en caos, una cuestión que Ruelle y Takens habían puesto en primer plano [2, 3, 13]. Pese al nombre popular, no vienen de Yoji Aizawa (ver Historia).
 
 Para quien hace música: $x$ e $y$ son la sombra de la cuenta sobre dos paredes. Su altura musical la fija el giro y no puede desviarse en absoluto, pero su volumen respira con fuerza y de forma irregular. $z$, la altura de la cuenta, se mueve más despacio y de forma más áspera.
 
@@ -55,13 +55,13 @@ La altura musical no se mueve en absoluto: el ritmo de giro $d$ no depende de $e
 
 ## Historia
 
-El nombre viene de Yoji Aizawa, un físico japonés que estudió el caos a principios de la década de 1980; dysts cita a Aizawa y Uezu (1982) sobre aspectos topológicos del caos y las cascadas de duplicación de período [1, 10]. Si estas ecuaciones exactas aparecen en ese artículo está por comprobar.
+Las ecuaciones de esta página son de William F. Langford. En un estudio numérico de bifurcaciones de toro de 1984, partió de la forma normal de una bifurcación *cúspide–Hopf*, donde un estado estacionario que empieza a oscilar (una bifurcación de Hopf) se encuentra con una cúspide (donde se funden tres estados estacionarios), la truncó y añadió el pequeño término $f\,z\,x^3$ para romper su simetría de rotación, como haría un sistema genérico [2, 13]. Al cambiar los parámetros, un estado estacionario da lugar a un ciclo límite, el ciclo a un toro, y el toro termina por romperse en un atractor extraño [13].
 
-La misma forma se conoce también como sistema de Langford (por comprobar): William F. Langford estudió numéricamente las bifurcaciones de toro en 1984 con un modelo de esta forma, una forma normal para la interacción de una bifurcación de Hopf con una bifurcación estacionaria, que dysts da como segunda fuente [2, 10]. Cerca de un punto así, un estado estacionario da lugar a un ciclo límite, el ciclo a un toro, y el toro puede romperse en caos [2, 7].
+El nombre es otra historia. Las ecuaciones se conocen ampliamente como "atractor de Aizawa", y dysts las incluía con ese nombre, citando un artículo de 1982 de Yoji Aizawa y Tatsuya Uezu, de la Universidad de Kioto, con Langford como segunda fuente [1, 10]. Ese artículo es una nota breve sobre aspectos topológicos del caos y las cascadas de duplicación de período, y estudia un sistema de Lorenz forzado [1]. Fleurantin y Mireles James (2020) señalaron que las ecuaciones no aparecen en la obra de Aizawa y calificaron el nombre de inapropiado [13]; en noviembre de 2026, dysts rebautizó su entrada como "Langford" por ese motivo [14]. La app sigue usando el nombre conocido.
 
-Esa ruta tuvo importancia histórica. Landau (1944) había imaginado la turbulencia como una pila siempre creciente de frecuencias independientes [12]. Ruelle y Takens (1971), y Newhouse, Ruelle y Takens (1978), sostuvieron en cambio que, tras dos o tres frecuencias, lo típico es un atractor extraño [3, 4]. Los experimentos de Gollub y Swinney con un fluido entre cilindros en rotación (1975) mostraron unas pocas frecuencias y después ruido de banda ancha, como habían predicho Ruelle y Takens [5]. Modelos como este permitieron a los matemáticos ver en una computadora cómo se rompe un toro.
+Esa ruta hacia el caos tuvo importancia histórica. Landau (1944) había imaginado el inicio de la turbulencia como una pila creciente de frecuencias independientes [12]. Ruelle y Takens (1971) sostuvieron que ese movimiento es frágil: cerca de un flujo con cuatro frecuencias independientes hay cambios arbitrariamente pequeños que producen un atractor extraño [3]; Newhouse, Ruelle y Takens (1978) redujeron ese número a tres [4]. "Arbitrariamente pequeños" se entiende en el sentido de los matemáticos: esos cambios existen, lo que no los hace probables en un experimento concreto [15]. El experimento de Gollub y Swinney con un fluido entre cilindros en rotación (1975) vio aparecer frecuencias nuevas una a una y luego, en un umbral nítido, ruido de banda ancha: en contra de la imagen de Landau y en línea con las ideas de Ruelle y Takens [5]. Modelos como el de Langford permitieron a los matemáticos ver en una computadora cómo se rompe un toro [2, 13].
 
-La amplia fama del atractor es reciente y visual: es uno de los favoritos de los artistas generativos y de las galerías de atractores, con el nombre de Aizawa (por comprobar: quién usó primero el nombre).
+La amplia fama del atractor es reciente y visual. En la década de 2010 ya era uno de los favoritos de las galerías de atractores, de la animación, de la impresión 3D y de los artistas generativos, con el nombre de Aizawa y con los valores de parámetros que se usan aquí [13, 16]. La página más antigua de ese tipo que pudimos abrir, un tutorial de atractores de Jürgen Meier, remite a una entrada de blog de 2011 que ya no está en línea [16]. No pudimos averiguar quién puso por primera vez el nombre de Aizawa a estas ecuaciones, ni por qué.
 
 ## En chaotic_sound
 
@@ -80,8 +80,8 @@ Por completar tras las pruebas de escucha.
 
 ## Referencias
 
-1. Aizawa, Y., & Uezu, T. (1982). Topological aspects in chaos and in 2^k-period doubling cascade. *Progress of Theoretical Physics*, 67(3), 982–985. (Según la cita de dysts; no comprobado.)
-2. Langford, W. F. (1984). Numerical studies of torus bifurcations. In *Numerical Methods for Bifurcation Problems* (International Series of Numerical Mathematics, vol. 70, pp. 285–295). Birkhäuser.
+1. Aizawa, Y., & Uezu, T. (1982). Topological aspects in chaos and in 2^k-period doubling cascade. *Progress of Theoretical Physics*, 67(3), 982–985. https://doi.org/10.1143/PTP.67.982
+2. Langford, W. F. (1984). Numerical studies of torus bifurcations. In *Numerical Methods for Bifurcation Problems* (International Series of Numerical Mathematics, vol. 70, pp. 285–295). Birkhäuser. https://doi.org/10.1007/978-3-0348-6256-1_19
 3. Ruelle, D., & Takens, F. (1971). On the nature of turbulence. *Communications in Mathematical Physics*, 20(3), 167–192. https://doi.org/10.1007/BF01646553
 4. Newhouse, S., Ruelle, D., & Takens, F. (1978). Occurrence of strange Axiom A attractors near quasi periodic flows on T^m, m ≥ 3. *Communications in Mathematical Physics*, 64(1), 35–40. https://doi.org/10.1007/BF01940759
 5. Gollub, J. P., & Swinney, H. L. (1975). Onset of turbulence in a rotating fluid. *Physical Review Letters*, 35(14), 927–930. https://doi.org/10.1103/PhysRevLett.35.927
@@ -92,3 +92,23 @@ Por completar tras las pruebas de escucha.
 10. Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. arXiv:2110.05266. Code and metadata: https://github.com/GilpinLab/dysts
 11. Pikovsky, A., Rosenblum, M., & Kurths, J. (2001). *Synchronization: A Universal Concept in Nonlinear Sciences*. Cambridge University Press. https://doi.org/10.1017/CBO9780511755743
 12. Landau, L. D. (1944). On the problem of turbulence. *Doklady Akademii Nauk SSSR*, 44, 339–342.
+13. Fleurantin, E., & Mireles James, J. D. (2020). Resonant tori, transport barriers, and chaos in a vector field with a Neimark–Sacker bifurcation. *Communications in Nonlinear Science and Numerical Simulation*, 85, 105226. https://doi.org/10.1016/j.cnsns.2020.105226 (preprint: arXiv:1905.08828)
+14. Gilpin, W. (2026, November 7). Rename Aizawa to Langford and correct its citation [commit 620eaf2]. *dysts*, GitHub. https://github.com/GilpinLab/dysts/commit/620eaf28e62ec5ec81f15abc7291f5600c675a4b
+15. Cross, M. C. (n.d.). Ruelle–Takens theorem (Chapter 21 of lecture notes on chaos). California Institute of Technology. https://www.its.caltech.edu/~mcc/Chaos_Course/Lesson21/RTN.pdf
+16. Meier, J. (n.d.). 2.2 Aizawa Attraktor. In *Attraktoren* (tutorial for Cinema 4D plugins). http://www.3d-meier.de/tut19/Seite3.html (archivada desde 2017)
+
+## Fuentes
+
+La historia y las atribuciones de esta página se comprobaron en diciembre de 2026 con las obras siguientes. La nota tras cada una dice qué pudimos leer.
+
+- Aizawa, Y., & Uezu, T. (1982). Topological aspects in chaos and in 2^k-period doubling cascade. *Progress of Theoretical Physics*, 67(3), 982–985. https://doi.org/10.1143/PTP.67.982 (resumen)
+- Langford, W. F. (1984). Numerical studies of torus bifurcations. In *Numerical Methods for Bifurcation Problems* (International Series of Numerical Mathematics, vol. 70, pp. 285–295). Birkhäuser. https://doi.org/10.1007/978-3-0348-6256-1_19 (ficha de catálogo)
+- Fleurantin, E., & Mireles James, J. D. (2020). Resonant tori, transport barriers, and chaos in a vector field with a Neimark–Sacker bifurcation. *Communications in Nonlinear Science and Numerical Simulation*, 85, 105226. https://doi.org/10.1016/j.cnsns.2020.105226 (texto completo)
+- Gilpin, W. (2026, November 7). Rename Aizawa to Langford and correct its citation [commit 620eaf2]. *dysts*, GitHub. https://github.com/GilpinLab/dysts/commit/620eaf28e62ec5ec81f15abc7291f5600c675a4b (texto completo)
+- Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. https://github.com/GilpinLab/dysts (fragmento)
+- Ruelle, D., & Takens, F. (1971). On the nature of turbulence. *Communications in Mathematical Physics*, 20(3), 167–192. https://doi.org/10.1007/BF01646553 (texto completo)
+- Newhouse, S., Ruelle, D., & Takens, F. (1978). Occurrence of strange Axiom A attractors near quasi periodic flows on T^m, m ≥ 3. *Communications in Mathematical Physics*, 64(1), 35–40. https://doi.org/10.1007/BF01940759 (ficha de catálogo)
+- Cross, M. C. (n.d.). Ruelle–Takens theorem (Chapter 21 of lecture notes on chaos). California Institute of Technology. https://www.its.caltech.edu/~mcc/Chaos_Course/Lesson21/RTN.pdf (fragmento)
+- Gollub, J. P., & Swinney, H. L. (1975). Onset of turbulence in a rotating fluid. *Physical Review Letters*, 35(14), 927–930. https://doi.org/10.1103/PhysRevLett.35.927 (resumen)
+- Wikipedia contributors. Landau–Hopf theory of turbulence. *Wikipedia*. https://en.wikipedia.org/wiki/Landau%E2%80%93Hopf_theory_of_turbulence (texto completo)
+- Meier, J. (n.d.). 2.2 Aizawa Attraktor. In *Attraktoren*. http://www.3d-meier.de/tut19/Seite3.html (texto completo)
