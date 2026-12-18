@@ -21,7 +21,8 @@
     "web": "npm run dev --workspace @chaotic-sound/web",
     "build:web": "npm run build --workspace @chaotic-sound/web",
     "e2e": "npm run e2e --workspace @chaotic-sound/web",
-    "audit": "node apps/web/scripts/audit/audit.ts"
+    "audit": "node apps/web/scripts/audit/audit.ts",
+    "tune": "node apps/web/scripts/audit/tune.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",

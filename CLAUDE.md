@@ -110,6 +110,7 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
 - `npm run audit`: renders and measures every preset, lesson patch and demo (about 4
   minutes) and rewrites `docs/studies/preset-audit.md`, `docs/figures/audit/` and the data
   of the listening booth (`?booth`, development only). Rerun it after changing a patch.
+- `npm run tune -- <patch.json> [--seconds 40] [--keys]`: renders one patch as the audit does and prints JSON numbers for level, harshness, change over time (`secondsToFirstChange`), tone vs chaos (`periodicity10`) and, for a voice whose pitch a cable moves, its melody (`pitchChangesWithinNote`, `longestScaleRun`). What each number means: the header of `apps/web/scripts/audit/tune.ts`.
 - Run one engine test from `packages/engine` (`npx vitest run <name>`): from the root, a
   path filter also matches copies in `.claude/worktrees/`.
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
