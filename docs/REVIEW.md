@@ -871,4 +871,20 @@ Choices to check, as the native speaker:
    width).
 7. **A new English string, preset or lesson without Spanish fails the checks.** Strict on
    purpose.
-8. **Not translated**: the engine's validation messages; the documents in `docs/`.
+8. **The nine system pages and the Atlas cards are translated** (`docs/systems/es/`).
+   A Spanish reader downloads them only when opening an exhibit (4 to 10 kB each); an
+   English reader never does. A test holds each Spanish page to its English one: same
+   sections, same equations, same numbers, same references, same "needs checking" marks
+   ("por comprobar"). *These pages were translated by helper agents and only three were
+   read through afterwards (Lorenz, Moore–Spiegel, Aizawa). They are the texts that most
+   need your eye.*
+9. **Not translated**: the engine's validation messages (seen only with a broken file),
+   the titles of references, and the documents in `docs/` other than the system pages.
+10. **The coupling hints of the four new systems** use the pull at which all six test
+    followers lock (what you hear), not the pull at which the conditional exponent turns
+    negative, as the first five rows do. Every lock that needs more than the default pull
+    now says so ("more than the default 50 %").
+11. **Things the translators noticed in the English pages** (not changed): Moore–Spiegel
+    lists real eigenvalues beside a "saddle-focus" bullet; Chua's reference 15 has pages
+    "253–382"; Sprott's "from 0.25 up (κ ≈ 0.9)" and Duffing's "hops … 0.45 to 0.8 per
+    cycle" are ambiguous; Rucklidge's "each is a saddle-focus" can be misread.
