@@ -115,8 +115,96 @@ const duffing: SystemDef = {
   },
 };
 
-/** The v1 systems, in display order (same order as the Python registry). */
-export const SYSTEMS: readonly SystemDef[] = [lorenz, rossler, chua, rikitake, duffing];
+// The four systems of ADR 0029. Each RHS keeps the arithmetic order of its Python twin in
+// lab/src/chaotic_sound/systems/ (x² is written x * x in both), so results match bit for bit.
+
+const moorespiegel: SystemDef = {
+  name: "moorespiegel",
+  displayName: "Moore–Spiegel",
+  variables: ["x", "y", "z"],
+  paramNames: ["a", "b", "eps"],
+  defaultParams: [10, 4, 9],
+  modulatedParam: "a",
+  phaseIndices: [],
+  rhs: (x, p, out) => {
+    const a = p[0]!;
+    const b = p[1]!;
+    const eps = p[2]!;
+    out[0] = x[1]!;
+    out[1] = a * x[2]!;
+    out[2] = -x[2]! + eps * x[1]! - x[1]! * (x[0]! * x[0]!) - b * x[0]!;
+  },
+};
+
+const aizawa: SystemDef = {
+  name: "aizawa",
+  displayName: "Aizawa",
+  variables: ["x", "y", "z"],
+  paramNames: ["a", "b", "c", "d", "e", "f"],
+  defaultParams: [0.95, 0.7, 0.6, 3.5, 0.25, 0.1],
+  modulatedParam: "e",
+  phaseIndices: [],
+  rhs: (x, p, out) => {
+    const a = p[0]!;
+    const b = p[1]!;
+    const c = p[2]!;
+    const d = p[3]!;
+    const e = p[4]!;
+    const f = p[5]!;
+    const xx = x[0]! * x[0]!;
+    const yy = x[1]! * x[1]!;
+    const z = x[2]!;
+    out[0] = x[0]! * z - b * x[0]! - d * x[1]!;
+    out[1] = d * x[0]! + x[1]! * z - b * x[1]!;
+    out[2] = c + a * z - (z * z * z) / 3 - xx - yy - e * z * xx - e * z * yy + f * z * (xx * x[0]!);
+  },
+};
+
+const rucklidge: SystemDef = {
+  name: "rucklidge",
+  displayName: "Rucklidge",
+  variables: ["x", "y", "z"],
+  paramNames: ["a", "b"],
+  defaultParams: [2, 6.7],
+  modulatedParam: "b",
+  phaseIndices: [],
+  rhs: (x, p, out) => {
+    const a = p[0]!;
+    const b = p[1]!;
+    out[0] = -a * x[0]! + b * x[1]! - x[1]! * x[2]!;
+    out[1] = x[0]!;
+    out[2] = -x[2]! + x[1]! * x[1]!;
+  },
+};
+
+const sprottjerk: SystemDef = {
+  name: "sprottjerk",
+  displayName: "Sprott's jerk",
+  variables: ["x", "y", "z"],
+  paramNames: ["mu"],
+  defaultParams: [2.017],
+  modulatedParam: "mu",
+  phaseIndices: [],
+  rhs: (x, p, out) => {
+    const mu = p[0]!;
+    out[0] = x[1]!;
+    out[1] = x[2]!;
+    out[2] = -x[0]! + x[1]! * x[1]! - mu * x[2]!;
+  },
+};
+
+/** The systems, in display order (same order as the Python registry). */
+export const SYSTEMS: readonly SystemDef[] = [
+  lorenz,
+  rossler,
+  chua,
+  rikitake,
+  duffing,
+  moorespiegel,
+  aizawa,
+  rucklidge,
+  sprottjerk,
+];
 
 const BY_NAME = new Map(SYSTEMS.map((s) => [s.name, s]));
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { renderOffline } from "../src/adapters/offline.ts";
 import { encodeWav } from "../src/adapters/wav.ts";
 import { AMP_EXPONENT } from "../src/core/blocks/dynamical.ts";
+import { SYSTEMS } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import type { PatchDocument } from "../src/core/patch.ts";
 import { catalog, loadPatch, rms, single } from "./helpers.ts";
@@ -45,10 +46,12 @@ describe("processing model (spec §6)", () => {
 
 describe("dynamical box", () => {
   test("loudness is normalized", () => {
-    for (const system of ["lorenz", "rossler", "chua", "rikitake", "duffing"]) {
+    for (const system of SYSTEMS.map((s) => s.name)) {
       const r = render(single({ system }, 1), FS * 2);
       expect(rms(r.left, FS / 4) / 0.25, system).toBeGreaterThan(0.85);
-      expect(rms(r.left, FS / 4) / 0.25, system).toBeLessThan(1.15);
+      // Near-pure tones come out above the target: Rössler at 1.14, Sprott's jerk at 1.16
+      // (the lab measures 1.160–1.162 over 20 s and 6 seeds, ADR 0029).
+      expect(rms(r.left, FS / 4) / 0.25, system).toBeLessThan(system === "sprottjerk" ? 1.2 : 1.15);
     }
   });
 
@@ -207,7 +210,7 @@ test("attractor points for the 3D view stay on the attractor", async () => {
   const { attractorPoints } = await import("../src/core/trajectory.ts");
   const { Catalog } = await import("../src/core/catalog.ts");
   const cat = new Catalog(catalog);
-  for (const name of ["lorenz", "rossler", "chua", "rikitake", "duffing"]) {
+  for (const name of SYSTEMS.map((s) => s.name)) {
     const a = attractorPoints(cat, name, 0.5, 2000);
     expect(a.points.length).toBe(2000 * a.dim);
     expect(a.points.every((v) => Number.isFinite(v))).toBe(true);

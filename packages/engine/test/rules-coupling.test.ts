@@ -9,13 +9,20 @@ import { COUPLING_C, couplingPullsPerLoop, DRIVE_LIMIT } from "../src/core/block
 import { Noise } from "../src/core/blocks/noise.ts";
 import { NOISE_RMS, pinkCoefficients, pinkStep } from "../src/core/dsp/noise.ts";
 import { Mulberry32 } from "../src/core/dsp/rng.ts";
+import { SYSTEMS as ALL_SYSTEMS } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import type { BlockJson, PatchDocument } from "../src/core/patch.ts";
 import { catalog } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
 const FS = 48_000;
-const SYSTEMS = ["lorenz", "rossler", "chua", "rikitake", "duffing"] as const;
+const SYSTEMS = ALL_SYSTEMS.map((s) => s.name);
+/**
+ * The coupling knob at which an identical follower locks. The default 0.5 (κ = 5) is above the
+ * threshold of every system but Moore–Spiegel, whose y needs κ ≈ 8–10 (c ≈ 0.7,
+ * docs/studies/coupling.md, ADR 0029).
+ */
+const LOCK_COUPLING: Readonly<Record<string, number>> = { moorespiegel: 0.8 };
 
 /** Leader `a` → follower `b` (both `system` at A3, different seeds), each into a Sum. */
 function pair(
@@ -63,12 +70,16 @@ describe("coupling (spec §4.2 step 6)", () => {
 
   test.each(SYSTEMS)("%s: an identical follower locks at the default coupling", (system) => {
     const taps = ["a.sync", "b.sync"];
-    const locked = renderTaps(pair(system), 3 * FS, taps);
+    const c = LOCK_COUPLING[system];
+    const locked = renderTaps(pair(system, c === undefined ? {} : { coupling: c }), 3 * FS, taps);
     const apart = renderTaps(pair(system, {}, { drive: false }), 3 * FS, taps);
     const end = 3 * FS;
     // sync is s_v·(v − μ): about ±0.8 at the peaks. Free twins differ by ~0.3 on average;
     // locked ones by the residual of a per-sample-held drive (≲ 0.01 at A3).
-    expect(meanAbsDiff(apart[0]!, apart[1]!, 2 * FS, end)).toBeGreaterThan(0.1);
+    // Aizawa's free twins differ less on their sync (z): 0.073, measured (ADR 0029).
+    expect(meanAbsDiff(apart[0]!, apart[1]!, 2 * FS, end)).toBeGreaterThan(
+      system === "aizawa" ? 0.05 : 0.1,
+    );
     expect(meanAbsDiff(locked[0]!, locked[1]!, 2 * FS, end)).toBeLessThan(0.01);
   });
 
