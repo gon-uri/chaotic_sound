@@ -55,10 +55,10 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   // Ten seconds in: a welcome card plays a preset with one tap.
   const welcome = page.getByTestId("welcome");
   await expect(welcome).toBeVisible();
-  await welcome
-    .getByRole("button", { name: /^play /i })
-    .first()
-    .tap();
+  // The first card, named by its visible text; on a touch screen it says "Play".
+  const card = welcome.locator(".wl-card").first();
+  await expect(card).toHaveAccessibleName(/play$/i);
+  await card.tap();
   await expect(welcome).toBeHidden();
   const stop = page.getByRole("button", { name: /^stop$/i });
   await expect(stop).toBeVisible(); // the dock's Play turned into Stop
