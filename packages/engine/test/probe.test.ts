@@ -313,6 +313,89 @@ describe("values match the real signals", () => {
   });
 });
 
+describe("effect boxes", () => {
+  /** A voice through Filter → Delay → Reverb, with a modulator on the cutoff and the time. */
+  function chain(): PatchDocument {
+    return doc(
+      [
+        { id: "lfo", type: "modulator", params: { shape: "sine", period_s: 0.05 } },
+        { id: "osc", type: "dynamical", params: { system: "lorenz" } },
+        { id: "flt", type: "filter", params: { resonance: 0.7 } },
+        { id: "dly", type: "delay", params: { time: 0.2, mix: 0.4 } },
+        { id: "rev", type: "reverb", params: { mix: 0.25 } },
+        { id: "out", type: "output" },
+      ],
+      [
+        ["lfo.out", "flt.cutoff"],
+        ["lfo.out", "dly.time"],
+        ["osc.out", "flt.in"],
+        ["flt.out", "dly.in"],
+        ["dly.out", "rev.in"],
+        ["rev.out", "out.in"],
+      ],
+    );
+  }
+
+  test("values are NaN before the first chunk and after a reset; levels are 0", () => {
+    const e = start(chain());
+    for (const round of [0, 1]) {
+      expect(values(e, "flt")).toEqual({ cutoff: Number.NaN, resonance: Number.NaN, level: 0 });
+      expect(values(e, "dly")).toEqual({
+        time: Number.NaN,
+        seconds: Number.NaN,
+        mix: Number.NaN,
+        level: 0,
+      });
+      expect(values(e, "rev")).toEqual({ mix: Number.NaN, level: 0 });
+      if (round === 0) {
+        e.process(QUANTUM, new Float64Array(QUANTUM), new Float64Array(QUANTUM));
+        expect(Number.isNaN(values(e, "flt").cutoff)).toBe(false);
+        e.reset();
+      }
+    }
+  });
+
+  test("controls are the smoothed values at the end of the chunk; levels are peaks", () => {
+    const e = start(chain());
+    const l = new Float64Array(QUANTUM);
+    const r = new Float64Array(QUANTUM);
+    let cutoff = Number.NaN; // the 5 ms smoother of the cable, started at its first value
+    let seconds = Number.NaN; // the tape slew of the delay length, in samples
+    const beta = 1 - Math.exp(-1 / (0.1 * FS));
+    const peak = { flt: 0, dly: 0, rev: 0 };
+    for (const n of [QUANTUM, 17, 1, QUANTUM, QUANTUM]) {
+      e.process(n, l, r);
+      const lfo = e.block("lfo")!.outputs[0]![0]!;
+      for (let i = 0; i < n; i++) {
+        const u = lfo[i]!;
+        cutoff = Number.isNaN(cutoff) ? u : cutoff + ALPHA * (u - cutoff);
+        const target = 0.01 * 300 ** u * FS;
+        if (Number.isNaN(seconds)) seconds = target;
+        seconds += Math.max(-0.5, Math.min(0.5, beta * (target - seconds)));
+      }
+      for (const id of ["flt", "dly", "rev"] as const) {
+        const [a, b] = e.block(id)!.outputs[0]!;
+        for (let i = 0; i < n; i++) {
+          peak[id] = Math.max(peak[id], Math.abs(a![i]!), Math.abs(b![i]!));
+        }
+      }
+      const frame = readFrame(e);
+      const flt = values(e, "flt", frame);
+      expect(flt.cutoff).toBeCloseTo(cutoff, 12);
+      expect(flt.resonance).toBe(0.7);
+      expect(flt.level).toBe(peak.flt);
+      const dly = values(e, "dly", frame);
+      expect(dly.time).toBe(lfo[n - 1]);
+      expect(dly.seconds).toBeCloseTo(seconds / FS, 12);
+      expect(dly.mix).toBe(0.4);
+      expect(dly.level).toBe(peak.dly);
+      expect(values(e, "rev", frame)).toEqual({ mix: 0.25, level: peak.rev });
+      peak.flt = peak.dly = peak.rev = 0; // a read restarts the meters
+    }
+    expect(values(e, "flt").level).toBe(0); // nothing rendered since the last read
+  });
+});
+
 describe("trail", () => {
   /**
    * Render `frames` samples in chunks of `chunk`, recording the full trajectory of `id`

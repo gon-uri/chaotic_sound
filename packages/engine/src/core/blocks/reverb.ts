@@ -11,6 +11,7 @@
 import { ReverbState, reverbFdn } from "../dsp/effects.ts";
 import { onePoleCoefficient } from "../dsp/filters.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, withDefaults } from "../patch.ts";
+import { PeakMeter, type ProbeBuffer, type ProbeInfo } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 import { DECLICK_TIME_S } from "./dynamical.ts";
 import { allFinite, SmoothedKnob } from "./effect.ts";
@@ -32,6 +33,15 @@ export class Reverb implements BlockRuntime {
   private sampleRate = 48_000;
   private alpha = 1;
   private resets = 0;
+  /**
+   * Probe (ADR 0017): `mix` is the smoothed mix at the end of the latest chunk (knob or
+   * cable, in [0, 1]); `level` is the peak of |out| since the last read.
+   */
+  readonly probeInfo: ProbeInfo = { names: ["mix", "level"], trailDim: 0, trailCapacity: 0 };
+  private probing = false;
+  private readonly meter = new PeakMeter(1);
+  /** Samples written by the latest process() call (0 after a reset): for the probe. */
+  private lastN = 0;
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -59,6 +69,8 @@ export class Reverb implements BlockRuntime {
     this.damping.reset();
     this.mix.reset();
     this.resets = 0;
+    this.lastN = 0;
+    this.meter.clear();
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -85,6 +97,23 @@ export class Reverb implements BlockRuntime {
       st.clear(); // defense in depth (spec §4.6)
       this.resets++;
     }
+    this.lastN = n;
+    if (this.probing) {
+      this.meter.add(0, this.left, n);
+      this.meter.add(0, this.right, n);
+    }
+  }
+
+  setProbing(on: boolean): void {
+    if (on && !this.probing) this.meter.clear();
+    this.probing = on;
+  }
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    const k = this.lastN - 1; // −1 before the first chunk: no value yet
+    out[offset] = k >= 0 ? this.mix.out[k]! : Number.NaN;
+    out[offset + 1] = this.meter.peak[0]!;
+    this.meter.clear();
   }
 
   setParam(name: string, value: ParamValue | undefined): boolean {

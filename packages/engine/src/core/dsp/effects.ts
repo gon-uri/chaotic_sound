@@ -26,6 +26,43 @@ const FILTER_NYQUIST_FRACTION = 0.45;
 const FILTER_Q_MIN = 0.5;
 const FILTER_Q_SPAN = 24;
 
+/** Cut-off frequency in hertz for the cutoff control `u` at sample rate `fs` (spec §4.7). */
+export function filterCutoffHz(u: number, fs: number): number {
+  return Math.min(FILTER_F_MIN * FILTER_F_SPAN ** u, FILTER_NYQUIST_FRACTION * fs);
+}
+
+/** The cutoff control that gives `hz` (the inverse of `filterCutoffHz`, not clamped). */
+export function filterCutoffControl(hz: number): number {
+  return Math.log(hz / FILTER_F_MIN) / Math.log(FILTER_F_SPAN);
+}
+
+/** Quality factor Q for the resonance control `r` (spec §4.7). */
+export function filterQ(r: number): number {
+  return FILTER_Q_MIN * FILTER_Q_SPAN ** r;
+}
+
+/** The resonance control that gives quality factor `q` (the inverse of `filterQ`). */
+export function filterResonanceControl(q: number): number {
+  return Math.log(q / FILTER_Q_MIN) / Math.log(FILTER_Q_SPAN);
+}
+
+/**
+ * Gain of the Filter box for a sine at `f` hertz, with controls `u` (cutoff) and `r`
+ * (resonance): the exact response of the digital filter, level compensation included. For
+ * displays and tests; the kernel does not call it.
+ *
+ * The trapezoidal filter is the analog one with its frequency axis warped by tan(), so
+ * with w = tan(πf/fs)/tan(πfc/fs): low-pass 1/|D|, band-pass w/|D|, high-pass w²/|D|,
+ * where D = 1 − w² + i·w/Q.
+ */
+export function filterGain(mode: FilterMode, f: number, u: number, r: number, fs: number): number {
+  const q = filterQ(r);
+  const w = Math.tan((Math.PI * f) / fs) / Math.tan((Math.PI * filterCutoffHz(u, fs)) / fs);
+  const den = Math.hypot(1 - w * w, w / q);
+  const num = mode === "lowpass" ? 1 : mode === "bandpass" ? w : w * w;
+  return num / den / Math.sqrt(Math.max(1, SQRT2 * q));
+}
+
 /** Coefficients and memories of a stereo state-variable filter. */
 export class FilterState {
   /** [u_last, r_last, a1, a2, a3, κ, c]; NaN forces the first computation. */
@@ -122,6 +159,21 @@ const DELAY_MAX_RATE = 0.5;
 const DELAY_FEEDBACK_MAX = 0.9;
 /** Cut-off of the one-pole low-pass in the feedback path. */
 const DELAY_DAMP_HZ = 4000;
+
+/** Delay time in seconds for the time control `u` (spec §4.8). */
+export function delaySeconds(u: number): number {
+  return DELAY_T_MIN * DELAY_T_SPAN ** u;
+}
+
+/** The time control that gives `seconds` (the inverse of `delaySeconds`, not clamped). */
+export function delayControl(seconds: number): number {
+  return Math.log(seconds / DELAY_T_MIN) / Math.log(DELAY_T_SPAN);
+}
+
+/** Gain from one echo to the next for the feedback knob (before the 4 kHz low-pass). */
+export function delayEchoGain(feedback: number): number {
+  return DELAY_FEEDBACK_MAX * feedback;
+}
 
 /** Samples per delay line: enough for 3 s plus the cubic read. */
 export function delayBufferLength(fs: number): number {
@@ -302,6 +354,26 @@ const REVERB_LEFT_SIGNS = Float64Array.of(1, -1, 1, -1, 1, -1, 1, -1);
 const REVERB_RIGHT_SIGNS = Float64Array.of(1, 1, -1, -1, 1, 1, -1, -1);
 /** A live size change cross-fades the read taps over 50 ms (spec §6). */
 const REVERB_SIZE_FADE_S = 0.05;
+
+/** Decay time T60 in seconds for the decay control `u` (spec §4.9). */
+export function reverbSeconds(u: number): number {
+  return REVERB_T_MIN * REVERB_T_SPAN ** u;
+}
+
+/** The decay control that gives a T60 of `seconds` (the inverse of `reverbSeconds`). */
+export function reverbControl(seconds: number): number {
+  return Math.log(seconds / REVERB_T_MIN) / Math.log(REVERB_T_SPAN);
+}
+
+/** ρ: the T60 of the highest frequencies divided by the T60, for the damping knob. */
+export function reverbHighRatio(damping: number): number {
+  return REVERB_DAMP_SPAN ** -damping;
+}
+
+/** Nominal length in seconds of FDN line `i` (0 to 7) for `size`, before rounding. */
+export function reverbLineSeconds(size: number, i: number): number {
+  return 2 ** (2 * size - 1) * (REVERB_BASE_S * 2 ** (i / 7));
+}
 
 /** floor(x + 0.5): the rounding the effect boxes use to turn seconds into samples. */
 function roundHalfUp(x: number): number {

@@ -13,10 +13,22 @@ export {
 } from "./core/catalog.ts";
 export {
   delayBufferLength,
+  delayControl,
+  delayEchoGain,
+  delaySeconds,
   diffuserLengths,
   FILTER_MODES,
   type FilterMode,
+  filterCutoffControl,
+  filterCutoffHz,
+  filterGain,
+  filterQ,
+  filterResonanceControl,
+  reverbControl,
+  reverbHighRatio,
   reverbLengths,
+  reverbLineSeconds,
+  reverbSeconds,
 } from "./core/dsp/effects.ts";
 export { centsBetween, midiToHz, noteToHz, noteToMidi } from "./core/dsp/pitch.ts";
 export { crc32, Mulberry32, stableSeed } from "./core/dsp/rng.ts";

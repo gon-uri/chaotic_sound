@@ -10,6 +10,7 @@
 import { DelayState, delayEcho } from "../dsp/effects.ts";
 import { Glide, onePoleCoefficient } from "../dsp/filters.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, withDefaults } from "../patch.ts";
+import { PeakMeter, type ProbeBuffer, type ProbeInfo } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 import { DECLICK_TIME_S } from "./dynamical.ts";
 import { allFinite, SmoothedKnob } from "./effect.ts";
@@ -33,6 +34,23 @@ export class Delay implements BlockRuntime {
   private sampleRate = 48_000;
   private alpha = 1;
   private resets = 0;
+  /**
+   * Probe (ADR 0017), at the end of the latest chunk: `time` is the time control (knob or
+   * cable, in [0, 1]); `seconds` is the delay length the tape slew has reached, in seconds
+   * (it lags behind `time` while the time moves); `mix` is the smoothed mix. `level` is the
+   * peak of |out| since the last read.
+   */
+  readonly probeInfo: ProbeInfo = {
+    names: ["time", "seconds", "mix", "level"],
+    trailDim: 0,
+    trailCapacity: 0,
+  };
+  private probing = false;
+  private readonly meter = new PeakMeter(1);
+  /** [the time control at the end of the latest chunk]; NaN before the first chunk. */
+  private readonly lastTime = Float64Array.of(Number.NaN);
+  /** Samples written by the latest process() call (0 after a reset): for the probe. */
+  private lastN = 0;
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -61,6 +79,9 @@ export class Delay implements BlockRuntime {
     this.mix.reset();
     this.pingPong.reset(DECLICK_TIME_S, sampleRate);
     this.resets = 0;
+    this.lastN = 0;
+    this.lastTime[0] = Number.NaN;
+    this.meter.clear();
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -89,6 +110,30 @@ export class Delay implements BlockRuntime {
       st.clear(); // defense in depth (spec §4.6)
       this.resets++;
     }
+    this.lastN = n;
+    if (this.probing && n > 0) {
+      this.lastTime[0] = u[n - 1]!;
+      this.meter.add(0, this.left, n);
+      this.meter.add(0, this.right, n);
+    }
+  }
+
+  setProbing(on: boolean): void {
+    if (on && !this.probing) {
+      this.meter.clear();
+      this.lastTime[0] = Number.NaN;
+    }
+    this.probing = on;
+  }
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    const k = this.lastN - 1; // −1 before the first chunk: no value yet
+    out[offset] = this.lastTime[0]!;
+    // scal[2] is the slewed delay length D in samples (NaN until the first sample).
+    out[offset + 1] = k >= 0 && this.st !== null ? this.st.scal[2]! / this.sampleRate : Number.NaN;
+    out[offset + 2] = k >= 0 ? this.mix.out[k]! : Number.NaN;
+    out[offset + 3] = this.meter.peak[0]!;
+    this.meter.clear();
   }
 
   setParam(name: string, value: ParamValue | undefined): boolean {

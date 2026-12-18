@@ -15,7 +15,8 @@ Constraints:
   core can offer the same thing.
 - The sound must not change, and probing must cost nothing when it is off.
 - `process()` must not allocate (ADR 0016 budget).
-- New block types (filter, delay, reverb) are on their way; they must work without a probe.
+- New block types (filter, delay, reverb) were on their way; they had to work without a
+  probe at first (they report one now, see point 2).
 - ADR 0016 left an open item: two golden checks read TypeScript internals.
 
 ## Decision
@@ -33,6 +34,9 @@ Constraints:
      cable), `hz` (the fundamental heard: f with pitch lock, f·P(u_default)/P(u) without),
      `level`;
    - sum: `level`; output: `level_l`, `level_r` (after volume and soft clip).
+   - filter: `cutoff`, `resonance` (the smoothed controls, knob or cable), `level`;
+     delay: `time` (the control), `seconds` (the delay length the tape slew has reached),
+     `mix`, `level`; reverb: `mix`, `level`. (Added with the effect boxes, ADR 0018.)
    - A level is the peak of |out| since the last read. A value with no chunk rendered since
      the last reset is NaN (the UI leaves it out).
 3. **Trail.** Each dynamical block keeps a ring of 256 recent states (all variables, system

@@ -12,10 +12,22 @@ import { Filter } from "../src/core/blocks/filter.ts";
 import { Reverb } from "../src/core/blocks/reverb.ts";
 import {
   delayBufferLength,
+  delayControl,
+  delayEchoGain,
+  delaySeconds,
   diffuserLengths,
+  filterCutoffControl,
+  filterCutoffHz,
+  filterGain,
+  filterQ,
+  filterResonanceControl,
   ReverbState,
+  reverbControl,
   reverbFdn,
+  reverbHighRatio,
   reverbLengths,
+  reverbLineSeconds,
+  reverbSeconds,
 } from "../src/core/dsp/effects.ts";
 import { Mulberry32 } from "../src/core/dsp/rng.ts";
 import type { ParamValue } from "../src/core/patch.ts";
@@ -132,29 +144,44 @@ function maxAbs(x: Float64Array): number {
 // ---------------------------------------------------------------------------------------
 
 describe("Filter (spec §4.7)", () => {
-  /** The prototype 1/D, s/D or s²/D through the prewarped bilinear transform, times c. */
-  function analytic(mode: string, cutoff: number, resonance: number, f: number): number {
-    const fc = Math.min(20 * 1000 ** cutoff, 0.45 * FS);
-    const g = Math.tan((Math.PI * fc) / FS);
-    const q = 0.5 * 24 ** resonance;
-    const c = 1 / Math.sqrt(Math.max(1, Math.SQRT2 * q));
-    // s = j·tan(ω/2)/G on the unit circle, so D = 1 − Ω² + jΩ/Q with Ω = tan(ω/2)/G.
-    const omega = Math.tan((Math.PI * f) / FS) / g;
-    const d = Math.hypot(1 - omega * omega, omega / q);
-    const num = mode === "lowpass" ? 1 : mode === "bandpass" ? omega : omega * omega;
-    return (c * num) / d;
-  }
-
   test.each([
     ["lowpass", 0.6, 0.3],
     ["bandpass", 0.2, 1],
     ["highpass", 0.95, 0],
     ["lowpass", 0.35, 0.8],
-  ])("%s at cutoff %f, resonance %f: the analytic response", (mode, cutoff, resonance) => {
-    const h = run(filter({ mode, cutoff, resonance }), impulse(1 << 16), { chunk: 4096 }).left;
-    for (const f of [30, 100, 300, 1000, 3000, 10_000, 20_000]) {
-      // 2^16 samples hold the response down to e^-25 at Q = 12, 80 Hz; round-off ~1e-13.
-      expect(gainAt(h, f)).toBeCloseTo(analytic(mode, cutoff, resonance, f), 9);
+  ] as const)(
+    "%s at cutoff %f, resonance %f: the analytic response (`filterGain`)",
+    (mode, cutoff, resonance) => {
+      // `filterGain` is the prototype 1/D, s/D or s²/D through the prewarped bilinear
+      // transform, times the level compensation. The displays draw it, so it is pinned here.
+      const h = run(filter({ mode, cutoff, resonance }), impulse(1 << 16), { chunk: 4096 }).left;
+      for (const f of [30, 100, 300, 1000, 3000, 10_000, 20_000]) {
+        // 2^16 samples hold the response down to e^-25 at Q = 12, 80 Hz; round-off ~1e-13.
+        expect(gainAt(h, f)).toBeCloseTo(filterGain(mode, f, cutoff, resonance, FS), 9);
+      }
+    },
+  );
+
+  test("the control mappings and their inverses (for the knob readouts)", () => {
+    expect(filterCutoffHz(0, FS)).toBe(20);
+    expect(filterCutoffHz(1, FS)).toBeCloseTo(20_000, 9);
+    expect(filterCutoffHz(1, 40_000)).toBe(18_000);
+    expect(filterQ(0)).toBe(0.5);
+    expect(filterQ(1)).toBeCloseTo(12, 12);
+    expect(delaySeconds(0)).toBe(0.01);
+    expect(delaySeconds(1)).toBeCloseTo(3, 12);
+    expect(delayEchoGain(1)).toBe(0.9);
+    expect(reverbSeconds(0)).toBe(0.3);
+    expect(reverbSeconds(1)).toBeCloseTo(30, 12);
+    expect(reverbHighRatio(0)).toBe(1);
+    expect(reverbHighRatio(1)).toBeCloseTo(0.1, 12);
+    expect(reverbLineSeconds(0, 0)).toBeCloseTo(0.02, 12);
+    expect(reverbLineSeconds(1, 7)).toBeCloseTo(0.16, 12);
+    for (const u of [0, 0.25, 0.6, 1]) {
+      expect(filterCutoffControl(filterCutoffHz(u, 192_000))).toBeCloseTo(u, 12);
+      expect(delayControl(delaySeconds(u))).toBeCloseTo(u, 12);
+      expect(filterResonanceControl(filterQ(u))).toBeCloseTo(u, 12);
+      expect(reverbControl(reverbSeconds(u))).toBeCloseTo(u, 12);
     }
   });
 
