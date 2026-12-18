@@ -27,10 +27,7 @@ const SLACK = 1;
  * audit report, docs/studies/preset-audit.md).
  */
 const QUIET_BY_DESIGN: Readonly<Record<string, string>> = {
-  // Demos (examples/patches/, written by lab/scripts/render_demos.py). No preset is excused.
-  "15_lorenz_drummer":
-    "one percussive Chua voice (a 251 ms hit) at Output volume 1 and amp 1; peaks 18 dB " +
-    "over the loudness, so the window would need a longer, other sound",
+  // Empty: no preset and no demo is excused. (15_lorenz_drummer was, until its rework.)
 };
 
 /** Every patch the gallery shows: the presets, then the demos. */

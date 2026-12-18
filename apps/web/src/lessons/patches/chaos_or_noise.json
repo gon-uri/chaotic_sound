@@ -33,7 +33,7 @@
       "params": {
         "attack": 0.175,
         "decay": 0.65,
-        "sustain": 0.3,
+        "sustain": 0.6,
         "release": 0.65
       },
       "ui": {
@@ -87,7 +87,7 @@
       "id": "voice_a",
       "type": "dynamical",
       "params": {
-        "tonality": 0.6
+        "tonality": 0.85
       },
       "ui": {
         "x": 1062,
@@ -98,7 +98,7 @@
       "id": "voice_b",
       "type": "dynamical",
       "params": {
-        "tonality": 0.6
+        "tonality": 0.85
       },
       "ui": {
         "x": 1062,
@@ -109,7 +109,9 @@
     {
       "id": "mix",
       "type": "sum",
-      "params": {},
+      "params": {
+        "gain": 0.75
+      },
       "ui": {
         "x": 1424,
         "y": 300

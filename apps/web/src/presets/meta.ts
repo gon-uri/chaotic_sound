@@ -50,12 +50,11 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "butterfly_sings",
     title: "Butterfly Sings",
-    description:
-      "A slow Lorenz butterfly sings: where its trail is drawing, left to right, is the note.",
+    description: "A Lorenz butterfly sings a tune: each swing out to the right is one held note.",
     tags: ["start here", "generative", "playable", "voice"],
     system: "lorenz",
     tryThis:
-      "Watch the bright head of the trail on the Chaos box (wings): further right, higher note; each loop is a breath. Press a key (A S D F G H J, or tap the Keyboard box): the tune moves to that key; H brings it home.",
+      "On the Chaos box (wings), each new dot on the plane is a note: the higher the dot, the higher the note, and the high swings hold longest. While the butterfly circles the left wing, the voice rests. Press a key (A S D F G H J, or tap the Keyboard box): the tune moves to that key; H brings it home.",
     featured: 1,
   },
   {
@@ -231,11 +230,12 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "doubling_staircase",
     title: "Doubling Staircase",
-    description: "Rössler climbs its route one stair every 8 s: 1, 2, 4, 8 loops, chaos, then 3.",
+    description:
+      "Rössler climbs its route one stair every 5 s: 1, 2, 4, 8 loops, then chaos, and again.",
     tags: ["science", "movement", "drone"],
     system: "rossler",
     tryThis:
-      "Watch the cursor on the voice's diagram: on the second stair of two loops, listen for the octave below; on the last, for the low tone a twelfth down.",
+      "Watch the cursor on the voice's diagram. At 5 s listen for the octave below that the first doubling adds; the 4 and the 8 add quieter tones two and three octaves down; at 25 s the tone turns rough: chaos. The Quantizer makes the stairs: each whole-tone step is one eighth of the road.",
   },
   {
     file: "chord_on_the_route",
@@ -251,11 +251,11 @@ export const PRESET_META: readonly PresetMeta[] = [
     file: "road_on_the_keys",
     title: "Road on the Keys",
     description:
-      "Sprott's jerk on the keys, with Param as the road: each note gets an octave below.",
+      "Sprott's jerk on the keys, each key a place on its road: low keys plain, high keys chaos.",
     tags: ["playable", "voice", "science"],
     system: "sprottjerk",
     tryThis:
-      "Hold a note and turn Param: under a quarter it is plain, past three quarters it turns to chaos, near 0.87 the window adds a twelfth below.",
+      "Play up from B♭2 to B♭4: up to E♭3 the tone is plain; from F3 an octave below joins it, from B3 two octaves, from D4 three; F4 and F♯4 turn rough with chaos; G4 and G♯4 sit in the window of three (a twelfth below); A4 and B♭4 are full chaos. Keys outside that range play its lowest or highest note. The computer keys start at C3–F4: press X for the top keys (from G4) and Z for B♭2 and B2; the piano's octave buttons do the same.",
     needsKeys: true,
   },
   {
@@ -273,7 +273,8 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Lorenz's x crosses its mean at each change of wing: a drum hit, never in time.",
     tags: ["rhythm", "generative", "science"],
     system: "lorenz",
-    tryThis: "Set the Chaos box's section to z: the drummer finds a (wobbly) beat.",
+    tryThis:
+      "Set the Chaos box's section to z: the drummer finds a (wobbly) beat. Then cable its z to the drum's Param: every hit gets its own color.",
   },
   {
     file: "17_one_orbit_three_hands",
@@ -526,10 +527,10 @@ export const PRESET_META: readonly PresetMeta[] = [
     file: "01_voice_sprottjerk",
     title: "Sprott's Jerk Voice",
     description:
-      "What appears to be the simplest chaotic jerk equation: the purest tone in the catalog.",
-    tags: ["voice"],
+      "Perhaps the simplest chaotic flow walks its road to chaos and back: 1, 2, 4 loops, chaos.",
+    tags: ["voice", "science", "movement"],
     system: "sprottjerk",
-    tryThis: "Move Tonality to 0 and listen for the slow wobble.",
+    tryThis: "Pull the cable off Param and turn it by hand: the tone is calm at 0, rough near 1.",
   },
   // ADR 0038: the Hindmarsh–Rose neuron, which only the Chaos box runs.
   {
@@ -554,11 +555,12 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "26_who_gives_way",
     title: "Who Gives Way",
-    description: "Two clocks 40 cents apart, one pulled harder: they meet near the stubborn one.",
-    tags: ["science", "drone"],
+    description:
+      "Two clocks 40 cents apart, one pulled four times harder: they beat, then meet, and again.",
+    tags: ["science", "drone", "movement"],
     system: "rossler",
     tryThis:
-      "Swap the two Coupling knobs (10 % and 40 %): the common pitch on the faces moves to the other note.",
+      "Swap the gains of the two Control sums (5 % and 20 %): the common pitch on the faces moves to the other note.",
   },
   {
     file: "ring_of_three",

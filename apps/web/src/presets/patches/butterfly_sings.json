@@ -7,13 +7,23 @@
       "type": "chaos",
       "params": {
         "system": "lorenz",
-        "period_s": 1.5,
-        "section": "z",
-        "threshold": 0.6
+        "period_s": 0.42,
+        "param": 0.8,
+        "section": "x",
+        "threshold": 0.55
       },
       "ui": {
         "x": 40,
         "y": 400
+      }
+    },
+    {
+      "id": "height",
+      "type": "sample_hold",
+      "params": {},
+      "ui": {
+        "x": 348,
+        "y": 470
       }
     },
     {
@@ -26,7 +36,7 @@
         "glide": 0.5
       },
       "ui": {
-        "x": 360,
+        "x": 575,
         "y": 40
       }
     },
@@ -37,12 +47,12 @@
         "scale": "pentatonic_minor",
         "root": "A",
         "low": 0,
-        "high": 0.38,
+        "high": 0.51,
         "pitch_min": "A3",
         "pitch_max": "C8"
       },
       "ui": {
-        "x": 360,
+        "x": 612,
         "y": 480
       }
     },
@@ -51,22 +61,22 @@
       "type": "control_sum",
       "params": {},
       "ui": {
-        "x": 670,
-        "y": 330
+        "x": 885,
+        "y": 440
       }
     },
     {
       "id": "breath",
       "type": "envelope",
       "params": {
-        "attack": 0.544,
-        "decay": 0.794,
-        "sustain": 0.6,
-        "release": 0.77
+        "attack": 0.3,
+        "decay": 0.7,
+        "sustain": 0.7,
+        "release": 0.72
       },
       "ui": {
-        "x": 360,
-        "y": 850
+        "x": 348,
+        "y": 880
       }
     },
     {
@@ -74,13 +84,13 @@
       "type": "dynamical",
       "params": {
         "system": "lorenz",
-        "tonality": 0.45,
+        "tonality": 0.8,
         "amp_curve": "linear",
         "pitch_min": "A2",
         "pitch_max": "C7"
       },
       "ui": {
-        "x": 910,
+        "x": 1122,
         "y": 330
       }
     },
@@ -94,8 +104,8 @@
         "ping_pong": true
       },
       "ui": {
-        "x": 360,
-        "y": 1200
+        "x": 348,
+        "y": 1220
       }
     },
     {
@@ -107,25 +117,33 @@
         "mix": 0.25
       },
       "ui": {
-        "x": 640,
-        "y": 1200
+        "x": 628,
+        "y": 1220
       }
     },
     {
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 1
+        "volume": 0.98
       },
       "ui": {
-        "x": 920,
-        "y": 1200
+        "x": 908,
+        "y": 1220
       }
     }
   ],
   "cables": [
     {
-      "from": "wings.x",
+      "from": "wings.z",
+      "to": "height.in"
+    },
+    {
+      "from": "wings.gate",
+      "to": "height.gate"
+    },
+    {
+      "from": "height.out",
       "to": "scale.in"
     },
     {

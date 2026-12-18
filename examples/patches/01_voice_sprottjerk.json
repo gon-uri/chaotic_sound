@@ -3,10 +3,19 @@
   "version": 0,
   "blocks": [
     {
+      "id": "walk",
+      "type": "modulator",
+      "params": {
+        "period_s": 24.0
+      }
+    },
+    {
       "id": "osc",
       "type": "dynamical",
       "params": {
-        "system": "sprottjerk"
+        "system": "sprottjerk",
+        "range": "route",
+        "tonality": 0.0
       }
     },
     {
@@ -18,6 +27,10 @@
     }
   ],
   "cables": [
+    {
+      "from": "walk.out",
+      "to": "osc.param"
+    },
     {
       "from": "osc.out",
       "to": "out.in"

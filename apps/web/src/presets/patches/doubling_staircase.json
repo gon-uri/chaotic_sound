@@ -5,17 +5,19 @@
     {
       "id": "walk",
       "type": "modulator",
-      "params": { "shape": "ramp_up", "period_s": 72.0 }
-    },
-    {
-      "id": "step",
-      "type": "modulator",
-      "params": { "shape": "square", "period_s": 8.0 }
+      "params": { "shape": "ramp_up", "period_s": 30.0 }
     },
     {
       "id": "stairs",
-      "type": "sample_hold",
-      "params": {}
+      "type": "quantizer",
+      "params": {
+        "scale": "whole_tone",
+        "root": "C",
+        "pitch_min": "C#3",
+        "pitch_max": "F4",
+        "low": 0.13,
+        "high": 0.87
+      }
     },
     {
       "id": "voice",
@@ -35,7 +37,6 @@
   ],
   "cables": [
     { "from": "walk.out", "to": "stairs.in" },
-    { "from": "step.out", "to": "stairs.gate" },
     { "from": "stairs.out", "to": "voice.param" },
     { "from": "voice.out", "to": "room.in" },
     { "from": "room.out", "to": "out.in" }

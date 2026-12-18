@@ -25,9 +25,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   butterfly_sings: {
     title: "La mariposa canta",
     description:
-      "Una mariposa lenta de Lorenz canta: donde se dibuja su trazo, de izquierda a derecha, marca la nota.",
+      "Una mariposa de Lorenz canta: cada vez que sale hacia la derecha, sostiene una nota.",
     tryThis:
-      "Mira la punta brillante del trazo en el módulo Caos (wings): más a la derecha, nota más aguda; cada vuelta es una respiración. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
+      "En el módulo Caos (wings), cada punto nuevo sobre el plano es una nota: cuanto más alto el punto, más aguda la nota, y las salidas altas duran más. Mientras la mariposa gira en el ala izquierda, la voz descansa. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
   },
   play_me: {
     title: "Tócame",
@@ -150,7 +150,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Lorenz baterista",
     description:
       "La x de Lorenz cruza su media en cada cambio de ala: un golpe de batería, nunca a tiempo.",
-    tryThis: "Pon la sección del módulo Caos en z: el baterista encuentra un pulso (tembloroso).",
+    tryThis:
+      "Pon la sección del módulo Caos en z: el baterista encuentra un pulso (tembloroso). Luego conecta su z al Param del tambor: cada golpe tiene su propio color.",
   },
   "17_one_orbit_three_hands": {
     title: "Una órbita, tres manos",
@@ -316,9 +317,10 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   doubling_staircase: {
     title: "Escalera de duplicaciones",
-    description: "Rössler sube su ruta un escalón cada 8 s: 1, 2, 4, 8 vueltas, caos, luego 3.",
+    description:
+      "Rössler sube su ruta un escalón cada 5 s: 1, 2, 4, 8 vueltas, luego caos, y otra vez.",
     tryThis:
-      "Mira el cursor en el diagrama de la voz: en el segundo escalón de dos vueltas, escucha la octava de abajo; en el último, el tono grave una duodécima más abajo.",
+      "Mira el cursor en el diagrama de la voz. A los 5 s escucha la octava de abajo que suma la primera duplicación; el 4 y el 8 suman tonos más suaves dos y tres octavas abajo; a los 25 s el tono se vuelve áspero: caos. El módulo Cuantizador hace los escalones: cada paso de tono entero es un octavo de la ruta.",
   },
   chord_on_the_route: {
     title: "Acorde en la ruta",
@@ -330,9 +332,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   road_on_the_keys: {
     title: "La ruta en el teclado",
     description:
-      "El jerk de Sprott en el teclado, con Param como ruta: cada nota trae su octava abajo.",
+      "El jerk de Sprott en el teclado, cada tecla un lugar de su ruta: graves limpias, agudas caos.",
     tryThis:
-      "Mantén una nota y gira Param: bajo un cuarto es limpia, pasados tres cuartos se vuelve caos, cerca de 0.87 la ventana suma una duodécima abajo.",
+      "Toca de B♭2 a B♭4: hasta E♭3 el tono es limpio; desde F3 se le suma la octava de abajo, desde B3 dos octavas, desde D4 tres; F4 y F♯4 se vuelven ásperas con el caos; G4 y G♯4 caen en la ventana de tres (una duodécima abajo); A4 y B♭4 son caos pleno. Las teclas fuera de ese registro tocan su nota más grave o más aguda. Las teclas de la computadora empiezan en C3–F4: pulsa X para las agudas (desde G4) y Z para B♭2 y B2; los botones de octava del piano hacen lo mismo.",
   },
   "01_voice_moorespiegel": {
     title: "Voz de Moore–Spiegel",
@@ -355,8 +357,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   "01_voice_sprottjerk": {
     title: "Voz del jerk de Sprott",
     description:
-      "La que parece ser la ecuación jerk caótica más simple: el tono más puro del catálogo.",
-    tryThis: "Lleva la Tonalidad a 0 y escucha el vaivén lento.",
+      "Quizá el flujo caótico más simple recorre su ruta al caos, ida y vuelta: 1, 2, 4 vueltas, caos.",
+    tryThis:
+      "Quita el cable de Param y gíralo a mano: el tono está tranquilo en 0 y áspero cerca de 1.",
   },
   neuron_drummer: {
     title: "La neurona baterista",
@@ -375,9 +378,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   "26_who_gives_way": {
     title: "¿Quién cede?",
     description:
-      "Dos relojes a 40 cents, a uno le tiran más fuerte: se encuentran cerca del testarudo.",
+      "Dos relojes a 40 cents, a uno le tiran cuatro veces más fuerte: baten, se encuentran, y otra vez.",
     tryThis:
-      "Intercambia los dos Acoplamientos (10 % y 40 %): la altura común que muestran las caras pasa a la otra nota.",
+      "Intercambia las ganancias de los dos módulos Suma de control (5 % y 20 %): la altura común que muestran las caras pasa a la otra nota.",
   },
   ring_of_three: {
     title: "Anillo de tres",

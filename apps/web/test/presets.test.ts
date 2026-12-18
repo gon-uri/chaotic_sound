@@ -149,6 +149,12 @@ describe("the catalog", () => {
       first.patch.blocks.map((b) => b.params?.system).filter((s) => s !== undefined),
     );
     expect([...systems]).toEqual(["lorenz"]);
+    // Its saved layout fits a 375 px phone at the canvas's least zoom (0.25, with Fit view's
+    // margin): at most about 1 360 units wide (ADR 0043, addendum).
+    const pos = layout(first.patch);
+    const xs = first.patch.blocks.map((b) => pos.get(b.id)!.x);
+    const rights = first.patch.blocks.map((b) => pos.get(b.id)!.x + boxSize(b.type).width);
+    expect(Math.max(...rights) - Math.min(...xs)).toBeLessThanOrEqual(1360);
     // One card still waits for the visitor's own playing (Play Me).
     expect(f.some((p) => p.needsKeys)).toBe(true);
   });

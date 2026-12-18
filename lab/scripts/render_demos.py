@@ -66,6 +66,24 @@ def voice(system: str, note: str = "A3", volume: float = VOICE_VOLUME) -> Callab
     return build
 
 
+def sprott_walk() -> Patch:
+    """Sprott's jerk, walking its route to chaos and back (the ``01_voice_sprottjerk`` demo).
+
+    At its default knob this voice is nearly a pure tone (the autocorrelation ten periods
+    later is 0.96, Lorenz 0.52, across the whole chaotic range 0.83–1.0), so the one demo of
+    the simplest chaotic flow sounded like the least chaotic voice. Here a slow sine (24 s)
+    moves the knob of the route range (spec v0.9): one loop, two loops (an octave below
+    appears), four, then chaos, and back. Tonality 0: the raw attractor.
+    """
+    p = Patch()
+    p.add_block("modulator", "walk", shape="sine", period_s=24.0)
+    p.add_block("dynamical", "osc", system="sprottjerk", range="route", tonality=0.0)
+    p.add_block("output", "out", volume=VOICE_VOLUME)
+    p.connect("walk.out", "osc.param")
+    p.connect("osc.out", "out.in")
+    return p
+
+
 def owner_example() -> Patch:
     """Build the owner's first idea: LFOs on a Rössler parameter and a Lorenz amplitude."""
     p = Patch()
@@ -242,16 +260,24 @@ def chord_reverb() -> Patch:
 
 
 def lorenz_drummer() -> Patch:
-    """Chaos as a drummer: Lorenz's x changes wing at irregular times; each flip hits a Chua."""
+    """Chaos as a drummer: Lorenz's x changes wing at irregular times; each flip hits a Chua.
+
+    Reworked like the drum presets of ADR 0043 (it was −28.6 LUFS, excused from the window):
+    the drum at A2 (was E2) with Tonality 0.6 (was 0) and a linear amp curve, a longer decay
+    (0.74, a knob position: about 0.9 s to fall 60 dB) and a faster butterfly (one loop in
+    60 ms, was 100 ms: about 4 hits a second). The cable from the butterfly's z to the drum's
+    parameter is gone: it moved the parameter of an 82 Hz voice at the speed of the loops and
+    put 30 dB more power above 2 kHz (the owner heard "crispiness").
+    """
     p = Patch()
-    p.add_block("chaos", "lorenz", system="lorenz", period_s=0.1, section="x")
-    p.add_block("envelope", "hit", attack=0.0, decay=0.6, sustain=0.0, release=0.6)
-    p.add_block("dynamical", "drum", system="chua", note="E2", tonality=0.0)
+    p.add_block("chaos", "lorenz", system="lorenz", period_s=0.06, section="x")
+    p.add_block("envelope", "hit", attack=0.0, decay=0.74, sustain=0.0, release=0.6)
+    p.add_block("dynamical", "drum", system="chua", note="A2", tonality=0.6,
+                amp_curve="linear")  # fmt: skip
     p.add_block("reverb", "room", size=0.2, decay=0.25, mix=0.25)
     p.add_block("output", "out", volume=1.0)
     p.connect("lorenz.gate", "hit.gate")
     p.connect("hit.out", "drum.amp")
-    p.connect("lorenz.z", "drum.param")
     p.connect("drum.out", "room.in")
     p.connect("room.out", "out.in")
     return p
@@ -512,21 +538,32 @@ def huygens_clocks() -> Patch:
 
 
 def who_gives_way() -> Patch:
-    """Unequal pulls: two Rössler cycles 40 cents apart, Coupling 0.1 and 0.4.
+    """Unequal pulls: two Rössler cycles 40 cents apart, one pulled four times harder.
 
-    They keep step at a common pitch close to the voice that is pulled less (about
-    c_B²/(c_A² + c_B²) of the way from it, study part b): the stubborn voice wins.
-    Lesson-ready: turn either knob to hear the meeting point move.
+    One slow sine (12 s) turns both Coupling inputs up and down through two Control sums,
+    gains 0.05 (the stubborn voice) and 0.2 (the pliant one), so the pulls keep the ratio
+    1 : 4 of the first version (0.1 and 0.4, held still: it locked at once and sounded like
+    one steady tone). Each cycle the two are first heard apart (40 cents: a beat of about 5
+    per second), then they lock for about 6 s at a common pitch close to the voice that is
+    pulled less (measured: the stubborn voice moves up 1.6 cents, the pliant one down 38;
+    study part b: about c_A²/(c_A² + c_B²) of the way), then they come apart again.
     """
     p = Patch()
+    p.add_block("modulator", "swing", shape="sine", period_s=12.0)
+    p.add_block("control_sum", "pull_stubborn", gain=0.05)
+    p.add_block("control_sum", "pull_pliant", gain=0.2)
     p.add_block("dynamical", "stubborn", system="rossler", range="route", param=0.0,
-                note="A3", coupling=0.1)  # fmt: skip
+                note="A3")  # fmt: skip
     p.add_block("dynamical", "pliant", system="rossler", range="route", param=0.0,
-                note="A3", cents=40, coupling=0.4)  # fmt: skip
+                note="A3", cents=40)  # fmt: skip
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=0.55)
+    p.add_block("output", "out", volume=0.61)
     p.connect("stubborn.sync", "pliant.drive")
     p.connect("pliant.sync", "stubborn.drive")
+    p.connect("swing.out", "pull_stubborn.in")
+    p.connect("swing.out", "pull_pliant.in")
+    p.connect("pull_stubborn.out", "stubborn.coupling")
+    p.connect("pull_pliant.out", "pliant.coupling")
     p.connect("stubborn.out", "mix.in")
     p.connect("pliant.out", "mix.in")
     p.connect("mix.out", "out.in")
@@ -542,7 +579,10 @@ DEMOS: list[Demo] = [
     *[
         Demo(f"01_voice_{s}", f"{s} alone at A3, default parameter", 6.0, voice(s))
         for s in systems_for("dynamical")  # the voices (ADR 0038: not the neuron)
+        if s != "sprottjerk"
     ],
+    Demo("01_voice_sprottjerk", "sprottjerk at A3: a slow sine walks its route to chaos",
+         24.0, sprott_walk),
     Demo("02_owner_example", "LFO→Rössler param, LFO→Lorenz amp, Sum, Output", 20.0, owner_example),
     Demo("03_lorenz_sweep_locked", "Lorenz ρ ramps across its range in 20 s; pitch lock ON",
          20.0, lorenz_sweep(True)),
@@ -593,7 +633,8 @@ DEMOS: list[Demo] = [
          "Drive loop: two Rössler cycles 15 cents apart fall into step and out again", 48.0,
          huygens_clocks),
     Demo("26_who_gives_way",
-         "Drive loop: unequal pulls; the voice pulled less sets the common pitch", 12.0,
+         "Drive loop: unequal pulls rise and fall; apart, then at the stubborn voice's pitch",
+         24.0,
          who_gives_way),
 ]  # fmt: skip
 
