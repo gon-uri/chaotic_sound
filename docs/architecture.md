@@ -41,10 +41,11 @@ flowchart LR
 | **Core: DSP kernel** (C-style, allocation-free) | `core/dsp/`: `rk4.ts`, `systems.ts`, `filters.ts`, `effects.ts`, `playing.ts`, `noise.ts`, `pitch.ts`, `rng.ts` | `integrate.py`, `systems/`, `dsp.py`, `pitch.py`, `rng.py` |
 | **Core: model** | `core/catalog.ts` (types, interpolation), `core/patch.ts` (document, validation) | `catalog.py` (model part), `patch.py` (graph part) |
 | **Core: engine** | `core/blocks/*.ts`, `core/graph.ts`, `core/engine.ts` (implements `EnginePort`) | `blocks/`, `patch.py` (render) |
+| **Core: pictures and tables** (pure functions of the catalog and the probes; never on the audio path) | `core/bifurcation.ts` (the bifurcation diagram of a route, ADR 0033), `core/phase.ts` (the phase probe of a driven voice: ratio, coherence, phase), `core/mutual.ts` (where two voices lock, ADR 0039), `core/trajectory.ts` | `analysis/` (below) |
 | **Ports** | `ports.ts`: `EnginePort` (driving). No driven ports: the catalog arrives as data in `load()`, and adapters poll `diagnostics()` and the live probes (`readProbes`, ADR 0017). | `blocks.BlockContext` (supplies the catalog) |
 | **Driving adapters** | `adapters/worklet/processor.ts`, `adapters/worker/render-worker.ts`, `adapters/offline.ts`, `adapters/node/cli.ts`, the apps | `scripts/`, notebooks, tests |
 | **Other adapters** | `adapters/node/catalog-file.ts` (reads the catalog and patches from disk), `adapters/wav.ts` | `Catalog.load/save`, `load_default_catalog`, `wav.py` |
-| **Analysis** (lab only) | none | `analysis/`: spectra, Lyapunov, sweeps, catalog builder |
+| **Analysis** (lab only) | none | `analysis/`: spectra, Lyapunov, sweeps, the route to chaos, bursts, catalog builder |
 
 Dependency rule: rings depend only inward. The core never imports an adapter, a platform API
 (DOM, Web Audio, Node, `fetch`) or anything asynchronous. The TypeScript test
@@ -115,6 +116,6 @@ function by function.
 | `dsp.py`, `pitch.py`, `rng.py` | smoothers, DC blocker, soft clip, the effect kernels (state-variable filter, delay line, FDN reverb), the playing-box kernels (envelope, sample & hold, quantizer, Schmitt gate) and mappings, the Noise and Ring modulator kernels (ADR 0026); note ↔ Hz; portable seeding |
 | `catalog.py` | catalog model, interpolation, `check_against`, JSON IO |
 | `blocks/` | `Modulator`, `Dynamical`, `Sum`, `ControlSum`, `Output`, the effects `Filter`, `Delay`, `Reverb` (base class `Effect`), the playing boxes `Keyboard`, `Envelope`, `Chaos`, `SampleHold`, `Quantizer` (ADR 0021), `Noise`, `RingMod` (ADR 0026), `BlockContext` |
-| `patch.py` | `Patch`: build, validate, order, render (with scripted key events and output taps), JSON; `KeyEvent` |
+| `patch.py` | `Patch`: build, validate, order into units (a unit is one box, or a drive loop of voices that is integrated as one joint system, ADR 0039), render (with scripted key events and output taps), JSON; `KeyEvent` |
 | `wav.py` | WAV IO |
-| `analysis/` | `spectrum.py` (period estimators, `measure_pitch`), `sweep.py` (continuation, hysteresis, range selection), `catalog_builder.py` |
+| `analysis/` | `spectrum.py` (period estimators, `measure_pitch`), `sweep.py` (continuation, hysteresis, range selection), `route.py` (the period-doubling route of a system: its landmarks and the table of the `route` range, ADR 0033), `bursts.py` (the burst period of a bursting neuron, ADR 0038), `catalog_builder.py` |

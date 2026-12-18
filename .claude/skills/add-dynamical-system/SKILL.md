@@ -65,8 +65,14 @@ coupling and hostile drives.
 - `docs/systems/<name>.md`: the same sections as the others (In plain words, Equations, The
   parameter you control with exactly one table, Properties, History, In chaotic_sound with at
   least four bold-titled items of measured facts, Sound notes, References with more than ten
-  numbered references). Plain sentences. Mark uncertain history "needs checking"; never
-  invent quotes, dates or citations.
+  numbered references, Sources). Plain sentences. Never invent quotes, dates or citations.
+- **The history is sourced (ADR 0037).** Every claim of the History section is one of three
+  things: supported by a source you opened (listed in the page's Sources section, with what
+  it supports), marked as ours (a measurement or a reading of this project), or left out.
+  There are no "needs checking" marks: what cannot be sourced is not written. Add the
+  page's rows to `docs/systems/sources-check.md`; the test block "the history is sourced"
+  in `apps/web/test/systemPages.test.ts` holds the page to it. The Spanish page
+  (`docs/systems/es/<name>.md`) carries the same section as "Fuentes".
 - `docs/systems/facts.json`: summary ≤ 40 words, 3–4 numbers (each with `refs` or a
   `section`), 2–4 experiments (`p` on the knob, observables audible). Keep the file's
   formatting: append the entry as text.
