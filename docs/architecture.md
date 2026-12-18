@@ -41,7 +41,7 @@ flowchart LR
 | **Core: DSP kernel** (C-style, allocation-free) | `core/dsp/`: `rk4.ts`, `systems.ts`, `filters.ts`, `pitch.ts`, `rng.ts` | `integrate.py`, `systems/`, `dsp.py`, `pitch.py`, `rng.py` |
 | **Core: model** | `core/catalog.ts` (types, interpolation), `core/patch.ts` (document, validation) | `catalog.py` (model part), `patch.py` (graph part) |
 | **Core: engine** | `core/blocks/*.ts`, `core/graph.ts`, `core/engine.ts` (implements `EnginePort`) | `blocks/`, `patch.py` (render) |
-| **Ports** | `ports.ts`: `EnginePort` (driving). No driven ports: the catalog arrives as data in `load()`, and adapters poll `diagnostics()`. | `blocks.BlockContext` (supplies the catalog) |
+| **Ports** | `ports.ts`: `EnginePort` (driving). No driven ports: the catalog arrives as data in `load()`, and adapters poll `diagnostics()` and the live probes (`readProbes`, ADR 0017). | `blocks.BlockContext` (supplies the catalog) |
 | **Driving adapters** | `adapters/worklet/processor.ts`, `adapters/worker/render-worker.ts`, `adapters/offline.ts`, `adapters/node/cli.ts`, the apps | `scripts/`, notebooks, tests |
 | **Other adapters** | `adapters/node/catalog-file.ts` (reads the catalog and patches from disk), `adapters/wav.ts` | `Catalog.load/save`, `load_default_catalog`, `wav.py` |
 | **Analysis** (lab only) | none | `analysis/`: spectra, Lyapunov, sweeps, catalog builder |
@@ -51,7 +51,7 @@ Dependency rule: rings depend only inward. The core never imports an adapter, a 
 `test/architecture.test.ts` checks this rule; in Python it is a convention backed by review.
 
 **C++ seam.** `EnginePort` is narrow and data-oriented (patch JSON and catalog JSON in, flat
-float buffers out). A C++ core compiled to WebAssembly can implement it behind the same
+float buffers out, including the probe frames). A C++ core compiled to WebAssembly can implement it behind the same
 adapters, verified by the same golden tests. The DSP kernel is written so it ports to C++
 function by function.
 
@@ -81,6 +81,15 @@ function by function.
   `live.test.ts` allows 32 bytes per quantum, and measures a few. Loading a patch (parsing the catalog,
   building blocks) runs between quanta on the audio thread; it takes about 2 ms.
 - Knob changes arrive as `setParams` edits and update the running block (ADR 0014).
+- Live probes (ADR 0017). While the UI asks for them, the worklet sends a probe frame about
+  30 times a second: one `Float32Array` with each box's values (knob values in use, the
+  frequency, levels) and each dynamical box's trail (its last 256 ODE states, about 32 per
+  oscillation). The buffer is transferred, and the UI sends it back for reuse; the layout
+  (which box and value sits where) is sent only when it changes. The web bridge decodes the
+  frames into `apps/web/src/audio/probes.ts`, which the box displays read. Probing changes no
+  sample of the sound and costs nothing while it is off; on, about 1–2% of the render time.
+  A `SharedArrayBuffer` ring would avoid the messages but needs cross-origin isolation
+  headers, which GitHub Pages cannot set.
 - Cost (M1, Node 24): the engine uses one hand-written RK4 kernel per system
   (`dsp/kernels.ts`). A whole voice is 1.4–2.8× faster than with the generic kernel, so at
   A7 and the worst knob one core runs about 22–46 voices in real time (about 10 before). The

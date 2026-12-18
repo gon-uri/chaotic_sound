@@ -14,16 +14,20 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
   - `catalog.ts` (catalog model, numpy-compatible `interp`), `patch.ts` (document rules,
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,
     `engine.ts` (`Engine` implements `EnginePort`; atomic loads and edits, one live-edit
-    path), `numeric.ts` (round half to even), `trajectory.ts` (attractor points for the UI).
+    path), `numeric.ts` (round half to even), `trajectory.ts` (attractor points for the UI),
+    `probe.ts` (live probes, ADR 0017: `Trail`, `PeakMeter`, the frame layout of a block).
 - `src/ports.ts`: `EnginePort`, the driving port (the core needs no driven ports: the catalog
-  arrives as data in `load()`).
+  arrives as data in `load()`), and the probe layout types (`ProbeLayout`, `ProbeSlot`).
 - `src/adapters/`: `offline.ts`, `wav.ts`, `node/` (CLI, file loading), `worklet/` (the
-  AudioWorklet processor and its message protocol).
+  AudioWorklet processor, its message protocol, and `probe-sender.ts`, which posts probe
+  frames and recycles their buffers).
 - `test/`: Vitest.
   - `golden.test.ts`: the cross-engine contract (ADR 0016).
   - `architecture.test.ts`: the purity of the core.
   - `live.test.ts`: live edits, atomicity, glides, engine state, and the allocation probe
-    (V8's sampling heap profiler; budget 32 bytes per quantum).
+    (V8's sampling heap profiler; budget 32 bytes per quantum; also with live probes on).
+  - `probe.test.ts`: the live probes (values against the real signals, trails, bit-identical
+    audio with probes on or off, load/edit/reset, the worklet frame protocol).
   - `rules-*.test.ts`: one spec rule each.
   - `documents.test.ts`: the shared document rules.
   - `kernels.test.ts`, `tonality.test.ts`, `diff.test.ts`, `engine.test.ts`, `dsp.test.ts`,
@@ -68,3 +72,7 @@ parameter properties.
 - **Live settings** go through `BlockRuntime.setParam`, return `false` for settings that need
   a new block, and must not click: smooth them (step 2 smoothers or `Glide`) unless they only
   change the ODE's speed. A steady value must give bit-identical output.
+- **Live probes** (ADR 0017) only read signals: never let them change a sample. A block
+  reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
+  without them is simply left out of the frames. Keep probe work behind one
+  `if (this.probing)` per chunk, in a separate method, with its state in typed arrays.

@@ -95,6 +95,15 @@ class Smoother {
 }
 ```
 
+- **`get count(): number { … }`** is a `@property`: read it as `trail.count`, without
+  parentheses. A matching `set target(v) { … }` is the property's setter.
+- **`setProbing?(on: boolean): void`** in an `interface` is an optional method: a class may
+  leave it out, and callers write `block.setProbing?.(on)`.
+- **`Extract<FromWorklet, { type: "probeFrame" }>`** picks, from a union of message types,
+  the members that match: here the one message whose `type` is `"probeFrame"`.
+- **`x as unknown as T`** forces a cast the checker would refuse (tests use it to read a
+  private field). Avoid it in source code.
+
 `this` must always be written out (there is no implicit attribute access). Errors are `throw new RangeError("…")`
 and `try { … } catch (e) { … }`. The engine uses `PatchError` (in `src/core/patch.ts`) for
 invalid patches, like `PatchError` in the Python lab.
@@ -106,6 +115,15 @@ invalid patches, like `PatchError` in the Python lab.
 - `packages/engine/src/index.ts` is the package's `__init__.py`: it re-exports the public API.
   The web app imports it as `@chaotic-sound/engine` (an npm workspace, like an editable
   install).
+
+## Threads and messages (the audio worklet)
+
+The engine runs on the browser's audio thread, the UI on the main thread. They share no
+memory and talk only by `port.postMessage(msg)`, like two processes with a
+`multiprocessing.Queue`. A message is copied, except the buffers named in the second
+argument, `postMessage(msg, [frame.buffer])`: those are *transferred* (moved without a copy,
+and unusable by the sender afterwards). The live probes use this to pass a frame back and
+forth without allocating a new one each time (ADR 0017).
 
 ## React, in two lines (apps/web only)
 
