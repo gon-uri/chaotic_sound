@@ -58,6 +58,7 @@ export const learn: Shape<LearnStrings> = {
   diagramLabel: (param: string, lo: string, hi: string) =>
     `Diagrama de órbitas: los máximos locales de la variable que suena para ${param} de ${lo} a ${hi}. Las bandas de puntos dispersos son caóticas; las líneas finas, órbitas periódicas.`,
   computing: (pct: number) => `Calculando ${Math.round(pct)}%`,
+  knobAt: (u: string) => `perilla ${u}`,
   beyond: "Más allá de la perilla",
   defaultMark: "por defecto",
   jumpTo: (label: string, v: string) => `Ir a ${label} (${v})`,

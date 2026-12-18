@@ -58,6 +58,7 @@ const en = {
   diagramLabel: (param: string, lo: string, hi: string) =>
     `Orbit diagram: the local maxima of the heard variable for ${param} from ${lo} to ${hi}. Bands of scattered dots are chaotic; thin lines are periodic orbits.`,
   computing: (pct: number) => `Computing ${Math.round(pct)}%`,
+  knobAt: (u: string) => `knob ${u}`,
   beyond: "Beyond the knob",
   defaultMark: "default",
   jumpTo: (label: string, v: string) => `Jump to ${label} (${v})`,
