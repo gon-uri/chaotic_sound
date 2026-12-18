@@ -1,7 +1,7 @@
 /**
  * Who leads whom (spec §4.2 step 6, ADR 0026, ADR 0031): the box that feeds a voice's
  * `drive` input and the leader whose orbit a follower's screen draws as a ghost (the
- * coupling loops the editor refuses with words are in editor/refusal.ts). Pure functions on the patch, tested in
+ * drive cables the editor refuses with words are in editor/refusal.ts). Pure functions on the patch, tested in
  * test/coupling.test.ts. The lock lamp's rules and the variable hints are in lock.ts.
  */
 

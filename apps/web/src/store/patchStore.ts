@@ -620,7 +620,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
   const visit = (id: string, seen: Set<string>): number => {
     const known = depth.get(id);
     if (known !== undefined) return known;
-    if (seen.has(id)) return 0; // cycles are rejected elsewhere; be safe
+    if (seen.has(id)) return 0; // a drive loop (ADR 0039): the first member visited goes last
     seen.add(id);
     const d = Math.max(-1, ...(parents.get(id) ?? []).map((p) => visit(p, seen))) + 1;
     depth.set(id, d);
