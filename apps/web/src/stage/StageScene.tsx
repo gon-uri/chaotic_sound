@@ -164,7 +164,7 @@ function LabelTracker(props: {
     const { width, height } = state.size;
     for (const [id, el] of props.labels) {
       const obj = props.anchors.get(id);
-      if (!obj || !obj.visible) {
+      if (!obj?.visible) {
         el.style.visibility = "hidden";
         continue;
       }
