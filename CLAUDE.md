@@ -23,7 +23,9 @@ musicians curious about math.
   (ADR 0020; Three.js, KaTeX), the editor's palette, clipboard, shortcuts, mute/solo and
   recording (ADR 0022), a welcome, a preset gallery, share links and a poster (ADR 0023),
   the Stage, end-to-end tests and an offline, installable build (ADR 0024), and the faces
-  of the playing boxes with computer keys and MIDI (ADR 0025).
+  of the playing boxes with computer keys and MIDI (ADR 0025), guided lessons (ADR 0027,
+  `docs/design/lessons.md`), and touch, phones and accessibility (ADR 0028,
+  `docs/design/touch-and-accessibility.md`).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
   batch 1). Neither is merged into `main`. Batch 3 is proposed in the roadmap.
@@ -70,7 +72,7 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
   grows past the size budget in `apps/web/scripts/check-budget.ts`)
 - `npm run e2e`: end-to-end browser tests (Playwright driving the installed Chrome against
   the production build; not part of `npm test`). More address flags: `?nowelcome` (skip the
-  welcome), `?nosw` (no offline service worker)
+  welcome), `?nosw` (no offline service worker), `?lesson=<id>` (open a guided lesson)
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
 - The `.claude/launch.json` configs call Node by absolute path, because `~/.local/bin` may not
   be on the app's PATH.

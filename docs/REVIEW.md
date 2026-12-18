@@ -670,3 +670,73 @@ check:
 7. **The engine work is two agents in a row** (coupling first, new systems after), because
    both rewrite the per-system kernels.
 8. **Spanish goes last**, after every other agent of the batch has added its texts.
+
+#### Results so far (lessons and touch merged; coupling in progress)
+
+Checked together: `npm run check` clean, 939 engine tests, 346 web tests, 21 end-to-end
+browser tests, the build inside its budgets (JS 289 of 300 kB, CSS 13.7 of 16 kB).
+
+**How to try it:** `npm run web`, then press **Lessons** in the toolbar, or open
+http://localhost:5174/?lesson=what-is-chaos. For the phone layout, make the window narrower
+than 900 px, or use the browser's device toolbar.
+
+##### Guided lessons (agent K, ADR 0027)
+
+A lesson player and four lessons: "What is chaos?", "Why is it in tune?", "A section you
+can hear" and "Order inside chaos". Each is five to eight steps on a rail beside the patch;
+a step lights one control and waits for you to act. Four live pictures come with them: the
+distance between twin orbits on a log scale (a straight climb: the Lyapunov exponent, read
+off live), a return map, a loop clock, and an orbit-diagram strip. Choices to check:
+
+1. **The wording of all four lessons.** It is in `apps/web/src/lessons/content/`. Each term
+   is named only after it has been experienced. *Please read them as a physicist: lesson 1
+   step 4 (the Lyapunov exponent) and lesson 3 step 7 (the link to Lorenz's 1963 map) are
+   the ones to check first.*
+2. **The twins of lesson 1 are two slow Lorenz Chaos boxes that each steer a voice's
+   pitch**, not two audio voices: you hear one melody become two. They part after about 8 s
+   at 48 kHz. The time depends on the sample rate (7 s at 44.1 kHz, 16 s at 96 kHz), so the
+   lesson waits for the measured distance, not for a clock.
+3. **The live estimate reads λ ≈ 1.12** per unit of Lorenz time against the lab's 1.18.
+   Close enough to show; it is a fit over one divergence.
+4. **Lesson 4 uses Rössler's period-3 window** (knob 0.21 to 0.27, c from 5.2 to 5.5): wide
+   enough to land on with the arrow keys.
+5. **The rail is a panel on the right, not a dialog**: the editor stays usable, and the
+   view re-fits the patch into the space left. On phones it is a sheet across the top (my
+   addition after merging).
+6. **Opening a lesson replaces the patch**; the learner's own patch is kept and the Lessons
+   menu can bring it back. Progress per lesson is remembered in the browser.
+
+##### Touch, phones and accessibility (agent L, ADR 0028)
+
+The app now works on a phone: a compact layout up to 900 px (a Tools drawer, a dock at the
+bottom with Play and Add, dialogs as full-screen sheets), tap a port then tap another to
+make a cable, double-tap a box to zoom it to the screen, knobs that turn under a finger.
+Every action can be done from the keyboard (a "Connect to…" menu on each port). Choices to
+check:
+
+1. **One canvas, no separate phone UI.** Double-tap a box to focus it; tap the canvas to
+   go back.
+2. **A click on a port now also starts a cable on the desktop** (the reachable ports light
+   up; click one). Dragging still works.
+3. **Every port is a Tab stop**, so large patches need more Tab presses.
+4. **Colour tokens changed in all three themes** to reach WCAG AA: lines a little
+   brighter; on Paper the vermilion and the grey a little darker. A test now checks 20
+   text/background pairs per theme.
+5. **The desktop toolbar had been running past the right edge** between 1100 and 1400 px
+   since batch 2 (Help and About out of reach). Fixed; a test checks 20 widths. Labels give
+   way to icons in this order: Share, Stage, Atlas (below 1500 px), Lessons (below 1360).
+6. **First load**: 293 → 289 kB of JavaScript, with lessons and touch included. The asked
+   30 kB was not reached: what is left is the catalog (96 kB), React (67), React Flow (57),
+   the app (55) and the engine (22). *Proposal for a later batch: ship an index of the
+   catalog first and fetch the tuning tables after the first paint (about −85 kB). It makes
+   the catalog asynchronous for the tuning code, so it needs its own careful change.*
+7. **The CSS budget went from 14 to 16 kB**: the touch and accessibility rules are media
+   queries that every visitor needs.
+8. *Only emulated*: no real phone, no real screen reader, no iOS silent switch.
+
+##### Things I found while merging
+
+1. **The toolbar overflowed again** when the Lessons button (K) met the fitted toolbar (L).
+   I moved the compact break point from 800 to 900 px and two label break points.
+2. **A lesson pointed at a hidden Play button on phones** (the dock has its own). Lessons
+   now point at the one that is on screen.
