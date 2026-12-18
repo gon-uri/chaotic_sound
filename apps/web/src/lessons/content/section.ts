@@ -9,9 +9,6 @@
  * Sampling x at the y section gives values 0.60–0.94 that fall on a thin curve when each is
  * plotted against the next. Lorenz's 1963 paper drew such a map from successive maxima of z
  * (docs/systems/lorenz.md).
- *
- * The section and threshold controls of the Chaos box have no `data-row` yet, so two
- * targets use a CSS selector inside the box (format.ts `Target`).
  */
 
 import type { Lesson } from "../format.ts";
@@ -45,7 +42,7 @@ export const section: Lesson = {
     {
       id: "threshold",
       text: "Turn Threshold up to 70%. The plane moves away from the middle of the orbit.",
-      target: { box: "composer", css: ".section-block + .row" },
+      target: { box: "composer", row: "threshold" },
       until: { when: "param", box: "composer", name: "threshold", above: 0.695 },
       after: "The clock stumbles: some loops miss the plane, and the gaps between notes vary.",
     },
@@ -61,7 +58,7 @@ export const section: Lesson = {
       id: "y",
       text: "Switch the section to y; the lesson puts the plane back in the middle. Now x is caught wherever it is when y crosses.",
       enter: [{ do: "set", box: "composer", name: "threshold", value: 0.5 }],
-      target: { box: "composer", css: ".section-block" },
+      target: { box: "composer", row: "section" },
       until: { when: "param", box: "composer", name: "section", is: "y" },
       widget: { kind: "returnMap", chaos: "composer", hold: "hold" },
       after: "A melody that never repeats.",

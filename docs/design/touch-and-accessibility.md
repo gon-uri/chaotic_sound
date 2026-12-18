@@ -74,7 +74,13 @@ the last word.
 - Every screen (canvas) has `role="img"` and an `aria-label` that says **what it shows**
   ("Lorenz's orbit, drawn in the x · z plane"), never its live value.
 - Lamps and meters are not live regions. To tell something that happened, call
-  `announce(text)` once.
+  `announce(text)` once. Only for real changes with hysteresis: the lock lamp announces
+  "osc2 locked onto its leader" and "osc2 let go of its leader" (its 250 ms hold and two
+  levels keep it to one sentence per change). A meter drawn by the animation loop names
+  itself in words (`role="img"`, "Lock meter: LOCKED, error 0.3 %"), updated only when the
+  words change.
+- A row that opens with a cable (the voice's Drive row) must fit the box at a phone's zoom:
+  the e2e test `coupling.spec.ts` checks it at 390 × 844.
 - Hover is never the only way: anything that appears on hover must also appear on focus
   and on tap. A `title` tooltip is a bonus, not the only place for information.
 - Colours only through the tokens. If you use a new text/background pair, add it to

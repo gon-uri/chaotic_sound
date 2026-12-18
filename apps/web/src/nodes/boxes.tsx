@@ -306,7 +306,12 @@ const GENERIC_ONLY = new URLSearchParams(globalThis.location?.search ?? "").has(
  * soon as the browser is idle, so it is usually there before anyone adds such a box.
  */
 const loadPlayingFaces = () => import("./playingFaces.tsx");
-type PlayingFace = keyof Awaited<ReturnType<typeof loadPlayingFaces>>;
+// The chunk also holds helpers that are not box faces (the voice's open Drive row, its ghost
+// and the words of a refused cable): `Exclude` leaves them out of the faces' names.
+type PlayingFace = Exclude<
+  keyof Awaited<ReturnType<typeof loadPlayingFaces>>,
+  "CouplingRows" | "ghostOverlay" | "refusal"
+>;
 
 // Called once per box type when this module loads (never during a render), so each face
 // keeps one identity and React never remounts it: the lint rule's worry does not apply.
@@ -341,6 +346,8 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   chaos: lazyFace("ChaosBox"),
   sample_hold: lazyFace("SampleHoldBox"),
   quantizer: lazyFace("QuantizerBox"),
+  noise: lazyFace("NoiseBox"),
+  ringmod: lazyFace("RingModBox"),
 };
 
 /**

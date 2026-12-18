@@ -226,6 +226,35 @@
 .lesson-plot.square {
   height: 200px;
 }
+/* A choice step: the answers side by side. */
+.lesson-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Several return maps side by side (lesson 6). */
+.lesson-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-2);
+}
+.lesson-map {
+  min-width: 0;
+}
+.lesson-map-title {
+  margin: 0 0 2px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  text-align: center;
+}
+.lesson-maps .lesson-plot.square {
+  height: auto;
+  aspect-ratio: 1;
+}
 .lesson-readout {
   margin: 0;
   font-size: var(--text-xs);

@@ -1,0 +1,32 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    { "id": "keys", "type": "keyboard", "params": {} },
+    { "id": "env", "type": "envelope", "params": { "sustain": 0.8, "release": 0.87 } },
+    {
+      "id": "pull",
+      "type": "envelope",
+      "params": { "attack": 0.75, "sustain": 1, "release": 0.7 }
+    },
+    { "id": "leader", "type": "dynamical", "params": { "system": "lorenz", "tonality": 0.5 } },
+    { "id": "follower", "type": "dynamical", "params": { "system": "lorenz", "tonality": 0.5 } },
+    { "id": "mix", "type": "sum", "params": { "gain": 0.5 } },
+    { "id": "room", "type": "reverb", "params": { "mix": 0.25 } },
+    { "id": "out", "type": "output", "params": { "volume": 1 } }
+  ],
+  "cables": [
+    { "from": "keys.pitch", "to": "leader.pitch" },
+    { "from": "keys.pitch", "to": "follower.pitch" },
+    { "from": "keys.gate", "to": "env.gate" },
+    { "from": "keys.gate", "to": "pull.gate" },
+    { "from": "env.out", "to": "leader.amp" },
+    { "from": "env.out", "to": "follower.amp" },
+    { "from": "leader.sync", "to": "follower.drive" },
+    { "from": "pull.out", "to": "follower.coupling" },
+    { "from": "leader.out", "to": "mix.in" },
+    { "from": "follower.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "room.in" },
+    { "from": "room.out", "to": "out.in" }
+  ]
+}

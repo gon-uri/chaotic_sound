@@ -37,6 +37,18 @@ export const LESSON_LIST: readonly LessonMeta[] = [
     promise: "Turn one knob slowly and find a window where chaos stops.",
     minutes: 3,
   },
+  {
+    id: "two-become-one",
+    title: "Two become one",
+    promise: "Pull one chaotic voice onto another's orbit, and let it go.",
+    minutes: 4,
+  },
+  {
+    id: "chaos-or-noise",
+    title: "Chaos or noise?",
+    promise: "Two melodies, one from dice, one from an orbit. Which is which?",
+    minutes: 3,
+  },
 ];
 
 export function lessonMeta(id: string): LessonMeta | undefined {

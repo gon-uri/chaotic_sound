@@ -9,11 +9,16 @@ import {
   type CatalogDocument,
   Engine,
   orbitDiagramColumn,
+  type ParamValue,
   type PatchDocument,
 } from "@chaotic-sound/engine";
+import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { describe, expect, test } from "vitest";
 import catalogJson from "../../../catalog/systems.json";
+import { startWatch, tick, type World } from "../src/lessons/conditions.ts";
 import { LESSONS } from "../src/lessons/content/index.ts";
+import type { Condition } from "../src/lessons/format.ts";
+import { type LockState, lockStep, UNLOCKED } from "../src/ui/lock.ts";
 
 const catalog = new Catalog(catalogJson as unknown as CatalogDocument);
 
@@ -188,5 +193,211 @@ describe("lesson 4: Rössler's period-3 window", () => {
   test("past the next step's level the chaos is back", () => {
     const level = (lesson.steps.find((s) => s.id === "double")!.until as { above: number }).above;
     expect(loopsAt(level)).toBeGreaterThan(30);
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// Lessons 5 and 6 (ADR 0031): the lesson's own conditions, checked against the engine's
+// live probes as the app reads them (30 frames a second).
+
+/**
+ * A patch running in the engine, read like the app reads it: probe frames about 30 times
+ * a second, decoded with the worklet protocol's own decoder, fed to the lesson conditions.
+ */
+class ProbeSession {
+  private readonly engine = new Engine({ maxFrames: 128 });
+  private buf: Float64Array;
+  private readonly fs: number;
+  private readonly left = new Float64Array(128);
+  private readonly right = new Float64Array(128);
+  private latest = new Map<string, { values: Record<string, number> }>();
+  /** Seconds of sound so far. */
+  t = 0;
+  doc: PatchDocument;
+
+  constructor(patch: PatchDocument, fs = 48_000) {
+    this.fs = fs;
+    this.doc = structuredClone(patch);
+    this.engine.load(this.doc, catalog, fs);
+    this.engine.setProbing(true);
+    this.buf = new Float64Array(this.engine.probeLayout().length);
+  }
+
+  set(box: string, name: string, value: ParamValue): void {
+    this.doc = withParams(this.doc, box, { [name]: value });
+    this.engine.setParam(box, name, value);
+  }
+
+  connect(from: string, to: string): void {
+    this.doc = { ...this.doc, cables: [...this.doc.cables, { from, to }] };
+    this.engine.edit({ op: "connect", from, to });
+    this.buf = new Float64Array(this.engine.probeLayout().length);
+  }
+
+  private world(): World {
+    return {
+      doc: this.doc,
+      playing: true,
+      probe: (box, name) => this.latest.get(box)?.values[name],
+      keys: 0,
+      starts: 1,
+      now: this.t * 1000,
+    };
+  }
+
+  /**
+   * Play for up to `seconds`, ticking the condition at every probe frame; returns the
+   * seconds after which it was met, or null. `each` sees every frame's values.
+   */
+  until(
+    cond: Condition,
+    seconds: number,
+    each?: (probe: (b: string, n: string) => number | undefined) => void,
+  ): number | null {
+    const perFrame = Math.round(this.fs / 30 / 128);
+    let watch = startWatch(cond, this.world());
+    const start = this.t;
+    let k = 0;
+    while (this.t - start < seconds) {
+      this.engine.process(128, this.left, this.right);
+      this.t += 128 / this.fs;
+      if (++k % perFrame !== 0) continue;
+      this.engine.readProbes(this.buf);
+      this.latest = decodeProbeFrame(this.engine.probeLayout(), this.buf);
+      const w = this.world();
+      each?.(w.probe);
+      const r = tick(cond, watch, w);
+      watch = r.watch;
+      if (r.met) return this.t - start;
+    }
+    return null;
+  }
+}
+
+/** The condition of a lesson step, by id. */
+function stepCondition(lessonId: string, stepId: string): Condition {
+  return LESSONS[lessonId]!.steps.find((s) => s.id === stepId)!.until!;
+}
+
+/** Was the lock lamp ever lit while the session ran for `seconds`? */
+function lampLit(s: ProbeSession, seconds: number): boolean {
+  let lamp: LockState = UNLOCKED;
+  let lit = false;
+  s.until({ when: "played", seconds: 1e9 }, seconds, (probe) => {
+    lamp = lockStep(lamp, probe("follower", "sync_error"), 1000 / 30);
+    lit ||= lamp.locked;
+  });
+  return lit;
+}
+
+describe("lesson 5: two become one", () => {
+  const lesson = LESSONS["two-become-one"]!;
+  const lock = stepCondition("two-become-one", "lock");
+  const part = stepCondition("two-become-one", "part");
+  const weak = stepCondition("two-become-one", "weak") as { above: number; below: number };
+
+  const plugged = (): ProbeSession => {
+    const s = new ProbeSession(lesson.patch);
+    s.until({ when: "played", seconds: 1e9 }, 1); // a second of free running first
+    s.connect("leader.sync", "follower.drive");
+    return s;
+  };
+
+  test("plugged in at Coupling 0 or in the weak range, the pair never locks", {
+    timeout: 60_000,
+  }, () => {
+    for (const c of [0, weak.above, (weak.above + weak.below) / 2, weak.below]) {
+      const s = plugged();
+      s.set("follower", "coupling", c);
+      expect(s.until(lock, 12), `coupling ${c}`).toBeNull();
+      expect(lampLit(s, 4), `lamp at coupling ${c}`).toBe(false);
+    }
+  });
+
+  test("past a third of the way the pair locks within seconds, and parts when turned down", {
+    timeout: 60_000,
+  }, () => {
+    for (const c of [0.35, 0.4, 0.5, 0.7]) {
+      const s = plugged();
+      s.set("follower", "coupling", c);
+      const t = s.until(lock, 6);
+      expect(t, `lock at coupling ${c}`).not.toBeNull();
+      // Measured: locked after 0.04–0.07 s, so the one second of lock is met by 1.1 s.
+      expect(t!).toBeLessThan(1.5);
+      expect(lampLit(s, 1), `lamp at ${c}`).toBe(true);
+      s.set("follower", "coupling", 0.15);
+      // Measured: apart (above 10 % for a second) after 1.07–1.4 s.
+      const tp = s.until(part, 8);
+      expect(tp, `parting from ${c}`).not.toBeNull();
+      expect(tp!).toBeLessThan(2.5);
+    }
+  });
+
+  test("through z at the lesson's 80 % the pair does not lock", { timeout: 60_000 }, () => {
+    const z = lesson.steps.find((st) => st.id === "z")!;
+    const set = z.enter!.find((a) => a.do === "set") as { value: number };
+    expect(set.value).toBe(0.8);
+    for (const c of [0.6, set.value, 1]) {
+      const s = plugged();
+      s.set("follower", "coupling", c);
+      s.set("follower", "couple", "z");
+      expect(s.until(lock, 12), `z at ${c}`).toBeNull();
+      expect(lampLit(s, 4)).toBe(false);
+    }
+  });
+});
+
+describe("lesson 6: chaos or noise", () => {
+  const patch = LESSONS["chaos-or-noise"]!.patch;
+
+  /** The values both Sample & holds take, and the notes both quantizers play. */
+  function melodies(seconds: number) {
+    const a: number[] = [];
+    const b: number[] = [];
+    const notesA = new Set<number>();
+    const notesB = new Set<number>();
+    let prev = 0;
+    let wait = -1;
+    render(
+      patch,
+      seconds,
+      8000,
+      ["clock.gate", "hold_a.out", "hold_b.out", "notes_a.out", "notes_b.out"],
+      (_t, [g, ha, hb, na, nb]) => {
+        if (g! > 0.5 && prev <= 0.5) wait = 4; // read a few samples after the rise
+        if (wait-- === 0) {
+          a.push(ha!);
+          b.push(hb!);
+          notesA.add(Math.round(na! * 48));
+          notesB.add(Math.round(nb! * 48));
+        }
+        prev = g!;
+      },
+    );
+    return { a, b, notesA, notesB };
+  }
+
+  /** How far neighbours in x_n land apart in x_{n+1}, against the spread of the values. */
+  function jumpRatio(held: number[]): number {
+    const pairs = held.slice(0, -1).map((x, i) => [x, held[i + 1]!] as const);
+    pairs.sort((p, q) => p[0] - q[0]);
+    let jump = 0;
+    for (let i = 1; i < pairs.length; i++) jump += Math.abs(pairs[i]![1] - pairs[i - 1]![1]);
+    jump /= pairs.length - 1;
+    const mean = held.reduce((x, y) => x + y, 0) / held.length;
+    return jump / (held.reduce((x, y) => x + Math.abs(y - mean), 0) / held.length);
+  }
+
+  test("both melodies play the same notes at the same pace", { timeout: 30_000 }, () => {
+    const m = melodies(60);
+    expect(m.a.length).toBeGreaterThan(150); // about 3.4 notes a second
+    expect([...m.notesA].sort()).toEqual([...m.notesB].sort());
+    expect(m.notesA.size).toBeGreaterThanOrEqual(5);
+  });
+
+  test("the dice leave a cloud, the orbit a curve", { timeout: 30_000 }, () => {
+    const m = melodies(60);
+    expect(jumpRatio(m.a)).toBeGreaterThan(0.9);
+    expect(jumpRatio(m.b)).toBeLessThan(0.35);
   });
 });

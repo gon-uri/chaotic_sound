@@ -20,6 +20,7 @@ import { togglePlay } from "../Toolbar.tsx";
 import { useCoarse } from "../touch/layout.ts";
 import { formatElapsed } from "../ui/format.ts";
 import { type Cell, stageLayout } from "./layout.ts";
+import { syncPairs } from "./links.ts";
 import { Scope } from "./Scope.tsx";
 import { StageScene } from "./StageScene.tsx";
 import { typingIn } from "./StageSlot.tsx";
@@ -138,6 +139,8 @@ export function Stage(): ReactNode {
     [doc, seen],
   );
   const focused = focus >= 0 && focus < voices.length ? focus : -1;
+  // Leader → follower pairs, drawn as links that brighten with the lock (StageScene.tsx).
+  const pairs = useMemo(() => syncPairs(doc), [doc]);
 
   // The layout: every voice, or just the one in focus.
   const aspect = size.w / Math.max(1, size.h);
@@ -201,6 +204,7 @@ export function Stage(): ReactNode {
           cells={cells}
           layout={layout}
           labels={labels}
+          pairs={pairs}
           tokens={tokens}
           reduced={reduced}
         />

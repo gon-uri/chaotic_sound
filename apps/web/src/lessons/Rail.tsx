@@ -32,6 +32,7 @@ import { openLesson } from "./LessonSlot.tsx";
 import { useLessonStore } from "./lessonStore.ts";
 import {
   allDone,
+  asks,
   back,
   enterActions,
   goTo,
@@ -143,6 +144,7 @@ export function Rail({ id }: { id: string }): ReactNode {
   const fitBoxes = useFitter(rail, reduced);
   const flow = useReactFlow();
   const [fresh, setFresh] = useState(false); // the "done" moment, for its animation
+  const [picked, setPicked] = useState<number | null>(null); // the answer of a choice step
   useRecorders(lesson);
   usePlacement(rail);
 
@@ -205,6 +207,7 @@ export function Rail({ id }: { id: string }): ReactNode {
   // A new step: no "done" animation yet, and bring its target into view.
   useEffect(() => {
     setFresh(false);
+    setPicked(null);
     const t = step?.target;
     if (t === undefined || !("box" in t)) return;
     const timer = setTimeout(() => {
@@ -224,6 +227,19 @@ export function Rail({ id }: { id: string }): ReactNode {
   const closing = isClosing(lesson, place.index);
   const done = place.done.includes(place.index);
   const waiting = step?.until !== undefined && !done;
+  // A step that asks for something not yet done: Next reads "Skip".
+  const skippable = step !== undefined && asks(step) && !done;
+
+  /** The learner picks an answer of a choice step: the step is done, right or wrong. */
+  const choose = (i: number): void => {
+    setPicked(i);
+    const now = useLessonStore.getState().place;
+    if (!now.done.includes(now.index)) {
+      save(lesson, markDone(now, now.index));
+      setFresh(true);
+    }
+  };
+  const answer = step?.choice !== undefined && picked !== null ? step.choice[picked] : undefined;
 
   /** Move to another position, running the actions of the step we arrive on. */
   const move = (to: Place): void => {
@@ -274,7 +290,32 @@ export function Rail({ id }: { id: string }): ReactNode {
                   {step.button.label}
                 </button>
               )}
+              {step.choice && (
+                <fieldset className="lesson-choices">
+                  <legend className="sr-only">{rs.choiceGroup}</legend>
+                  {step.choice.map((o, i) => (
+                    <button
+                      // biome-ignore lint/suspicious/noArrayIndexKey: the answers are fixed
+                      key={i}
+                      type="button"
+                      className={`lesson-action${picked === i ? " primary" : ""}`}
+                      aria-pressed={picked === i}
+                      onClick={() => choose(i)}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
               <div className="lesson-status" aria-live="polite">
+                {answer && (
+                  <p className={`lesson-done${fresh && !reduced ? " fresh" : ""}`}>
+                    <span className="lesson-done-mark" aria-hidden="true">
+                      {answer.correct ? "✓" : "✗"}
+                    </span>{" "}
+                    {answer.correct ? rs.choiceRight : rs.choiceWrong} {answer.reply}
+                  </p>
+                )}
                 {waiting && <p className="lesson-waiting">{rs.waiting}</p>}
                 {done && step.until !== undefined && (
                   <p className={`lesson-done${fresh && !reduced ? " fresh" : ""}`}>
@@ -302,11 +343,11 @@ export function Rail({ id }: { id: string }): ReactNode {
           {!closing && (
             <button
               type="button"
-              className={`lesson-nav${waiting ? "" : " primary"}`}
-              title={waiting ? rs.skipTitle : undefined}
+              className={`lesson-nav${skippable ? "" : " primary"}`}
+              title={skippable ? rs.skipTitle : undefined}
               onClick={() => move(next(lesson, place))}
             >
-              {waiting ? rs.skip : place.index === lesson.steps.length - 1 ? rs.finish : rs.next}{" "}
+              {skippable ? rs.skip : place.index === lesson.steps.length - 1 ? rs.finish : rs.next}{" "}
               <span aria-hidden="true">→</span>
             </button>
           )}

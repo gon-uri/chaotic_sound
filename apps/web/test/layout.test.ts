@@ -3,7 +3,7 @@
 import type { BlockType, PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES } from "../src/examples.ts";
-import { boxSize, freeSpot, freshId, layout } from "../src/store/patchStore.ts";
+import { blockSize, boxSize, freeSpot, freshId, layout } from "../src/store/patchStore.ts";
 
 const EXAMPLES_FOR_TEST: [string, PatchDocument][] = EXAMPLES.map((e) => [e.name, e.patch]);
 
@@ -19,7 +19,7 @@ function rects(doc: PatchDocument): Rect[] {
   const pos = layout(doc);
   return doc.blocks.map((b) => {
     const p = pos.get(b.id)!;
-    const s = boxSize(b.type);
+    const s = blockSize(doc, b); // a voice with a drive cable is taller (its Drive row opens)
     return { id: b.id, x: p.x, y: p.y, w: s.width, h: s.height };
   });
 }

@@ -42,11 +42,11 @@ export function goTo(lesson: Lesson, place: Place, index: number): Place {
 
 /**
  * Next: a step without a condition counts as done once the learner moves on; a step with
- * one stays undone when skipped (the progress line shows it hollow).
+ * one (or with a choice) stays undone when skipped (the progress line shows it hollow).
  */
 export function next(lesson: Lesson, place: Place): Place {
   const step = lesson.steps[place.index];
-  const read = step !== undefined && step.until === undefined;
+  const read = step !== undefined && step.until === undefined && step.choice === undefined;
   const marked = read ? markDone(place, place.index) : place;
   return goTo(lesson, marked, place.index + 1);
 }
@@ -60,9 +60,14 @@ export function markDone(place: Place, index: number): Place {
   return { ...place, done: [...place.done, index].sort((a, b) => a - b) };
 }
 
+/** Does the step ask the learner for something (a condition to meet, or a choice to make)? */
+export function asks(step: { until?: unknown; choice?: unknown }): boolean {
+  return step.until !== undefined || step.choice !== undefined;
+}
+
 /** Has the learner done every step that asks for something? (The lesson counts as finished.) */
 export function allDone(lesson: Lesson, place: Place): boolean {
-  return lesson.steps.every((s, i) => s.until === undefined || place.done.includes(i));
+  return lesson.steps.every((s, i) => !asks(s) || place.done.includes(i));
 }
 
 /** The actions a step runs when the learner arrives on it. */

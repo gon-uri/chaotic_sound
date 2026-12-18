@@ -15,6 +15,7 @@ import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, probeFrame } from "../audio/probes.ts";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
+import { type LockState, lockStep, meterPosition, UNLOCKED } from "../ui/lock.ts";
 import { viewOf } from "../ui/projection.ts";
 import { type Axes, Bounds, pickAxes } from "./bounds.ts";
 import { type Cell, fitDistance, type StageLayout } from "./layout.ts";
@@ -187,6 +188,70 @@ function LabelTracker(props: {
   return null;
 }
 
+/**
+ * A thin line from each leader to each follower it drives (ADR 0031). It is nearly invisible
+ * while the follower is free and brightens as the follower's error shrinks; once the lock
+ * lamp's rule says LOCKED (ui/coupling.ts) it is fully lit. One two-point line per pair,
+ * moved every frame: cheap.
+ */
+function SyncLinks(props: {
+  pairs: readonly { leader: string; follower: string }[];
+  anchors: Map<string, THREE.Object3D>;
+  tokens: Tokens;
+}): ReactNode {
+  const { pairs, anchors, tokens } = props;
+  const lines = useMemo(
+    () =>
+      pairs.map(() => {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+        const material = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
+        return { line: new THREE.Line(geometry, material), lock: UNLOCKED as LockState };
+      }),
+    [pairs],
+  );
+  useEffect(() => {
+    for (const l of lines) (l.line.material as THREE.LineBasicMaterial).color.set(tokens.audio);
+  }, [lines, tokens]);
+  useEffect(
+    () => () => {
+      for (const l of lines) {
+        l.line.geometry.dispose();
+        (l.line.material as THREE.Material).dispose();
+      }
+    },
+    [lines],
+  );
+  useFrame((_, delta) => {
+    pairs.forEach((p, i) => {
+      const l = lines[i];
+      const a = anchors.get(p.leader);
+      const b = anchors.get(p.follower);
+      if (l === undefined) return;
+      l.line.visible = a !== undefined && b !== undefined && a.visible && b.visible;
+      if (!l.line.visible || a === undefined || b === undefined) return;
+      const pos = l.line.geometry.getAttribute("position") as THREE.BufferAttribute;
+      pos.setXYZ(0, a.position.x, a.position.y, a.position.z);
+      pos.setXYZ(1, b.position.x, b.position.y, b.position.z);
+      pos.needsUpdate = true;
+      const error = getProbe(p.follower)?.values.sync_error;
+      l.lock = lockStep(l.lock, error, delta * 1000);
+      const closeness = error === undefined ? 0 : 1 - meterPosition(error);
+      (l.line.material as THREE.LineBasicMaterial).opacity = l.lock.locked
+        ? 0.95
+        : 0.08 + 0.5 * closeness;
+    });
+  });
+  return (
+    <>
+      {lines.map((l, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: one line per pair, rebuilt with them
+        <primitive key={i} object={l.line} />
+      ))}
+    </>
+  );
+}
+
 /** A faint graticule under the orbits, like the grid on an oscilloscope's glass. */
 function Floor(props: { layout: StageLayout; tokens: Tokens }): ReactNode {
   const { layout, tokens } = props;
@@ -244,6 +309,8 @@ export function StageScene(props: {
   cells: readonly (Cell | null)[];
   layout: StageLayout;
   labels: readonly (string | null)[];
+  /** Leader → follower pairs of coupled voices (ui/coupling.ts `syncPairs`). */
+  pairs: readonly { leader: string; follower: string }[];
   tokens: Tokens;
   reduced: boolean;
 }): ReactNode {
@@ -264,6 +331,7 @@ export function StageScene(props: {
         <color attach="background" args={[tokens.screenBg]} />
         <Drift reduced={reduced}>
           <Floor layout={layout} tokens={tokens} />
+          <SyncLinks pairs={props.pairs} anchors={anchors} tokens={tokens} />
           {voices.map((v, i) => (
             <VoiceOrbit
               key={v.id}

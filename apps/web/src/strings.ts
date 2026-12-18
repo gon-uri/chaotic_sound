@@ -24,6 +24,8 @@ export const t = {
     chaos: "Chaos",
     sample_hold: "Sample & hold",
     quantizer: "Quantizer",
+    noise: "Noise",
+    ringmod: "Ring mod",
   } as Readonly<Record<string, string>>,
   /** One line per block type for the Add menu. */
   boxBlurbs: {
@@ -40,6 +42,8 @@ export const t = {
     chaos: "A slow attractor that writes rhythms and melodies",
     sample_hold: "Holds a value at each gate",
     quantizer: "Snaps a pitch to the notes of a scale",
+    noise: "White or pink noise, and a random value every sample",
+    ringmod: "Multiplies two voices: bells and metal",
   } as Readonly<Record<string, string>>,
   /** Port and parameter labels. Unknown names show the name itself (`humanize`). */
   labels: {
@@ -81,6 +85,14 @@ export const t = {
     pitch_max: "Highest note",
     system: "System",
     seed: "Seed",
+    drive: "Drive",
+    sync: "Sync",
+    coupling: "Coupling",
+    couple: "Variable",
+    color: "Color",
+    rand: "Rand",
+    a: "A",
+    b: "B",
   } as Readonly<Record<string, string>>,
   play: "Play",
   stop: "Stop",
@@ -314,6 +326,20 @@ export const t = {
   lowHint: "The note an input of 0 lands on",
   highHint: "The note an input of 1 lands on (below Low: the melody turns upside down)",
   armedStatus: (id: string, octave: string): string => `Keys play ${id} · A = ${octave}`,
+
+  // ---- Coupling (spec §4.2 step 6, ADR 0026, 0031). The open Drive row's own text is in
+  // ui/strings-coupling.ts (it loads with that row).
+  driveNone: "no cable",
+  driveNoneTitle:
+    "Plug another voice's Sync output here and it pulls this voice onto its orbit (Coupling opens)",
+  driveFrom: (id: string): string => `from ${id}`,
+  driveOpening: "…",
+  ghostLegend: "┄ leader",
+  ghostScreen: (system: string, axes: string, leader: string): string =>
+    `${system}'s orbit, ${axes}, with the orbit of its leader ${leader} drawn faintly behind it`,
+  couplingLoopSelf: "A voice cannot drive itself: coupling goes from a leader to a follower.",
+  couplingLoopMutual:
+    "Two voices cannot drive each other: coupling goes one way, from the leader to the follower.",
   armedStatusTitle:
     "The letters play notes; ⌘ / Ctrl shortcuts, Space and the arrows still work. Click or press Esc to stop.",
 } as const;

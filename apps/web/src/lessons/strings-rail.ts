@@ -46,6 +46,19 @@ export const rs = {
   mapAxisX: "this note",
   mapAxisY: "next note",
   mapNoCable: "Plug x into the Sample & hold to start.",
+  mapsLabel: (title: string, n: number) =>
+    `${title}: ${n} sampled values, each plotted against the next one`,
+  syncTitle: "How far the follower is from its leader",
+  syncLabel:
+    "The follower's lock error over the last half minute, on a logarithmic scale from 0.1 % to 100 %",
+  syncLocked: "locked below this line",
+  syncWaiting: "Press Play: the line starts with the sound.",
+  syncNoCable: "No drive cable yet: the follower does not hear the leader.",
+  syncNow: (error: string, locked: boolean) =>
+    locked ? `Now ${error} apart: locked.` : `Now ${error} apart.`,
+  choiceRight: "Right.",
+  choiceWrong: "Not quite.",
+  choiceGroup: "Your answer",
   clockTitle: "One loop against time",
   clockLabel: "The heard variable over 20 milliseconds, at the box's note and at A3",
   clockLoop: (ms: string, hz: string, note: string) => `One loop = ${ms} ms = ${hz} Hz (${note})`,

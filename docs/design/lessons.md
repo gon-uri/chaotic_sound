@@ -44,8 +44,21 @@ A step, in short (see `format.ts` for every option):
   element marked `data-lesson="play"`).
 - `until`: the condition that completes the step by itself (`playing`, `restarted`,
   `played`, `param`, `cable`, `key`, `probe`, `muted`, `distance`). Without one, Next goes on.
+  A `probe` or `distance` level can be asked to **hold** with `for` (seconds, counted only
+  while playing; leaving the range starts again): `{ when: "probe", box: "follower", name:
+  "sync_error", below: 0.03, for: 1 }` is "locked for a second". Use `for` whenever a live
+  value hovers near the level (it filters bursts); a `probe` with both `above` and `below`
+  must have it.
+- `choice`: instead of `until`, 2 to 4 answers (`label`, `reply`, one `correct: true`). A
+  pick shows ✓ or ✗ with the reply and counts as done, right or wrong (a guess is not a
+  test); skipping leaves the step undone. Ask about something the ear cannot settle, then
+  show it (lesson 6 asks, then draws the maps).
 - `after`: one sentence shown with a ✓ once the condition is met.
-- `widget`: a live picture (`twinDistance`, `returnMap`, `loopClock`, `orbitStrip`).
+- `widget`: a live picture (`twinDistance`, `returnMap`, `returnMaps`, `syncError`,
+  `loopClock`, `orbitStrip`). `returnMap` plots any Sample & hold (with the Chaos box it
+  samples, the faint curve of where its values can land); `returnMaps` puts two or more
+  side by side; `syncError` draws a voice's lock error on a log axis, with the lock lamp's
+  level dashed.
 - `button`: a labelled button inside the step that runs actions for the learner.
 
 ## Adding a lesson
@@ -164,6 +177,20 @@ What to notice:
 - `changed: true, by: 0.1` asks for a real turn of the knob, not a nudge.
 - Its catalog line: `{ id: "in-tune", title: "Why is it in tune?", promise: "An attractor
   has no pitch. Find out how it plays a note.", minutes: 3 }`.
+
+## Lessons 5 and 6: what the numbers had to say
+
+- "Two become one" claims only what `test/lessons.experiments.test.ts` measures on the
+  lesson's own patch: at Coupling 0, 12 %, 17 % and 22 % no lock in 12 s and the lamp stays
+  dark; at 35 %, 40 %, 50 % and 70 % locked within 1.1 s (one second under 3 %); turned
+  down to 15 % the pair parts within 2.5 s; through z at 60 %, 80 % and 100 % no lock. The
+  study says some Lorenz followers lock through z between κ 1 and 5 (22–50 %), half of them
+  onto the mirror image; this pair does not (median 26–32 %), so the lesson sets 80 % and
+  says "no lock at this pull", not "never".
+- "Chaos or noise?" uses its own patch because example 22's lead repeats one note (it
+  samples x at Lorenz's x section). Its two melodies play the same six notes at about 3.4
+  notes a second; the jump between neighbours in the return map is 1.2 of the spread for
+  the dice and 0.27 for the orbit (the test checks > 0.9 and < 0.35).
 
 ## A new widget or condition
 
