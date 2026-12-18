@@ -270,7 +270,7 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "pendulum_swing",
     title: "Pendulum Swing",
-    description: "Duffing's forced pendulum, plucked, its drive pushed by two slow LFOs.",
+    description: "Duffing's forced double-well spring, plucked, its drive pushed by two slow LFOs.",
     tags: ["rhythm", "movement", "effects"],
     system: "duffing",
     tryThis: "Take the cable out of the drive's Param input: the swing settles on one timbre.",
@@ -279,7 +279,7 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "01_voice_lorenz",
     title: "Lorenz Voice",
-    description: "Lorenz's 1963 weather model, playing one note.",
+    description: "Lorenz's 1963 convection model, playing one note.",
     tags: ["start here", "voice"],
     system: "lorenz",
     tryThis: "Turn Param slowly and listen to the timbre fold.",
@@ -441,7 +441,7 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "simplest_choir",
     title: "Simplest Choir",
-    description: "Sprott's jerk, the simplest chaos: a leader pulls a twin into unison.",
+    description: "Sprott's jerk, perhaps the simplest chaos: a leader pulls a twin into unison.",
     tags: ["chord", "drone", "science"],
     system: "sprottjerk",
     tryThis: "Unplug the twin's drive cable and hear the unison drift apart.",
@@ -450,7 +450,7 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "01_voice_moorespiegel",
     title: "Moore–Spiegel Voice",
-    description: "A parcel of gas in a star, bobbing and trading heat: an early chaos.",
+    description: "A parcel of fluid on a spring, trading heat: a toy model of a pulsating star.",
     tags: ["voice"],
     system: "moorespiegel",
     tryThis: "Switch the heard variable from x to z.",
@@ -474,7 +474,8 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "01_voice_sprottjerk",
     title: "Sprott's Jerk Voice",
-    description: "The simplest chaotic jerk equation: the purest tone in the catalog.",
+    description:
+      "What appears to be the simplest chaotic jerk equation: the purest tone in the catalog.",
     tags: ["voice"],
     system: "sprottjerk",
     tryThis: "Move Tonality to 0 and listen for the slow wobble.",

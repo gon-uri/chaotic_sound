@@ -178,13 +178,13 @@ export const presets: Readonly<Record<string, PresetText>> = {
   pendulum_swing: {
     title: "Vaivén del péndulo",
     description:
-      "El péndulo forzado de Duffing, pulsado, con su forzamiento empujado por dos LFO lentos.",
+      "El resorte forzado de doble pozo de Duffing, pulsado, con su forzamiento empujado por dos LFO lentos.",
     tryThis:
       "Quita el cable de la entrada Param del forzamiento: el vaivén se asienta en un solo timbre.",
   },
   "01_voice_lorenz": {
     title: "Voz de Lorenz",
-    description: "El modelo del clima de Lorenz, de 1963, tocando una nota.",
+    description: "El modelo de convección de Lorenz, de 1963, tocando una nota.",
     tryThis: "Gira Param despacio y oye cómo se pliega el timbre.",
   },
   "01_voice_rossler": {
@@ -294,13 +294,14 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   simplest_choir: {
     title: "El coro más simple",
-    description: "El jerk de Sprott, el caos más simple: un líder arrastra a un gemelo al unísono.",
+    description:
+      "El jerk de Sprott, quizá el caos más simple: un líder arrastra a un gemelo al unísono.",
     tryThis: "Desconecta el cable de Guía del gemelo y oye cómo el unísono se separa.",
   },
   "01_voice_moorespiegel": {
     title: "Voz de Moore–Spiegel",
     description:
-      "Una parcela de gas en una estrella, que sube, baja e intercambia calor: un caos temprano.",
+      "Una parcela de fluido sobre un resorte, que intercambia calor: un modelo de juguete de una estrella pulsante.",
     tryThis: "Cambia la Variable que suena de x a z.",
   },
   "01_voice_aizawa": {
@@ -317,7 +318,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   "01_voice_sprottjerk": {
     title: "Voz del jerk de Sprott",
-    description: "La ecuación jerk caótica más simple: el tono más puro del catálogo.",
+    description:
+      "La que parece ser la ecuación jerk caótica más simple: el tono más puro del catálogo.",
     tryThis: "Lleva la Tonalidad a 0 y escucha el vaivén lento.",
   },
 };
