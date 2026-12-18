@@ -67,6 +67,16 @@ function send(msg: ToWorklet): void {
   node?.port.postMessage(msg);
 }
 
+/**
+ * A key pressed or released on a Keyboard box (performance state, spec §6): never part of
+ * the patch, never an undo step. play/performer.ts decides what to send; before the first
+ * Play there is no worklet and the message is dropped (the performer sends the held notes
+ * again once the engine has loaded the patch).
+ */
+export function sendNote(type: "noteOn" | "noteOff", blockId: string, note: number): void {
+  send({ type, blockId, note });
+}
+
 // ---------------------------------------------------------------------------------------
 // Live probes (ADR 0017): the worklet sends a frame about 30 times a second while playing;
 // we decode it into the probe store (probes.ts) and give its buffer back for reuse.
