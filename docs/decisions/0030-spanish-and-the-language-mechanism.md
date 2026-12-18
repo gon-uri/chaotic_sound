@@ -42,7 +42,7 @@ Constraints:
 
 - All Spanish tables are gathered in `i18n/es.ts` (the "pack", typed `Pack` in
   `i18n/pack.ts`). It is loaded with a dynamic `import()`, so the build makes it a separate
-  file of 17.9 kB gzip.
+  file of 18.1 kB gzip.
 - Pack files import only types from the app, plus values from other `*.es.ts` files.
   A test checks this; otherwise app code would be duplicated into the pack.
 
@@ -55,7 +55,7 @@ Weights measured (first load, gzip):
 | top-level `await` of the pack | 306.4 kB (see below) |
 | app moved into a dynamically imported start module | 301.2 kB |
 | **chosen: English** | **294.5 kB** |
-| **chosen: Spanish reader** | 294.5 + 17.9 kB, fetched in parallel before the first paint |
+| **chosen: Spanish reader** | 294.5 + 18.1 kB, fetched in parallel before the first paint |
 
 Top-level `await` would be the simplest code, but with it the bundler (rolldown) stops
 merging shared chunks, and the app splits into about 30 files.
@@ -148,7 +148,7 @@ translated. That is the point.
 
 ## Consequences
 
-- English readers: +1.8 kB on first load. Spanish readers: one more file of 17.9 kB, at
+- English readers: +1.8 kB on first load. Spanish readers: one more file of 18.1 kB, at
   start.
 - Every English string change now asks for a Spanish one. A translation will lag only
   where someone writes an empty string, and that falls back to English.
