@@ -126,6 +126,7 @@ export {
   type GrowthFit,
   growthRate,
   integrateOrbit,
+  knobOfParam,
   localMaxima,
   type Orbit,
   type OrbitOptions,
