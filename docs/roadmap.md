@@ -142,9 +142,13 @@ edit the same file. The engine work is one agent, as in batch 1.
 | G | **First run and sharing**: a welcome with playable presets, a named preset gallery, a patch in a link, an attractor poster export | 1.5, 3.5 | 0023 |
 | H | **Stage** (a full-screen view of every voice's live orbit in 3D), an end-to-end browser test, installable and offline (PWA) | 3.3, 4.2, 4.3 | 0024 |
 
-Then, once E is merged: the **faces** of the five new boxes (on-screen keys, computer keys
-and Web MIDI; the envelope's curve; the Chaos box's live orbit with its section plane; the
-scale display), and presets that use them.
+All four are merged (2026-12-18): improvements 1.4, 1.5, 2.2 (engine side), 2.3, 2.6, 3.3,
+3.5, 4.2 and 4.3 (installable, offline, a size budget, a first accessibility check).
+Results and the choices to check: `REVIEW.md` section G3.
+
+Second phase, one agent (ADR 0025): the **faces** of the five new boxes (on-screen keys,
+computer keys and Web MIDI; the envelope's curve; the Chaos box's live orbit with its
+section plane; the scale display), and presets that use them.
 
 Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
 images; deploying the site stays a manual step.

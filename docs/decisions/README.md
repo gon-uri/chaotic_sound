@@ -34,6 +34,10 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0018](0018-effects-filter-delay-reverb.md) | Effect boxes: TPT filter, tape-slewed delay, 8-line Hadamard FDN reverb (spec v0.6) | Proposed |
 | [0019](0019-visual-identity-and-instrument-ui.md) | Visual identity and the instrument UI: rack-module boxes, rotary knobs, live screens, cables | Proposed |
 | [0020](0020-learn-more-exhibit.md) | Learn more as an exhibit: hero attractor, twins, orbit-diagram scrubber, fact cards | Proposed |
+| [0021](0021-playing-and-chaos-as-composer.md) | Playing and chaos as composer: gates, key events, Keyboard, Envelope, Chaos, Sample & hold, Quantizer (spec v0.7) | Proposed |
+| [0022](0022-editor-ergonomics.md) | Editor ergonomics: quick-add palette, clipboard, shortcuts, mute and solo, minimap, export length, recording | Proposed |
+| [0023](0023-first-run-presets-and-sharing.md) | First run and sharing: welcome, preset gallery, a patch in a link, attractor poster | Proposed |
+| [0024](0024-stage-e2e-and-pwa.md) | The Stage, end-to-end browser tests, installable and offline (PWA), an initial-load budget | Proposed |
 
 Template:
 

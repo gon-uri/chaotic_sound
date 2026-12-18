@@ -474,3 +474,127 @@ it on its own branch. `main` is untouched.
    not saved, not undone. A recorded performance could replay them later.
 6. **The app has one slot per new feature** (`welcome/`, `presets/`, `share/`, `stage/`,
    `pwa/`), so each agent owns its files. Nothing to decide; it explains the new folders.
+
+#### Results so far (four agents merged; the faces of the new boxes are being built)
+
+Checked together on the merged branch: `npm run check` clean, 939 engine tests and 232 web
+tests, 663 Python tests, the production build inside its size budget, and 7 end-to-end
+browser tests. Every golden file that existed before is byte-identical.
+
+**How to try it:** `npm run web`, then http://localhost:5174. New address flags: `?nowelcome`
+(skip the welcome) and `?nosw` (no offline worker). `npm run e2e` runs the browser tests.
+
+##### Playing boxes and key events (agent E, ADR 0021, spec v0.7)
+
+Keyboard, Envelope, Chaos, Sample & hold and Quantizer exist in both engines, with demos
+15–18 in the Examples. The port and parameter names are exactly those of the design page.
+Choices to check:
+
+1. **Keyboard**: one note at a time, last key wins, up to 16 held keys remembered.
+   Releasing a key falls back to the newest key still held, without a new attack. The pitch
+   stays after the last release, so a release tail keeps its note. `retrigger` (on by
+   default) restarts the envelope when a key is pressed over a held one. Glide: 2 ms to 1 s.
+2. **Key timing**: a key applies from the next 128 samples (about 2.7 ms at 48 kHz). Offline
+   renders can place keys on exact samples; the golden files use that to test the Keyboard
+   across engines.
+3. **Envelope**: analog shapes. The attack takes exactly its set time; decay and release
+   lose 60 dB in their set time; times run from 1 ms to 10 s. A new gate restarts the attack
+   from the current level, so fast notes never click.
+4. **Chaos box**: the knob's slew is capped at 0.25 s (without the cap a slow box would
+   answer the knob after minutes). The gate has a small hysteresis (0.01), so it cannot
+   chatter at the plane. `system` and `seed` restart the box; everything else is live.
+5. **Quantizer**: a tie goes to the lower note; a range that holds no note of the scale
+   allows every semitone instead of going silent.
+6. **What the study found** (`docs/studies/chaos-box.md`): at the default parameter every
+   output uses the whole range. Some sections are **clocks** (Rössler x and y, Chua y,
+   Rikitake z, and Duffing z, which is exact), others are **irregular triggers** (Lorenz x:
+   one rise every four loops on average, gaps of 2 to 12; Rikitake x: gaps up to 24 loops).
+   At the low end of the knob Chua and Rikitake collapse to one side and an output can sit
+   at 0 or 1.
+7. **The melody patch samples x when y crosses its plane**, not when x does: sampled at its
+   own crossing, x always equals the threshold and every note is the same. With y it is a
+   return map, which is the idea of a Poincaré section. *This is a nice thing to explain on
+   the Chaos box's help.*
+8. **The golden files gained two optional parts**: key events on exact frames, and the
+   first samples of every control output of the new boxes. Old files do not have them and
+   did not change.
+9. Demo 18 (a Keyboard and a voice) is silent in an offline render: it waits for keys. The
+   demo renderer and the golden vector play a short scripted phrase.
+
+##### Editor ergonomics (agent F, ADR 0022)
+
+Quick-add palette (double-click or A), a cable dropped on empty canvas offers only boxes it
+fits and adds one already connected, copy/cut/paste/duplicate through the system clipboard,
+mute (M) and solo (Shift+M), a minimap (N), fit (F), recording (R), export of 5 to 300 s
+with a progress bar, and a cheat sheet in Help (`?`). Choices to check:
+
+1. **Mute is saved in the patch file**, in the box's `ui` data (like its position); it is
+   not an undo step. Solo is not saved. The engines ignore `ui`, so **the Python lab and the
+   command-line renderer play muted boxes**; the editor's own WAV export honours mutes.
+2. **Solo is for voices only**: while a voice is soloed the other voices are silent, and
+   the effects and mixers after them keep working.
+3. **Undo no longer moves boxes.** Undoing a knob turn used to also put boxes back where
+   they were; now undo keeps positions and mutes as they are.
+4. **Recording** is 16-bit at the engine's rate, at most 10 minutes (about 115 MB at
+   48 kHz, kept in memory until Stop). Record while stopped starts Play.
+5. **Export** is always 48 kHz, 16-bit, at most 300 s.
+6. **A copied fragment is text** (JSON, format `chaotic-sound-fragment`), so it can be
+   pasted into another tab or a message. Pasting a whole patch adds its boxes to the
+   current one, without its Output.
+7. **A voice's id moved to the foot of its box**, so long system names fit in the title.
+   The open "More" section is drawn over the boxes below it.
+8. Not checked in a real browser: the system's own ⌘C/⌘V (the handlers were checked with
+   simulated events).
+
+##### First run and sharing (agent G, ADR 0023)
+
+A welcome with four presets that play at a press, a preset gallery (File → Presets…) with a
+picture, a description, tags and a hint per patch, a Share button, and a poster export in
+Learn more. Choices to check:
+
+1. **The eight new presets were designed without listening** and checked only by numbers
+   (no clipping, not silent, no safety reset). *They need your ear; rename or drop freely.*
+   Featured on the welcome: Strange Attractor Choir, Butterfly Wings, Double Scroll Echoes,
+   Butterfly Twins.
+2. **The welcome shows at each visit until it is used** (a preset played, or a button
+   chosen) or "Don't show again" is pressed. Closing it with ✕ or Esc means "not now".
+3. **Welcome wording**: "A synthesizer whose voices are chaotic equations from the history
+   of science, each tuned to a musical note." / "Weather, a circuit, a dynamo, a pendulum:
+   press one and listen."
+4. **Link format**: `…/#patch=1:<data>`. The patch travels in the part after `#`, which
+   browsers never send to a server. Links are 200 to 630 characters. A link is untrusted
+   input: it is size-bounded and validated by the engine before loading.
+5. **Poster**: A4 at 300 dpi, portrait or landscape, in the current theme's colours (Paper
+   prints as ink). It shows the catalog's parameter values, so Lorenz's default reads
+   ρ = 48.03, not the classic 28.
+
+##### Stage, browser tests, offline (agent H, ADR 0024)
+
+The Stage (toolbar, or S) shows every voice's orbit in 3D, drawn as it plays, brighter when
+louder. `npm run e2e` drives the installed Chrome through the main journey, the Stage,
+offline use and an accessibility check; CI has a new job for it. The app can be installed
+and works offline after one visit. Choices to check:
+
+1. **Stage layout**: a grid on a shallow arc (a ring looked striking but orbits hid each
+   other). Keys: S or Esc leave, H hides the labels, F is full screen, ←/→ show one voice.
+2. **Updates**: a new version installs in the background and a toast asks to reload.
+3. **The offline worker is written by hand** (about 110 lines) instead of using
+   `vite-plugin-pwa`, which would bring Workbox and its own configuration.
+4. **Size budget**: the build fails when the first load passes 300 kB gzipped JavaScript
+   (it is at 287 kB) or 14 kB CSS. The catalog (281 kB of JSON before compression) is the
+   largest part of it.
+5. **Two new development dependencies**: `@playwright/test` and `@axe-core/playwright`. No
+   browser is downloaded; the tests use the installed Chrome.
+6. Not checked: the new CI job on GitHub's Linux runner (it has no sound card), the
+   browser's install prompt, the update toast across a real redeploy.
+
+##### Things I found while merging
+
+1. **One browser test broke as expected** when the File menu became the preset gallery; I
+   updated it.
+2. **A report of memory allocated in the audio loop turned out to be temporary.** When a
+   patch first starts clipping, V8 re-compiles the loop and for some seconds it creates
+   garbage (about 1 KB per 128 samples); then it creates none. A new test pins the steady
+   state. Warming every code path before Play would remove the transient; not done.
+3. **The Filter allocated about 85 bytes per chunk** since batch 1 (agent E found and fixed
+   it; the test that should have caught it only failed when run alone).

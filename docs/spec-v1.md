@@ -766,7 +766,9 @@ The output jumps from note to note; the voice that reads it smooths the jump (§
     touched. A block whose gain is 1 and stays 1 is not multiplied at all. The Output
     block, blocks without an audio output and unknown ids are ignored. A mute belongs to
     the block id: edits and resets keep it (also when the block is rebuilt), removing the
-    block forgets it, and a load starts with nothing muted.
+    block forgets it, and a load starts with nothing muted. An editor may remember mutes
+    in a block's `ui` object (the web editor writes `ui.muted`); engines ignore `ui`, so
+    an offline render plays a muted block unless the editor leaves its cables out.
   - **Key events** (`EnginePort.noteOn(id, note)` and `noteOff(id, note)`, with `note` a
     MIDI number). They go to a Keyboard box (§4.10); an unknown id or a block without keys
     ignores them. An event has no time stamp: it applies from the next sample the engine

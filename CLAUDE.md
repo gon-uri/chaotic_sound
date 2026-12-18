@@ -9,17 +9,23 @@ musicians curious about math.
 ## Status
 
 - Phase 1 is done: the Python reference engine, analysis and catalog v2 in `lab/`. The spec is
-  v0.6: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
-  0014), and the effect boxes Filter, Delay and Reverb (ADR 0018).
+  v0.7: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
+  0014), the effect boxes Filter, Delay and Reverb (ADR 0018), and the playing boxes
+  Keyboard, Envelope, Chaos, Sample & hold and Quantizer with gates and key events (ADR
+  0021).
 - Phase 2 is done for the engine: the TypeScript engine in `packages/engine/`, verified
   against the golden vectors and run live in the browser through `apps/playground/`. It
-  also reports live probes for the displays (ADR 0017).
+  also reports live probes for the displays (ADR 0017) and takes performance state that is
+  not part of a patch: mutes and key events (spec §6).
 - Phase 3 is under way in `apps/web/` (React + React Flow + Zustand): the instrument UI
   with live screens on every box and three themes (ADR 0019, `docs/design/web-app.md`,
-  `docs/design/visual-identity.md`), and Learn more as an exhibit with an Atlas of the
-  systems (ADR 0020; Three.js, KaTeX).
+  `docs/design/visual-identity.md`), Learn more as an exhibit with an Atlas of the systems
+  (ADR 0020; Three.js, KaTeX), the editor's palette, clipboard, shortcuts, mute/solo and
+  recording (ADR 0022), a welcome, a preset gallery, share links and a poster (ADR 0023),
+  and the Stage, end-to-end tests and an offline, installable build (ADR 0024).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
-  Batch 1 is done on branch `improve/batch-1`; batch 2 is proposed there.
+  Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
+  batch 1). Neither is merged into `main`.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map
@@ -33,6 +39,7 @@ musicians curious about math.
 - `catalog/`: generated JSON (systems, ranges, tuning tables). It is the contract between the
   lab and the engines. Never edit it by hand; regenerate it.
 - `examples/patches/`: demo patches (patch JSON). They double as cross-engine fixtures.
+  Presets that only the editor ships live in `apps/web/src/presets/patches/`.
 - `examples/golden/`: reference vectors exported by the Python lab for cross-engine tests,
   and the golden-only fixture patches (`patches/`). Generated; never hand-edited.
 - `examples/documents.json`: hand-written edge-case patch documents with their expected
@@ -58,7 +65,11 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
   for development: `?mute` (the engine runs, the speakers stay silent: use it for every
   automated check), `?fakeprobes` (simulated live data), `?genericfaces` (every box with the
   generic face that a new block type gets)
-- `npm run build:web`: the production build of the editor
+- `npm run build:web`: the production build of the editor (it fails when the first load
+  grows past the size budget in `apps/web/scripts/check-budget.ts`)
+- `npm run e2e`: end-to-end browser tests (Playwright driving the installed Chrome against
+  the production build; not part of `npm test`). More address flags: `?nowelcome` (skip the
+  welcome), `?nosw` (no offline service worker)
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
 - The `.claude/launch.json` configs call Node by absolute path, because `~/.local/bin` may not
   be on the app's PATH.
