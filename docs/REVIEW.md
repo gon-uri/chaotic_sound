@@ -352,6 +352,43 @@ Choices to check:
    step; a sweep experiment adds undo entries; windows thinner than a diagram column
    (Lorenz's) do not show.
 
-#### Engine probe (agent A, ADR 0017) and effects (agent D, ADR 0018)
+#### Engine probe (agent A, ADR 0017)
 
-To be added when their branches are merged.
+What changed: the engine can report what every box is doing. `EnginePort` gains
+`setProbing`, `probeLayout` and `readProbes`: plain data and one flat buffer, so a C++ core
+can implement them too. The worklet sends a frame 30 times a second while playing; the
+screens, the live knob arcs and the meters read it.
+
+Checked: the sound is bit-identical with probes on, off, or toggled (every demo patch);
+nothing is allocated on the audio thread; probing costs 1–2% more CPU and nothing when off.
+
+Choices to check:
+
+1. **The transport** is a transferred `Float32Array` per frame, recycled through a pool of
+   four buffers (about 3 kB per dynamical box per frame). A `SharedArrayBuffer` ring would be
+   the textbook answer, but GitHub Pages cannot send the headers it needs. *Keep.*
+2. **`hz` is the fundamental actually heard**: with pitch lock off it moves with the knob.
+3. **The trail**: about 32 points per oscillation and 256 points, whatever the note.
+4. **The two golden checks that read TypeScript internals now go through the port** (initial
+   states, modulator outputs). This closes the open item of B5.8 and B7.8. The modulator
+   check now reads one sample at a time, so it no longer exercises chunk boundaries there.
+5. **A knob tick is validated by building only the box that changed** (0.06 ms instead of up
+   to 1 ms with 16 voices). It relies on cables not depending on parameters, which holds
+   today; a test compares it with the full validation for every parameter of every box.
+6. **CI runs on every push to `main`** now that the repository is public. This answers
+   B2 (e).
+
+#### Two changes of mine after merging (audio bridge)
+
+1. **The engine runs at most at 96 kHz.** Your audio interface runs at 352.8 kHz, and the
+   engine used the device's rate, so every voice cost seven times more than at 48 kHz. The
+   app now asks for the device's rate divided by a whole number (352.8 kHz → 88.2 kHz,
+   192 kHz → 96 kHz; 44.1 and 48 kHz are unchanged), and the browser converts. The status bar
+   shows the rate in use. *To decide: 96 kHz as the cap (my choice: it keeps some extra
+   headroom against aliasing in the top octave), or 48 kHz to halve the cost again.*
+2. **Probing pauses only after the page has been hidden for a second**, because pausing
+   restarts the trails and browsers report "hidden" for an instant on some window operations.
+
+#### Effects (agent D, ADR 0018)
+
+To be added when its branch is merged.
