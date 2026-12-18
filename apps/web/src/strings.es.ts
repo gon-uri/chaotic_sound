@@ -313,6 +313,7 @@ export const app: Shape<AppStrings> = {
       : `una subida cada ${count} vueltas, más o menos (${every})`,
   sectionRises: (count: string, every: string): string =>
     `unas ${count} subidas por vuelta (${every})`,
+  sectionNotes: { oncePerBurst: "con el umbral cerca del 30 % sube una vez por ráfaga" },
   periodHint: "Lo que tarda una vuelta del atractor: el tempo de la música que escribe",
   thresholdHint: "Dónde corta el plano a la órbita: 50 % es la media de la variable",
   outputs: "Salidas",

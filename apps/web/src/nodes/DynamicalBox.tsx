@@ -1,6 +1,6 @@
 /** The dynamical box (spec §4.2): a chaotic system tuned to a note. */
 
-import { audioVariables, defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
+import { audioVariables, defaultParam, getSystem, SYSTEMS, servesBox } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
@@ -66,8 +66,16 @@ export const PARAM_SYMBOLS: Readonly<Record<string, string>> = {
   gamma: "γ",
 };
 
-/** The systems, named in the reader's language (built at render time, after the pack loaded). */
-const systemOptions = () => SYSTEMS.map((s) => ({ value: s.name, label: systemName(s) }));
+/**
+ * The systems a voice may run (spec v0.9 §7 `boxes`: not the Hindmarsh–Rose neuron, which
+ * only the Chaos box runs), named in the reader's language (built at render time, after the
+ * pack loaded).
+ */
+const systemOptions = () =>
+  SYSTEMS.filter((s) => servesBox(s, "dynamical")).map((s) => ({
+    value: s.name,
+    label: systemName(s),
+  }));
 
 const two = (v: number): string => v.toFixed(2);
 const percent = (v: number): string => `${Math.round(v * 100)} %`;
