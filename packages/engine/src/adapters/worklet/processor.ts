@@ -50,6 +50,9 @@ class ChaoticSoundProcessor extends AudioWorkletProcessor {
           this.restartClock();
           this.send({ type: "loaded" });
           break;
+        case "addSystems":
+          this.engine.addSystems(msg.part);
+          break;
         case "edit":
           this.engine.edit(msg.edit);
           break;

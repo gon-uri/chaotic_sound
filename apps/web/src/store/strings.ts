@@ -12,9 +12,6 @@ const en = {
   retry: "Retry",
   /** Play was pressed, but the patch's systems could not be downloaded. */
   playFailed: "Could not load the patch's systems, so it cannot play yet. Check the connection.",
-  /** A page that needs every system (Learn more, the Atlas) while they download. */
-  loadingAll: "Loading the systems…",
-  failedAll: "Could not load the systems. Check the connection.",
   /** The editor's message when a change waits for a system that could not be loaded. */
   changeFailed: (name: string) =>
     `Could not load ${name}, so the change was not made. Check the connection and try again.`,

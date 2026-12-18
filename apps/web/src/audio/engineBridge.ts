@@ -18,8 +18,9 @@ import { xt } from "../i18n/strings.ts";
 import { catalogDocument, systemsOf } from "../store/catalog.ts";
 import { onEngineMessage, patchReady, usePatchStore } from "../store/patchStore.ts";
 import { ks } from "../store/strings.ts";
-import { clearProbes, publishProbes } from "./probes.ts";
+import { clearProbes, getProbe, onProbeFrame, publishProbes } from "./probes.ts";
 import { engineRate } from "./sampleRate.ts";
+import { WorkletCatalog } from "./workletCatalog.ts";
 
 export interface AudioState {
   playing: boolean;
@@ -46,6 +47,15 @@ let analyser: AnalyserNode | null = null;
  * (the analyser and the probes still see the sound). For tests and unattended checks.
  */
 const MUTED = new URLSearchParams(globalThis.location?.search ?? "").has("mute");
+
+/**
+ * With `?mute` (tests only), the end-to-end tests can read the live probes: they check that
+ * a voice keeps running while another one changes (e2e/catalog.spec.ts). Two functions on
+ * the page's global object; nothing else is exposed, and never without `?mute`.
+ */
+if (MUTED) {
+  (globalThis as { chaoticSoundProbes?: unknown }).chaoticSoundProbes = { getProbe, onProbeFrame };
+}
 
 /**
  * The master output as the Web Audio analyser sees it (waveform and spectrum of the final
@@ -201,43 +211,33 @@ useEditorStore.subscribe((s, prev) => {
 });
 
 // ---------------------------------------------------------------------------------------
-// The catalog in the worklet (ADR 0032). The engine there gets its catalog with each `load`
-// and keeps it for the edits that follow. Systems download on demand, so a later edit can
-// name a system the worklet was never given: then we send a `load` of the whole patch, with
-// the bigger catalog, instead of the edit. The voices restart, once per new system.
+// The catalog in the worklet (ADR 0032, ADR 0034). The engine there gets its catalog with
+// each `load` and keeps it for the edits that follow. Systems download on demand, so a
+// later edit can name a system the worklet was never given: then we first send those
+// systems (`addSystems`), then the edit. Nothing restarts: only the box whose system
+// changed gets a new block, as with any system change.
 
-/** The systems in the catalog the worklet received with its last `load`. */
-let workletSystems: ReadonlySet<string> = new Set();
-/** True from a replacing `load` to the end of the current task (see below). */
-let replaced = false;
+const workletCatalog = new WorkletCatalog();
 
 /** Load the store's patch into the worklet, with every system downloaded so far. */
 function sendLoad(): void {
   send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
-  workletSystems = new Set(Object.keys(catalogDocument.systems));
+  workletCatalog.loaded(catalogDocument);
   sendAllMutes();
 }
 
 // Forward every accepted patch change to the worklet (if it is running).
 onEngineMessage((msg) => {
-  // The store sends the messages of one change together, after it has updated the patch.
-  // A `load` sent in place of the first of them already holds the result of all of them,
-  // so the rest of that change is skipped (a microtask runs once the change is done).
-  if (replaced && msg.type !== "load") return;
   if (msg.type !== "load" && node !== null) {
-    const doc = usePatchStore.getState().doc;
-    if (systemsOf(doc).some((n) => !workletSystems.has(n))) {
-      sendLoad();
-      replaced = true;
-      queueMicrotask(() => {
-        replaced = false;
-      });
-      return;
-    }
+    // The store sends an edit after it has updated its patch, and only once every system
+    // that patch names is downloaded (its queue waits for them): send the ones the worklet
+    // lacks first.
+    const add = workletCatalog.before(systemsOf(usePatchStore.getState().doc), catalogDocument);
+    if (add !== null) send(add);
   }
   send(msg);
   if (msg.type === "load") {
-    workletSystems = new Set(Object.keys(msg.catalog.systems));
+    workletCatalog.loaded(msg.catalog);
     sendAllMutes();
   }
   // A removed block's mute is forgotten by the engine: forget it here too.
@@ -284,6 +284,7 @@ export async function play(): Promise<void> {
       dead = false;
       probeLayout = null; // the new worklet sends its own
       probing = false;
+      workletCatalog.forget(); // the new worklet has no catalog until its first load
     }
     if (ctx === null) {
       ctx = await createContext();

@@ -176,7 +176,7 @@ export function loadSystems(names: Iterable<string>): Promise<void> {
   return loader.loadAll([...names].filter(isKnownSystem));
 }
 
-/** Every system (Learn more and the Atlas show them all). */
+/** Every system (the unit tests' setup; the app itself asks for the ones it shows). */
 export function loadAllSystems(): Promise<void> {
   return loader.loadAll(SYSTEM_NAMES);
 }

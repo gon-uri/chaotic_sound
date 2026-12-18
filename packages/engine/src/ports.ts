@@ -51,6 +51,18 @@ export interface EnginePort {
    */
   load(patch: PatchDocument, catalog: CatalogDocument, sampleRate: number): void;
   /**
+   * Hand more catalog systems to a loaded engine (ADR 0034). `part` is a catalog document
+   * (same format and version) that holds only the new systems. Each new entry is checked
+   * against its system, as a block would check it; a system the engine already knows is
+   * ignored (blocks rebuilt later keep using the entry they were built from). Nothing else
+   * changes: every block keeps its state and the sound is sample-for-sample what it would
+   * have been. Call it between `process` calls, then send the edit that uses the system.
+   * Atomic: on an error (CatalogError; RangeError for a system without a kernel; PatchError
+   * when no patch is loaded) nothing changes.
+   * The next `load` replaces the catalog, added systems included.
+   */
+  addSystems(part: CatalogDocument): void;
+  /**
    * Apply an edit; blocks it does not touch keep their state. A `setParams` edit of live
    * settings (knobs, pitch settings; spec §6) updates the running block. Atomic, like load.
    */

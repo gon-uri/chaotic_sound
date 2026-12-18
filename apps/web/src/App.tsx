@@ -9,7 +9,6 @@ import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
-import { SYSTEM_NAMES } from "./store/catalog.ts";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { ks, systemLabel } from "./store/strings.ts";
@@ -18,7 +17,6 @@ import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
-import { SystemsGate } from "./ui/SystemPending.tsx";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
 
@@ -128,34 +126,16 @@ function StatusBar(): ReactNode {
 }
 
 function LearnMoreSlot(): ReactNode {
-  // One lazy chunk serves the Learn-more page (from a box or by system) and the Atlas.
+  // One lazy chunk serves the Learn-more page (from a box or by system) and the Atlas. It
+  // downloads the tables of the system it shows, and nothing else (ADR 0034).
   const open = useUiStore(
     (s) => s.learnMoreBlock !== null || s.learnMoreSystem !== null || s.atlasOpen,
   );
-  // It shows any system (the Atlas shows them all): it opens once every system's tables
-  // are here (ADR 0032). Its code downloads at the same time (an import runs only once).
   if (!open) return null;
-  void loadLearnMore().catch(() => undefined); // a failure shows when <LearnMore> renders
-  const close = (): void => {
-    useUiStore.getState().closeLearnMore();
-    useUiStore.getState().setAtlas(false);
-  };
   return (
-    <SystemsGate
-      names={SYSTEM_NAMES}
-      frame={(message) => (
-        <div className="modal-backdrop systems-wait">
-          {message}
-          <button type="button" className="lx-button" onClick={close}>
-            {t.close}
-          </button>
-        </div>
-      )}
-    >
-      <Suspense fallback={<div className="modal-backdrop" />}>
-        <LearnMore />
-      </Suspense>
-    </SystemsGate>
+    <Suspense fallback={<div className="modal-backdrop" />}>
+      <LearnMore />
+    </Suspense>
   );
 }
 
