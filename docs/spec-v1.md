@@ -4,7 +4,10 @@
   box's `range` setting can be `route`, where the knob travels from a period-1 limit cycle
   through the period-doubling cascade into chaos, with the note held (§4.2 "Range"), from
   the catalog's new per-system `route` object (§7). With the default `range` (`chaos`) every
-  v0.8 patch renders bit-identically. v0.8 added **coupling** (ADR 0026): one Dynamical box can
+  v0.8 patch renders bit-identically. v0.9 also adds **drive loops** (ADR 0039): Dynamical
+  boxes may drive each other through `sync` → `drive` cables (two voices, or a ring), and
+  the members of a loop are integrated together, stage by stage (§3, §4.2 step 6 "Drive
+  loops", §6); a patch without a drive loop renders bit-identically. v0.8 added **coupling** (ADR 0026): one Dynamical box can
   pull another onto its orbit through a `drive` input, a `sync` output, a `coupling` knob and
   a `couple` setting (§4.2), with the catalog field `default_coupling` (§7); and two boxes,
   **Noise** and **Ring modulator** (§4.15, §4.16). A box without a `drive` cable is
@@ -51,7 +54,7 @@ Not in v1 (see the roadmap): modulator properties (duty, min/max, phase), effect
 other than the three above (chorus, distortion, …), feedback cables, MIDI devices (keys
 arrive as performance events with MIDI note numbers, §6; no velocity, no pitch bend),
 polyphony (one note per Keyboard box), a step sequencer, oversampling, and languages other
-than English, and mutual coupling (each of two voices pulling the other, §4.2).
+than English.
 
 ## 2. Glossary
 
@@ -106,7 +109,11 @@ than English, and mutual coupling (each of two voices pulling the other, §4.2).
 - **Override.** A connected cable replaces its knob's value.
 - **Graph.**
   - It must be acyclic (no feedback cables in v1; the Delay and Reverb boxes keep their
-    feedback inside).
+    feedback inside), except for **drive loops** (v0.9, ADR 0039): a cycle whose boxes are
+    all Dynamical and whose cables all go from a `sync` output to a `drive` input. Since
+    `drive` takes one cable, such a cycle is a ring: two voices driving each other, or
+    three or more each driving the next. A box driving itself is refused, and so is every
+    other cycle (through `out`, an effect, a Sum, …).
   - It has exactly one Output block, which may have no cable, in which case it renders
     silence.
   - Block ids are non-empty strings without `.` that have a UTF-8 encoding (no unpaired
@@ -255,6 +262,28 @@ Per chunk and per sample i:
      `coupling` cable is connected and c_s = 0. Otherwise it is added on every sample of the
      chunk (also where ε = 0). The leader is processed first (topological order, §6), so
      a follower reads the leader's state of the same sample: there is no delay.
+   - **Drive loops** (v0.9, ADR 0039). The members of a drive loop (§3) are processed as
+     one unit. Each member runs steps 1–5 alone, and its coupling items 1 and 4 (c_s from
+     the smoother in **every** chunk: the skip rule does not apply, a knob at 0 gives
+     ε = 0) together with s_v, μ_v and B = 1.2·π_v at u_s. Then, per sample:
+     1. every member m sets its parameter, and N = the largest of the members'
+        n_sub (computed as above from each member's own Δτ_m and h_max,m); member m takes
+        h_m = Δτ_m/N, or h_m = 0 if its Δτ_m is non-finite or negative;
+     2. the loop takes N **joint** RK4 steps. In each stage q, first every member
+        evaluates its right-hand side at its stage point (point_1 = x, point_2,3 =
+        x + (0.5·h)·k, point_4 = x + h·k3, as above); then each member m adds
+        ε_m·(v★_m − point_q,m[j_m]) to k_q,m[j_m], with v★_m computed by items 2–3 from
+        d = s_v,src·(point_q,src[j_src] − μ_v,src), the `sync` value its source member
+        would have **at that stage point** (src = the member whose `sync` cable enters m's
+        `drive`; d NaN → 0). So the exchange has no delay: this is classical RK4 of the
+        joint system in real time, every member's step spanning the same 1/(N·fs) seconds;
+     3. each member then wraps its phases, runs its own safety check and reset (step 8)
+        and records its state.
+
+     Each member then runs step 7 alone (its `out` and its `sync`). The `drive` cables of
+     a loop carry the members' `sync` like any cable (other boxes may read them), but the
+     members do not read them as inputs. ε, s_v, μ_v and B are held for the sample. A
+     member's mute (§6) does not touch the exchange.
 7. **Audio.**
    - Per channel, the level-normalized signal r = s(u_s) · (x_obs − μ(u_s)), with
      s(u) = min(0.25/σ(u), 0.8/π(u)).
@@ -832,7 +861,9 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
 ## 6. Processing model
 
 - Blocks are processed in topological order (Kahn's algorithm, ties broken in file order),
-  a chunk of samples at a time.
+  a chunk of samples at a time. A drive loop (§3, v0.9) is one node of that order, placed
+  at its first member in file order, and its members are processed together (§4.2 step 6
+  "Drive loops"); without loops the order is unchanged.
 - **Output must not depend on the chunk size.** Chunks of 1, 128 or 4096 samples give
   bit-identical output in a given engine.
 - All blocks start at t = 0 when playback or a render starts.
@@ -856,7 +887,10 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     variable's value). Turning `coupling` to 0 glides out like `tonality`; the term is
     skipped once c_s has reached 0. A `drive` cable connected live fades the coupling in
     from 0 over the step 2 smoother; removing it drops the term at the next chunk (the
-    orbit stays continuous: only its derivative changes). Edits of the leader never
+    orbit stays continuous: only its derivative changes). A cable that closes or opens a
+    drive loop (v0.9) changes how the members are processed from the next chunk; they keep
+    their state (in a loop the coupling smoother runs in every chunk, so it fades in from
+    where it was). Edits of the leader never
     reset the follower, and the other way round.
   - **Noise and Ring modulator** (§4.15, §4.16): `color`, `amp` and `mix` are live knobs
     (their smoothers); the Noise box's `seed` recreates the block.
