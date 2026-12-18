@@ -1,0 +1,96 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "lfo",
+      "type": "modulator",
+      "params": {
+        "period_s": 0.03
+      }
+    },
+    {
+      "id": "a",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "b",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "E4"
+      }
+    },
+    {
+      "id": "ring",
+      "type": "ringmod"
+    },
+    {
+      "id": "half",
+      "type": "ringmod",
+      "params": {
+        "mix": 0.3
+      }
+    },
+    {
+      "id": "full",
+      "type": "ringmod"
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.5
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "a.out",
+      "to": "ring.a"
+    },
+    {
+      "from": "b.out",
+      "to": "ring.b"
+    },
+    {
+      "from": "lfo.out",
+      "to": "ring.mix"
+    },
+    {
+      "from": "a.out",
+      "to": "half.a"
+    },
+    {
+      "from": "b.out",
+      "to": "full.a"
+    },
+    {
+      "from": "a.out",
+      "to": "full.b"
+    },
+    {
+      "from": "ring.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "half.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "full.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}
