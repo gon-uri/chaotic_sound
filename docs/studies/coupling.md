@@ -180,7 +180,7 @@ amplitudes stay chaotic.
 ### Q6. Cost and stability
 
 - **Cost** (reference kernels, numba): the coupled RK4 step costs 1.01–1.24× the plain
-  one (Lorenz 62 → 71 ns). In the TypeScript engine a coupled box costs 1.04–1.14× a free
+  one (Lorenz 62 → 71 ns). In the TypeScript engine a coupled box costs 1.17–1.21× a free
   one per 128-sample quantum (`packages/engine/bench/kernels.ts`, last table), and a box
   without a drive cable is unchanged (Lorenz 46.6 → 47.1 µs per quantum, within noise).
 - **Stability: no extra sub-steps are needed.** Per sub-step, ε·h = κ·h/P. The engine's

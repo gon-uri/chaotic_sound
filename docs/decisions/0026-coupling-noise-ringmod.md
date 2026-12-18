@@ -76,7 +76,7 @@ golden file (byte-identical); mutual coupling stays out (a cycle needs a chunk o
 - Two voices can now be heard synchronizing (demos 19–21), different systems lock their
   phases (demo 20), and a follower a fifth away is captured into unison (demo 21). Noise
   gives the lessons an honest comparison: random against chaotic (demo 22).
-- A coupled voice costs 1.04–1.14× a free one in the TypeScript engine; a free voice is
+- A coupled voice costs 1.17–1.21× a free one in the TypeScript engine; a free voice is
   unchanged.
 - The web editor must show the new ports and settings (`drive`, `sync`, `coupling`,
   `couple`) and the two new boxes; the engine's interface for it is in the batch-3 report.

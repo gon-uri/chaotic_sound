@@ -60,6 +60,34 @@ export function couplingPullsPerLoop(c: number): number {
 }
 
 /** Set the first `n` values of `a` to `v` and return `a` (a plain loop: `fill` boxes `v`). */
+/**
+ * sync = s_v·(v − μ_v) of variable `j` after the advance (spec §4.2 step 7), with the tables
+ * of v at u_s written to `sigma`, `peak` and `mu` (the probe reads them). A module function
+ * that takes only arrays and integers: Dynamical.process stays small enough for V8 to inline
+ * its other calls, and nothing here can box a number if V8 does not inline this one.
+ */
+function syncSignal(
+  u: Float64Array,
+  grid: Float64Array,
+  t: ObservableTable,
+  traj: Float64Array,
+  dim: number,
+  j: number,
+  sigma: Float64Array,
+  peak: Float64Array,
+  mu: Float64Array,
+  out: Float64Array,
+  n: number,
+): void {
+  interpInto(u, grid, t.std, sigma, n);
+  interpInto(u, grid, t.peak, peak, n);
+  interpInto(u, grid, t.mean, mu, n);
+  for (let i = 0; i < n; i++) {
+    const scale = Math.min(RMS_TARGET / sigma[i]!, PEAK_TARGET / peak[i]!);
+    out[i] = scale * (traj[i * dim + j]! - mu[i]!);
+  }
+}
+
 function setAll(a: Float64Array, v: number, n: number): Float64Array {
   for (let i = 0; i < n; i++) a[i] = v;
   return a;
@@ -478,9 +506,7 @@ export class Dynamical implements BlockRuntime {
     }
 
     // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
-    this.prepareDrive(n, dIn, cIn);
-    this.resets += this.integrate(this.rk4, n);
-    this.syncOut(n);
+    this.resets += this.advance(n, dIn, cIn);
 
     // 7. Level-normalized signal, tonality mix, amp curve, then the DC blocker.
     const tRaw = tIn ?? setAll(this.tRaw, this.knobTonality, n);
@@ -536,22 +562,47 @@ export class Dynamical implements BlockRuntime {
   }
 
   /**
-   * Coupling of this chunk (spec §4.2 step 6): fills ε and v★ and sets `couple1[0]` to the
-   * coupled index, or to −1 when the term is skipped (no drive cable; or knob 0, no coupling
-   * cable and c_s = 0 at the chunk start). The tables of `couple` at u_s are kept for `sync`.
+   * Step 6 and the `sync` output: coupling, integration, then sync; returns the safety
+   * resets. One call from process() (not three): V8 inlines a smaller process() more
+   * fully, and an un-inlined call that takes a number field (`this.alpha`) can box it.
    */
-  private prepareDrive(n: number, dIn: PortSignal | null, cIn: Float64Array | null): void {
+  private advance(n: number, dIn: PortSignal | null, cIn: Float64Array | null): number {
+    this.driven = dIn !== null;
+    if (dIn === null) {
+      this.cState[0] = 0; // a drive cable connected later fades in from 0
+      this.couple1[0] = -1;
+    } else {
+      this.prepareDrive(n, dIn, cIn);
+    }
+    const resets = this.integrate(this.rk4, n);
+    const t = this.coupleTable;
+    syncSignal(
+      this.u,
+      this.entry.uGrid,
+      t,
+      this.traj,
+      this.dim,
+      this.coupleIndex,
+      this.cSigma,
+      this.cPeak,
+      this.cMu,
+      this.sync,
+      n,
+    );
+    return resets;
+  }
+
+  /**
+   * Coupling of a chunk with a drive cable (spec §4.2 step 6): fills ε and v★ and sets
+   * `couple1[0]` to the coupled index, or to −1 when the term is skipped (knob 0, no
+   * coupling cable and c_s = 0 at the chunk start).
+   */
+  private prepareDrive(n: number, dIn: PortSignal, cIn: Float64Array | null): void {
     const t = this.coupleTable;
     const grid = this.entry.uGrid;
     interpInto(this.u, grid, t.std, this.cSigma, n);
     interpInto(this.u, grid, t.peak, this.cPeak, n);
     interpInto(this.u, grid, t.mean, this.cMu, n);
-    this.driven = dIn !== null;
-    if (dIn === null) {
-      this.cState[0] = 0; // a drive cable connected later fades in from 0
-      this.couple1[0] = -1;
-      return;
-    }
     const on = cIn !== null || this.knobCoupling > 0 || this.cState[0] !== 0;
     const cRaw = cIn ?? setAll(this.cRaw, this.knobCoupling, n);
     onePole(cRaw, this.cState, this.alpha, this.cs, n);
@@ -569,16 +620,6 @@ export class Dynamical implements BlockRuntime {
       this.eps[i] = (COUPLING_C * (c * c)) / this.periodU[i]!;
     }
     this.couple1[0] = on ? this.coupleIndex : -1;
-  }
-
-  /** sync = s_v·(v − μ_v) of the variable `couple` after the advance (spec §4.2 step 7). */
-  private syncOut(n: number): void {
-    const dim = this.dim;
-    const j = this.coupleIndex;
-    for (let i = 0; i < n; i++) {
-      const scale = Math.min(RMS_TARGET / this.cSigma[i]!, PEAK_TARGET / this.cPeak[i]!);
-      this.sync[i] = scale * (this.traj[i * dim + j]! - this.cMu[i]!);
-    }
   }
 
   /** Probe work for the chunk just rendered (only while probing). */

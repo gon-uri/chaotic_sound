@@ -93,7 +93,7 @@ C = 20. (2) A few loops at the default 0.5 (Duffing: about 800 near its threshol
 and level unchanged. (3) Generalized synchronization: errors of 0.3–7%, two followers agree
 exactly. (4) No 2:1 or 3:2 locking; instead the follower is captured into unison
 (demo `21_captured`). (5) Phase synchronization, PLV 0.9–0.99 at c = 0.7–1 (demo
-`20_leader_and_choir`). (6) 1.04–1.14× per coupled voice; no extra sub-steps.
+`20_leader_and_choir`). (6) 1.17–1.21× per coupled voice; no extra sub-steps.
 
 ## Two small boxes that come along
 

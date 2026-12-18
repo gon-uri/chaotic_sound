@@ -73,7 +73,11 @@ parameter properties.
   `reset()` and reuse typed arrays. Hot loops use typed arrays and scalar locals, no closures.
   In V8 also avoid, inside sample loops, calling a function that returns a number, writing
   a number into an object field, and `fill(v)`: each can box the number. Batch per chunk
-  (`interpInto`, `Glide.fill`) instead. `live.test.ts` measures this. That is also what keeps
+  (`interpInto`, `Glide.fill`) instead. `live.test.ts` measures this. Keep
+  `Dynamical.process` small: V8 inlines its calls within a total budget, and a call it stops
+  inlining boxes the numbers passed to it (seen 2026-12-18 with the coupling code). New
+  per-chunk work goes into module functions that take only arrays and integers
+  (`syncSignal`), or into branches that run only when needed (`prepareDrive`). That is also what keeps
   a C++ port mechanical.
 - **Readable for a Python programmer.** Comment TypeScript idioms when they first appear:
   `x!` means "this is not undefined" (needed with `noUncheckedIndexedAccess`); `import type`

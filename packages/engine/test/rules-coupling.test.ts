@@ -34,7 +34,11 @@ function pair(
     [
       ...(extra.blocks ?? []),
       { id: "a", type: "dynamical", params: { system } },
-      { id: "b", type: "dynamical", params: { system, ...follower } as Record<string, never> },
+      {
+        id: "b",
+        type: "dynamical",
+        params: { system, ...follower } as unknown as Record<string, never>,
+      },
       { id: "mix", type: "sum", params: { gain: 0.5 } },
       { id: "out", type: "output" },
     ],
