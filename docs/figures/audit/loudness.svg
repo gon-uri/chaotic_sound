@@ -1,226 +1,236 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 896" width="640" height="896" font-family="Helvetica,Arial,sans-serif" font-size="10">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 961" width="640" height="961" font-family="Helvetica,Arial,sans-serif" font-size="10">
 <title>Integrated loudness of every patch (BS.1770-4), with the presets' window</title>
-<rect width="640" height="896" fill="#fbfaf7"/>
+<rect width="640" height="961" fill="#fbfaf7"/>
 <text x="190" y="14" font-weight="bold">Integrated loudness (LUFS), 30 s renders</text>
 <text x="190" y="27" fill="#555">shaded: the presets' window -18.5 … -13.5 LUFS; ● preset ● lesson ● demo; ring = flagged</text>
-<rect x="514.4545454545455" y="30" width="39.09090909090901" height="836" fill="#d9ecd9"/>
-<line x1="534" x2="534" y1="30" y2="866" stroke="#7bb27b"/>
-<line x1="190" x2="190" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="190" y="884" text-anchor="middle" fill="#777">-60</text>
-<line x1="268.1818181818182" x2="268.1818181818182" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="268.1818181818182" y="884" text-anchor="middle" fill="#777">-50</text>
-<line x1="346.3636363636364" x2="346.3636363636364" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="346.3636363636364" y="884" text-anchor="middle" fill="#777">-40</text>
-<line x1="424.5454545454545" x2="424.5454545454545" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="424.5454545454545" y="884" text-anchor="middle" fill="#777">-30</text>
-<line x1="502.72727272727275" x2="502.72727272727275" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="502.72727272727275" y="884" text-anchor="middle" fill="#777">-20</text>
-<line x1="580.9090909090909" x2="580.9090909090909" y1="30" y2="866" stroke="#e4e4e4"/>
-<text x="580.9090909090909" y="884" text-anchor="middle" fill="#777">-10</text>
-<text x="184" y="43.5" text-anchor="end">Held Unison (preset)</text>
-<line x1="190" x2="551.0" y1="40.5" y2="40.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="551.0" cy="40.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="56.5" text-anchor="end">Windows of Order (preset)</text>
-<line x1="190" x2="550.3" y1="53.5" y2="53.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="550.3" cy="53.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="69.5" text-anchor="end">Strange Attractor Choir (preset)</text>
-<line x1="190" x2="545.5" y1="66.5" y2="66.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="545.5" cy="66.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="82.5" text-anchor="end">Tidal Drone (preset)</text>
-<line x1="190" x2="543.3" y1="79.5" y2="79.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="543.3" cy="79.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="543.3" cy="79.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="95.5" text-anchor="end">Captured Choir (preset)</text>
-<line x1="190" x2="543.0" y1="92.5" y2="92.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="543.0" cy="92.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="108.5" text-anchor="end">Spindle Clock (preset)</text>
-<line x1="190" x2="540.8" y1="105.5" y2="105.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="540.8" cy="105.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="121.5" text-anchor="end">Clockwork Polyrhythm (preset)</text>
-<line x1="190" x2="539.2" y1="118.5" y2="118.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="539.2" cy="118.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="134.5" text-anchor="end">Simplest Choir (preset)</text>
-<line x1="190" x2="539.0" y1="131.5" y2="131.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="539.0" cy="131.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="539.0" cy="131.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="147.5" text-anchor="end">Chord on the Route (preset)</text>
-<line x1="190" x2="534.0" y1="144.5" y2="144.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="534.0" cy="144.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="160.5" text-anchor="end">Road on the Keys (preset)</text>
-<line x1="190" x2="533.9" y1="157.5" y2="157.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="533.9" cy="157.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="173.5" text-anchor="end">Neuron Drummer (preset)</text>
-<line x1="190" x2="533.7" y1="170.5" y2="170.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="533.7" cy="170.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="186.5" text-anchor="end">Butterfly Wings (preset)</text>
-<line x1="190" x2="533.2" y1="183.5" y2="183.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="533.2" cy="183.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="199.5" text-anchor="end">Doubling Staircase (preset)</text>
-<line x1="190" x2="533.0" y1="196.5" y2="196.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="533.0" cy="196.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="212.5" text-anchor="end">Dynamo Reversals (preset)</text>
-<line x1="190" x2="531.6" y1="209.5" y2="209.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="531.6" cy="209.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="225.5" text-anchor="end">Rocking Rolls (preset)</text>
-<line x1="190" x2="531.3" y1="222.5" y2="222.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="531.3" cy="222.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="238.5" text-anchor="end">Weather Pad (preset)</text>
-<line x1="190" x2="529.6" y1="235.5" y2="235.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="529.6" cy="235.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="529.6" cy="235.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="251.5" text-anchor="end">Double Scroll Echoes (preset)</text>
-<line x1="190" x2="529.3" y1="248.5" y2="248.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="529.3" cy="248.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="264.5" text-anchor="end">Pulsating Star (preset)</text>
-<line x1="190" x2="521.8" y1="261.5" y2="261.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="521.8" cy="261.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="277.5" text-anchor="end">Pendulum Swing (preset)</text>
-<line x1="190" x2="509.7" y1="274.5" y2="274.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="509.7" cy="274.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="509.7" cy="274.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="290.5" text-anchor="end">Play Me (preset)</text>
-<line x1="190" x2="466.0" y1="287.5" y2="287.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="466.0" cy="287.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="466.0" cy="287.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="303.5" text-anchor="end">Melody and Weather (preset)</text>
-<line x1="190" x2="454.8" y1="300.5" y2="300.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="454.8" cy="300.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="454.8" cy="300.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="316.5" text-anchor="end">Dynamo Drummer (preset)</text>
-<line x1="190" x2="434.7" y1="313.5" y2="313.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="434.7" cy="313.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="434.7" cy="313.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="329.5" text-anchor="end">Clock and Trigger (preset)</text>
-<line x1="190" x2="393.7" y1="326.5" y2="326.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="393.7" cy="326.5" r="3.5" fill="#1d3c6e"/>
-<circle cx="393.7" cy="326.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="342.5" text-anchor="end">Two become one (lesson)</text>
-<line x1="190" x2="544.9" y1="339.5" y2="339.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="544.9" cy="339.5" r="3.5" fill="#8a4b0f"/>
-<text x="184" y="355.5" text-anchor="end">In tune (lesson)</text>
-<line x1="190" x2="537.3" y1="352.5" y2="352.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="537.3" cy="352.5" r="3.5" fill="#8a4b0f"/>
-<text x="184" y="368.5" text-anchor="end">Order (lesson)</text>
-<line x1="190" x2="535.4" y1="365.5" y2="365.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="535.4" cy="365.5" r="3.5" fill="#8a4b0f"/>
-<text x="184" y="381.5" text-anchor="end">Road to chaos (lesson)</text>
-<line x1="190" x2="525.6" y1="378.5" y2="378.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="525.6" cy="378.5" r="3.5" fill="#8a4b0f"/>
-<text x="184" y="394.5" text-anchor="end">What is chaos (lesson)</text>
-<line x1="190" x2="523.8" y1="391.5" y2="391.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="523.8" cy="391.5" r="3.5" fill="#8a4b0f"/>
-<text x="184" y="407.5" text-anchor="end">Chaos or noise (lesson)</text>
-<line x1="190" x2="441.8" y1="404.5" y2="404.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="441.8" cy="404.5" r="3.5" fill="#8a4b0f"/>
-<circle cx="441.8" cy="404.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="420.5" text-anchor="end">Section (lesson)</text>
-<line x1="190" x2="428.5" y1="417.5" y2="417.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
-<circle cx="428.5" cy="417.5" r="3.5" fill="#8a4b0f"/>
-<circle cx="428.5" cy="417.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="433.5" text-anchor="end">Ring of Two (demo)</text>
-<line x1="190" x2="541.9" y1="430.5" y2="430.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="541.9" cy="430.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="446.5" text-anchor="end">Leader and Choir (demo)</text>
-<line x1="190" x2="541.7" y1="443.5" y2="443.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="541.7" cy="443.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="459.5" text-anchor="end">Fading Lorenz (demo)</text>
-<line x1="190" x2="540.9" y1="456.5" y2="456.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="540.9" cy="456.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="472.5" text-anchor="end">Filter Sweep (demo)</text>
-<line x1="190" x2="539.5" y1="469.5" y2="469.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="539.5" cy="469.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="485.5" text-anchor="end">Sprott's Jerk Voice (demo)</text>
-<line x1="190" x2="539.5" y1="482.5" y2="482.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="539.5" cy="482.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="498.5" text-anchor="end">Rössler Voice (demo)</text>
-<line x1="190" x2="538.3" y1="495.5" y2="495.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="538.3" cy="495.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="511.5" text-anchor="end">Moore–Spiegel Voice (demo)</text>
-<line x1="190" x2="537.8" y1="508.5" y2="508.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="537.8" cy="508.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="524.5" text-anchor="end">Endless Melody (demo)</text>
-<line x1="190" x2="536.7" y1="521.5" y2="521.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="536.7" cy="521.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="537.5" text-anchor="end">Captured (demo)</text>
-<line x1="190" x2="535.1" y1="534.5" y2="534.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="535.1" cy="534.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="550.5" text-anchor="end">Chua Voice (demo)</text>
-<line x1="190" x2="535.1" y1="547.5" y2="547.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="535.1" cy="547.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="563.5" text-anchor="end">Aizawa Voice (demo)</text>
-<line x1="190" x2="535.1" y1="560.5" y2="560.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="535.1" cy="560.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="576.5" text-anchor="end">Rikitake Voice (demo)</text>
-<line x1="190" x2="534.9" y1="573.5" y2="573.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.9" cy="573.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="589.5" text-anchor="end">Who gives way (demo)</text>
-<line x1="190" x2="534.8" y1="586.5" y2="586.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.8" cy="586.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="602.5" text-anchor="end">Huygens clocks (demo)</text>
-<line x1="190" x2="534.7" y1="599.5" y2="599.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.7" cy="599.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="615.5" text-anchor="end">Duffing Drive (demo)</text>
-<line x1="190" x2="534.6" y1="612.5" y2="612.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.6" cy="612.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="628.5" text-anchor="end">Chord in a Hall (demo)</text>
-<line x1="190" x2="534.6" y1="625.5" y2="625.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.6" cy="625.5" r="3.5" fill="#2f7a4f"/>
-<circle cx="534.6" cy="625.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="641.5" text-anchor="end">Two Become One (demo)</text>
-<line x1="190" x2="534.6" y1="638.5" y2="638.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.6" cy="638.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="654.5" text-anchor="end">Lorenz Sweep, Pitch Locked (demo)</text>
-<line x1="190" x2="534.5" y1="651.5" y2="651.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.5" cy="651.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="667.5" text-anchor="end">Two LFOs, One Knob (demo)</text>
-<line x1="190" x2="534.4" y1="664.5" y2="664.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.4" cy="664.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="680.5" text-anchor="end">Dynamo Glide (demo)</text>
-<line x1="190" x2="534.3" y1="677.5" y2="677.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.3" cy="677.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="693.5" text-anchor="end">Two Voices, Two LFOs (demo)</text>
-<line x1="190" x2="534.3" y1="690.5" y2="690.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.3" cy="690.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="706.5" text-anchor="end">Lorenz Sweep, Pitch Free (demo)</text>
-<line x1="190" x2="534.3" y1="703.5" y2="703.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.3" cy="703.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="719.5" text-anchor="end">Noise or Chaos (demo)</text>
-<line x1="190" x2="534.3" y1="716.5" y2="716.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.3" cy="716.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="732.5" text-anchor="end">Butterfly Twins (demo)</text>
-<line x1="190" x2="534.1" y1="729.5" y2="729.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.1" cy="729.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="745.5" text-anchor="end">Chua Switching (demo)</text>
-<line x1="190" x2="534.1" y1="742.5" y2="742.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="534.1" cy="742.5" r="3.5" fill="#2f7a4f"/>
-<circle cx="534.1" cy="742.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="184" y="758.5" text-anchor="end">Route to Chaos (demo)</text>
-<line x1="190" x2="533.8" y1="755.5" y2="755.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="533.8" cy="755.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="771.5" text-anchor="end">Chaotic Chord (demo)</text>
-<line x1="190" x2="533.7" y1="768.5" y2="768.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="533.7" cy="768.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="784.5" text-anchor="end">Rucklidge Voice (demo)</text>
-<line x1="190" x2="531.1" y1="781.5" y2="781.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="531.1" cy="781.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="797.5" text-anchor="end">Ping-Pong Echo (demo)</text>
-<line x1="190" x2="530.4" y1="794.5" y2="794.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="530.4" cy="794.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="810.5" text-anchor="end">Lorenz Voice (demo)</text>
-<line x1="190" x2="529.0" y1="807.5" y2="807.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="529.0" cy="807.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="823.5" text-anchor="end">One Orbit, Three Hands (demo)</text>
-<line x1="190" x2="529.0" y1="820.5" y2="820.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="529.0" cy="820.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="836.5" text-anchor="end">Duffing Voice (demo)</text>
-<line x1="190" x2="525.9" y1="833.5" y2="833.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="525.9" cy="833.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="849.5" text-anchor="end">Keyboard Voice (demo)</text>
-<line x1="190" x2="524.5" y1="846.5" y2="846.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="524.5" cy="846.5" r="3.5" fill="#2f7a4f"/>
-<text x="184" y="862.5" text-anchor="end">Lorenz Drummer (demo)</text>
-<line x1="190" x2="435.1" y1="859.5" y2="859.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="435.1" cy="859.5" r="3.5" fill="#2f7a4f"/>
-<circle cx="435.1" cy="859.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
-<text x="620" y="894" text-anchor="end" fill="#777">LUFS</text>
+<rect x="514.4545454545455" y="30" width="39.09090909090901" height="901" fill="#d9ecd9"/>
+<line x1="534" x2="534" y1="30" y2="931" stroke="#7bb27b"/>
+<line x1="190" x2="190" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="190" y="949" text-anchor="middle" fill="#777">-60</text>
+<line x1="268.1818181818182" x2="268.1818181818182" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="268.1818181818182" y="949" text-anchor="middle" fill="#777">-50</text>
+<line x1="346.3636363636364" x2="346.3636363636364" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="346.3636363636364" y="949" text-anchor="middle" fill="#777">-40</text>
+<line x1="424.5454545454545" x2="424.5454545454545" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="424.5454545454545" y="949" text-anchor="middle" fill="#777">-30</text>
+<line x1="502.72727272727275" x2="502.72727272727275" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="502.72727272727275" y="949" text-anchor="middle" fill="#777">-20</text>
+<line x1="580.9090909090909" x2="580.9090909090909" y1="30" y2="931" stroke="#e4e4e4"/>
+<text x="580.9090909090909" y="949" text-anchor="middle" fill="#777">-10</text>
+<text x="184" y="43.5" text-anchor="end">Ring of Three (preset)</text>
+<line x1="190" x2="551.9" y1="40.5" y2="40.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="551.9" cy="40.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="56.5" text-anchor="end">Held Unison (preset)</text>
+<line x1="190" x2="551.0" y1="53.5" y2="53.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="551.0" cy="53.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="69.5" text-anchor="end">Windows of Order (preset)</text>
+<line x1="190" x2="550.3" y1="66.5" y2="66.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="550.3" cy="66.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="82.5" text-anchor="end">Strange Attractor Choir (preset)</text>
+<line x1="190" x2="545.5" y1="79.5" y2="79.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="545.5" cy="79.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="95.5" text-anchor="end">Tidal Drone (preset)</text>
+<line x1="190" x2="543.3" y1="92.5" y2="92.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="543.3" cy="92.5" r="3.5" fill="#1d3c6e"/>
+<circle cx="543.3" cy="92.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="108.5" text-anchor="end">Captured Choir (preset)</text>
+<line x1="190" x2="543.0" y1="105.5" y2="105.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="543.0" cy="105.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="121.5" text-anchor="end">Spindle Clock (preset)</text>
+<line x1="190" x2="540.8" y1="118.5" y2="118.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="540.8" cy="118.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="134.5" text-anchor="end">Clockwork Polyrhythm (preset)</text>
+<line x1="190" x2="539.2" y1="131.5" y2="131.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="539.2" cy="131.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="147.5" text-anchor="end">Simplest Choir (preset)</text>
+<line x1="190" x2="539.0" y1="144.5" y2="144.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="539.0" cy="144.5" r="3.5" fill="#1d3c6e"/>
+<circle cx="539.0" cy="144.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="160.5" text-anchor="end">Chord on the Route (preset)</text>
+<line x1="190" x2="534.0" y1="157.5" y2="157.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="534.0" cy="157.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="173.5" text-anchor="end">Road on the Keys (preset)</text>
+<line x1="190" x2="533.9" y1="170.5" y2="170.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="533.9" cy="170.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="186.5" text-anchor="end">Neuron Drummer (preset)</text>
+<line x1="190" x2="533.7" y1="183.5" y2="183.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="533.7" cy="183.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="199.5" text-anchor="end">Butterfly Wings (preset)</text>
+<line x1="190" x2="533.2" y1="196.5" y2="196.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="533.2" cy="196.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="212.5" text-anchor="end">Doubling Staircase (preset)</text>
+<line x1="190" x2="533.0" y1="209.5" y2="209.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="533.0" cy="209.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="225.5" text-anchor="end">Dynamo Reversals (preset)</text>
+<line x1="190" x2="531.6" y1="222.5" y2="222.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="531.6" cy="222.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="238.5" text-anchor="end">Rocking Rolls (preset)</text>
+<line x1="190" x2="531.3" y1="235.5" y2="235.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="531.3" cy="235.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="251.5" text-anchor="end">Butterfly Sings (preset)</text>
+<line x1="190" x2="531.0" y1="248.5" y2="248.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="531.0" cy="248.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="264.5" text-anchor="end">Melody and Weather (preset)</text>
+<line x1="190" x2="530.7" y1="261.5" y2="261.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="530.7" cy="261.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="277.5" text-anchor="end">Weather Pad (preset)</text>
+<line x1="190" x2="529.6" y1="274.5" y2="274.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="529.6" cy="274.5" r="3.5" fill="#1d3c6e"/>
+<circle cx="529.6" cy="274.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="290.5" text-anchor="end">Double Scroll Echoes (preset)</text>
+<line x1="190" x2="529.3" y1="287.5" y2="287.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="529.3" cy="287.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="303.5" text-anchor="end">Play Me (preset)</text>
+<line x1="190" x2="529.0" y1="300.5" y2="300.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="529.0" cy="300.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="316.5" text-anchor="end">Pendulum Swing (preset)</text>
+<line x1="190" x2="528.9" y1="313.5" y2="313.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="528.9" cy="313.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="329.5" text-anchor="end">Tug of War (preset)</text>
+<line x1="190" x2="528.4" y1="326.5" y2="326.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="528.4" cy="326.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="342.5" text-anchor="end">Clock and Trigger (preset)</text>
+<line x1="190" x2="522.0" y1="339.5" y2="339.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="522.0" cy="339.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="355.5" text-anchor="end">Pulsating Star (preset)</text>
+<line x1="190" x2="521.8" y1="352.5" y2="352.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="521.8" cy="352.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="368.5" text-anchor="end">Dynamo Drummer (preset)</text>
+<line x1="190" x2="520.3" y1="365.5" y2="365.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="520.3" cy="365.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="381.5" text-anchor="end">Huygens clocks (lesson)</text>
+<line x1="190" x2="569.2" y1="378.5" y2="378.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="569.2" cy="378.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="394.5" text-anchor="end">Two become one (lesson)</text>
+<line x1="190" x2="544.9" y1="391.5" y2="391.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="544.9" cy="391.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="407.5" text-anchor="end">In tune (lesson)</text>
+<line x1="190" x2="537.3" y1="404.5" y2="404.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="537.3" cy="404.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="420.5" text-anchor="end">Order (lesson)</text>
+<line x1="190" x2="535.4" y1="417.5" y2="417.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="535.4" cy="417.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="433.5" text-anchor="end">Road to chaos (lesson)</text>
+<line x1="190" x2="525.6" y1="430.5" y2="430.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="525.6" cy="430.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="446.5" text-anchor="end">What is chaos (lesson)</text>
+<line x1="190" x2="523.8" y1="443.5" y2="443.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="523.8" cy="443.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="459.5" text-anchor="end">Chaos or noise (lesson)</text>
+<line x1="190" x2="512.5" y1="456.5" y2="456.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="512.5" cy="456.5" r="3.5" fill="#8a4b0f"/>
+<text x="184" y="472.5" text-anchor="end">Section (lesson)</text>
+<line x1="190" x2="428.5" y1="469.5" y2="469.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="428.5" cy="469.5" r="3.5" fill="#8a4b0f"/>
+<circle cx="428.5" cy="469.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="485.5" text-anchor="end">Neuron (lesson)</text>
+<line x1="190" x2="341.9" y1="482.5" y2="482.5" stroke="#8a4b0f" stroke-opacity="0.25"/>
+<circle cx="341.9" cy="482.5" r="3.5" fill="#8a4b0f"/>
+<circle cx="341.9" cy="482.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="498.5" text-anchor="end">Ring of Two (demo)</text>
+<line x1="190" x2="541.9" y1="495.5" y2="495.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="541.9" cy="495.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="511.5" text-anchor="end">Leader and Choir (demo)</text>
+<line x1="190" x2="541.7" y1="508.5" y2="508.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="541.7" cy="508.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="524.5" text-anchor="end">Fading Lorenz (demo)</text>
+<line x1="190" x2="540.9" y1="521.5" y2="521.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="540.9" cy="521.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="537.5" text-anchor="end">Filter Sweep (demo)</text>
+<line x1="190" x2="539.5" y1="534.5" y2="534.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="539.5" cy="534.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="550.5" text-anchor="end">Sprott's Jerk Voice (demo)</text>
+<line x1="190" x2="539.5" y1="547.5" y2="547.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="539.5" cy="547.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="563.5" text-anchor="end">Rössler Voice (demo)</text>
+<line x1="190" x2="538.3" y1="560.5" y2="560.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="538.3" cy="560.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="576.5" text-anchor="end">Moore–Spiegel Voice (demo)</text>
+<line x1="190" x2="537.8" y1="573.5" y2="573.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="537.8" cy="573.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="589.5" text-anchor="end">Endless Melody (demo)</text>
+<line x1="190" x2="536.7" y1="586.5" y2="586.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="536.7" cy="586.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="602.5" text-anchor="end">Captured (demo)</text>
+<line x1="190" x2="535.1" y1="599.5" y2="599.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="535.1" cy="599.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="615.5" text-anchor="end">Chua Voice (demo)</text>
+<line x1="190" x2="535.1" y1="612.5" y2="612.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="535.1" cy="612.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="628.5" text-anchor="end">Aizawa Voice (demo)</text>
+<line x1="190" x2="535.1" y1="625.5" y2="625.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="535.1" cy="625.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="641.5" text-anchor="end">Rikitake Voice (demo)</text>
+<line x1="190" x2="534.9" y1="638.5" y2="638.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.9" cy="638.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="654.5" text-anchor="end">Who Gives Way (demo)</text>
+<line x1="190" x2="534.8" y1="651.5" y2="651.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.8" cy="651.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="667.5" text-anchor="end">Huygens' Clocks (demo)</text>
+<line x1="190" x2="534.7" y1="664.5" y2="664.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.7" cy="664.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="680.5" text-anchor="end">Duffing Drive (demo)</text>
+<line x1="190" x2="534.6" y1="677.5" y2="677.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.6" cy="677.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="693.5" text-anchor="end">Chord in a Hall (demo)</text>
+<line x1="190" x2="534.6" y1="690.5" y2="690.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.6" cy="690.5" r="3.5" fill="#2f7a4f"/>
+<circle cx="534.6" cy="690.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="706.5" text-anchor="end">Two Become One (demo)</text>
+<line x1="190" x2="534.6" y1="703.5" y2="703.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.6" cy="703.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="719.5" text-anchor="end">Lorenz Sweep, Pitch Locked (demo)</text>
+<line x1="190" x2="534.5" y1="716.5" y2="716.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.5" cy="716.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="732.5" text-anchor="end">Two LFOs, One Knob (demo)</text>
+<line x1="190" x2="534.4" y1="729.5" y2="729.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.4" cy="729.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="745.5" text-anchor="end">Dynamo Glide (demo)</text>
+<line x1="190" x2="534.3" y1="742.5" y2="742.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.3" cy="742.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="758.5" text-anchor="end">Two Voices, Two LFOs (demo)</text>
+<line x1="190" x2="534.3" y1="755.5" y2="755.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.3" cy="755.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="771.5" text-anchor="end">Lorenz Sweep, Pitch Free (demo)</text>
+<line x1="190" x2="534.3" y1="768.5" y2="768.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.3" cy="768.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="784.5" text-anchor="end">Noise or Chaos (demo)</text>
+<line x1="190" x2="534.3" y1="781.5" y2="781.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.3" cy="781.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="797.5" text-anchor="end">Butterfly Twins (demo)</text>
+<line x1="190" x2="534.1" y1="794.5" y2="794.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.1" cy="794.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="810.5" text-anchor="end">Chua Switching (demo)</text>
+<line x1="190" x2="534.1" y1="807.5" y2="807.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="534.1" cy="807.5" r="3.5" fill="#2f7a4f"/>
+<circle cx="534.1" cy="807.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="184" y="823.5" text-anchor="end">Route to Chaos (demo)</text>
+<line x1="190" x2="533.8" y1="820.5" y2="820.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="533.8" cy="820.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="836.5" text-anchor="end">Chaotic Chord (demo)</text>
+<line x1="190" x2="533.7" y1="833.5" y2="833.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="533.7" cy="833.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="849.5" text-anchor="end">Rucklidge Voice (demo)</text>
+<line x1="190" x2="531.1" y1="846.5" y2="846.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="531.1" cy="846.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="862.5" text-anchor="end">Ping-Pong Echo (demo)</text>
+<line x1="190" x2="530.4" y1="859.5" y2="859.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="530.4" cy="859.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="875.5" text-anchor="end">Lorenz Voice (demo)</text>
+<line x1="190" x2="529.0" y1="872.5" y2="872.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="529.0" cy="872.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="888.5" text-anchor="end">One Orbit, Three Hands (demo)</text>
+<line x1="190" x2="529.0" y1="885.5" y2="885.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="529.0" cy="885.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="901.5" text-anchor="end">Duffing Voice (demo)</text>
+<line x1="190" x2="525.9" y1="898.5" y2="898.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="525.9" cy="898.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="914.5" text-anchor="end">Keyboard Voice (demo)</text>
+<line x1="190" x2="524.5" y1="911.5" y2="911.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="524.5" cy="911.5" r="3.5" fill="#2f7a4f"/>
+<text x="184" y="927.5" text-anchor="end">Lorenz Drummer (demo)</text>
+<line x1="190" x2="435.1" y1="924.5" y2="924.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="435.1" cy="924.5" r="3.5" fill="#2f7a4f"/>
+<circle cx="435.1" cy="924.5" r="6" fill="none" stroke="#d33" stroke-width="1.2"/>
+<text x="620" y="959" text-anchor="end" fill="#777">LUFS</text>
 </svg>

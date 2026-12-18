@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 164" width="480" height="164" font-family="Helvetica,Arial,sans-serif" font-size="10">
-<title>Huygens clocks: level and spectrogram</title>
+<title>Huygens' Clocks: level and spectrogram</title>
 <rect width="480" height="164" fill="#fbfaf7"/>
-<text x="34" y="12" font-weight="bold">Huygens clocks</text>
+<text x="34" y="12" font-weight="bold">Huygens' Clocks</text>
 <text x="472" y="12" text-anchor="end" fill="#555">-15.9 LUFS · peak -12.4 dBFS</text>
 <rect x="34" y="18" width="438" height="64" fill="#fff" stroke="#ccc"/>
 <rect x="34" y="32.4" width="438" height="5.3" fill="#d9ecd9"/>
