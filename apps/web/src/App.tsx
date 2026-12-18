@@ -16,6 +16,7 @@ import { ks, systemLabel } from "./store/strings.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
+import { TeachSlot } from "./teach/TeachSlot.tsx";
 import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
 import { SystemsGate } from "./ui/SystemPending.tsx";
@@ -199,6 +200,7 @@ export function App(): ReactNode {
         <AboutSlot />
         <StageSlot />
         <LessonSlot />
+        <TeachSlot />
         <WelcomeSlot />
       </div>
     </ReactFlowProvider>

@@ -1,0 +1,423 @@
+/*
+ * The teachers' page on screen (a lazy chunk). It reads like a document over the editor, in
+ * the theme's colours; the pictures sit on white paper whatever the theme, as they print.
+ * Printing: teach-print.css.
+ */
+
+.teach-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+
+.teach-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.teach-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+.teach-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.teach-tab {
+  min-width: 32px;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.teach-tab[aria-current="page"] {
+  border-color: var(--control);
+  box-shadow: inset 0 -2px 0 var(--control);
+}
+.teach-bar-spacer {
+  flex: 1;
+}
+.teach-button {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.teach-button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.teach-tab:focus-visible,
+.teach-button:focus-visible,
+.teach-link:focus-visible {
+  outline: 2px solid var(--control);
+  outline-offset: 2px;
+}
+.teach-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--control);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.teach-main {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4) 64px;
+}
+.teach-doc {
+  max-width: 780px;
+  margin: 0 auto var(--space-8);
+  line-height: 1.5;
+  font-size: 15px;
+}
+.teach-doc p {
+  margin: 0 0 var(--space-3);
+}
+.teach-h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+}
+.teach-h1:focus {
+  outline: none;
+}
+.teach-h2 {
+  margin: var(--space-8) 0 var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.teach-h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.teach-kicker {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--control);
+}
+.teach-muted {
+  color: var(--muted);
+}
+.teach-lead {
+  font-size: var(--text-lg);
+}
+.teach-address code {
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.teach-goal {
+  margin: var(--space-6) 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--control);
+  background: var(--panel);
+}
+.teach-goal .teach-h3 {
+  margin-top: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.teach-goal-text {
+  font-size: var(--text-lg);
+}
+
+.teach-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+.teach-facts dt {
+  font-weight: 600;
+}
+.teach-facts dd {
+  margin: 0;
+}
+
+.teach-timebar {
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--space-2);
+}
+.teach-timebar span {
+  padding: 2px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.teach-timeline,
+.teach-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teach-timeline li,
+.teach-parts li {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: var(--space-2);
+  padding: 3px 0;
+}
+.teach-part-min {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.teach-moments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: moment;
+}
+.teach-moment {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  break-inside: avoid;
+}
+.teach-moment-steps {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--control);
+}
+.teach-screen {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-4);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+.teach-moment-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.teach-moment-fields dt {
+  font-weight: 600;
+}
+.teach-moment-fields dd {
+  margin: 0;
+}
+.teach-ask {
+  font-weight: 600;
+}
+
+.teach-extension {
+  margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+}
+.teach-extension .teach-h3 {
+  margin-top: 0;
+}
+
+.teach-figure {
+  margin: 0;
+}
+/* The pictures are black on white in every theme: a sheet of paper on the page. */
+.teach-picture {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.teach-picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.teach-figure figcaption {
+  margin-top: var(--space-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+.teach-picture-wait {
+  padding: var(--space-6);
+  border: 1px dashed var(--line);
+  text-align: center;
+  color: var(--muted);
+}
+
+.teach-checks {
+  padding-left: var(--space-6);
+}
+.teach-q {
+  font-weight: 600;
+}
+.teach-a {
+  color: var(--muted);
+}
+
+/* The course. */
+.teach-path {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teach-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  column-gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+/* The path: a line from each stop to the next. */
+.teach-stop:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 29px;
+  bottom: -9px;
+  height: 8px;
+  border-left: 2px solid var(--control);
+}
+.teach-stop-n {
+  grid-row: 1 / 4;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--control);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+.teach-stop-title {
+  font-weight: 600;
+}
+.teach-stop-promise,
+.teach-stop-meta {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--muted);
+}
+.teach-stop .teach-link {
+  grid-column: 3;
+  grid-row: 1;
+}
+.teach-cuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+.teach-cut {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.teach-cut .teach-h3 {
+  margin-top: 0;
+}
+.teach-class-title {
+  margin-top: var(--space-3);
+  font-weight: 600;
+}
+.teach-points {
+  padding-left: var(--space-4);
+}
+
+/* The worksheet, on screen: a sheet of paper below the plan. */
+.teach-worksheet {
+  padding: var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+.teach-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.teach-sheet-name {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+.teach-sheet-list li {
+  margin-bottom: var(--space-2);
+}
+.teach-write {
+  display: block;
+  height: 2.2em;
+  border-bottom: 1px solid var(--line-strong);
+}
+.teach-sheet-figure {
+  max-width: 560px;
+  margin: 0 auto var(--space-3);
+}
+
+/* A phone (ADR 0028): one column, the bar wraps. */
+@media (max-width: 600px) {
+  .teach-main {
+    padding: var(--space-4) var(--space-3) 48px;
+  }
+  .teach-doc {
+    font-size: 14px;
+  }
+  .teach-moment-fields {
+    grid-template-columns: 1fr;
+  }
+  .teach-moment-fields dd {
+    margin-bottom: var(--space-2);
+  }
+  .teach-worksheet {
+    padding: var(--space-3);
+  }
+  .teach-timeline li,
+  .teach-parts li {
+    grid-template-columns: 52px 1fr;
+  }
+}
