@@ -239,7 +239,12 @@ describe("the quick-add palette", () => {
     const doc = patchWithModulator();
     const fromMod = candidatePorts(doc, { ref: "mod1.out", side: "source" });
     // Free control inputs of the voice; not its taken param, never audio inputs.
-    expect([...fromMod].sort()).toEqual(["osc1.amp", "osc1.pitch", "osc1.tonality"]);
+    expect([...fromMod].sort()).toEqual([
+      "osc1.amp",
+      "osc1.coupling",
+      "osc1.pitch",
+      "osc1.tonality",
+    ]);
     // From the Output's (taken) input: no output fits.
     expect(candidatePorts(doc, { ref: "out.in", side: "target" }).size).toBe(0);
   });

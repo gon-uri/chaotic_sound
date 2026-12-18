@@ -22,7 +22,9 @@ export type BlockType =
   | "envelope"
   | "chaos"
   | "sample_hold"
-  | "quantizer";
+  | "quantizer"
+  | "noise"
+  | "ringmod";
 export type SignalType = "audio" | "control";
 export type ParamValue = number | string | boolean;
 
@@ -112,8 +114,16 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
       { name: "amp", type: "control", multi: false },
       { name: "pitch", type: "control", multi: false },
       { name: "tonality", type: "control", multi: false },
+      // Coupling (spec §4.2 step 6, ADR 0026): another box's `sync` (or any audio) pulls the
+      // variable `couple` with strength `coupling`.
+      { name: "drive", type: "audio", multi: false },
+      { name: "coupling", type: "control", multi: false },
     ],
-    outputs: [{ name: "out", type: "audio", multi: false }],
+    outputs: [
+      { name: "out", type: "audio", multi: false },
+      // The variable `couple`, level-normalized, before tonality, amp and the DC blocker.
+      { name: "sync", type: "audio", multi: false },
+    ],
     params: {
       system: { kind: "string", default: "rossler" },
       note: { kind: "string", default: "A3" },
@@ -128,6 +138,8 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
       param: unit(),
       amp: unit(1),
       tonality: unit(0.3), // the owner's default: mostly the raw attractor, more pitched
+      couple: { kind: "string" }, // default: the catalog's default_coupling
+      coupling: unit(0.5), // κ = 20·c² pulls per loop: 5 at 0.5, above every lock threshold
     },
   },
   sum: {
@@ -250,13 +262,41 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
       pitch_max: { kind: "string", default: "A5" },
     },
   },
+  // Noise and Ring modulator (spec §4.15, §4.16, ADR 0026).
+  noise: {
+    inputs: [
+      { name: "color", type: "control", multi: false },
+      { name: "amp", type: "control", multi: false },
+    ],
+    outputs: [
+      { name: "out", type: "audio", multi: false },
+      { name: "rand", type: "control", multi: false }, // a new uniform value every sample
+    ],
+    params: {
+      color: unit(0), // 0 = white, 1 = pink
+      amp: unit(0.5), // perceptual curve: about −10 dB below a voice at amp 1
+      seed: { kind: "integer", min: 0, max: 2 ** 31 - 1 },
+    },
+  },
+  ringmod: {
+    inputs: [
+      { name: "a", type: "audio", multi: false },
+      { name: "b", type: "audio", multi: false },
+      { name: "mix", type: "control", multi: false },
+    ],
+    outputs: [{ name: "out", type: "audio", multi: false }],
+    params: {
+      mix: unit(1), // 0 = input a alone, 1 = the product 4·a·b
+    },
+  },
 };
 
 /**
  * The documented default of a parameter (spec §4), or `undefined` when the default depends
  * on context: `param` (the catalog's default knob position), `observable` (the catalog's
- * default variable), `observable_right` (mono) and `seed` (derived from the block id); the
- * same for the Chaos box's `param` and `seed`.
+ * default variable), `observable_right` (mono), `couple` (the catalog's default coupled
+ * variable) and `seed` (derived from the block id); the same for the Chaos box's `param` and
+ * `seed`, and the Noise box's `seed`.
  */
 export function defaultParam(type: BlockType, name: string): ParamValue | undefined {
   return BLOCK_SPECS[type].params[name]?.default;

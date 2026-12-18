@@ -319,7 +319,7 @@ export class Engine implements EnginePort {
 export const MUTE_FADE_S = 0.005;
 
 /**
- * Multiply the first `n` samples of every audio output of `block` by the mute gain, which
+ * Multiply the first `n` samples of every audio output of `block` (except `sync`) by the mute gain, which
  * moves in a straight line toward `mute[1]` (0 or 1) by `step` per sample and then stays.
  * `mute` is [gain now, gain wanted]; the gain reached is written back.
  */
@@ -329,7 +329,9 @@ function fadeOutputs(block: BlockRuntime, mute: Float64Array, n: number, step: n
   const ports = block.spec.outputs;
   let gain = start;
   for (let k = 0; k < ports.length; k++) {
-    if (ports[k]!.type !== "audio") continue;
+    // A voice's `sync` is its orbit, not a sound: muting a leader must not free its
+    // followers (spec §6), so the mute leaves it alone.
+    if (ports[k]!.type !== "audio" || ports[k]!.name === "sync") continue;
     const signal = block.outputs[k]!;
     for (let ch = 0; ch < signal.length; ch++) {
       const buffer = signal[ch]!;

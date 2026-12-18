@@ -10,8 +10,10 @@ import { Filter } from "./filter.ts";
 import { Keyboard } from "./keyboard.ts";
 import { ControlSum, Output, Sum } from "./mixers.ts";
 import { Modulator } from "./modulator.ts";
+import { Noise } from "./noise.ts";
 import { Quantizer } from "./quantizer.ts";
 import { Reverb } from "./reverb.ts";
+import { RingMod } from "./ringmod.ts";
 import { SampleHold } from "./sample-hold.ts";
 
 export type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
@@ -23,8 +25,10 @@ export { Filter } from "./filter.ts";
 export { Keyboard } from "./keyboard.ts";
 export { ControlSum, Output, Sum } from "./mixers.ts";
 export { Modulator, shapeValue } from "./modulator.ts";
+export { Noise } from "./noise.ts";
 export { Quantizer } from "./quantizer.ts";
 export { Reverb } from "./reverb.ts";
+export { RingMod } from "./ringmod.ts";
 export { SampleHold } from "./sample-hold.ts";
 
 /** Create the runtime block for a (validated) block entry. */
@@ -57,5 +61,9 @@ export function createBlock(b: BlockJson, ctx: BlockContext): BlockRuntime {
       return new SampleHold(b.id, params, ctx);
     case "quantizer":
       return new Quantizer(b.id, params, ctx);
+    case "noise":
+      return new Noise(b.id, params, ctx);
+    case "ringmod":
+      return new RingMod(b.id, params, ctx);
   }
 }

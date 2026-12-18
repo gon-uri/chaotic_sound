@@ -46,10 +46,20 @@ interface Case {
   readonly xReset: Float64Array;
   /** Fills the per-sample inputs of one chunk. */
   readonly fill: (pValues: Float64Array, dtau: Float64Array) => void;
+  /** Coupling (spec §4.2 step 6): the coupled index (−1 or absent: none) and its inputs. */
+  readonly couple?: number;
+  readonly fillDrive?: (eps: Float64Array, vstar: Float64Array) => void;
 }
 
 /** Arguments for one integrator, with its own copies of everything it writes. */
-function argsFor(sys: SystemDef, c: Case, pValues: Float64Array, dtau: Float64Array) {
+function argsFor(
+  sys: SystemDef,
+  c: Case,
+  pValues: Float64Array,
+  dtau: Float64Array,
+  eps: Float64Array,
+  vstar: Float64Array,
+) {
   const dim = sys.variables.length;
   const args: TunedRenderArgs = {
     rhs: sys.rhs,
@@ -65,6 +75,9 @@ function argsFor(sys: SystemDef, c: Case, pValues: Float64Array, dtau: Float64Ar
     xReset: c.xReset,
     out: new Float64Array(CHUNK * dim),
     scratch: makeRk4Scratch(dim),
+    couple: Int32Array.of(c.couple ?? -1),
+    eps,
+    vstar,
   };
   return args;
 }
@@ -73,12 +86,15 @@ function argsFor(sys: SystemDef, c: Case, pValues: Float64Array, dtau: Float64Ar
 function compare(sys: SystemDef, c: Case, label: string): number {
   const pValues = new Float64Array(CHUNK);
   const dtau = new Float64Array(CHUNK);
-  const generic = argsFor(sys, c, pValues, dtau);
-  const kernel = argsFor(sys, c, pValues, dtau);
+  const eps = new Float64Array(CHUNK);
+  const vstar = new Float64Array(CHUNK);
+  const generic = argsFor(sys, c, pValues, dtau, eps, vstar);
+  const kernel = argsFor(sys, c, pValues, dtau, eps, vstar);
   const render = tunedRenderer(sys);
   let total = 0;
   for (let k = 0; k < CHUNKS; k++) {
     c.fill(pValues, dtau);
+    c.fillDrive?.(eps, vstar);
     const n = k === CHUNKS - 1 ? CHUNK - 37 : CHUNK; // a short last chunk, like a partial quantum
     const rg = renderTuned(generic, n);
     const rk = render(kernel, n);
@@ -169,6 +185,28 @@ function wildCase(sys: SystemDef, e: CatalogEntry, rng: Mulberry32): Case {
   };
 }
 
+/**
+ * `base` with the coupling term on variable `j` (spec §4.2 step 6): ε from 0 to 60 pulls
+ * per loop (far beyond the knob's 20, and exactly 0 at times), v★ anywhere within twice the
+ * bounds box (or wild values when `wild`).
+ */
+function coupled(base: Case, j: number, e: CatalogEntry, rng: Mulberry32, wild: boolean): Case {
+  const period = e.period(e.uDefault);
+  const mid = 0.5 * (e.boundsLo[j]! + e.boundsHi[j]!);
+  const half = e.boundsHi[j]! - e.boundsLo[j]!;
+  return {
+    ...base,
+    couple: j,
+    fillDrive: (eps, vstar) => {
+      for (let i = 0; i < eps.length; i++) {
+        eps[i] = rng.uniform() < 0.1 ? 0 : uniform(rng, 0, 60) / period;
+        vstar[i] = uniform(rng, mid - half, mid + half);
+        if (wild && rng.uniform() < 0.05) vstar[i] = rng.uniform() < 0.5 ? 1e300 : -1e300;
+      }
+    },
+  };
+}
+
 describe("specialized RK4 kernels", () => {
   test.each(SYSTEMS.map((s) => [s.name, s] as const))("%s has a kernel", (_, sys) => {
     expect(tunedRenderer(sys)).not.toBe(renderTuned);
@@ -194,6 +232,24 @@ describe("specialized RK4 kernels", () => {
       const rng = new Mulberry32(2000 + index);
       let resets = 0;
       for (let k = 0; k < 40; k++) resets += compare(sys, wildCase(sys, e, rng), `wild case ${k}`);
+      expect(resets, "the safety reset path must be exercised").toBeGreaterThan(100);
+    },
+  );
+
+  test.each(SYSTEMS.map((s, i) => [s.name, s, i] as const))(
+    "%s matches renderTuned bit for bit with the coupling term on every audible variable",
+    (_, sys, index) => {
+      const e = CAT.get(sys.name);
+      const rng = new Mulberry32(3000 + index);
+      let resets = 0;
+      for (let j = 0; j < sys.variables.length; j++) {
+        if (sys.phaseIndices.includes(j)) continue; // phase variables are never coupled
+        for (let k = 0; k < 20; k++) {
+          compare(sys, coupled(attractorCase(sys, e, rng), j, e, rng, false), `var ${j} ${k}`);
+          const w = coupled(wildCase(sys, e, rng), j, e, rng, true);
+          resets += compare(sys, w, `var ${j} wild ${k}`);
+        }
+      }
       expect(resets, "the safety reset path must be exercised").toBeGreaterThan(100);
     },
   );

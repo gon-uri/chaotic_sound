@@ -32,6 +32,7 @@ export interface EntryJson {
   period_method: "peak_centroid" | "return_time" | "drive";
   period_observable: string;
   default_observable: string;
+  default_coupling: string;
   observables: Record<string, ObservableJson>;
   h_max: number;
   steps_per_period: number;
@@ -136,6 +137,8 @@ export class CatalogEntry {
   readonly periodMethod: EntryJson["period_method"];
   readonly periodObservable: string;
   readonly defaultObservable: string;
+  /** The variable a Dynamical box couples through by default (spec §4.2 step 6, §7). */
+  readonly defaultCoupling: string;
   readonly observables: ReadonlyMap<string, ObservableTable>;
   readonly hMax: number;
   readonly stepsPerPeriod: number;
@@ -155,6 +158,7 @@ export class CatalogEntry {
     this.periodMethod = e.period_method;
     this.periodObservable = e.period_observable;
     this.defaultObservable = e.default_observable;
+    this.defaultCoupling = e.default_coupling;
     this.observables = new Map(
       Object.entries(e.observables).map(([k, t]) => [
         k,
@@ -236,6 +240,9 @@ export class CatalogEntry {
     let increasing = g.length >= 2 && g[0] === 0 && g[g.length - 1] === 1;
     for (let i = 1; i < g.length && increasing; i++) increasing = g[i]! > g[i - 1]!;
     if (!increasing) problems.push("u_grid must increase strictly from 0 to 1");
+    if (!this.observables.has(this.defaultCoupling)) {
+      problems.push(`default coupling ${this.defaultCoupling} is not an audible variable`);
+    }
     if (!this.observables.has(this.defaultObservable)) {
       problems.push(`default observable ${this.defaultObservable} has no table`);
     }
