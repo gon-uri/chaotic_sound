@@ -28,3 +28,21 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+
+  # End-to-end: builds the app and drives the Google Chrome that the runner already has
+  # (Playwright's channel "chrome"; no browser is downloaded). See apps/web/playwright.config.ts.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: apps/web/test-results/
+          retention-days: 7
