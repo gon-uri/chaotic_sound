@@ -21,12 +21,21 @@ export interface BlockProbe {
    * - delay: `time`, `mix` (in [0, 1]), `seconds` (the delay length the tape slew has
    *   reached, in seconds), `level`.
    * - reverb: `mix`, `level`.
+   * - keyboard: `pitch` (the pitch control, in [0, 1]), `gate` (0 or 1), `note` (the MIDI
+   *   number being played or last played; before any key, the `note` setting).
+   * - envelope: `out` (the level), `gate` (1 if the gate input is high), `stage` (0 idle,
+   *   1 attack, 2 decay or sustain, 3 release).
+   * - chaos: `x`, `y`, `z` (the outputs, in [0, 1]), `gate` (0 or 1), `param` (the smoothed
+   *   value in use), `threshold`; and a trail (below).
+   * - sample_hold: `in`, `out`, `gate` (the gate input's value).
+   * - quantizer: `in`, `out` (in [0, 1]), `note` (the MIDI number chosen).
    */
   readonly values: Readonly<Record<string, number>>;
   /**
-   * Dynamical boxes only: the most recent states of the ODE, oldest first, interleaved
-   * (`dim` numbers per point: x, y, z, … in the system's own units). About 32 points per
-   * oscillation and about 8 oscillations, whatever the note. `null` for other boxes.
+   * Dynamical and Chaos boxes only: the most recent states of the ODE, oldest first,
+   * interleaved (`dim` numbers per point: x, y, z, … in the system's own units). About 32
+   * points per oscillation and about 8 oscillations, whatever the note (a Chaos box: per
+   * `period_s`). `null` for other boxes.
    */
   readonly trail: Float32Array | null;
   /** Numbers per trail point (the system's dimension), or 0 without a trail. */
