@@ -1,0 +1,353 @@
+/**
+ * One system's exhibit: the hero attractor, the butterfly-effect twins, the knob as a
+ * scrubber over the orbit diagram, what you hear, the fact card and the page as tabs.
+ *
+ * Bound to a box (opened from it): the knob here is the box's knob, so the sound follows,
+ * and the hero shows the box's live trail. Unbound (opened from the Atlas): the knob is local.
+ */
+
+import { defaultParam, getSystem, noteToHz, SYSTEMS } from "@chaotic-sound/engine";
+import {
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { getProbe, onProbeFrame } from "../audio/probes.ts";
+import { catalog } from "../store/catalog.ts";
+import { usePatchStore } from "../store/patchStore.ts";
+import { useUiStore } from "../store/uiStore.ts";
+import { FactCard } from "./FactCard.tsx";
+import { type Experiment, experimentChanges, factsFor } from "./facts.ts";
+import { Hero, type Stage } from "./Hero.tsx";
+import type { Tokens } from "./look.ts";
+import { splitPage } from "./markdown.ts";
+import { heardVariable, heroShape } from "./model.ts";
+import { paramLabel, Scrubber } from "./Scrubber.tsx";
+import { Sound } from "./Sound.tsx";
+import { ls } from "./strings.ts";
+import { type TabId, Text } from "./Text.tsx";
+import { Twins } from "./Twins.tsx";
+
+// Vite reads the Markdown pages at build time (`?raw` imports the file as a string).
+const pages = import.meta.glob<string>("../../../../docs/systems/*.md", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+
+function pageOf(system: string): string | null {
+  const entry = Object.entries(pages).find(([path]) => path.endsWith(`/${system}.md`));
+  return entry ? entry[1] : null;
+}
+
+/** Add a dynamical box for `system`, wire it to the Output if that is free, and bind to it. */
+function addToPatch(system: string): void {
+  const st = usePatchStore.getState();
+  const ys = st.doc.blocks.map((b) => (b.ui as { y?: number } | undefined)?.y ?? 0);
+  const id = st.addBlock("dynamical", { x: 80, y: Math.max(0, ...ys) + 300 });
+  if (!id) return;
+  usePatchStore.getState().setParam(id, "system", system);
+  const doc = usePatchStore.getState().doc;
+  const out = doc.blocks.find((b) => b.type === "output");
+  if (out && !doc.cables.some((c) => c.to === `${out.id}.in`)) {
+    usePatchStore.getState().edit({ op: "connect", from: `${id}.out`, to: `${out.id}.in` });
+  }
+  useUiStore.getState().openLearnMore(id);
+}
+
+export function Exhibit({
+  system,
+  blockId,
+  worker,
+  tokens,
+  reduced,
+  onClose,
+  closeRef,
+}: {
+  system: string;
+  blockId: string | null;
+  worker: Worker | null;
+  tokens: Tokens;
+  reduced: boolean;
+  onClose: () => void;
+  closeRef: React.RefObject<HTMLButtonElement | null>;
+}): ReactNode {
+  const entry = catalog.get(system);
+  const def = getSystem(system);
+  const block = usePatchStore((s) =>
+    blockId ? s.doc.blocks.find((b) => b.id === blockId) : undefined,
+  );
+  const cableDriven = usePatchStore(
+    (s) => !!blockId && s.doc.cables.some((c) => c.to === `${blockId}.param`),
+  );
+  const atlasOpen = useUiStore((s) => s.atlasOpen);
+  const bound = !!block && !!blockId;
+  const params = block?.params ?? {};
+
+  const [localU, setLocalU] = useState(entry.uDefault);
+  const u = bound ? ((params.param as number | undefined) ?? entry.uDefault) : localU;
+  const observable = heardVariable(entry, params.observable);
+  const pitchLock =
+    (params.pitch_lock as boolean | undefined) ??
+    (defaultParam("dynamical", "pitch_lock") as boolean);
+  const tonality =
+    (params.tonality as number | undefined) ?? (defaultParam("dynamical", "tonality") as number);
+  const note = (params.note as string | undefined) ?? (defaultParam("dynamical", "note") as string);
+  const cents = (params.cents as number | undefined) ?? 0;
+  const f0 = noteToHz(note, cents);
+
+  // Sweeps (an experiment) move the knob from an animation loop; any other move cancels them.
+  const sweep = useRef<{ id: string; frame: number } | null>(null);
+  const [sweeping, setSweeping] = useState<string | null>(null);
+  const cancelSweep = useCallback(() => {
+    if (sweep.current) cancelAnimationFrame(sweep.current.frame);
+    sweep.current = null;
+    setSweeping(null);
+  }, []);
+  useEffect(() => cancelSweep, [cancelSweep]);
+
+  const applyU = useCallback(
+    (v: number) => {
+      if (bound) usePatchStore.getState().setParam(blockId, "param", v);
+      else setLocalU(v);
+    },
+    [bound, blockId],
+  );
+  const setU = useCallback(
+    (v: number) => {
+      cancelSweep();
+      applyU(v);
+    },
+    [applyU, cancelSweep],
+  );
+
+  const startSweep = (id: string, seconds: number): void => {
+    cancelSweep();
+    const from = u;
+    const t0 = performance.now();
+    let last = 0;
+    const tick = (now: number): void => {
+      const t = (now - t0) / 1000 / seconds;
+      if (t >= 1) {
+        applyU(from);
+        sweep.current = null;
+        setSweeping(null);
+        return;
+      }
+      if (now - last > 33) {
+        // About 30 updates a second is smooth enough and keeps the patch store calm.
+        last = now;
+        applyU(t);
+      }
+      if (sweep.current) sweep.current.frame = requestAnimationFrame(tick);
+    };
+    sweep.current = { id, frame: requestAnimationFrame(tick) };
+    setSweeping(id);
+  };
+
+  const onTry = (e: Experiment): void => {
+    if (sweeping === e.id) {
+      cancelSweep();
+      return;
+    }
+    const changes = experimentChanges(entry, e);
+    if (bound) {
+      const set = usePatchStore.getState().setParam;
+      for (const [name, value] of Object.entries(changes)) {
+        if (name === "param") setU(value as number);
+        else set(blockId, name, value);
+      }
+    } else if (typeof changes.param === "number") setU(changes.param);
+    if (e.sweep) startSweep(e.id, e.sweep);
+  };
+
+  // The hero's orbit follows the knob. `useDeferredValue` lets React keep the slider smooth
+  // and recompute the orbit when it has time.
+  const shapeU = useDeferredValue(u);
+  const shape = useMemo(() => heroShape(system, shapeU), [system, shapeU]);
+  const stage = useRef<Stage>({
+    tracer: 0,
+    twins: null,
+    twinsStart: 0,
+    twinsDuration: 0,
+    live: false,
+  });
+
+  // "Live" badge: does the box publish a trail right now?
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (!blockId) return;
+    const check = (): void => setLive(!!getProbe(blockId)?.trail);
+    check();
+    return onProbeFrame(check);
+  }, [blockId]);
+
+  const page = useMemo(() => {
+    const md = pageOf(system);
+    return md ? splitPage(md) : null;
+  }, [system]);
+  const facts = factsFor(system);
+  const [tab, setTab] = useState<TabId>("story");
+  const [focusRef, setFocusRef] = useState<number | null>(null);
+  const textBox = useRef<HTMLDivElement>(null);
+  const onCite = (n: number): void => {
+    setTab("references");
+    setFocusRef(n);
+    textBox.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+
+  const index = SYSTEMS.findIndex((s) => s.name === system);
+  const go = (step: number): void => {
+    const next = SYSTEMS[(index + step + SYSTEMS.length) % SYSTEMS.length]!;
+    useUiStore.getState().openLearnMoreSystem(next.name);
+  };
+  const sym = paramLabel(entry.param);
+
+  return (
+    <article className="lx-exhibit" aria-labelledby="lx-title">
+      <header className="lx-header">
+        <div className="lx-nav">
+          <button
+            type="button"
+            className="lx-icon"
+            onClick={() => go(-1)}
+            aria-label={ls.previous}
+            title={ls.previous}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="lx-icon"
+            onClick={() => go(1)}
+            aria-label={ls.next}
+            title={ls.next}
+          >
+            ›
+          </button>
+        </div>
+        <div className="lx-titles">
+          <h1 id="lx-title" className="lx-title">
+            {page?.title ?? def.displayName}
+          </h1>
+          {page?.lead && <p className="lx-lead">{page.lead}</p>}
+        </div>
+        <div className="lx-actions">
+          <span className="lx-badge" title={ls.draftTitle}>
+            {ls.draft}
+          </span>
+          {bound ? (
+            <span className="lx-bound">{ls.boundTo(blockId)}</span>
+          ) : (
+            <button type="button" className="lx-button primary" onClick={() => addToPatch(system)}>
+              + {ls.addToPatch}
+            </button>
+          )}
+          {atlasOpen ? (
+            <button
+              type="button"
+              className="lx-button"
+              onClick={() => useUiStore.getState().closeLearnMore()}
+            >
+              {ls.backToAtlas}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="lx-button"
+              onClick={() => useUiStore.getState().setAtlas(true)}
+            >
+              {ls.openAtlas}
+            </button>
+          )}
+          <button
+            ref={closeRef}
+            type="button"
+            className="lx-icon"
+            onClick={onClose}
+            aria-label={ls.close}
+            title={ls.close}
+          >
+            ✕
+          </button>
+        </div>
+      </header>
+
+      <div className="lx-grid">
+        <div className="lx-hero">
+          <Hero
+            shape={shape}
+            tokens={tokens}
+            stage={stage}
+            blockId={bound ? blockId : null}
+            reduced={reduced}
+            label={ls.heroLabel(def.displayName)}
+          />
+          <div className="lx-hero-overlay" aria-hidden="true">
+            <span className="lx-hero-param">
+              {sym} = {Number(entry.paramValue(u).toPrecision(4))}
+            </span>
+            {live && <span className="lx-live">● {ls.live}</span>}
+            <span className="lx-hero-hint">{ls.heroHint}</span>
+          </div>
+        </div>
+
+        <div className="lx-twins-area">
+          <Twins shape={shape} stage={stage} tokens={tokens} reduced={reduced} />
+        </div>
+
+        <div className="lx-scrub-area">
+          <Scrubber
+            system={system}
+            entry={entry}
+            u={u}
+            setU={setU}
+            observable={observable}
+            blockId={bound ? blockId : null}
+            cableDriven={cableDriven}
+            worker={worker}
+            tokens={tokens}
+            referenceLabel={facts?.referenceLabel ?? "reference"}
+          />
+          {!bound && <p className="lx-small lx-muted">{ls.notBound}</p>}
+        </div>
+
+        <div className="lx-sound-area">
+          <Sound
+            system={system}
+            entry={entry}
+            u={u}
+            observable={observable}
+            worker={worker}
+            tokens={tokens}
+            f0={f0}
+            noteName={cents ? `${note} ${cents > 0 ? "+" : ""}${cents} ¢` : note}
+            pitchLock={pitchLock}
+            tonality={tonality}
+          />
+        </div>
+
+        <div className="lx-facts-area">
+          {facts && (
+            <FactCard facts={facts} bound={bound} onCite={onCite} onTry={onTry} active={sweeping} />
+          )}
+        </div>
+
+        <div className="lx-text-area" ref={textBox}>
+          <Text
+            system={system}
+            page={page}
+            param={entry.param}
+            tab={tab}
+            setTab={setTab}
+            focusRef={focusRef}
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
