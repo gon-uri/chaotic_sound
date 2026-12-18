@@ -1242,3 +1242,44 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     plans say "ordenador", which the glossary forbids (your call on the Spanish).
 68. I gave the slow allocation test of the engine a 30 s timeout: it takes about 5 s
     alone and failed by timeout, not by allocation, on a loaded machine.
+
+**The faces of mutual coupling (ADR 0041).**
+
+69. **A driven voice now says which of four states it is in**: free, in step, copying or
+    silent. The lamp is a ring when in step and full when copying. This closes the known
+    limit of batch 3 (a phase lock left the lamp dark), for one-way coupling too.
+70. **The word on the lamp changed: LOCKED became COPYING** (Spanish COPIA), because "in
+    step" is also a lock. ADR 0031's hints now say "copies from about 30 %". *Your call
+    on the words.*
+71. **Two pendulums show the relative phase** (not clock hands): they drift at the beat
+    rate while free and settle on the measured phase once in step. Fixed under reduced
+    motion. A sentence beside them reads as a musician would say it: "beating: 15 ¢ below
+    right", "1:1 with right · both on A3 +7 ¢".
+72. **The levels**: in step at coherence ≥ 0.9 within 3 cents of a fraction p/q with
+    p, q ≤ 4, free again below 0.8, a 300 ms hold before saying "in step" (coherence reads
+    0.99 for the first 0.1 s after a start), silent after 400 ms without loops.
+73. **A new probe, `loop_hz`**: the pitch a voice really plays, so the face can name the
+    common pitch. Probes only; no golden file changed.
+74. **Hints from the tongue table** ("more coupling: in step from about 8 %", "too far
+    apart"), only for pairs of the same system, at the mean of the two knobs.
+75. **Lesson 8, "Huygens' clocks"** (id `huygens-clocks`), seven steps, with a picture of
+    the locking region on every step and a dot where the learner is. One-way pull first,
+    so "who moves" is clear; then both pull; then unequal pulls. Measured: free, the mix
+    swells by ±82 % at 1.9 Hz; both at 15 % meet near +7 cents; left at 2 % and right at
+    15 %: both on left's note within a cent.
+76. **The history is sourced** (`docs/math/synchronization.md` §6). Our voices lock nearly
+    in phase; Huygens's clocks swung opposite ways. The lesson says so and does not claim
+    they are the same.
+77. **The lesson order is mine**: The road to chaos (7), Huygens' clocks (8), A neuron
+    that keeps time (9). The two agents had each made theirs "lesson 8"; the clocks use
+    the route's loops, so they follow it. The course is now **six classes**.
+78. **Presets Ring of Three and Tug of War** (both −16.1 LUFS), and gallery words for the
+    demos Huygens' clocks and Who gives way.
+79. **The Stage draws a pair that pulls both ways as one link.** With three voices in a
+    row the outer link overlaps the other two (left).
+80. **The chaos/route switch appears at once**: the small index now says which systems
+    have a route.
+81. Things that may confuse, left for you: one-way coupling needs about twice the knob
+    mutual coupling does (11 % against 5 % each), and the older per-variable hint
+    ("copies from about 22 %") sits next to the new one ("in step from about 8 %"); a
+    copied pair turned back to Coupling 0 sometimes stays copied for many seconds.
