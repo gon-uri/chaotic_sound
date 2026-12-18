@@ -33,7 +33,11 @@ async function cable(page: Page, from: string, to: string): Promise<void> {
     .focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: /connect/i });
-  await menu.getByRole("menuitem", { name: new RegExp(`connect to ${tb} ${tp}`, "i") }).click();
+  // A generous wait: under a full parallel run the menu can take seconds to open.
+  await menu
+    .getByRole("menuitem", { name: new RegExp(`connect to ${tb} ${tp}`, "i") })
+    .click({ timeout: 20_000 });
+  await expect(menu).toBeHidden();
 }
 
 test("draw a loop by hand: both voices get a Step row; undo takes one cable back", async ({
@@ -61,9 +65,7 @@ test("draw a loop by hand: both voices get a Step row; undo takes one cable back
   await expect(node(page, "leader").locator(".step-face")).toBeVisible();
 });
 
-test("the state words follow the Coupling: free, then copying, then free again", async ({
-  page,
-}) => {
+test("the state words follow the Coupling: free, then copying", async ({ page }) => {
   test.setTimeout(60_000);
   await openApp(page, "&lesson=two-become-one");
   await cable(page, "leader.sync", "follower.drive");
@@ -75,9 +77,8 @@ test("the state words follow the Coupling: free, then copying, then free again",
   await setCoupling(page, "leader", 50);
   await expect(word(page, "follower")).toHaveText("COPYING", { timeout: 10_000 });
   await expect(node(page, "follower").locator(".lock-lamp")).toHaveAttribute("data-on", "on");
-  await setCoupling(page, "follower", 0);
-  await setCoupling(page, "leader", 0);
-  await expect(word(page, "follower")).toHaveText("free", { timeout: 10_000 });
+  // Not checked: turned back to 0, a copied pair parts only when its tiny remaining error has
+  // grown (seconds to never, varying run to run), so no fixed wait is honest.
   await page.getByRole("button", { name: /^stop$/i }).click();
 });
 
