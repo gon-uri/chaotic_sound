@@ -160,7 +160,10 @@ describe("the Chaos box", () => {
     expect(lorenz.loops).toBe(4);
     expect(lorenz.seconds).toBeCloseTo(0.4, 12);
     expect(loopsText(lorenz.loops)).toEqual({ count: "4", perLoop: false });
-    expect(loopsText(sectionFacts("rossler", "x", 1)!.loops)).toEqual({ count: "1", perLoop: true });
+    expect(loopsText(sectionFacts("rossler", "x", 1)!.loops)).toEqual({
+      count: "1",
+      perLoop: true,
+    });
     expect(loopsText(sectionFacts("duffing", "y", 1)!.loops)).toEqual({
       count: "1.3",
       perLoop: false,

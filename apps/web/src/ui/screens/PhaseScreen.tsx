@@ -7,11 +7,14 @@
  *   state) drawn bright over a dim portrait, with a short afterglow. The portrait follows
  *   the parameter actually in use (a cable may be moving it), and sways slowly to show
  *   the third dimension.
+ *
+ * The Chaos box reuses it (ChaosScreen.tsx): in the control colour, with its own view, and
+ * with an `overlay` that draws the section plane on top.
  */
 
 import { attractorPoints, getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useRef } from "react";
-import { getProbe, probeFrame } from "../../audio/probes.ts";
+import { type BlockProbe, getProbe, probeFrame } from "../../audio/probes.ts";
 import { catalog } from "../../store/catalog.ts";
 import {
   type Normalizer,
@@ -33,6 +36,7 @@ const PAD = 8;
 interface Portrait {
   readonly system: string;
   readonly u: number;
+  readonly viewKey: string;
   readonly points: Float64Array;
   readonly dim: number;
   readonly count: number;
@@ -41,13 +45,16 @@ interface Portrait {
   readonly view: View;
 }
 
-function computePortrait(system: string, u: number): Portrait | null {
+const keyOfView = (v: View): string => `${v.across}${v.up}${v.depth}${v.tilt}${v.yaw}${v.sway}`;
+
+function computePortrait(system: string, u: number, view: View): Portrait | null {
   try {
     const a = attractorPoints(catalog, system, u, PORTRAIT_POINTS, 32, 12);
-    const view = viewOf(system);
     const norm = normalizer(a.points, a.dim, a.count);
     const extent = projectedExtent(a.points, a.dim, a.count, norm, view);
-    return { system, u, points: a.points, dim: a.dim, count: a.count, norm, extent, view };
+    const viewKey = keyOfView(view);
+    const { points, dim, count } = a;
+    return { system, u, viewKey, points, dim, count, norm, extent, view };
   } catch {
     return null; // an unknown system: leave the glass empty
   }
@@ -77,6 +84,29 @@ function persistence(state: State, s: Screen): HTMLCanvasElement {
   return state.layer;
 }
 
+/** What an overlay gets to draw on top of the portrait and the trail. */
+export interface OverlayContext {
+  readonly s: Screen;
+  readonly now: number;
+  /** The live probe (undefined when stopped). */
+  readonly live: BlockProbe | undefined;
+  /** The parameter in use (the live one, or the knob). */
+  readonly u: number;
+  readonly norm: Normalizer;
+  readonly view: View;
+  /** Map points in the system's own units to screen coordinates (x, y pairs into `out`). */
+  readonly toScreen: (points: ArrayLike<number>, count: number, out: Float32Array) => void;
+}
+
+export interface PhaseOverlay {
+  /** Changes whenever the overlay looks different (the screen redraws only then). */
+  key: (now: number) => string;
+  draw: (o: OverlayContext) => void;
+}
+
+/** A jump wider than this fraction of the screen is a wrap (a phase going 2π → 0): no line. */
+const WRAP = 0.5;
+
 export function PhaseScreen(props: {
   blockId: string;
   system: string;
@@ -85,6 +115,13 @@ export function PhaseScreen(props: {
   width: number;
   height: number;
   label: string;
+  /** Colour of the portrait and the trail: audio (a voice, warm) or control (cool). */
+  signal?: "audio" | "control";
+  /** The view (default: the system's classic view, projection.ts). */
+  view?: View;
+  overlay?: PhaseOverlay;
+  /** A description for screen readers (the canvas is then an image). */
+  ariaLabel?: string;
 }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const st = useRef<State>({
@@ -105,15 +142,18 @@ export function PhaseScreen(props: {
     const live = probe?.trail != null && probe.dim > 0 ? probe : undefined;
     const liveU = live?.values.param;
     const targetU = liveU !== undefined && Number.isFinite(liveU) ? liveU : props.u;
+    const view = props.view ?? viewOf(props.system);
+    const viewKey = keyOfView(view);
 
     // Recompute the portrait when the system or the parameter changed (throttled when live).
     const p = state.portrait;
     const stale =
       p === null ||
       p.system !== props.system ||
+      p.viewKey !== viewKey ||
       (Math.abs(p.u - targetU) > 0.002 && (!live || now - state.computedAt > RECOMPUTE_MS));
     if (stale) {
-      state.portrait = computePortrait(props.system, targetU);
+      state.portrait = computePortrait(props.system, targetU, view);
       state.computedAt = now;
     }
     const portrait = state.portrait;
@@ -122,11 +162,13 @@ export function PhaseScreen(props: {
 
     // Skip the frame if nothing visible changed.
     const frame = live ? probeFrame() : -1;
-    const key = `${s.version}|${portrait?.system}|${portrait?.u}|${frame}|${sway.toFixed(3)}`;
+    const extra = props.overlay?.key(now) ?? "";
+    const key = `${s.version}|${portrait?.system}|${portrait?.viewKey}|${portrait?.u}|${frame}|${sway.toFixed(3)}|${extra}`;
     if (key === state.drawnKey) return;
     state.drawnKey = key;
 
     const { ctx, w, h, palette: pal } = s;
+    const colour = props.signal === "control" ? pal.control : pal.audio;
     drawGlass(s);
     if (portrait === null) return;
     const [ex, ey] = portrait.extent;
@@ -140,10 +182,28 @@ export function PhaseScreen(props: {
     for (let i = 0; i < portrait.count; i++) {
       const x = w / 2 + pts[2 * i]! * sx;
       const y = h / 2 - pts[2 * i + 1]! * sy;
-      if (i === 0) ctx.moveTo(x, y);
+      const jump = i > 0 && Math.abs(pts[2 * i]! - pts[2 * i - 2]!) * sx > WRAP * w;
+      if (i === 0 || jump) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    strokeTrace(s, pal.audio, 0.8, live ? 0.2 : pal.glow ? 0.5 : 0.6);
+    strokeTrace(s, colour, 0.8, live ? 0.2 : pal.glow ? 0.5 : 0.6);
+    const overlay = props.overlay;
+    const drawOverlay = (): void =>
+      overlay?.draw({
+        s,
+        now,
+        live,
+        u: targetU,
+        norm: portrait.norm,
+        view: portrait.view,
+        toScreen: (points, count, out) => {
+          project(points, portrait.dim, count, portrait.norm, portrait.view, sway, out);
+          for (let i = 0; i < count; i++) {
+            out[2 * i] = w / 2 + out[2 * i]! * sx;
+            out[2 * i + 1] = h / 2 - out[2 * i + 1]! * sy;
+          }
+        },
+      });
     // Axis legend in the corner, e.g. "x · z", like the label on a plotter's axes.
     ctx.font = `10px ${pal.fontUi}`;
     ctx.fillStyle = pal.muted;
@@ -152,6 +212,7 @@ export function PhaseScreen(props: {
 
     if (!live?.trail) {
       state.lastTrailFrame = -1;
+      drawOverlay();
       return;
     }
     // The live trail goes into a persistence layer, like the phosphor of a real scope:
@@ -182,11 +243,15 @@ export function PhaseScreen(props: {
         const py = (i: number): number => h / 2 - tp[2 * i + 1]! * sy;
         lc.moveTo(px(i0), py(i0));
         for (let i = i0 + 1; i < i1; i++) {
+          if (Math.abs(px(i + 1) - px(i)) > WRAP * w || Math.abs(px(i) - px(i - 1)) > WRAP * w) {
+            lc.moveTo(px(i + 1), py(i + 1)); // a phase wrapped: jump, do not draw across
+            continue;
+          }
           lc.quadraticCurveTo(px(i), py(i), (px(i) + px(i + 1)) / 2, (py(i) + py(i + 1)) / 2);
         }
-        lc.lineTo(px(i1), py(i1));
+        if (Math.abs(px(i1) - px(i1 - 1)) <= WRAP * w) lc.lineTo(px(i1), py(i1));
         const age = (c + 1) / chunks; // 1 = newest
-        strokeTrace(s, pal.audio, 1.4, 0.25 + 0.75 * age * age, lc);
+        strokeTrace(s, colour, 1.4, 0.25 + 0.75 * age * age, lc);
       }
       state.head = [w / 2 + tp[2 * (n - 1)]! * sx, h / 2 - tp[2 * (n - 1) + 1]! * sy];
     }
@@ -198,23 +263,26 @@ export function PhaseScreen(props: {
     // The head of the trail: where the system is now.
     ctx.beginPath();
     ctx.arc(state.head[0], state.head[1], 2.2, 0, 2 * Math.PI);
-    ctx.fillStyle = pal.audio;
+    ctx.fillStyle = colour;
     ctx.fill();
+    drawOverlay();
   });
 
   return (
     <canvas
       ref={canvasRef}
       className="screen"
+      role={props.ariaLabel ? "img" : undefined}
+      aria-label={props.ariaLabel}
       style={{ width: props.width, height: props.height }}
     />
   );
 }
 
 /** "x · z": the variables a system's view draws across and up. */
-export function axesLabel(system: string): string {
+export function axesLabel(system: string, view?: View): string {
   try {
-    const v = viewOf(system);
+    const v = view ?? viewOf(system);
     const vars = getSystem(system).variables;
     return `${vars[v.across]} · ${vars[v.up]}`;
   } catch {

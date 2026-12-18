@@ -13,12 +13,21 @@ export interface Shortcut {
   keys: readonly string[];
 }
 
-/** The cheat sheet, in reading order (groups are separated by the `group` field). */
-export const SHORTCUTS: readonly (Shortcut & { group: "play" | "edit" | "view" })[] = [
+export type ShortcutGroup = "play" | "keys" | "edit" | "view";
+
+/**
+ * The cheat sheet, in reading order (groups are separated by the `group` field). The "keys"
+ * group is the armed Keyboard box (play/keymap.ts and play/keyPlayer.ts handle those keys).
+ */
+export const SHORTCUTS: readonly (Shortcut & { group: ShortcutGroup })[] = [
   { group: "play", id: "play", keys: ["Space"] },
   { group: "play", id: "record", keys: ["R"] },
   { group: "play", id: "mute", keys: ["M"] },
   { group: "play", id: "solo", keys: ["Shift", "M"] },
+  { group: "keys", id: "whiteKeys", keys: ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'"] },
+  { group: "keys", id: "blackKeys", keys: ["W", "E", "T", "Y", "U", "O", "P"] },
+  { group: "keys", id: "octaveKeys", keys: ["Z", "X"] },
+  { group: "keys", id: "disarm", keys: ["Esc"] },
   { group: "edit", id: "add", keys: ["A"] },
   { group: "edit", id: "addDouble", keys: [] },
   { group: "edit", id: "undo", keys: ["Mod", "Z"] },

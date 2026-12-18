@@ -25,8 +25,11 @@ import { linearScale, logScale } from "../ui/knobMath.ts";
 import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
 import { WaveScreen } from "../ui/screens/WaveScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
+import { ChaosBox } from "./ChaosBox.tsx";
 import { DynamicalBox } from "./DynamicalBox.tsx";
 import { DelayBox, FilterBox, ReverbBox } from "./EffectBoxes.tsx";
+import { KeyboardBox } from "./KeyboardBox.tsx";
+import { EnvelopeBox, QuantizerBox, SampleHoldBox } from "./PlayingBoxes.tsx";
 
 type BoxProps = NodeProps & { data: BoxData };
 
@@ -308,6 +311,11 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   filter: FilterBox,
   delay: DelayBox,
   reverb: ReverbBox,
+  keyboard: KeyboardBox,
+  envelope: EnvelopeBox,
+  chaos: ChaosBox,
+  sample_hold: SampleHoldBox,
+  quantizer: QuantizerBox,
 };
 
 /**

@@ -75,7 +75,6 @@ export function NotePicker(props: {
         className={`note-button nodrag${props.compact ? " compact" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${props.label}: ${note}`}
         title={t.noteHint}
         onClick={() => {
           setOctave(Math.floor(props.midi / 12) - 1);
@@ -90,6 +89,9 @@ export function NotePicker(props: {
           e.stopPropagation();
         }}
       >
+        {/* The accessible name is the visible text with the label in front ("Note: A3 220.0
+            Hz"): the label is in a span that only screen readers see. */}
+        <span className="sr-only">{props.label}: </span>
         <span className="note-name">{note}</span>
         {props.showHz && (
           <span className="note-hz">{formatHz(hzOf(props.midi, props.cents ?? 0))}</span>

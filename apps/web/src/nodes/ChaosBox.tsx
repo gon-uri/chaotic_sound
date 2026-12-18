@@ -1,0 +1,221 @@
+/**
+ * The Chaos box (spec §4.12): a chaotic system run slowly, one loop every `period_s` seconds,
+ * whose x, y and z come out as control signals and whose gate fires when the orbit crosses
+ * a plane (a Poincaré section). Chaos as a composer.
+ *
+ * The face: the attractor in the control colour with the section plane drawn in it
+ * (ChaosScreen), the four outputs with live meters, the system as the title, and controls
+ * for the parameter (with its classic value), the period, the section and the threshold.
+ * Under the section, one line says what that section does for this system, from the study
+ * `docs/studies/chaos-box.md`: a clock, or an irregular trigger, and how often it fires.
+ */
+
+import { defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
+import type { NodeProps } from "@xyflow/react";
+import type { ReactNode } from "react";
+import { useAudioStore } from "../audio/engineBridge.ts";
+import { catalog } from "../store/catalog.ts";
+import { boxSize, usePatchStore } from "../store/patchStore.ts";
+import { useUiStore } from "../store/uiStore.ts";
+import { boxName, labelOf, t } from "../strings.ts";
+import { Segmented, SelectField } from "../ui/controls.tsx";
+import { formatPercent, formatShortTime, parsePercent } from "../ui/format.ts";
+import { Knob, type KnobTick } from "../ui/Knob.tsx";
+import { linearScale, logScale, roundSig } from "../ui/knobMath.ts";
+import { PortColumn } from "../ui/Lamp.tsx";
+import { formatPeriod, loopsText, parsePeriod, sectionFacts } from "../ui/playing.ts";
+import { chaosView } from "../ui/projection.ts";
+import { ChaosScreen } from "../ui/screens/ChaosScreen.tsx";
+import { axesLabel } from "../ui/screens/PhaseScreen.tsx";
+import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
+import { PARAM_SYMBOLS } from "./DynamicalBox.tsx";
+
+type BoxProps = NodeProps & { data: BoxData };
+
+const UNIT = linearScale(0, 1);
+/** 10 ms (a buzz of gates) to 10 minutes (a slow drift), logarithmically. */
+const PERIOD = logScale(0.01, 600);
+const PORT_COLUMN = 44;
+const SCREEN_HEIGHT = 136;
+const SECTIONS = ["x", "y", "z"] as const;
+type Section = (typeof SECTIONS)[number];
+
+/**
+ * The Chaos box offers the systems whose variables are x, y and z (all five in v1), by the
+ * first word of their name ("Duffing (forced)" → "Duffing"): the title strip is short.
+ */
+const SYSTEM_OPTIONS = SYSTEMS.filter((s) => s.variables.join() === "x,y,z").map((s) => ({
+  value: s.name,
+  label: s.displayName.split(/[ (]/)[0] ?? s.displayName,
+}));
+
+/** "Lorenz · x: an irregular trigger, about one rise every 4 loops (0.40 s)". */
+function sectionHint(system: string, section: Section, periodS: number): string | null {
+  const facts = sectionFacts(system, section, periodS);
+  if (facts === null) return null;
+  const { count, perLoop } = loopsText(facts.loops);
+  let name = system;
+  try {
+    name = getSystem(system).displayName;
+  } catch {
+    // keep the id
+  }
+  const rate = t.sectionRate(count, perLoop, formatShortTime(facts.seconds));
+  return `${name} · ${section}: ${t.sectionKinds[facts.kind]}, ${rate}`;
+}
+
+export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
+  const b = data.block;
+  const set = (name: string, value: number | string | boolean | null): void =>
+    usePatchStore.getState().setParam(id, name, value);
+  const width = boxSize("chaos").width;
+  const system = paramOf<string>(b, "system") ?? (defaultParam("chaos", "system") as string);
+  const entry = catalog.get(system);
+  const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
+  // The knob's default is the catalog's u_default (the system's classic chaotic regime).
+  const u = paramOf<number>(b, "param") ?? entry.uDefault;
+  const period = paramOf<number>(b, "period_s") ?? (defaultParam("chaos", "period_s") as number);
+  const section = (paramOf<string>(b, "section") ??
+    (defaultParam("chaos", "section") as string)) as Section;
+  const threshold =
+    paramOf<number>(b, "threshold") ?? (defaultParam("chaos", "threshold") as number);
+  const resets = useAudioStore((s) => s.diagnostics[id]?.safety_resets ?? 0);
+  const live = driven(data, "param");
+  const displayName = getSystem(system).displayName;
+
+  // Param as the system's own parameter, with its classic value from the literature.
+  const pOf = (v: number): string => `${symbol} = ${roundSig(entry.paramValue(v), 4)}`;
+  const uOfP = (p: number): number => (p - entry.pMin) / (entry.pMax - entry.pMin);
+  const ticks: KnobTick[] = [];
+  const uRef = uOfP(entry.pReference);
+  if (uRef > 0 && uRef < 1) {
+    ticks.push({
+      value: Number(uRef.toFixed(4)),
+      title: `${t.classic}: ${symbol} = ${entry.pReference}`,
+    });
+  }
+  const parseP = (text: string): number | null => {
+    const p = Number(text.replace(",", "."));
+    return Number.isFinite(p) ? Math.max(0, Math.min(1, Number(uOfP(p).toFixed(4)))) : null;
+  };
+  const hint = sectionHint(system, section, period);
+  const screenW = width - 24 - PORT_COLUMN;
+
+  return (
+    <BoxFrame
+      data={data}
+      selected={selected}
+      width={width}
+      title={
+        <span className="title-pair">
+          <span className="title-kind">{boxName("chaos")}</span>
+          <SelectField
+            label={t.system}
+            className="title-select"
+            title={t.chaosSystemTitle}
+            value={system}
+            options={SYSTEM_OPTIONS}
+            onChange={(v) => set("system", v)}
+          />
+        </span>
+      }
+      screen={
+        <div className="screen-with-ports" style={{ width: width - 24 }}>
+          <ChaosScreen
+            blockId={id}
+            system={system}
+            u={u}
+            section={section}
+            threshold={threshold}
+            width={screenW}
+            height={SCREEN_HEIGHT}
+            label={axesLabel(system, chaosView(system, SECTIONS.indexOf(section)))}
+            ariaLabel={t.chaosScreen(displayName, `${section} = ${formatPercent(threshold)}`)}
+          />
+          <PortColumn
+            blockId={id}
+            lampTitle={t.gateLampTitle}
+            ports={[
+              { name: "x", label: "x" },
+              { name: "y", label: "y" },
+              { name: "z", label: "z" },
+              { name: "gate", label: labelOf("gate"), gate: true },
+            ]}
+          />
+        </div>
+      }
+    >
+      <Row data={data} port="param">
+        <Knob
+          label={
+            <>
+              {t.parameter} <span className="symbol">{symbol}</span>
+            </>
+          }
+          value={u}
+          scale={UNIT}
+          format={pOf}
+          parse={parseP}
+          ticks={ticks}
+          live={live ? { blockId: id, name: "param", signal: live } : null}
+          drivenNote={t.driven}
+          onChange={(v) => set("param", v)}
+          onReset={() => set("param", null)}
+        />
+      </Row>
+      <div className="row" title={t.periodHint}>
+        <Knob
+          label={labelOf("period_s")}
+          value={period}
+          scale={PERIOD}
+          format={formatPeriod}
+          parse={parsePeriod}
+          onChange={(v) => set("period_s", v)}
+          onReset={() => set("period_s", null)}
+        />
+      </div>
+      <div className="section-block">
+        <div className="field-row">
+          <span className="label">{labelOf("section")}</span>
+          <Segmented
+            label={labelOf("section")}
+            className="vars"
+            value={section}
+            options={SECTIONS.map((v) => ({ value: v, label: v }))}
+            onChange={(v) => set("section", v)}
+          />
+        </div>
+        {hint && (
+          <p className="section-hint" title={t.sectionHintTitle}>
+            {hint}
+          </p>
+        )}
+      </div>
+      <div className="row" title={t.thresholdHint}>
+        <Knob
+          label={labelOf("threshold")}
+          value={threshold}
+          scale={UNIT}
+          format={formatPercent}
+          parse={parsePercent}
+          onChange={(v) => set("threshold", v)}
+          onReset={() => set("threshold", null)}
+        />
+      </div>
+      <div className="box-foot">
+        <button
+          type="button"
+          className="learn-link nodrag"
+          onClick={() => useUiStore.getState().openLearnMore(id)}
+        >
+          {t.learnMore} <span aria-hidden="true">→</span>
+        </button>
+        {resets > 0 && (
+          <span className="warn-badge">
+            {resets} {t.resets}
+          </span>
+        )}
+      </div>
+    </BoxFrame>
+  );
+}

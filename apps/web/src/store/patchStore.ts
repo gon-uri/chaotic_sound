@@ -148,6 +148,11 @@ const ID_PREFIX: Readonly<Record<string, string>> = {
   filter: "flt",
   delay: "dly",
   reverb: "rev",
+  keyboard: "keys",
+  envelope: "env",
+  chaos: "chaos",
+  sample_hold: "hold",
+  quantizer: "quant",
 };
 
 export function freshId(doc: PatchDocument, type: BlockType): string {
@@ -383,6 +388,16 @@ export function boxSize(type: BlockType): { width: number; height: number } {
       return { width: 236, height: 392 };
     case "reverb":
       return { width: 236, height: 408 };
+    case "keyboard":
+      return { width: 280, height: 400 };
+    case "envelope":
+      return { width: 236, height: 290 };
+    case "chaos":
+      return { width: 280, height: 470 };
+    case "sample_hold":
+      return { width: 236, height: 220 };
+    case "quantizer":
+      return { width: 236, height: 330 };
     default: {
       // Looked up by name, so this branch also covers types added to the engine later.
       const specs: Readonly<Record<string, (typeof BLOCK_SPECS)[BlockType] | undefined>> =

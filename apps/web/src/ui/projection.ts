@@ -35,6 +35,18 @@ export function viewOf(system: string): View {
   return VIEWS[system] ?? DEFAULT_VIEW;
 }
 
+/**
+ * The view of a Chaos box whose gate watches variable `section`: the classic view, unless
+ * that variable points straight into the screen (a plane facing the viewer would cover the
+ * whole picture). Then the section variable and the across variable swap, so the plane is
+ * seen from its edge, as a line the orbit crosses.
+ */
+export function chaosView(system: string, section: number): View {
+  const v = viewOf(system);
+  if (v.depth !== section || v.tilt >= 0.5) return v;
+  return { ...v, across: v.depth, depth: v.across };
+}
+
 /** Per-variable centre and half-range, so every axis fills [-1, 1]. */
 export interface Normalizer {
   readonly centre: Float64Array;

@@ -1,17 +1,20 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { About } from "./About.tsx";
 import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
 import { QuickAdd } from "./editor/QuickAdd.tsx";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
+import { installKeyPlayer } from "./play/keyPlayer.ts";
+import { arm, usePlayStore } from "./play/performer.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
+import { midiToNote } from "./ui/notes.ts";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
 
@@ -24,6 +27,28 @@ const LearnMore = lazy(() =>
 // (see ui/dev/fakeProbes.ts). The import is dynamic, so normal visits never load it.
 if (new URLSearchParams(globalThis.location?.search ?? "").has("fakeprobes")) {
   void import("./ui/dev/fakeProbes.ts").then((m) => m.startFakeProbes());
+}
+
+/**
+ * While a Keyboard box is armed, the status bar says so: the letters play notes now, not
+ * shortcuts. Pressing it (or Esc) disarms.
+ */
+function ArmedIndicator(): ReactNode {
+  const armed = usePlayStore((s) => s.armed);
+  const octave = usePlayStore((s) => s.octave);
+  if (armed === null) return null;
+  return (
+    <button
+      type="button"
+      className="armed-indicator"
+      title={t.armedStatusTitle}
+      aria-label={`${t.keysArmed}: ${t.armedStatus(armed, midiToNote(12 * (octave + 1)))}`}
+      onClick={() => arm(null)}
+    >
+      <span className="armed-dot" aria-hidden="true" />
+      {t.armedStatus(armed, midiToNote(12 * (octave + 1)))}
+    </button>
+  );
 }
 
 function StatusBar(): ReactNode {
@@ -42,6 +67,7 @@ function StatusBar(): ReactNode {
       <span>
         {boxes} {t.statusBoxes} · {cables} {t.statusCables}
       </span>
+      <ArmedIndicator />
       <span className="spacer" />
       <button type="button" className="about-link" onClick={() => setAbout(true)}>
         © Gonzalo Uribarri · AGPL-3.0 · {t.about}
@@ -78,6 +104,8 @@ function keyboardTaken(): boolean {
  */
 function EditorKeys(): ReactNode {
   useEditorKeys(keyboardTaken);
+  // The armed Keyboard box's keys (play/keyPlayer.ts): before every other key listener.
+  useEffect(() => installKeyPlayer(), []);
   return null;
 }
 
