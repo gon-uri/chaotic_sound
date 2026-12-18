@@ -1,0 +1,63 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "rise",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_up",
+        "period_s": 12.0,
+        "mode": "once"
+      }
+    },
+    {
+      "id": "leader",
+      "type": "dynamical",
+      "params": {}
+    },
+    {
+      "id": "follower",
+      "type": "dynamical",
+      "params": {
+        "note": "E4"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "leader.sync",
+      "to": "follower.drive"
+    },
+    {
+      "from": "rise.out",
+      "to": "follower.coupling"
+    },
+    {
+      "from": "leader.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "follower.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

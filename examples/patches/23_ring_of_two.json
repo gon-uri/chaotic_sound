@@ -1,0 +1,57 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "fade",
+      "type": "modulator",
+      "params": {
+        "period_s": 12.0
+      }
+    },
+    {
+      "id": "a",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "b",
+      "type": "dynamical",
+      "params": {
+        "note": "E3"
+      }
+    },
+    {
+      "id": "ring",
+      "type": "ringmod",
+      "params": {}
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.7
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "a.out",
+      "to": "ring.a"
+    },
+    {
+      "from": "b.out",
+      "to": "ring.b"
+    },
+    {
+      "from": "fade.out",
+      "to": "ring.mix"
+    },
+    {
+      "from": "ring.out",
+      "to": "out.in"
+    }
+  ]
+}

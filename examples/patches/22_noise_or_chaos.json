@@ -1,0 +1,173 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "clock",
+      "type": "chaos",
+      "params": {
+        "period_s": 0.15
+      }
+    },
+    {
+      "id": "dice",
+      "type": "noise",
+      "params": {
+        "color": 1.0,
+        "amp": 0.3
+      }
+    },
+    {
+      "id": "hold_noise",
+      "type": "sample_hold",
+      "params": {}
+    },
+    {
+      "id": "hold_chaos",
+      "type": "sample_hold",
+      "params": {}
+    },
+    {
+      "id": "low",
+      "type": "quantizer",
+      "params": {
+        "pitch_max": "A3"
+      }
+    },
+    {
+      "id": "high",
+      "type": "quantizer",
+      "params": {
+        "pitch_min": "A3"
+      }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.35,
+        "sustain": 0.0,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "hat",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.15,
+        "sustain": 0.0,
+        "release": 0.15
+      }
+    },
+    {
+      "id": "bass",
+      "type": "dynamical",
+      "params": {
+        "pitch_max": "A3"
+      }
+    },
+    {
+      "id": "lead",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "pitch_min": "A3",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.3,
+        "mix": 0.2
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "dice.rand",
+      "to": "hold_noise.in"
+    },
+    {
+      "from": "clock.x",
+      "to": "hold_chaos.in"
+    },
+    {
+      "from": "clock.gate",
+      "to": "hold_noise.gate"
+    },
+    {
+      "from": "clock.gate",
+      "to": "hold_chaos.gate"
+    },
+    {
+      "from": "hold_noise.out",
+      "to": "low.in"
+    },
+    {
+      "from": "hold_chaos.out",
+      "to": "high.in"
+    },
+    {
+      "from": "low.out",
+      "to": "bass.pitch"
+    },
+    {
+      "from": "high.out",
+      "to": "lead.pitch"
+    },
+    {
+      "from": "clock.gate",
+      "to": "env.gate"
+    },
+    {
+      "from": "env.out",
+      "to": "lead.amp"
+    },
+    {
+      "from": "clock.gate",
+      "to": "hat.gate"
+    },
+    {
+      "from": "hat.out",
+      "to": "dice.amp"
+    },
+    {
+      "from": "bass.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "lead.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "dice.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}
