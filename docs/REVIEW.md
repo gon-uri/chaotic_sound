@@ -804,3 +804,71 @@ shines when they lock. Noise and Ring modulator have their faces. Two lessons we
    not possible yet).
 7. **Demo 22 had a bug**: its "chaos" melody sampled x at x's own section, so it played
    one note. Found by this agent; fixed by the systems agent, who owns the examples.
+
+##### Four more systems (agent M, ADR 0029)
+
+The catalog has nine systems. The four new ones, each with a page, an exhibit, an Atlas
+card, a hand-written kernel, golden vectors and a preset:
+
+| System | Story | Knob | Tuning error | Preset |
+|---|---|---|---|---|
+| Moore–Spiegel (1966) | a parcel of gas bobbing in a pulsating star | a, 7.5 to 19.9 | −3 c mean, 8 c worst | Pulsating Star |
+| Aizawa | steady rotation, radius and height that swell and collapse | e, 0.127 to 0.251 | under 0.1 c | Spindle Clock |
+| Rucklidge (1992) | convection rolls that rock and flip | b, 4.6 to 7.6 | −4 c mean, 9 c worst | Rocking Rolls |
+| Sprott's jerk (1997) | the simplest chaotic jerk equation | μ, 2.026 to 2.055 | 0.4 c | Simplest Choir |
+
+The five old catalog entries and every old golden file are identical (demo 22 excepted:
+its bug was fixed). Choices and findings to check:
+
+1. **Hindmarsh–Rose (the neuron) and Nosé–Hoover did not make it**: the catalog builder
+   finds no playable chaotic range for them (2 of 41 scan points chaotic). Halvorsen
+   escapes under coupling; Thomas plays 25 c flat; Chen has no pitch; Lorenz-84 has two
+   attractors a ninth apart. *I had hoped for the neuron's bursts as rhythm. A bursting
+   voice needs another tuning method (tune the burst, not the spike); it is an idea for
+   later.*
+2. **Sprott's jerk breaks a rule: it does not survive a foreign leader.** Driven by any
+   other system at the default coupling it jumps off its attractor and is reset 115 to 440
+   times in 2 s, which clicks. Driven by its own kind it never resets, and the sound is
+   always finite. *Kept, because the story is strong; its hint on the face says to drive
+   it only with its own kind. Say if you would rather drop it.*
+3. **Moore–Spiegel locks late**: a twin needs a Coupling of about 70%, above the default
+   50%. The hint says so.
+4. **Aizawa is coupled through z**, the only system whose default is not y.
+5. **Aizawa's pitch does not move with its knob** (its rotation rate is a constant of the
+   equations), so pitch lock does nothing there. It makes a perfect clock for the Chaos
+   box.
+6. **Two ranges were set by hand** (Moore–Spiegel's low end, both ends of Rucklidge),
+   with the reasons in the ADR.
+7. **History marked "needs checking"** on the four pages: about twenty statements (who
+   named the Aizawa system, what Rucklidge's variables mean in the fluid, how the dysts
+   parameters map onto Moore and Spiegel's, three references not checked). *Please read
+   these four pages as the specialist: they were written from memory, without sources.*
+8. **The first load grew by 80 kB**, because the whole catalog is in it, and the agent
+   raised the budget to get a green build. I did not accept that: see "Catalog off the
+   first load" below.
+9. **No listening was done.** The "Sound notes" of the four pages are empty.
+
+##### Spanish (agent O, ADR 0030)
+
+The whole interface has a Spanish version: every label, the Help sheet, the 50 presets,
+the six lessons, the hints, and the exhibits and Atlas. The language is chosen from a
+saved choice, then the browser's language, then English; `?lang=es` forces it; a switch
+sits in the toolbar and on the welcome. Spanish lives in `*.es.ts` files beside the
+English ones, and **a missing translation is a type error**, so the two cannot drift
+apart. Spanish readers download one extra file (18 kB); English readers pay 1.8 kB.
+Choices to check, as the native speaker:
+
+1. **Register**: neutral international Spanish with "tú" ("Pulsa", "Gira"). No voseo.
+   *Say if you want Rioplatense; it is one pass over the imperatives.*
+2. **The glossary** (`docs/design/spanish-glossary.md`) is the place to correct words:
+   box → módulo, knob → perilla, port → conector, Play/Stop → Tocar/Parar, Drive → Guía,
+   lock → enganche, Learn more → Saber más, Stage → Escenario, pitch lock → Nota fija.
+   Synth words stay in English (Delay, Reverb, Gate, Glide, Sync, patch, preset).
+3. **Note names stay C D E** (as on the instrument), not do re mi. Decimal point kept.
+4. **Changing the language reloads the page.**
+5. **The licence and attribution lines in About stay in English**, with a Spanish note.
+6. **The toolbar's break points moved** for both languages (the language button added
+   width).
+7. **A new English string, preset or lesson without Spanish fails the checks.** Strict on
+   purpose.
+8. **Not translated**: the engine's validation messages; the documents in `docs/`.
