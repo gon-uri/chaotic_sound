@@ -912,6 +912,109 @@ export function renderRucklidge(args: TunedRenderArgs, n: number): number {
 }
 
 /** The specialized kernels, by system name. */
+/**
+ * Hindmarsh–Rose (ADR 0038): a = p[0], b = p[1], c = p[2], d = p[3] (here `pd`), r = p[4],
+ * s = p[5] (here `ps`), x_R = p[6], I = p[7] (modulated, here `iExt`). `d` and `s` are
+ * renamed because the template already uses them (the sample's Δτ and the sub-step counter).
+ */
+export function renderHindmarshRose(args: TunedRenderArgs, n: number): number {
+  const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
+  const state = args.x;
+  const a = p[0]!;
+  const b = p[1]!;
+  const c = p[2]!;
+  const pd = p[3]!;
+  const r = p[4]!;
+  const ps = p[5]!;
+  const xr = p[6]!;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
+  const xLo = lo[0]!;
+  const xHi = hi[0]!;
+  const yLo = lo[1]!;
+  const yHi = hi[1]!;
+  const zLo = lo[2]!;
+  const zHi = hi[2]!;
+  let x = state[0]!;
+  let y = state[1]!;
+  let z = state[2]!;
+  let resets = 0;
+  for (let i = 0; i < n; i++) {
+    const iExt = pValues[i]!;
+    const d = dtau[i]!;
+    let ok = Number.isFinite(d) && d >= 0;
+    if (ok) {
+      const nSub = subSteps(d / hMax);
+      const h = d / nSub;
+      const h2 = 0.5 * h;
+      const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
+      let x2 = 0;
+      for (let s = 0; s < nSub; s++) {
+        x2 = x * x;
+        let k1x = y - a * x2 * x + b * x2 - z + iExt;
+        let k1y = c - pd * x2 - y;
+        let k1z = r * (ps * (x - xr) - z);
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
+        let tx = x + h2 * k1x;
+        let ty = y + h2 * k1y;
+        let tz = z + h2 * k1z;
+        x2 = tx * tx;
+        let k2x = ty - a * x2 * tx + b * x2 - tz + iExt;
+        let k2y = c - pd * x2 - ty;
+        let k2z = r * (ps * (tx - xr) - tz);
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
+        tx = x + h2 * k2x;
+        ty = y + h2 * k2y;
+        tz = z + h2 * k2z;
+        x2 = tx * tx;
+        let k3x = ty - a * x2 * tx + b * x2 - tz + iExt;
+        let k3y = c - pd * x2 - ty;
+        let k3z = r * (ps * (tx - xr) - tz);
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
+        tx = x + h * k3x;
+        ty = y + h * k3y;
+        tz = z + h * k3z;
+        x2 = tx * tx;
+        let k4x = ty - a * x2 * tx + b * x2 - tz + iExt;
+        let k4y = c - pd * x2 - ty;
+        let k4z = r * (ps * (tx - xr) - tz);
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
+        x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+    }
+    if (outside(x, xLo, xHi) || outside(y, yLo, yHi) || outside(z, zLo, zHi)) ok = false;
+    if (!ok) {
+      x = xReset[0]!;
+      y = xReset[1]!;
+      z = xReset[2]!;
+      resets++;
+    }
+    const o = 3 * i;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = z;
+  }
+  state[0] = x;
+  state[1] = y;
+  state[2] = z;
+  if (n > 0) p[7] = pValues[n - 1]!;
+  return resets;
+}
+
 const KERNELS: ReadonlyMap<string, TunedRenderer> = new Map<string, TunedRenderer>([
   ["lorenz", renderLorenz],
   ["rossler", renderRossler],
@@ -922,6 +1025,7 @@ const KERNELS: ReadonlyMap<string, TunedRenderer> = new Map<string, TunedRendere
   ["aizawa", renderAizawa],
   ["rucklidge", renderRucklidge],
   ["sprottjerk", renderSprottJerk],
+  ["hindmarshrose", renderHindmarshRose],
 ]);
 
 /** The integrator for `system`: its specialized kernel, or `renderTuned` if it has none. */

@@ -1159,6 +1159,11 @@ describe("real-time safety: no allocation in process()", () => {
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   }, 30_000);
 
+  test("the bursting neuron in Chaos boxes (ADR 0038) allocates (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum([loadPatch("golden/patches/f38_neuron_chaos.json")]);
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 30_000);
+
   test("with live probes on, coupled voices allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(COUPLED_PATCHES(), undefined, true);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);

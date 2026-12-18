@@ -8,6 +8,9 @@
 
 export type Rhs = (x: Float64Array, p: Float64Array, out: Float64Array) => void;
 
+/** The box types that run a system (spec v0.9 §7 `boxes`, ADR 0038). */
+export type BoxKind = "dynamical" | "chaos";
+
 export interface SystemDef {
   readonly name: string;
   readonly displayName: string;
@@ -18,6 +21,11 @@ export interface SystemDef {
   /** Indices of phase variables (wrapped to [0, 2π), never heard). */
   readonly phaseIndices: readonly number[];
   readonly rhs: Rhs;
+  /**
+   * The boxes that may run the system (spec v0.9 §7 `boxes`, ADR 0038); absent: every box.
+   * The catalog entry carries the same list. The `?` marks an optional field.
+   */
+  readonly boxes?: readonly BoxKind[];
 }
 
 const lorenz: SystemDef = {
@@ -193,6 +201,38 @@ const sprottjerk: SystemDef = {
   },
 };
 
+/**
+ * Hindmarsh–Rose (1984), a bursting neuron in the standard form (ADR 0038): x the membrane
+ * potential, y a fast recovery current, z a slow adaptation current, I the injected current.
+ * It runs only in a Chaos box (`boxes`). Written operation for operation like the Python
+ * reference: `a * x2 * x0` is `(a·x²)·x`.
+ */
+const hindmarshrose: SystemDef = {
+  name: "hindmarshrose",
+  displayName: "Hindmarsh–Rose",
+  variables: ["x", "y", "z"],
+  paramNames: ["a", "b", "c", "d", "r", "s", "xR", "I"],
+  defaultParams: [1, 3, 1, 5, 0.006, 4, -1.6, 3.25],
+  modulatedParam: "I",
+  phaseIndices: [],
+  boxes: ["chaos"],
+  rhs: (x, p, out) => {
+    const a = p[0]!;
+    const b = p[1]!;
+    const c = p[2]!;
+    const d = p[3]!;
+    const r = p[4]!;
+    const s = p[5]!;
+    const xr = p[6]!;
+    const iExt = p[7]!;
+    const x0 = x[0]!;
+    const x2 = x0 * x0;
+    out[0] = x[1]! - a * x2 * x0 + b * x2 - x[2]! + iExt;
+    out[1] = c - d * x2 - x[1]!;
+    out[2] = r * (s * (x0 - xr) - x[2]!);
+  },
+};
+
 /** The systems, in display order (same order as the Python registry). */
 export const SYSTEMS: readonly SystemDef[] = [
   lorenz,
@@ -204,6 +244,7 @@ export const SYSTEMS: readonly SystemDef[] = [
   aizawa,
   rucklidge,
   sprottjerk,
+  hindmarshrose,
 ];
 
 const BY_NAME = new Map(SYSTEMS.map((s) => [s.name, s]));
@@ -217,6 +258,16 @@ export function getSystem(name: string): SystemDef {
     );
   }
   return system;
+}
+
+/** Whether a box of kind `box` may run `system` (spec v0.9 §7 `boxes`; absent: every box). */
+export function servesBox(system: SystemDef, box: BoxKind): boolean {
+  return system.boxes === undefined || system.boxes.includes(box);
+}
+
+/** Names of the systems a box of kind `box` may run, in display order. */
+export function systemsFor(box: BoxKind): string[] {
+  return SYSTEMS.filter((s) => servesBox(s, box)).map((s) => s.name);
 }
 
 /** Variables that can be heard (all except phase variables). */

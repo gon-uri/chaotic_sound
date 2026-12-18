@@ -9,14 +9,14 @@ import { COUPLING_C, couplingPullsPerLoop, DRIVE_LIMIT } from "../src/core/block
 import { Noise } from "../src/core/blocks/noise.ts";
 import { NOISE_RMS, pinkCoefficients, pinkStep } from "../src/core/dsp/noise.ts";
 import { Mulberry32 } from "../src/core/dsp/rng.ts";
-import { SYSTEMS as ALL_SYSTEMS } from "../src/core/dsp/systems.ts";
+import { systemsFor } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import type { BlockJson, PatchDocument } from "../src/core/patch.ts";
 import { catalog } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
 const FS = 48_000;
-const SYSTEMS = ALL_SYSTEMS.map((s) => s.name);
+const SYSTEMS = systemsFor("dynamical"); // the voices: a Dynamical box refuses the others
 /**
  * The coupling knob at which an identical follower locks. The default 0.5 (κ = 5) is above the
  * threshold of every system but Moore–Spiegel, whose y needs κ ≈ 8–10 (c ≈ 0.7,

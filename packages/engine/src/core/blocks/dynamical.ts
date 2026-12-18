@@ -25,7 +25,7 @@ import { type TunedRenderer, tunedRenderer } from "../dsp/kernels.ts";
 import { midiToHz, NOTE_MAX, NOTE_MIN, noteToHz, noteToMidi } from "../dsp/pitch.ts";
 import { makeRk4Scratch, type TunedRenderArgs } from "../dsp/rk4.ts";
 import { Mulberry32, stableSeed } from "../dsp/rng.ts";
-import { audioVariables, getSystem, type SystemDef } from "../dsp/systems.ts";
+import { audioVariables, getSystem, servesBox, type SystemDef } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
 import {
@@ -268,6 +268,10 @@ export class Dynamical implements BlockRuntime {
       system = getSystem(params.system as string);
     } catch (e) {
       throw blockError(id, (e as Error).message);
+    }
+    if (!servesBox(system, "dynamical")) {
+      // spec v0.9 §7 `boxes` (ADR 0038): a bursting neuron has no pitch to tune a voice to
+      throw blockError(id, `${system.name} runs only in a Chaos box (its catalog \`boxes\`)`);
     }
     this.system = system;
     let entry: CatalogEntry;

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { renderOffline } from "../src/adapters/offline.ts";
 import { encodeWav } from "../src/adapters/wav.ts";
 import { AMP_EXPONENT } from "../src/core/blocks/dynamical.ts";
-import { SYSTEMS } from "../src/core/dsp/systems.ts";
+import { SYSTEMS, systemsFor } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import type { PatchDocument } from "../src/core/patch.ts";
 import { catalog, loadPatch, rms, single } from "./helpers.ts";
@@ -46,7 +46,7 @@ describe("processing model (spec §6)", () => {
 
 describe("dynamical box", () => {
   test("loudness is normalized", () => {
-    for (const system of SYSTEMS.map((s) => s.name)) {
+    for (const system of systemsFor("dynamical")) {
       const r = render(single({ system }, 1), FS * 2);
       expect(rms(r.left, FS / 4) / 0.25, system).toBeGreaterThan(0.85);
       // Near-pure tones come out above the target: Rössler at 1.14, Sprott's jerk at 1.16
