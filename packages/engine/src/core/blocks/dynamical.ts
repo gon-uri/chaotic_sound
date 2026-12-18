@@ -24,6 +24,14 @@ import { Mulberry32, stableSeed } from "../dsp/rng.ts";
 import { audioVariables, getSystem, type SystemDef } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
+import {
+  PeakMeter,
+  type ProbeBuffer,
+  type ProbeInfo,
+  TRAIL_CAPACITY,
+  Trail,
+  trailStride,
+} from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 
 /** RMS of a dynamical block at amp = 1 (≈ −12 dBFS). */
@@ -159,6 +167,14 @@ export class Dynamical implements BlockRuntime {
   /** The RK4 kernel: this system's specialized one (dsp/kernels.ts), same result as renderTuned. */
   private readonly integrate: TunedRenderer;
 
+  // Live probe (ADR 0017). It only reads the signals: the sound is the same with it on or off.
+  readonly probeInfo: ProbeInfo;
+  private probing = false;
+  /** Samples written by the latest process() call (0 after a reset). */
+  private lastN = 0;
+  private readonly meter = new PeakMeter(1);
+  private readonly trail: Trail;
+
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
     const params = withDefaults("dynamical", given); // documented defaults (spec §4.2)
@@ -265,6 +281,12 @@ export class Dynamical implements BlockRuntime {
       scratch: makeRk4Scratch(this.dim),
     };
     this.integrate = tunedRenderer(system);
+    this.trail = new Trail(this.dim, TRAIL_CAPACITY);
+    this.probeInfo = {
+      names: ["param", "amp", "tonality", "hz", "level"],
+      trailDim: this.dim,
+      trailCapacity: TRAIL_CAPACITY,
+    };
   }
 
   /** Catalog initial condition plus the seeded perturbation (spec §4.2 step 9). */
@@ -305,6 +327,16 @@ export class Dynamical implements BlockRuntime {
     this.dcRight.fill(0);
     this.periodUnlocked = this.entry.period(this.entry.uDefault);
     this.resets = 0;
+    this.lastN = 0;
+    this.meter.clear();
+    this.trail.clear();
+    if (this.probing) this.startTrail();
+  }
+
+  /** At t = 0 the trail starts at the initial state; the next point comes one stride later. */
+  private startTrail(): void {
+    this.trail.push(this.x, 0);
+    this.trail.waitFor(trailStride(this.sampleRate, this.frequencyHz) - 1);
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -416,6 +448,52 @@ export class Dynamical implements BlockRuntime {
       this.tonalRight.reset();
       this.resets++;
     }
+    this.lastN = n;
+    if (this.probing) this.probeChunk(n);
+  }
+
+  /** Probe work for the chunk just rendered (only while probing). */
+  private probeChunk(n: number): void {
+    this.meter.add(0, this.left, n);
+    this.meter.add(0, this.right, n);
+    // traj holds the state after each sample: keep about 32 per oscillation.
+    const last = n - 1;
+    const hz = this.pitchLock
+      ? this.freq[last]!
+      : (this.freq[last]! * this.periodUnlocked) / this.periodU[last]!;
+    this.trail.capture(this.traj, n, trailStride(this.sampleRate, hz));
+  }
+
+  setProbing(on: boolean): void {
+    if (on && !this.probing) {
+      this.meter.clear();
+      this.trail.clear();
+      if (this.lastN === 0) this.startTrail(); // nothing rendered since the reset: t = 0
+    }
+    this.probing = on;
+  }
+
+  /**
+   * Values at the end of the latest chunk: the smoothed `param`, `amp` and `tonality` in use,
+   * `hz` (the fundamental heard: f with pitch lock, f·P(u_default)/P(u) without) and `level`
+   * (peak of |out| since the last read); then the trail. NaN before the first chunk.
+   */
+  readProbe(out: ProbeBuffer, offset: number): void {
+    const n = this.lastN;
+    if (n > 0) {
+      const last = n - 1;
+      out[offset] = this.u[last]!;
+      out[offset + 1] = this.a[last]!;
+      out[offset + 2] = this.tau[last]!;
+      out[offset + 3] = this.pitchLock
+        ? this.freq[last]!
+        : (this.freq[last]! * this.periodUnlocked) / this.periodU[last]!;
+    } else {
+      for (let k = 0; k < 4; k++) out[offset + k] = Number.NaN;
+    }
+    out[offset + 4] = this.meter.peak[0]!;
+    this.meter.clear();
+    this.trail.write(out, offset + 5);
   }
 
   /** g(a) per sample: a^1.661 (perceptual), a (linear), or a blend while the law glides. */

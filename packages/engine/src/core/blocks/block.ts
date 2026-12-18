@@ -9,6 +9,7 @@
 
 import type { Catalog } from "../catalog.ts";
 import type { BlockSpec, BlockType, ParamValue } from "../patch.ts";
+import type { ProbeBuffer, ProbeInfo } from "../probe.ts";
 
 /** What a block may receive from outside (the catalog is data, not a file). */
 export interface BlockContext {
@@ -39,4 +40,19 @@ export interface BlockRuntime {
    * must be recreated instead. Optional: blocks without live settings omit it.
    */
   setParam?(name: string, value: ParamValue | undefined): boolean;
+
+  // Live probe (ADR 0017). Optional: a block without `probeInfo` is left out of probe frames.
+  // A block that has `probeInfo` also has `setProbing` and `readProbe`.
+  /** Names of the block's scalar values and the shape of its trail (fixed for its lifetime). */
+  readonly probeInfo?: ProbeInfo;
+  /**
+   * Switch probing on or off. While off, process() does nothing extra. Switching it on
+   * starts from empty peaks and an empty trail.
+   */
+  setProbing?(on: boolean): void;
+  /**
+   * Write this block's probe at `out[offset]` onward (layout: `probeSize(probeInfo)`
+   * floats, see `core/probe.ts`) and restart the peaks. Never called inside process().
+   */
+  readProbe?(out: ProbeBuffer, offset: number): void;
 }

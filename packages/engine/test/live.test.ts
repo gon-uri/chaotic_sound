@@ -1000,16 +1000,19 @@ test("reset() restarts every block from t = 0, like a fresh load", () => {
  * function, measured with V8's sampling heap profiler (it counts objects a minor GC has
  * already freed, and needs no --expose-gc). Each patch is warmed up first so the JIT has
  * settled; `knobs` (if given) moves knobs between quanta so glides are in progress
- * (setParam's own allocations happen outside process() and are not counted).
+ * (setParam's own allocations happen outside process() and are not counted). With
+ * `probing`, the live probes are on and a frame is read every 12 quanta (about 30 per
+ * second, as the worklet does); allocations inside readProbes() count too (ADR 0017).
  */
 async function allocationsPerQuantum(
   docs: PatchDocument[],
   knobs?: (e: Engine, i: number) => void,
+  probing = false,
 ): Promise<Map<string, number>> {
   const engines = docs.map((d) => start(d));
   const l = new Float32Array(QUANTUM);
   const r = new Float32Array(QUANTUM);
-  const run = (quanta: number) => {
+  let run = (quanta: number) => {
     for (const e of engines) {
       for (let i = 0; i < quanta; i++) {
         knobs?.(e, i); // `f?.(x)` calls f only when it is defined
@@ -1017,6 +1020,19 @@ async function allocationsPerQuantum(
       }
     }
   };
+  if (probing) {
+    for (const e of engines) e.setProbing(true);
+    const frame = new Float32Array(Math.max(...engines.map((e) => e.probeLayout().length)));
+    run = (quanta: number) => {
+      for (const e of engines) {
+        for (let i = 0; i < quanta; i++) {
+          knobs?.(e, i);
+          e.process(QUANTUM, l, r);
+          if (i % 12 === 0) e.readProbes(frame);
+        }
+      }
+    };
+  }
   run(4000); // warm-up
   const QUANTA = 1000;
   // The inspector protocol is asynchronous: `await` waits for each reply (like asyncio).
@@ -1036,7 +1052,8 @@ async function allocationsPerQuantum(
     // Sum each node's own bytes, counting only nodes called (directly or not) by process().
     const walk = (node: ProfileNode, inProcess: boolean): void => {
       const { functionName, url } = node.callFrame;
-      const here = inProcess || (functionName === "process" && url.endsWith("core/engine.ts"));
+      const root = functionName === "process" || functionName === "readProbes";
+      const here = inProcess || (root && url.endsWith("core/engine.ts"));
       if (here && node.selfSize > 0) {
         const where = `${url.split("/src/")[1] ?? url} (${functionName || "anonymous"})`;
         bytes.set(where, (bytes.get(where) ?? 0) + node.selfSize / (QUANTA * engines.length));
@@ -1099,6 +1116,12 @@ describe("real-time safety: no allocation in process()", () => {
   test("steady state: the oscillators and modulators allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES());
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  });
+
+  test("with live probes on: process() and readProbes() allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES(), undefined, true);
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+    expect(sites(bytes, /core\/(engine|graph|probe|blocks\/mixers|dsp\/filters)\.ts/)).toEqual({});
   });
 
   // Fixed 2026-10-26: glides fill a per-chunk array from locals, and the amp-curve blend uses

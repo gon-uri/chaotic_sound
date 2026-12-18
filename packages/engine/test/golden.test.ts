@@ -24,10 +24,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { renderOffline } from "../src/adapters/offline.ts";
-import type { Dynamical } from "../src/core/blocks/dynamical.ts";
 import { shapeValue } from "../src/core/blocks/index.ts";
 import { Engine } from "../src/core/engine.ts";
 import { defaultParam, type ParamValue, type PatchDocument } from "../src/core/patch.ts";
+import type { EnginePort } from "../src/ports.ts";
 import { catalog, EXAMPLES, f64, goldenFiles, loadPatch } from "./helpers.ts";
 
 /** Spec §6: the first samples of any engine agree with the reference to about this. */
@@ -131,6 +131,53 @@ function renderModulator(
     y.set(out.subarray(0, m), pos);
   }
   return y;
+}
+
+/**
+ * The modulator's values at the samples of `windows`, read only through `EnginePort` (the
+ * live probe, ADR 0017), so any engine can be held to this check: chunks of `chunk` samples
+ * up to a window, then one sample at a time, reading the probe's `out` after each.
+ */
+function probeModulator(
+  params: Record<string, ParamValue | null>,
+  fs: number,
+  windows: readonly { start: number; length: number }[],
+  chunk: number,
+): Map<number, number> {
+  const doc: PatchDocument = {
+    format: "chaotic-sound-patch",
+    version: 0,
+    blocks: [
+      { id: "m", type: "modulator", params },
+      { id: "out", type: "output" },
+    ],
+    cables: [],
+  };
+  const engine: EnginePort = new Engine({ maxFrames: chunk });
+  engine.setProbing(true);
+  engine.load(doc, catalog, fs);
+  const layout = engine.probeLayout();
+  const slot = layout.blocks.find((b) => b.id === "m")!;
+  const at = slot.offset + slot.names.indexOf("out");
+  const frame = new Float64Array(layout.length);
+  const left = new Float64Array(chunk);
+  const right = new Float64Array(chunk);
+  const got = new Map<number, number>();
+  const sorted = [...windows].sort((a, b) => a.start - b.start);
+  let pos = 0;
+  for (const w of sorted) {
+    while (pos < w.start) {
+      const m = Math.min(chunk, w.start - pos);
+      engine.process(m, left, right);
+      pos += m;
+    }
+    for (; pos < w.start + w.length; pos++) {
+      engine.process(1, left, right);
+      engine.readProbes(frame);
+      got.set(pos, frame[at]!);
+    }
+  }
+  return got;
 }
 
 /** `doc` with every dynamical box except `voice` removed, with their cables (as the exporter). */
@@ -247,11 +294,19 @@ describe.each(goldenFiles())("%s", (file) => {
   const patch = loadPatch(g.patch);
 
   test("initial states are bit-identical (portable seeding)", () => {
-    const engine = new Engine({ maxFrames: g.block_size });
+    // Read through EnginePort only: with probing on, a dynamical box's trail starts at its
+    // initial state (ADR 0017), so any engine can be held to this check.
+    const engine: EnginePort = new Engine({ maxFrames: g.block_size });
+    engine.setProbing(true);
     engine.load(patch, catalog, g.sample_rate);
+    const layout = engine.probeLayout();
+    const frame = new Float64Array(layout.length);
+    engine.readProbes(frame);
     for (const [id, expected] of Object.entries(g.initial_states)) {
-      const block = engine.block(id) as Dynamical;
-      const mine = block.initialState();
+      const slot = layout.blocks.find((b) => b.id === id)!;
+      expect(frame[slot.trailOffset], `${id}: one trail point at t = 0`).toBe(1);
+      const mine = frame.subarray(slot.trailOffset + 1, slot.trailOffset + 1 + slot.trailDim);
+      expect(mine).toHaveLength(expected.length);
       expected.forEach((v, j) => {
         // CRC-32 and mulberry32 are exact; log/cos may differ by 1 ulp (~1e-22 here).
         expect(Math.abs(mine[j]! - v)).toBeLessThanOrEqual(1e-15 * Math.max(1, Math.abs(v)));
@@ -265,11 +320,11 @@ describe.each(goldenFiles())("%s", (file) => {
       const params = patch.blocks.find((b) => b.id === id)!.params ?? {};
       const sine = (params.shape ?? defaultParam("modulator", "shape")) === "sine";
       const expected = windows.map((w) => f64(w.values_f64_b64));
-      const n = Math.max(...windows.map((w, k) => w.start + expected[k]!.length));
-      const got = renderModulator(params, g.sample_rate, n, g.block_size);
+      const spans = windows.map((w, k) => ({ start: w.start, length: expected[k]!.length }));
+      const got = probeModulator(params, g.sample_rate, spans, g.block_size);
       windows.forEach((w, k) => {
         expected[k]!.forEach((v, i) => {
-          const mine = got[w.start + i]!;
+          const mine = got.get(w.start + i)!;
           // Sine: cos may differ in its last bit (spec §6), which moves (1 − cos)/2 by < ε.
           const ok = sine ? Math.abs(mine - v) <= Number.EPSILON : mine === v;
           if (!ok) wrong.push(`${id}[${w.start + i}]: ${mine}, expected ${v}`);

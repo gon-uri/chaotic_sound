@@ -16,6 +16,34 @@ import type { ParamValue, PatchDocument, PatchEdit } from "./core/patch.ts";
 /** Per-block diagnostics, e.g. `{ lorenz: { safety_resets: 0 } }`. */
 export type Diagnostics = Record<string, Record<string, number>>;
 
+/**
+ * Where one block's probe sits in a probe frame (ADR 0017). A frame is a flat float buffer:
+ * - `values[k]` = frame[`offset` + k], named `names[k]`;
+ * - with a trail (`trailDim` > 0): frame[`trailOffset`] = the number of points `count`,
+ *   then `count` points of `trailDim` numbers from frame[`trailOffset` + 1], oldest first.
+ *   The slots after them (up to `trailCapacity` points) hold stale numbers.
+ */
+export interface ProbeSlot {
+  readonly id: string;
+  readonly type: string;
+  readonly names: readonly string[];
+  readonly offset: number;
+  readonly trailDim: number;
+  readonly trailCapacity: number;
+  /** −1 without a trail. */
+  readonly trailOffset: number;
+}
+
+/** The layout of probe frames: plain data (it survives JSON and `postMessage`). */
+export interface ProbeLayout {
+  /** Changes whenever the layout does; `readProbes` returns the version a frame follows. */
+  readonly version: number;
+  /** Floats per frame. */
+  readonly length: number;
+  /** Blocks that report a probe, in patch order. */
+  readonly blocks: readonly ProbeSlot[];
+}
+
 export interface EnginePort {
   /**
    * Validate and compile a patch; resets every block to t = 0. Atomic: on an error
@@ -39,4 +67,17 @@ export interface EnginePort {
   reset(): void;
   /** Counters per block (safety resets, …). */
   diagnostics(): Diagnostics;
+  /**
+   * Switch the live probes on or off (ADR 0017). Off by default; while off they cost
+   * nothing. The sound is bit-identical either way. Survives `load`, `edit` and `reset`.
+   */
+  setProbing(on: boolean): void;
+  /** The layout of the frames `readProbes` writes (it changes only on `load` and `edit`). */
+  probeLayout(): ProbeLayout;
+  /**
+   * Write the current probe frame into `out` (length ≥ `probeLayout().length`) and restart
+   * the peak meters. Returns the layout version the frame follows. Call it between
+   * `process` calls; it allocates nothing.
+   */
+  readProbes(out: Float32Array | Float64Array): number;
 }
