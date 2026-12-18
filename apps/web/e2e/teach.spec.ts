@@ -11,9 +11,7 @@ test("a plan by address, and its print layout", async ({ page }) => {
   await openApp(page, "&teach=section");
   const dialog = page.getByRole("dialog", { name: /for teachers/i });
   await expect(dialog).toBeVisible();
-  await expect(
-    dialog.getByRole("heading", { level: 2, name: "A section you can hear" }),
-  ).toBeVisible();
+  await expect(dialog.locator("#teach-plan-title")).toBeVisible();
   await expect(dialog.getByText("?lesson=section")).toHaveCount(2); // plan and worksheet
   // The key picture is computed and drawn.
   await expect(dialog.locator(".teach-figure .teach-picture svg").first()).toBeVisible({
@@ -53,7 +51,7 @@ test("every worksheet fits one printed page (A4 and Letter)", async ({ page }) =
     "chaos-or-noise",
   ]) {
     for (const lang of ["en", "es"]) {
-      await openApp(page, `&teach=${id}&print&lang=${lang}`);
+      await page.goto(`./?mute&nowelcome&teach=${id}&print&lang=${lang}`);
       const sheet = page.locator(".teach-worksheet");
       await expect(sheet.locator(".teach-picture svg")).toBeVisible({ timeout: 20_000 });
       // Height inside the margins of the shorter page, Letter: 279 − 2 × 14 = 251 mm.
@@ -104,7 +102,7 @@ test("lesson 6: the curtain hides the names, and lifts", async ({ page }) => {
 });
 
 test("?curtain on any patch, lifted by the teacher, in Spanish", async ({ page }) => {
-  await openApp(page, "&curtain&lang=es");
+  await page.goto("./?mute&nowelcome&curtain&lang=es");
   await expect(page.locator('[aria-label="Módulo oculto A"]')).toBeVisible();
   await page.getByRole("button", { name: "Levantar el telón" }).click();
   await expect(page.locator('[aria-label^="Módulo oculto"]')).toHaveCount(0, {

@@ -82,7 +82,7 @@ export const plan: Words<typeof en> = {
   },
   worksheet: {
     intro:
-      "Dos módulos Caos siguen la misma regla, las ecuaciones del tiempo de Lorenz. Sus puntos de partida difieren en una millonésima. Cada uno guía una voz.",
+      "Dos módulos Caos siguen la misma regla, las ecuaciones de convección de Lorenz. Sus puntos de partida difieren en una millonésima. Cada uno guía una voz.",
     predict: [
       "¿Llegarás a oír dos melodías distintas? Si es así, ¿tras cuántos segundos?",
       "Dibuja a lápiz sobre los ejes cómo crees que cambia la distancia entre los gemelos.",

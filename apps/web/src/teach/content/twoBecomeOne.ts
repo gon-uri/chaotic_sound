@@ -4,8 +4,8 @@
  * Sources. Mathematics: synchronization of chaos, the coupling term ε·(y★ − y), the
  * conditional Lyapunov exponent that decides the lock, and why z cannot tell the follower
  * which wing the leader is on (docs/math/synchronization.md §1–3; docs/studies/coupling.md).
- * History: Pecora and Carroll opened the field in 1990 (docs/systems/moorespiegel.md,
- * "History", and its reference 13). What the class hears and sees:
+ * History: Pecora and Carroll's 1990 paper, only as a reference (docs/systems/moorespiegel.md,
+ * reference 13); the plan names it and claims nothing more. What the class hears and sees:
  * test/lessons.experiments.test.ts, "lesson 5" (at Coupling 0, 12 %, 17 % and 22 % no lock in
  * 12 s and the lamp stays dark; at 35 %, 40 %, 50 % and 70 % locked within 1.5 s; turned down
  * to 15 % the pair parts within 2.5 s; through z at 60 %, 80 % and 100 % no lock). The

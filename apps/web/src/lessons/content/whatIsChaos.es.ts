@@ -7,7 +7,7 @@ export const whatIsChaos: LessonText = {
     "Una regla sin azar puede ser impredecible: una diferencia mínima crece exponencialmente hasta ser tan grande como el propio movimiento. Eso es el caos.",
   steps: {
     meet: {
-      text: "Estos dos módulos Caos siguen la misma regla, las ecuaciones del clima de Lorenz, despacio. Sus puntos de partida difieren en una millonésima, y cada uno guía la altura de una voz.",
+      text: "Estos dos módulos Caos siguen la misma regla, las ecuaciones de convección de Lorenz, despacio. Sus puntos de partida difieren en una millonésima, y cada uno guía la altura de una voz.",
     },
     play: {
       text: "Pulsa Tocar y escucha.",
@@ -33,7 +33,7 @@ export const whatIsChaos: LessonText = {
       after: "Otra millonésima, otra historia: mira cuándo se separan esta vez.",
     },
     lorenz: {
-      text: "Edward Lorenz lo descubrió en 1963: cambios mínimos en el punto de partida crecen hasta arruinar un pronóstico. Más tarde recibió el nombre de efecto mariposa.",
+      text: "Edward Lorenz lo publicó en 1963: cambios mínimos en el punto de partida crecen hasta arruinar un pronóstico. Más tarde recibió el nombre de efecto mariposa.",
     },
   },
 };

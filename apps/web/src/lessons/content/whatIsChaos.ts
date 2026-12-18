@@ -25,7 +25,7 @@ export const whatIsChaos: Lesson = {
   steps: [
     {
       id: "meet",
-      text: "These two Chaos boxes run the same rule, Lorenz's weather equations, slowly. Their starting points differ by about one millionth, and each steers the pitch of a voice.",
+      text: "These two Chaos boxes run the same rule, Lorenz's convection equations, slowly. Their starting points differ by about one millionth, and each steers the pitch of a voice.",
       enter: [{ do: "load" }],
       target: { box: "twin_b" },
     },
@@ -79,7 +79,7 @@ export const whatIsChaos: Lesson = {
     },
     {
       id: "lorenz",
-      text: "Edward Lorenz found this in 1963: tiny changes in the starting point grow until a forecast fails. It was later called the butterfly effect.",
+      text: "Edward Lorenz published this in 1963: tiny changes in the starting point grow until a forecast fails. It was later called the butterfly effect.",
       widget: { kind: "twinDistance", a: "twin_a", b: "twin_b" },
     },
   ],

@@ -5,8 +5,8 @@
  * variable sampled at another's section gives a return map; Rössler's successive maxima fall
  * close to a single humped curve, as for one-hump maps (docs/systems/rossler.md, the table of
  * bifurcations); the design catch of sampling x at its own section (docs/studies/chaos-box.md).
- * History: Lorenz's 1963 paper drew such a map from successive maxima of z
- * (docs/systems/lorenz.md, "History"). What the class hears and sees:
+ * History: none (docs/systems/ does not tell of a return map in Lorenz's paper, so the plan
+ * does not either). What the class hears and sees:
  * test/lessons.experiments.test.ts, "lesson 3" (at 50 % one rise per loop with intervals
  * varying by about 9 %; at 70 % fewer rises and intervals varying by about 41 %; x sampled at
  * its own section always the threshold; at the y section values that fall on a thin curve).
@@ -69,7 +69,7 @@ export const plan = {
       expect:
         "A thin curve: each note decides the next one. The melody never repeats, yet it follows a rule.",
       wrong: "A melody that never repeats must be random.",
-      meet: "Random notes would leave a cloud. Show the curve and say that Lorenz drew one like it in 1963, from successive peaks of his z.",
+      meet: "Random notes would leave a cloud. Show the curve: the rule is there, the ear just cannot follow it.",
     },
   ],
   extension:

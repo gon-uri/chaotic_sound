@@ -52,7 +52,7 @@ export const plan: Words<typeof en> = {
       expect:
         "Una curva fina: cada nota decide la siguiente. La melodía nunca se repite y aun así sigue una regla.",
       wrong: "Una melodía que nunca se repite tiene que ser aleatoria.",
-      meet: "Unas notas al azar dejarían una nube. Muestra la curva y cuenta que Lorenz dibujó una parecida en 1963, con los máximos sucesivos de su z.",
+      meet: "Unas notas al azar dejarían una nube. Muestra la curva: la regla está ahí, solo que el oído no puede seguirla.",
     },
   ],
   extension:

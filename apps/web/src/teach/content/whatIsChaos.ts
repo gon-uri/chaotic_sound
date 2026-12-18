@@ -3,8 +3,8 @@
  *
  * Sources. Mathematics: sensitive dependence and the Lyapunov exponent, docs/systems/lorenz.md
  * ("Dynamics": λ_max ≈ 0.9 per unit of Lorenz's time). History: docs/systems/lorenz.md
- * ("History": the 1963 paper; the 1972 talk whose title, by Philip Merilees, gave the
- * butterfly). What the class hears and sees: test/lessons.experiments.test.ts, "lesson 1"
+ * ("History": the late-1950s rerun of a weather model, the 1963 paper on a convection
+ * model; corrected on improve/batch-4). What the class hears and sees: test/lessons.experiments.test.ts, "lesson 1"
  * (the twins' outputs stay within 0.001 for more than five seconds and are 0.05 apart
  * between 6 and 11 s, measured 8.0 s; with B's seed at 17, 0.05 apart at 12.5 s), and
  * test/teach.test.ts for the picture (the distance grows by more than 10⁴ on a straight
@@ -97,7 +97,7 @@ export const plan = {
   },
   worksheet: {
     intro:
-      "Two Chaos boxes follow the same rule, Lorenz's weather equations. Their starting points differ by about one millionth. Each one steers a voice.",
+      "Two Chaos boxes follow the same rule, Lorenz's convection equations. Their starting points differ by about one millionth. Each one steers a voice.",
     predict: [
       "Will you ever hear two different melodies? If yes, after how many seconds?",
       "Draw on the axes, in pencil, how you think the distance between the twins changes.",

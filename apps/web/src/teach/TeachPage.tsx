@@ -137,7 +137,7 @@ export function TeachPage(): ReactNode {
       aria-labelledby="teach-title"
       onKeyDown={onKeyDown}
     >
-      <header className="teach-bar no-print">
+      <div className="teach-bar no-print">
         <h1 id="teach-title" className="teach-title">
           <span aria-hidden="true">▦</span> {s.page}
         </h1>
@@ -186,14 +186,15 @@ export function TeachPage(): ReactNode {
         <button type="button" className="teach-button" onClick={closeTeach}>
           {s.close} <span aria-hidden="true">✕</span>
         </button>
-      </header>
-      <main className="teach-main">
+      </div>
+      {/* Not <main>: the editor behind has its own (one per page). */}
+      <div className="teach-main">
         {lesson === null ? (
           <CourseView heading={heading} />
         ) : (
           <PlanView key={lesson} id={lesson} heading={heading} />
         )}
-      </main>
+      </div>
     </div>
   );
 }
