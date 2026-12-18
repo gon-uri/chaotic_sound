@@ -136,7 +136,7 @@ export function WelcomeScreen(): ReactNode {
           <button type="button" className="wl-button" onClick={atlas}>
             {ws.atlas}
           </button>
-          <span className="spacer" />
+          <span className="wl-spacer" />
           <button type="button" className="wl-button quiet" onClick={() => close(true)}>
             {ws.never}
           </button>

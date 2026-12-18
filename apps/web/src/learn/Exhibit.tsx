@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { getProbe, onProbeFrame } from "../audio/probes.ts";
+import { PosterButton } from "../share/PosterButton.tsx";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -247,6 +248,7 @@ export function Exhibit({
               + {ls.addToPatch}
             </button>
           )}
+          <PosterButton system={system} u={u} />
           {atlasOpen ? (
             <button
               type="button"

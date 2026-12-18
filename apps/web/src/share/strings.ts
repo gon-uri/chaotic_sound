@@ -30,5 +30,13 @@ export const ss = {
   posterPreview: (name: string) => `Preview of the ${name} poster`,
   posterFailed: "The poster could not be drawn.",
   posterNote: "The colours follow the theme: switch to Paper for ink on paper.",
+  // Words printed on the poster.
+  posterEquations: "Equations",
+  posterParameters: "Parameters",
+  posterOrbitLabel: "Orbit",
+  posterKnob: "The coloured value is the one the knob turns.",
+  posterOrbitNote: (laps: number, points: number) =>
+    `One orbit: ${laps} laps, ${points.toLocaleString("en")} points, computed with the same code that plays it.`,
+  posterCreditRight: "Drawn by code · AGPL-3.0",
   close: "Close",
 };
