@@ -1,10 +1,17 @@
 /**
  * Installable and offline: the manifest is served, the service worker takes control, its
- * cache holds the whole build, and with the network cut the app still loads, plays and
- * opens Learn more (a lazy chunk).
+ * cache holds the whole build (every system's chunk included), and with the network cut the
+ * app still loads, plays and opens Learn more (a lazy chunk that needs every system).
  */
 
+import { readFileSync } from "node:fs";
 import { expect, openApp, test } from "./fixtures.ts";
+
+/** The systems, read from the catalog itself. */
+const SYSTEMS: string[] = Object.keys(
+  JSON.parse(readFileSync(new URL("../../../catalog/systems.json", import.meta.url), "utf8"))
+    .systems,
+);
 
 test("the manifest and icons are served", async ({ page, request }) => {
   await openApp(page, "&nosw");
@@ -45,6 +52,13 @@ test("after one visit the app works with no network", async ({ page, context }) 
   });
   expect(listed).toBeGreaterThan(20);
   expect(cached).toBe(listed);
+  // Every system's chunk is among them (ADR 0032: the catalog loads per system, on demand).
+  const files = await page.evaluate(async () => (await (await fetch("./sw.js")).text()) as string);
+  for (const system of SYSTEMS) {
+    expect(files, `${system}'s chunk is precached`).toMatch(
+      new RegExp(`"\\./assets/${system}-[\\w-]+\\.js"`),
+    );
+  }
 
   // Cut the network: the app still loads, plays, and opens Learn more.
   await context.setOffline(true);

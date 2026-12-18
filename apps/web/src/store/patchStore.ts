@@ -501,6 +501,24 @@ requestSystems(systemsOf(usePatchStore.getState().doc)); // the first download s
 settle(); // at once when they are here already (in tests, which load every system first)
 
 /**
+ * Download `names`, naming those not here yet in the status bar meanwhile ("Loading
+ * Aizawa…"). For a change that must wait outside the store's actions (a share link).
+ */
+export async function loadSystemsShown(names: readonly string[]): Promise<void> {
+  const missing = names.filter((n) => !isLoaded(n));
+  const add = (st: PatchState) => ({ waitingFor: [...new Set([...st.waitingFor, ...missing])] });
+  const remove = (st: PatchState) => ({
+    waitingFor: st.waitingFor.filter((n) => !missing.includes(n)),
+  });
+  usePatchStore.setState(add);
+  try {
+    await loadSystems(names);
+  } finally {
+    usePatchStore.setState(remove);
+  }
+}
+
+/**
  * Resolves when the patch is `ready` (its systems downloaded and the patch checked); rejects
  * if a download fails. Play, export and the poster wait for it.
  */

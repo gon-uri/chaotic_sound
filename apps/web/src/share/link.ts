@@ -18,8 +18,8 @@
  */
 
 import { normalizePatch, type PatchDocument, withoutDefaults } from "@chaotic-sound/engine";
-import { isLoaded, loadSystems, systemsOf } from "../store/catalog.ts";
-import { usePatchStore, validatePatch } from "../store/patchStore.ts";
+import { isLoaded, systemsOf } from "../store/catalog.ts";
+import { loadSystemsShown, usePatchStore, validatePatch } from "../store/patchStore.ts";
 import { ks, systemLabel } from "../store/strings.ts";
 import { useUiStore } from "../store/uiStore.ts";
 /** The fragment's key: `#patch=…`. */
@@ -207,7 +207,7 @@ export async function loadPatchFromLink(): Promise<void> {
     // The engine checks a patch with the tables of its systems: download them first (they
     // load on demand, ADR 0032). A failure says which system could not be loaded.
     const systems = systemsOf(normalizePatch(doc));
-    await loadSystems(systems).catch(() => {
+    await loadSystemsShown(systems).catch(() => {
       const failed = systems.filter((n) => !isLoaded(n));
       throw new LinkError(ks.failed(failed.map(systemLabel).join(", ")));
     });
