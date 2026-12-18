@@ -190,7 +190,14 @@ def test_drive_is_clipped_and_nan_reads_as_zero(context: BlockContext) -> None:
     assert vstar[2] == mu and vstar[3] == mu  # NaN and +∞ − ∞ = NaN read as 0
 
 
-@pytest.mark.parametrize("name", list_systems())
+THIN_BASIN = ("sprottjerk",)
+"""Systems whose attractor sits next to a boundary crisis (ADR 0029): a foreign drive pushes
+them out of its thin basin, and the safety reset catches them (no NaN). They lock without
+resets to a leader of their own kind through its ``sync`` output
+(:func:`test_thin_basin_locks_to_its_own_kind`)."""
+
+
+@pytest.mark.parametrize("name", [n for n in list_systems() if n not in THIN_BASIN])
 def test_full_scale_square_into_drive_never_resets_the_default_variable(
     catalog: Catalog, name: str
 ) -> None:
@@ -205,6 +212,31 @@ def test_full_scale_square_into_drive_never_resets_the_default_variable(
     audio = patch.render(1.0)
     assert np.all(np.isfinite(audio))
     assert patch.last_render is not None and patch.last_render.safety_resets["v"] == 0
+
+
+@pytest.mark.parametrize("name", THIN_BASIN)
+def test_thin_basin_locks_to_its_own_kind(catalog: Catalog, name: str) -> None:
+    """ADR 0029: a foreign drive resets a thin-basin system (counted, finite); its own kind
+    pulled through ``sync`` never does, at any coupling."""
+    for c in (0.3, 0.5, 1.0):
+        patch = Patch(catalog=catalog)
+        patch.add_block("dynamical", "lead", system=name, note="A3")
+        patch.add_block("dynamical", "v", system=name, note="A3", coupling=c)
+        patch.add_block("output", "out", volume=1.0)
+        patch.connect("v.out", "out.in")
+        patch.connect("lead.sync", "v.drive")
+        audio = patch.render(1.0)
+        assert np.all(np.isfinite(audio))
+        assert patch.last_render is not None and patch.last_render.safety_resets["v"] == 0
+    patch = Patch(catalog=catalog)
+    patch.add_block("dynamical", "src", system="lorenz", amp=1.0)
+    patch.add_block("dynamical", "v", system=name, coupling=1.0)
+    patch.add_block("output", "out", volume=1.0)
+    patch.connect("v.out", "out.in")
+    patch.connect("src.out", "v.drive")
+    audio = patch.render(1.0)
+    assert np.all(np.isfinite(audio))  # resets, but never a NaN
+    assert patch.last_render is not None and patch.last_render.safety_resets["v"] > 0
 
 
 # -- Noise ---------------------------------------------------------------------------------

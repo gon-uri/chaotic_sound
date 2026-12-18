@@ -43,6 +43,7 @@ from chaotic_sound.dsp import (
     schmitt_gate,
 )
 from chaotic_sound.patch import KeyEvent, Patch, PatchError
+from chaotic_sound.systems import list_systems
 
 FS = 48_000
 
@@ -316,7 +317,7 @@ def test_envelope_without_a_gate_is_zero_and_never_exceeds_one() -> None:
 
 # -- §4.12 Chaos -----------------------------------------------------------------------
 
-SYSTEM_NAMES = ("lorenz", "rossler", "chua", "rikitake", "duffing")
+SYSTEM_NAMES = tuple(list_systems())
 
 
 @pytest.mark.parametrize("system", SYSTEM_NAMES)
