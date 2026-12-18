@@ -149,7 +149,7 @@ test("the Atlas and an exhibit speak Spanish, page and fact card", async ({ page
   await openSpanish(page);
   await page.getByRole("button", { name: /^atlas$/i }).click();
   const atlas = page.getByRole("dialog", { name: /atlas/i });
-  await expect(atlas.getByText("Dinamo de Rikitake")).toBeVisible();
+  await expect(atlas.getByText("Dinamo de Rikitake", { exact: true })).toBeVisible();
   await expect(atlas.getByText(/Moore y Edward A\. Spiegel · 1966 · Astrofísica/)).toBeVisible();
   // Open an exhibit: its page comes from docs/systems/es/, fetched now.
   await atlas.getByRole("button", { name: /moore–spiegel/i }).click();
