@@ -1,0 +1,396 @@
+/**
+ * The listening booth (ADR 0036): a developer-only page (`?booth`, development server only)
+ * for the owner's listening pass. Every preset, lesson patch and demo, in the audit's order
+ * ("listen to this first"), with its picture, numbers and flags; one key to play, one to go
+ * on; a verdict (fine / fix / drop) and a note per patch, kept in localStorage; an export
+ * of the notes as Markdown. English only (developer pages are not translated).
+ *
+ * React notes for a Python reader: a component is a function that returns markup (JSX);
+ * `useState` keeps a value between renders and re-renders when it is set; `useEffect`
+ * runs code after a render (here: the keyboard listener), and its returned function
+ * cleans up; `useMemo` caches a computed value.
+ */
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAudioStore } from "../audio/engineBridge.ts";
+import { AUDIT, type BoothItem, boothItems } from "./data.ts";
+import { playPatch, stopPatch } from "./player.ts";
+import {
+  exportMarkdown,
+  loadReviews,
+  type Review,
+  type Reviews,
+  saveReviews,
+  VERDICTS,
+  type Verdict,
+} from "./verdicts.ts";
+
+const MUTED = new URLSearchParams(location.search).has("mute");
+const VERDICT_LABEL: Record<Verdict, string> = { fine: "Fine", fix: "Fix", drop: "Drop" };
+const EMPTY: Review = { verdict: null, note: "" };
+
+const fmt = (x: number | null | undefined, d = 1, unit = "") =>
+  x === null || x === undefined ? "–" : `${x.toFixed(d)}${unit}`;
+
+/** Does this patch get the key phrase? (The audit decided; unaudited: has a Keyboard.) */
+const withKeys = (it: BoothItem) =>
+  it.row?.waitsForKeys ?? (it.patch.blocks ?? []).some((b) => b.type === "keyboard");
+
+export function Booth() {
+  const items = useMemo(boothItems, []);
+  const [index, setIndex] = useState(0);
+  const [reviews, setReviews] = useState<Reviews>(() => loadReviews());
+  const [onlyUnheard, setOnlyUnheard] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const playing = useAudioStore((s) => s.playing);
+  const audioError = useAudioStore((s) => s.error);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const exportRef = useRef<HTMLTextAreaElement>(null);
+
+  const item = items[index]!;
+  const review = reviews[item.key] ?? EMPTY;
+  const heard = items.filter((i) => reviews[i.key]?.verdict != null).length;
+  const shown = onlyUnheard
+    ? items.filter((i) => reviews[i.key]?.verdict == null || i.key === item.key)
+    : items;
+
+  function update(key: string, change: Partial<Review>): void {
+    setReviews((r) => {
+      const next = { ...r, [key]: { ...(r[key] ?? EMPTY), ...change } };
+      saveReviews(next);
+      return next;
+    });
+  }
+
+  /** Go to item `i`; keep playing if we were. */
+  function go(i: number, andPlay = playing): void {
+    const j = Math.max(0, Math.min(items.length - 1, i));
+    setIndex(j);
+    const it = items[j]!;
+    if (andPlay) void playPatch(it.patch, withKeys(it));
+  }
+
+  /** The next item in the shown order (skipping heard ones when "only unheard" is on). */
+  function step(dir: 1 | -1, andPlay = playing): void {
+    for (let j = index + dir; j >= 0 && j < items.length; j += dir) {
+      if (!onlyUnheard || reviews[items[j]!.key]?.verdict == null) {
+        go(j, andPlay);
+        return;
+      }
+    }
+  }
+
+  function toggle(): void {
+    if (playing) stopPatch();
+    else void playPatch(item.patch, withKeys(item));
+  }
+
+  function setVerdict(v: Verdict): void {
+    update(item.key, { verdict: review.verdict === v ? null : v });
+  }
+
+  // Keyboard shortcuts (ignored while typing in the note, except Escape).
+  // (No dependency list: the listener is replaced after every render, so it always reads
+  // the latest state.)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent): void {
+      const typing =
+        e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement;
+      if (typing) {
+        if (e.key === "Escape") (e.target as HTMLElement).blur();
+        return;
+      }
+      if (exported !== null) {
+        if (e.key === "Escape") setExported(null);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const act = (f: () => void) => {
+        e.preventDefault();
+        f();
+      };
+      if (k === " ") act(toggle);
+      else if (k === "arrowdown" || k === "j") act(() => step(1));
+      else if (k === "arrowup" || k === "k") act(() => step(-1));
+      else if (k === "n" || k === "enter") act(() => step(1, true));
+      else if (k === "1" || k === "2" || k === "3") act(() => setVerdict(VERDICTS[Number(k) - 1]!));
+      else if (k === "e") act(() => noteRef.current?.focus());
+      else if (k === "x") act(openExport);
+    }
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+
+  // Keep the current row in view inside the list, when the list scrolls on its own (wide
+  // screens). Scrolling the list box itself, not the page, keeps the current patch still.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: index is the trigger, not an input
+  useEffect(() => {
+    const box = listRef.current?.parentElement;
+    const row = listRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!box || !row || box.scrollHeight <= box.clientHeight) return;
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop += r.top - b.top - 8;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 8;
+  }, [index]);
+
+  // The export dialog takes the focus when it opens (for a screen reader and the keyboard).
+  useEffect(() => {
+    if (exported !== null) exportRef.current?.focus();
+  }, [exported]);
+
+  // Stop the sound when the page goes away (a reload, another address).
+  useEffect(() => () => stopPatch(), []);
+
+  function openExport(): void {
+    setExported(
+      exportMarkdown(
+        items.map((i) => ({
+          key: i.key,
+          title: i.title,
+          file: i.file,
+          flags: i.row?.flags.map((f) => f.code) ?? [],
+        })),
+        reviews,
+      ),
+    );
+  }
+
+  function download(text: string): void {
+    // A Blob is an in-memory file; an <a download> link to it saves it.
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "listening-notes.md";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const m = item.row?.m;
+  return (
+    <div className="booth">
+      <header className="booth-bar">
+        <h1>Listening booth</h1>
+        <span className="booth-progress" aria-live="polite">
+          {heard} / {items.length} heard
+        </span>
+        {MUTED && (
+          <span
+            className="booth-muted"
+            title="?mute in the address: the engine runs, the speakers stay silent"
+          >
+            muted (?mute)
+          </span>
+        )}
+        <label className="booth-check">
+          <input
+            type="checkbox"
+            checked={onlyUnheard}
+            onChange={(e) => setOnlyUnheard(e.target.checked)}
+          />
+          only unheard
+        </label>
+        <button type="button" className="booth-btn" onClick={openExport}>
+          Export notes <kbd>X</kbd>
+        </button>
+      </header>
+
+      <main className="booth-main">
+        <section className="booth-current" aria-label={`Current patch: ${item.title}`}>
+          <p className="booth-rank">
+            #{index + 1} of {items.length} · {item.group} · <code>{item.file}</code>
+            {withKeys(item) && " · played the key phrase"}
+          </p>
+          <h2>{item.title}</h2>
+
+          <div className="booth-transport">
+            <button type="button" className="booth-play" aria-pressed={playing} onClick={toggle}>
+              {playing ? "■ Stop" : "▶ Play"} <kbd>Space</kbd>
+            </button>
+            <button
+              type="button"
+              className="booth-btn"
+              onClick={() => step(-1)}
+              aria-label="Previous patch"
+            >
+              ↑ Prev <kbd>K</kbd>
+            </button>
+            <button
+              type="button"
+              className="booth-btn"
+              onClick={() => step(1)}
+              aria-label="Next patch"
+            >
+              ↓ Next <kbd>J</kbd>
+            </button>
+            <button type="button" className="booth-btn" onClick={() => step(1, true)}>
+              Next &amp; play <kbd>N</kbd>
+            </button>
+          </div>
+          {audioError !== null && <p className="booth-error">{audioError}</p>}
+
+          <fieldset className="booth-verdicts">
+            <legend>Verdict</legend>
+            {VERDICTS.map((v, i) => (
+              <button
+                key={v}
+                type="button"
+                className={`booth-verdict booth-${v}`}
+                aria-pressed={review.verdict === v}
+                onClick={() => setVerdict(v)}
+              >
+                {VERDICT_LABEL[v]} <kbd>{i + 1}</kbd>
+              </button>
+            ))}
+          </fieldset>
+          <label className="booth-note">
+            <span>
+              Note <kbd>E</kbd> (Esc to leave)
+            </span>
+            <textarea
+              ref={noteRef}
+              rows={3}
+              value={review.note}
+              placeholder="What you heard, what to change…"
+              onChange={(e) => update(item.key, { note: e.target.value })}
+            />
+          </label>
+
+          {item.row === null ? (
+            <p className="booth-flagtext">
+              Not in the audit yet: run <code>npm run audit</code>.
+            </p>
+          ) : (
+            <>
+              {item.row.flags.length > 0 ? (
+                <ul className="booth-flags">
+                  {item.row.flags.map((f) => (
+                    <li key={f.code}>
+                      <b className="booth-chip">{f.code}</b> {f.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="booth-flagtext">No flag.</p>
+              )}
+              {item.row.note !== null && (
+                <p className="booth-closer">
+                  <b>A closer look:</b> {item.row.note}
+                </p>
+              )}
+              {item.figureUrl !== null && (
+                <img
+                  className="booth-figure"
+                  src={item.figureUrl}
+                  alt={`Level over ${AUDIT.seconds} s and spectrogram of ${item.title}`}
+                />
+              )}
+              {m !== undefined && (
+                <dl className="booth-numbers">
+                  <dt>Loudness</dt>
+                  <dd>{fmt(m.lufs, 1, " LUFS")}</dd>
+                  <dt>Range</dt>
+                  <dd>{fmt(m.lra, 1, " LU")}</dd>
+                  <dt>Peak</dt>
+                  <dd>{fmt(20 * Math.log10(Math.max(m.peak, 1e-9)), 1, " dBFS")}</dd>
+                  <dt>First sound</dt>
+                  <dd>{fmt(m.firstSound, 2, " s")}</dd>
+                  <dt>Silent</dt>
+                  <dd>{fmt(100 * m.silentShare, 0, " %")}</dd>
+                  <dt>Clicks</dt>
+                  <dd>{m.clicks}</dd>
+                  <dt>Pitch</dt>
+                  <dd>
+                    {m.pitch?.cents == null
+                      ? "–"
+                      : `${m.pitch.cents >= 0 ? "+" : ""}${m.pitch.cents.toFixed(0)} cents`}
+                  </dd>
+                  <dt>L/R</dt>
+                  <dd>
+                    {fmt(m.balanceDb, 1, " dB")}, r = {fmt(m.correlation, 2)}
+                  </dd>
+                  <dt>Centroid</dt>
+                  <dd>{fmt(m.centroidHz, 0, " Hz")}</dd>
+                  <dt>Trend</dt>
+                  <dd>{fmt(m.trendLu, 1, " LU")}</dd>
+                </dl>
+              )}
+            </>
+          )}
+        </section>
+
+        <nav className="booth-list-wrap" aria-label="All patches, listen to the first ones first">
+          <ol className="booth-list" ref={listRef}>
+            {shown.map((it) => {
+              const i = items.indexOf(it);
+              const v = reviews[it.key]?.verdict ?? null;
+              return (
+                <li key={it.key}>
+                  <button
+                    type="button"
+                    aria-current={i === index}
+                    onClick={() => go(i)}
+                    className="booth-row"
+                  >
+                    <span className="booth-row-rank">{i + 1}</span>
+                    <span className="booth-row-title">
+                      {it.title}
+                      <small>{it.group}</small>
+                    </span>
+                    <span className="booth-row-flags">
+                      {it.row?.flags.map((f) => (
+                        <b key={f.code} className="booth-chip">
+                          {f.code}
+                        </b>
+                      ))}
+                    </span>
+                    <span className={`booth-row-verdict booth-${v ?? "none"}`}>
+                      {v === null ? "·" : VERDICT_LABEL[v]}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      </main>
+
+      {exported !== null && (
+        <div
+          className="booth-export"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Listening notes as Markdown"
+        >
+          <div className="booth-export-box">
+            <h2>Listening notes</h2>
+            <textarea
+              ref={exportRef}
+              readOnly
+              value={exported}
+              rows={18}
+              aria-label="The notes, in Markdown"
+            />
+            <div className="booth-transport">
+              <button
+                type="button"
+                className="booth-btn"
+                onClick={() => void navigator.clipboard?.writeText(exported)}
+              >
+                Copy
+              </button>
+              <button type="button" className="booth-btn" onClick={() => download(exported)}>
+                Download .md
+              </button>
+              <button type="button" className="booth-btn" onClick={() => setExported(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

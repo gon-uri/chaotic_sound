@@ -19,9 +19,15 @@ import { applyTheme, savedTheme } from "./theme.ts";
 
 applyTheme(savedTheme()); // before the first paint, so the page never flashes another theme
 
+// The listening booth (ADR 0036, `?booth`): a developer page shown instead of the editor.
+// `import.meta.env.DEV` is false in a production build, so the bundler drops the booth.
+const booth = import.meta.env.DEV && new URLSearchParams(location.search).has("booth");
+if (booth) void import("./booth/mount.tsx").then((b) => b.mountBooth());
+
 // The reader's language pack first (Spanish readers only; English needs nothing), then the
 // rest, so that the first text anyone sees is already in their language (ADR 0030).
-void loadLanguage().then(() => {
+// (In the booth this promise never settles, so the editor never starts.)
+void (booth ? new Promise<void>(() => {}) : loadLanguage()).then(() => {
   startLinkLoading(); // a patch in the page address replaces the saved one
   registerPwa();
   createRoot(document.getElementById("root")!).render(
