@@ -210,9 +210,75 @@ anything, and the remaining resets are in variables whose free dynamics leave th
 when held still (Rössler's z, Chua's z; Chua's x even with silence). The safety reset of
 spec §4.2 step 8 catches them, as for any other box; no NaN anywhere.
 
+## Four more systems (ADR 0029)
+
+The same script, run for the new systems and for the dropped candidate Halvorsen
+(`COUPLING_SYSTEMS=moorespiegel,sprottjerk,aizawa caffeinate -is uv run python
+scripts/studies/coupling.py a a3 a4 a6`, and likewise for `rucklidge,halvorsen`; catalog with
+the four new entries; Halvorsen from its screening build).
+
+**κ_th at the default knob** (A1; bold: the chosen `default_coupling`), with the lock test
+(A2: locked of 6 followers):
+
+| System | x | y | z |
+|---|---|---|---|
+| Moore–Spiegel | escapes at every κ ≥ 0.5 | **8.5**; 6/6 only from κ = 10 | 12.7; 6/6 from κ = 20 |
+| Aizawa | 0.6; 6/6 for κ 3–10, 3/6 at 1.5–2 and at 15–30 | 0.6; the same as x | **1.0** (λ_c·P only −0.01); 6/6 for κ 1.5–30 |
+| Rucklidge | 3.3; 6/6 from κ = 5 | **2.1**; 6/6 from κ = 3 | 28.8; mostly mirror locks (−x, −y, z) |
+| Sprott's jerk | 6/6 for κ 1–5, escapes from 7 | **0.9**; 6/6 for κ 1–30 | escapes below κ = 7, 6/6 at 10–15 |
+| Halvorsen (dropped) | 30; escapes for κ 1.5–7 | 15.0; escapes for κ 1–10 | escapes; never 6/6 |
+
+Rules as before: the variable that locks from the lowest κ without escapes. For Aizawa, x
+and y cross 0 earlier, but lose half their followers above κ = 15 (coupling knob ≥ 0.87), so
+z, which locks at every κ, is the default.
+
+**κ_th of the default variable across the knob** (A3):
+
+| System | u = 0 | 0.25 | 0.5 | 0.75 | 1 |
+|---|---|---|---|---|---|
+| Moore–Spiegel (y) | 2.3 | 7.0 | 7.8 | 9.6 | 10.3 |
+| Aizawa (z) | 1.0 | 0.5 | 0.5 | 1.3 | 0.5 |
+| Rucklidge (y) | 3.0 | 2.2 | 2.1 | 2.4 | 2.3 |
+| Sprott's jerk (y) | 1.3 | 1.0 | 0.7 | 0.8 | 0.7 |
+| Halvorsen (y, dropped) | 15.0 | 15.0 | 15.0 | 10.0 | 10.0 |
+
+Moore–Spiegel is the one system whose threshold lies above the default coupling knob
+(κ = 5 at c = 0.5): a twin needs c ≈ 0.7 (κ ≈ 10) to lock. C stays 20; the system pages and
+the presets say so.
+
+**Safety** (A4, resets per 10 s at c = 1, A3):
+
+| System | var | square 110 Hz | square 5 Hz | white noise | silence |
+|---|---|---|---|---|---|
+| Moore–Spiegel | **y** | 0 | 0 | 0 | 0 |
+| Moore–Spiegel | x | 0 | 0 | 3193 | 3356 |
+| Moore–Spiegel | z | 2196 | 900 | 0 | 0 |
+| Aizawa | all | 0 | 0 | 0 | 0 |
+| Rucklidge | all | 0 | 0 | 0 | 0 |
+| Sprott's jerk | **y** | 4399 | 5098 | 0 | 0 |
+| Sprott's jerk | x | 5499 | 5699 | 0 | 0 |
+| Sprott's jerk | z | 4399 | 4450 | 1001 | 781 |
+| Halvorsen (dropped) | x / y / z | 4399 / 4404 / 5504 | 4007 / 4144 / 6619 | 0 | 0 |
+
+**Sprott's jerk breaks the rule "the default variable survives any drive".** No variable
+does: its attractor sits 1.4% above a boundary crisis and has a thin basin. In the
+engine, at the default coupling 0.5 (A3, 2 s), a foreign leader through `out` causes
+115–440 resets (Lorenz, Rössler, Chua, Moore–Spiegel, Aizawa, Rucklidge, and its own kind
+through `out`), and through Lorenz's `sync` still 41–129. A leader of its own kind through
+`sync` causes none, at every coupling (`lab/tests/test_coupling.py`,
+`test_thin_basin_locks_to_its_own_kind`). The three other new systems take no resets from
+any of those leaders at c = 0.3, 0.5 and 1. ADR 0029 keeps Sprott's jerk and flags this for
+review.
+
+**Cost** (A6, numba): the coupled step costs 1.00–1.26× the plain one. In the TypeScript
+engine (A3, default knob, `packages/engine/bench/kernels.ts`): Moore–Spiegel 51.4 → 59.9,
+Aizawa 57.1 → 66.2, Rucklidge 47.2 → 55.3, Sprott's jerk 46.3 → 55.4 µs per quantum
+(1.16–1.20×).
+
 ## Decisions
 
-- `default_coupling` = y for all five systems (Q1).
+- `default_coupling` = y for all five systems (Q1); ADR 0029: y for Moore–Spiegel,
+  Rucklidge and Sprott's jerk, z for Aizawa.
 - C = 20 pulls per loop at Coupling 1; default Coupling 0.5 (κ = 5).
 - v★ clipped to μ ± 1.2·π (safety; a departure from the design).
 - No stability rule on n_sub (Q6; a departure from the design).

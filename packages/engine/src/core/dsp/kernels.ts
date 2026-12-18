@@ -523,6 +523,394 @@ export function renderDuffing(args: TunedRenderArgs, n: number): number {
   return resets;
 }
 
+/** Moore–Spiegel: a = p[0] (modulated), b = p[1], ε = p[2]. */
+export function renderMooreSpiegel(args: TunedRenderArgs, n: number): number {
+  const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
+  const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
+  const b = p[1]!;
+  const eps = p[2]!;
+  const xLo = lo[0]!;
+  const xHi = hi[0]!;
+  const yLo = lo[1]!;
+  const yHi = hi[1]!;
+  const zLo = lo[2]!;
+  const zHi = hi[2]!;
+  let x = state[0]!;
+  let y = state[1]!;
+  let z = state[2]!;
+  let resets = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pValues[i]!;
+    const d = dtau[i]!;
+    let ok = Number.isFinite(d) && d >= 0;
+    if (ok) {
+      const nSub = subSteps(d / hMax);
+      const h = d / nSub;
+      const h2 = 0.5 * h;
+      const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
+      for (let s = 0; s < nSub; s++) {
+        let k1x = y;
+        let k1y = a * z;
+        let k1z = -z + eps * y - y * (x * x) - b * x;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
+        let tx = x + h2 * k1x;
+        let ty = y + h2 * k1y;
+        let tz = z + h2 * k1z;
+        let k2x = ty;
+        let k2y = a * tz;
+        let k2z = -tz + eps * ty - ty * (tx * tx) - b * tx;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
+        tx = x + h2 * k2x;
+        ty = y + h2 * k2y;
+        tz = z + h2 * k2z;
+        let k3x = ty;
+        let k3y = a * tz;
+        let k3z = -tz + eps * ty - ty * (tx * tx) - b * tx;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
+        tx = x + h * k3x;
+        ty = y + h * k3y;
+        tz = z + h * k3z;
+        let k4x = ty;
+        let k4y = a * tz;
+        let k4z = -tz + eps * ty - ty * (tx * tx) - b * tx;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
+        x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+    }
+    if (outside(x, xLo, xHi) || outside(y, yLo, yHi) || outside(z, zLo, zHi)) ok = false;
+    if (!ok) {
+      x = xReset[0]!;
+      y = xReset[1]!;
+      z = xReset[2]!;
+      resets++;
+    }
+    const o = 3 * i;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = z;
+  }
+  state[0] = x;
+  state[1] = y;
+  state[2] = z;
+  if (n > 0) p[0] = pValues[n - 1]!;
+  return resets;
+}
+
+/** Sprott's jerk: μ = p[0] (modulated). */
+export function renderSprottJerk(args: TunedRenderArgs, n: number): number {
+  const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
+  const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
+  const xLo = lo[0]!;
+  const xHi = hi[0]!;
+  const yLo = lo[1]!;
+  const yHi = hi[1]!;
+  const zLo = lo[2]!;
+  const zHi = hi[2]!;
+  let x = state[0]!;
+  let y = state[1]!;
+  let z = state[2]!;
+  let resets = 0;
+  for (let i = 0; i < n; i++) {
+    const mu = pValues[i]!;
+    const d = dtau[i]!;
+    let ok = Number.isFinite(d) && d >= 0;
+    if (ok) {
+      const nSub = subSteps(d / hMax);
+      const h = d / nSub;
+      const h2 = 0.5 * h;
+      const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
+      for (let s = 0; s < nSub; s++) {
+        let k1x = y;
+        let k1y = z;
+        let k1z = -x + y * y - mu * z;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
+        let tx = x + h2 * k1x;
+        let ty = y + h2 * k1y;
+        let tz = z + h2 * k1z;
+        let k2x = ty;
+        let k2y = tz;
+        let k2z = -tx + ty * ty - mu * tz;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
+        tx = x + h2 * k2x;
+        ty = y + h2 * k2y;
+        tz = z + h2 * k2z;
+        let k3x = ty;
+        let k3y = tz;
+        let k3z = -tx + ty * ty - mu * tz;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
+        tx = x + h * k3x;
+        ty = y + h * k3y;
+        tz = z + h * k3z;
+        let k4x = ty;
+        let k4y = tz;
+        let k4z = -tx + ty * ty - mu * tz;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
+        x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+    }
+    if (outside(x, xLo, xHi) || outside(y, yLo, yHi) || outside(z, zLo, zHi)) ok = false;
+    if (!ok) {
+      x = xReset[0]!;
+      y = xReset[1]!;
+      z = xReset[2]!;
+      resets++;
+    }
+    const o = 3 * i;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = z;
+  }
+  state[0] = x;
+  state[1] = y;
+  state[2] = z;
+  if (n > 0) p[0] = pValues[n - 1]!;
+  return resets;
+}
+
+/** Aizawa: a = p[0], b = p[1], c = p[2], d = p[3] (here `pd`), e = p[4] (modulated, here `pe`), f = p[5]. `d` and `e` are renamed because the template already uses them (the sample's Δτ and the coupling's ε). */
+export function renderAizawa(args: TunedRenderArgs, n: number): number {
+  const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
+  const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
+  const a = p[0]!;
+  const b = p[1]!;
+  const c = p[2]!;
+  const pd = p[3]!;
+  const f = p[5]!;
+  const xLo = lo[0]!;
+  const xHi = hi[0]!;
+  const yLo = lo[1]!;
+  const yHi = hi[1]!;
+  const zLo = lo[2]!;
+  const zHi = hi[2]!;
+  let x = state[0]!;
+  let y = state[1]!;
+  let z = state[2]!;
+  let resets = 0;
+  for (let i = 0; i < n; i++) {
+    const pe = pValues[i]!;
+    const d = dtau[i]!;
+    let ok = Number.isFinite(d) && d >= 0;
+    if (ok) {
+      const nSub = subSteps(d / hMax);
+      const h = d / nSub;
+      const h2 = 0.5 * h;
+      const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
+      for (let s = 0; s < nSub; s++) {
+        let k1x = x * z - b * x - pd * y;
+        let k1y = pd * x + y * z - b * y;
+        let k1z =
+          c +
+          a * z -
+          (z * z * z) / 3 -
+          x * x -
+          y * y -
+          pe * z * (x * x) -
+          pe * z * (y * y) +
+          f * z * (x * x * x);
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
+        let tx = x + h2 * k1x;
+        let ty = y + h2 * k1y;
+        let tz = z + h2 * k1z;
+        let k2x = tx * tz - b * tx - pd * ty;
+        let k2y = pd * tx + ty * tz - b * ty;
+        let k2z =
+          c +
+          a * tz -
+          (tz * tz * tz) / 3 -
+          tx * tx -
+          ty * ty -
+          pe * tz * (tx * tx) -
+          pe * tz * (ty * ty) +
+          f * tz * (tx * tx * tx);
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
+        tx = x + h2 * k2x;
+        ty = y + h2 * k2y;
+        tz = z + h2 * k2z;
+        let k3x = tx * tz - b * tx - pd * ty;
+        let k3y = pd * tx + ty * tz - b * ty;
+        let k3z =
+          c +
+          a * tz -
+          (tz * tz * tz) / 3 -
+          tx * tx -
+          ty * ty -
+          pe * tz * (tx * tx) -
+          pe * tz * (ty * ty) +
+          f * tz * (tx * tx * tx);
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
+        tx = x + h * k3x;
+        ty = y + h * k3y;
+        tz = z + h * k3z;
+        let k4x = tx * tz - b * tx - pd * ty;
+        let k4y = pd * tx + ty * tz - b * ty;
+        let k4z =
+          c +
+          a * tz -
+          (tz * tz * tz) / 3 -
+          tx * tx -
+          ty * ty -
+          pe * tz * (tx * tx) -
+          pe * tz * (ty * ty) +
+          f * tz * (tx * tx * tx);
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
+        x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+    }
+    if (outside(x, xLo, xHi) || outside(y, yLo, yHi) || outside(z, zLo, zHi)) ok = false;
+    if (!ok) {
+      x = xReset[0]!;
+      y = xReset[1]!;
+      z = xReset[2]!;
+      resets++;
+    }
+    const o = 3 * i;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = z;
+  }
+  state[0] = x;
+  state[1] = y;
+  state[2] = z;
+  if (n > 0) p[4] = pValues[n - 1]!;
+  return resets;
+}
+
+/** Rucklidge: a = p[0], b = p[1] (modulated). */
+export function renderRucklidge(args: TunedRenderArgs, n: number): number {
+  const { p, pValues, dtau, hMax, lo, hi, xReset, out } = args;
+  const state = args.x;
+  // Coupling (spec §4.2 step 6): j = index of the coupled variable, −1 for none.
+  const j = args.couple?.[0] ?? -1;
+  const epsArr = args.eps!;
+  const vsArr = args.vstar!;
+  const a = p[0]!;
+  const xLo = lo[0]!;
+  const xHi = hi[0]!;
+  const yLo = lo[1]!;
+  const yHi = hi[1]!;
+  const zLo = lo[2]!;
+  const zHi = hi[2]!;
+  let x = state[0]!;
+  let y = state[1]!;
+  let z = state[2]!;
+  let resets = 0;
+  for (let i = 0; i < n; i++) {
+    const b = pValues[i]!;
+    const d = dtau[i]!;
+    let ok = Number.isFinite(d) && d >= 0;
+    if (ok) {
+      const nSub = subSteps(d / hMax);
+      const h = d / nSub;
+      const h2 = 0.5 * h;
+      const h6 = h / 6;
+      const e = j < 0 ? 0 : epsArr[i]!; // held constant during the sample, like the parameter
+      const vs = j < 0 ? 0 : vsArr[i]!;
+      for (let s = 0; s < nSub; s++) {
+        let k1x = -a * x + b * y - y * z;
+        let k1y = x;
+        let k1z = -z + y * y;
+        if (j === 0) k1x += e * (vs - x);
+        else if (j === 1) k1y += e * (vs - y);
+        else if (j === 2) k1z += e * (vs - z);
+        let tx = x + h2 * k1x;
+        let ty = y + h2 * k1y;
+        let tz = z + h2 * k1z;
+        let k2x = -a * tx + b * ty - ty * tz;
+        let k2y = tx;
+        let k2z = -tz + ty * ty;
+        if (j === 0) k2x += e * (vs - tx);
+        else if (j === 1) k2y += e * (vs - ty);
+        else if (j === 2) k2z += e * (vs - tz);
+        tx = x + h2 * k2x;
+        ty = y + h2 * k2y;
+        tz = z + h2 * k2z;
+        let k3x = -a * tx + b * ty - ty * tz;
+        let k3y = tx;
+        let k3z = -tz + ty * ty;
+        if (j === 0) k3x += e * (vs - tx);
+        else if (j === 1) k3y += e * (vs - ty);
+        else if (j === 2) k3z += e * (vs - tz);
+        tx = x + h * k3x;
+        ty = y + h * k3y;
+        tz = z + h * k3z;
+        let k4x = -a * tx + b * ty - ty * tz;
+        let k4y = tx;
+        let k4z = -tz + ty * ty;
+        if (j === 0) k4x += e * (vs - tx);
+        else if (j === 1) k4y += e * (vs - ty);
+        else if (j === 2) k4z += e * (vs - tz);
+        x += h6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+        y += h6 * (k1y + 2 * k2y + 2 * k3y + k4y);
+        z += h6 * (k1z + 2 * k2z + 2 * k3z + k4z);
+      }
+    }
+    if (outside(x, xLo, xHi) || outside(y, yLo, yHi) || outside(z, zLo, zHi)) ok = false;
+    if (!ok) {
+      x = xReset[0]!;
+      y = xReset[1]!;
+      z = xReset[2]!;
+      resets++;
+    }
+    const o = 3 * i;
+    out[o] = x;
+    out[o + 1] = y;
+    out[o + 2] = z;
+  }
+  state[0] = x;
+  state[1] = y;
+  state[2] = z;
+  if (n > 0) p[1] = pValues[n - 1]!;
+  return resets;
+}
+
 /** The specialized kernels, by system name. */
 const KERNELS: ReadonlyMap<string, TunedRenderer> = new Map<string, TunedRenderer>([
   ["lorenz", renderLorenz],
@@ -530,6 +918,10 @@ const KERNELS: ReadonlyMap<string, TunedRenderer> = new Map<string, TunedRendere
   ["chua", renderChua],
   ["rikitake", renderRikitake],
   ["duffing", renderDuffing],
+  ["moorespiegel", renderMooreSpiegel],
+  ["aizawa", renderAizawa],
+  ["rucklidge", renderRucklidge],
+  ["sprottjerk", renderSprottJerk],
 ]);
 
 /** The integrator for `system`: its specialized kernel, or `renderTuned` if it has none. */

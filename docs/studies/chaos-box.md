@@ -107,6 +107,35 @@ Patch: `x → Sample & hold.in`, `gate (section y) → Sample & hold.gate`, `→
   `high` = 0 (upside down) over A2–A6 and gets 9 notes (48–72), with the shape of the
   return map audible as phrases.
 
+## 4. Four more systems (ADR 0029)
+
+The same script with `CHAOS_SYSTEMS=moorespiegel,aizawa,rucklidge,sprottjerk` (same settings,
+catalog with the four new entries). Every output fills its range with 0.05–0.16% clipped,
+except Sprott's jerk, whose outputs are lopsided (x 0.23–1.00, y 0.00–0.85, z 0.00–0.70,
+at every knob position) and Rucklidge's z (0.12–1.00).
+
+The gate at the default knob, threshold 0.5 (rises per 10 s / interval CV):
+
+| System | x | y | z |
+|---|---|---|---|
+| Moore–Spiegel | 9.8 / 0.13 | 10.0 / 0.08 | 29.0 / 0.18 |
+| Aizawa | **10.0 / 0.00** | **10.0 / 0.00** | 2.5 / 0.05 |
+| Rucklidge | 6.3 / 0.25 | 3.6 / 0.31 | 9.9 / 0.19 |
+| Sprott's jerk | 10.0 / 0.05 | 10.0 / 0.04 | 10.0 / 0.02 |
+
+- **Aizawa's x and y sections are perfect clocks** (CV 0.00 at u = 0.48 and 1): the angle
+  turns at exactly d, so x crosses its mean once per turn. At u = 0 they turn irregular
+  (9.1 rises per 10 s, CV 0.44), because there the radius sometimes collapses to the axis.
+- Moore–Spiegel's z fires three times per loop. Rucklidge's y fires once per flip of the
+  rolls' direction, the most irregular trigger of the four. Sprott's jerk is a clock on every
+  section.
+- **Melodies** (x sampled at the y section, default Quantizer): Moore–Spiegel 5 notes,
+  Aizawa 6, Rucklidge 5, Sprott's jerk 2 (x sampled in 0.25–0.25: its return map is almost a
+  point). Sprott's jerk is a poor melody source.
+
+These numbers fill the Chaos box face's section hints (`SECTION_TABLE` in
+`apps/web/src/ui/playing.ts`).
+
 ## Decisions taken from these numbers
 
 - **Defaults kept**: `period_s` = 1 s, `section` = x, `threshold` = 0.5, the scaling

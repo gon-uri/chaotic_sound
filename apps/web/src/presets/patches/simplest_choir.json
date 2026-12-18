@@ -1,0 +1,85 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "lead",
+      "type": "dynamical",
+      "params": {
+        "system": "sprottjerk",
+        "note": "A2",
+        "tonality": 0.7
+      }
+    },
+    {
+      "id": "second",
+      "type": "dynamical",
+      "params": {
+        "system": "sprottjerk",
+        "note": "A2",
+        "cents": 5,
+        "coupling": 0.4,
+        "tonality": 0.7
+      }
+    },
+    {
+      "id": "third",
+      "type": "dynamical",
+      "params": {
+        "system": "sprottjerk",
+        "note": "E3",
+        "observable": "z",
+        "amp": 0.5,
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.55
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "decay": 0.55,
+        "mix": 0.35
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.8
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "lead.sync",
+      "to": "second.drive"
+    },
+    {
+      "from": "lead.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "second.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "third.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
+  ]
+}

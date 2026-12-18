@@ -39,6 +39,12 @@ def pitch_cents(block: Dynamical, x: np.ndarray, fs: int = FS, target: float | N
 # 4 cents fails Rössler/Duffing/Lorenz.
 BIAS_CENTS = {"rossler": 1.0, "duffing": 1.0, "lorenz": 2.5, "chua": 5.0, "rikitake": 5.0}
 SINGLE_CENTS = {"rossler": 2.0, "duffing": 2.0, "lorenz": 5.0, "chua": 11.0, "rikitake": 12.0}
+# ADR 0029, measured the same way (2026-12-18): Moore–Spiegel means −2.7…−3.5 c, worst
+# single 8.3 c; Rucklidge means −2.4…−5.1 c, worst single 8.9 c (a steady flat bias of about
+# 3.6 c); Sprott's jerk means −0.04…+0.35 c, worst 1.2 c; Aizawa ≈ 0 (its period is exactly
+# 2π/d: the rotation is uniform), worst 0.07 c. Same rule: 1.5× the worst measured values.
+BIAS_CENTS |= {"moorespiegel": 5.5, "rucklidge": 7.5, "sprottjerk": 1.0, "aizawa": 1.0}
+SINGLE_CENTS |= {"moorespiegel": 12.5, "rucklidge": 13.5, "sprottjerk": 2.0, "aizawa": 2.0}
 
 
 def seeds_cents(

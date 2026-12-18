@@ -35,7 +35,7 @@ import {
   SCALES,
   schmittGate,
 } from "../src/core/dsp/playing.ts";
-import { getSystem } from "../src/core/dsp/systems.ts";
+import { SYSTEMS as ALL_SYSTEMS, getSystem } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import type { BlockJson, ParamValue, PatchDocument } from "../src/core/patch.ts";
 import { PatchError } from "../src/core/patch.ts";
@@ -343,7 +343,7 @@ describe("§4.11 Envelope", () => {
 });
 
 describe("§4.12 Chaos", () => {
-  const SYSTEMS = ["lorenz", "rossler", "chua", "rikitake", "duffing"];
+  const SYSTEMS = ALL_SYSTEMS.map((s) => s.name);
 
   test.each(SYSTEMS)("%s: outputs follow the catalog scaling (chaosOutput agrees)", (name) => {
     const ch = new Chaos("c", { system: name, period_s: 0.05 }, ctx());

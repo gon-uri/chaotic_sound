@@ -16,6 +16,7 @@ import { Keyboard } from "../src/core/blocks/keyboard.ts";
 import { Quantizer } from "../src/core/blocks/quantizer.ts";
 import { SampleHold } from "../src/core/blocks/sample-hold.ts";
 import { Catalog } from "../src/core/catalog.ts";
+import { SYSTEMS } from "../src/core/dsp/systems.ts";
 
 const FS = 48_000;
 const QUANTUM = 128;
@@ -40,7 +41,7 @@ const cases: [string, () => BlockRuntime, (PortSignal | null)[]][] = [
   ["sample & hold", () => new SampleHold("b", {}, ctx), [[ramp], [gate]]],
   ["quantizer", () => new Quantizer("b", {}, ctx), [[ramp]]],
 ];
-for (const system of ["lorenz", "rossler", "chua", "rikitake", "duffing"]) {
+for (const system of SYSTEMS.map((s) => s.name)) {
   for (const period of [1, 0.01]) {
     cases.push([
       `chaos ${system}, period ${period} s`,

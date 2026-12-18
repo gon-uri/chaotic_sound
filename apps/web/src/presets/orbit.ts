@@ -33,6 +33,12 @@ export const CLASSIC_VIEW: Readonly<Record<string, View>> = {
   chua: { angle: 0, tilt: Math.PI / 2, perAxis: true },
   rikitake: { angle: 0, tilt: 0.15 },
   duffing: { angle: 0, tilt: 0 },
+  // ADR 0029. Moore–Spiegel and Sprott's jerk are far taller in z (an acceleration) than wide:
+  // each axis gets its own scale, as for Chua.
+  moorespiegel: { angle: 0.4, tilt: 0.3, perAxis: true },
+  aizawa: { angle: 0, tilt: 0.25 },
+  rucklidge: { angle: 0.3, tilt: 0.1 },
+  sprottjerk: { angle: 0.3, tilt: 0.2, perAxis: true },
 };
 
 /**

@@ -6,7 +6,8 @@
       "id": "clock",
       "type": "chaos",
       "params": {
-        "period_s": 0.15
+        "period_s": 0.15,
+        "section": "y"
       }
     },
     {
@@ -31,6 +32,8 @@
       "id": "low",
       "type": "quantizer",
       "params": {
+        "low": 0.0,
+        "high": 1.0,
         "pitch_max": "A3"
       }
     },
@@ -38,6 +41,8 @@
       "id": "high",
       "type": "quantizer",
       "params": {
+        "low": 0.0,
+        "high": 1.0,
         "pitch_min": "A3"
       }
     },

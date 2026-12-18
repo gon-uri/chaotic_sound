@@ -35,7 +35,10 @@ def test_rhs_matches_dysts(name: str) -> None:
 
 
 def test_registry() -> None:
-    assert list_systems() == ["lorenz", "rossler", "chua", "rikitake", "duffing"]
+    assert list_systems() == [
+        "lorenz", "rossler", "chua", "rikitake", "duffing",
+        "moorespiegel", "aizawa", "rucklidge", "sprottjerk",
+    ]  # fmt: skip
     assert set(SYSTEMS) == set(list_systems())
     with pytest.raises(KeyError):
         get_system("nope")

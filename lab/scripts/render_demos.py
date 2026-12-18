@@ -366,16 +366,20 @@ def noise_or_chaos() -> Patch:
     """Play noise against chaos: two melodies sampled on the same Lorenz clock.
 
     The low voice plays Noise's ``rand`` (independent draws), the high one Lorenz's own x at
-    the moment of each wing flip (a deterministic sequence with memory). A pink Noise hit on
-    the same gate is the hi-hat.
+    each upward crossing of y's mean (a deterministic sequence with memory). A pink Noise hit
+    on the same gate is the hi-hat. The section is y, not x: sampled at its own crossing, x
+    would always equal the threshold and the melody would be one repeated note (as demo 16).
     """
     p = Patch()
-    p.add_block("chaos", "clock", system="lorenz", period_s=0.15, section="x")
+    p.add_block("chaos", "clock", system="lorenz", period_s=0.15, section="y")
     p.add_block("noise", "dice", color=1.0, amp=0.3)
     p.add_block("sample_hold", "hold_noise")
     p.add_block("sample_hold", "hold_chaos")
-    p.add_block("quantizer", "low", pitch_min="A1", pitch_max="A3")
-    p.add_block("quantizer", "high", pitch_min="A3", pitch_max="A5")
+    # low = 0, high = 1: each melody may use its whole two octaves. Lorenz's x at the y
+    # section only reaches 0.04–0.58 (docs/studies/chaos-box.md §3), which the default
+    # 0.25–0.75 squeezes into three notes.
+    p.add_block("quantizer", "low", pitch_min="A1", pitch_max="A3", low=0.0, high=1.0)
+    p.add_block("quantizer", "high", pitch_min="A3", pitch_max="A5", low=0.0, high=1.0)
     p.add_block("envelope", "env", attack=0.0, decay=0.35, sustain=0.0, release=0.35)
     p.add_block("envelope", "hat", attack=0.0, decay=0.15, sustain=0.0, release=0.15)
     p.add_block("dynamical", "bass", system="rossler", pitch_min="A1", pitch_max="A3")
@@ -481,7 +485,8 @@ DEMOS: list[Demo] = [
          16.0, leader_and_choir),
     Demo("21_captured", "Coupling: a Rössler a fifth above is pulled into unison", 12.0,
          captured),
-    Demo("22_noise_or_chaos", "Noise vs chaos: melodies from Noise rand and Lorenz x, one clock",
+    Demo("22_noise_or_chaos",
+         "Noise vs chaos: melodies from Noise rand and Lorenz x (at the y section), one clock",
          16.0, noise_or_chaos),
     Demo("23_ring_of_two", "Ring modulator: Lorenz A3 times Rössler E3", 12.0, ring_of_two),
 ]  # fmt: skip

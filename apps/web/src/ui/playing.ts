@@ -171,6 +171,11 @@ export const SECTION_TABLE: Readonly<
   chua: { x: [1.7, 0.21], y: [10.0, 0.08], z: [4.5, 0.55] },
   rikitake: { x: [2.0, 0.82], y: [5.6, 1.04], z: [10.3, 0.08] },
   duffing: { x: [2.6, 0.43], y: [7.9, 0.36], z: [10.0, 0.0] },
+  // ADR 0029 (same study, CHAOS_SYSTEMS=…): Aizawa's x and y turn at the exact rate d.
+  moorespiegel: { x: [9.8, 0.13], y: [10.0, 0.08], z: [29.0, 0.18] },
+  aizawa: { x: [10.0, 0.0], y: [10.0, 0.0], z: [2.5, 0.05] },
+  rucklidge: { x: [6.3, 0.25], y: [3.6, 0.31], z: [9.9, 0.19] },
+  sprottjerk: { x: [10.0, 0.05], y: [10.0, 0.04], z: [10.0, 0.02] },
 };
 
 export type SectionKind = "exact" | "clock" | "loose" | "trigger" | "wild";

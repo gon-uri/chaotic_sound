@@ -40,7 +40,8 @@ Formulas are exact and are meant to be implemented literally in IEEE-754 float64
 | **Noise** | `noise` | audio, and control in [0, 1] | White to pink noise; a new random value per sample |
 | **Ring modulator** | `ringmod` | audio (stereo) | Multiplies two audio signals: sum and difference tones |
 
-Systems: **Lorenz, Rössler, Chua, Rikitake dynamo, Duffing (forced)**.
+Systems: **Lorenz, Rössler, Chua, Rikitake dynamo, Duffing (forced), Moore–Spiegel, Aizawa,
+Rucklidge, Sprott's jerk** (the last four added by ADR 0029).
 
 Not in v1 (see the roadmap): modulator properties (duty, min/max, phase), effects
 other than the three above (chorus, distortion, …), feedback cables, MIDI devices (keys
@@ -136,7 +137,7 @@ and output shape(φ):
 
 | Name | Kind | Values | Default |
 |---|---|---|---|
-| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing` | `rossler` |
+| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` | `rossler` |
 | `note` | setting | note name, C0 … C8 (grammar below) | `A3` (220 Hz) |
 | `cents` | setting | −100 … +100 | 0 |
 | `pitch_min`, `pitch_max` | settings | note names, C0 … C8, pitch_min < pitch_max | `A1`, `A5` |
@@ -619,7 +620,7 @@ Without a gate cable the output is 0 (a cable removed live starts the release).
 
 | Name | Kind | Values | Default |
 |---|---|---|---|
-| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing` | `lorenz` |
+| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` | `lorenz` |
 | `period_s` | setting | seconds per loop of the attractor, 0.01 … 600 | 1.0 |
 | `param` | knob + control input | [0, 1] | catalog `u_default` |
 | `section` | setting | the variable the gate watches: `x`, `y` or `z` | `x` |
@@ -920,3 +921,12 @@ ADR 0012):
 | Chua | x, y, z | α | [13.7, 18.05] | 15.8 (15.6) | y | peak centroid | y |
 | Rikitake dynamo | x, y, z | μ | [0.513, 1.8] | 1.153 (1) | z | peak centroid | y |
 | Duffing (forced) | x, y, z = drive phase | γ | [0.3858, 0.5083] | 0.4471 (0.35) | y | drive 2π/ω | y |
+| Moore–Spiegel | x, y, z | a | [7.5, 19.95] | 13.70 (10) | x | peak centroid | y |
+| Aizawa | x, y, z | e | [0.1267, 0.2508] | 0.1867 (0.25) | x | peak centroid (= 2π/d exactly) | z |
+| Rucklidge | x, y, z | b | [4.6, 7.6] | 6.1 (6.7) | z | peak centroid | y |
+| Sprott's jerk | x, y, z | μ | [2.0263, 2.055] | 2.0413 (2.017, below the knob) | x | peak centroid | y |
+
+ADR 0029: Sprott's jerk is the one system whose default coupled variable does not survive any
+drive. A foreign drive (another system, Noise, an audio output) pushes it out of its thin basin
+and the safety reset (§4.2 step 8) catches it; a leader of its own kind, through `sync`, never
+does.

@@ -1,0 +1,73 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "spindle",
+      "type": "chaos",
+      "params": {
+        "system": "aizawa",
+        "period_s": 0.5,
+        "section": "x"
+      }
+    },
+    {
+      "id": "hit",
+      "type": "envelope",
+      "params": {
+        "attack": 0.005,
+        "decay": 0.3,
+        "sustain": 0.8,
+        "release": 0.3
+      }
+    },
+    {
+      "id": "bead",
+      "type": "dynamical",
+      "params": {
+        "system": "aizawa",
+        "note": "E3",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.25,
+        "feedback": 0.45,
+        "mix": 0.3,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "spindle.gate",
+      "to": "hit.gate"
+    },
+    {
+      "from": "hit.out",
+      "to": "bead.amp"
+    },
+    {
+      "from": "spindle.z",
+      "to": "bead.param"
+    },
+    {
+      "from": "bead.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

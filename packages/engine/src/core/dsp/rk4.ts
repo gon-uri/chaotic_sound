@@ -6,7 +6,7 @@
 import type { Rhs } from "./systems.ts";
 
 export const TWO_PI = 2 * Math.PI;
-/** Upper bound on RK4 sub-steps per sample (a cost guard; at most 42 are needed, at C8). */
+/** Upper bound on RK4 sub-steps per sample (a cost guard; at most about 80 are needed: Moore–Spiegel at C8, ADR 0029). */
 export const MAX_SUBSTEPS = 4096;
 
 /** Scratch arrays for one RK4 step (allocate once per box). */

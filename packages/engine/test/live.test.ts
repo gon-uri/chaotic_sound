@@ -1147,6 +1147,16 @@ describe("real-time safety: no allocation in process()", () => {
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   }, 30_000);
 
+  test("the ADR 0029 systems (kernels, coupling, Chaos box) allocate (almost) nothing", async () => {
+    // Each golden fixture f24–f27 plays one new system as a swept leader, a coupled follower,
+    // a voice with pitch lock off and a Chaos box.
+    const tours = ["f24_moorespiegel", "f25_aizawa_44k1", "f26_rucklidge", "f27_sprottjerk_32k"];
+    const bytes = await allocationsPerQuantum(
+      tours.map((f) => loadPatch(`golden/patches/${f}.json`)),
+    );
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 30_000);
+
   test("with live probes on, coupled voices allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(COUPLED_PATCHES(), undefined, true);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
