@@ -315,3 +315,114 @@
 .react-flow__handle.port.connectingto:not(.valid) {
   border-color: var(--muted);
 }
+
+/* ---- Editor ergonomics (ADR 0022) ---------------------------------------------------- */
+
+/* Mute and solo switches in the title strip: small silkscreened keys. Lit when on. */
+.mute-solo {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.box-title:has(.mute-solo) .box-screw:last-child {
+  display: none; /* the switches sit where the right screw was */
+}
+.ms-button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.ms-button:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.ms-button.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+/* A silent box (muted, or another voice soloed) is dimmed; its screens keep moving. */
+.box.silent .box-screen,
+.box.silent .box-body {
+  opacity: 0.42;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.box.silent .box-name {
+  color: var(--muted);
+}
+
+/* The long names of some systems ("Rikitake dynamo") need the whole title strip: a voice
+   shows its id in its foot instead (DynamicalBox.tsx), and a slightly tighter tracking. */
+.box-dynamical .box-title .box-id {
+  display: none;
+}
+.box-dynamical .select.title-select {
+  letter-spacing: 0.1em;
+}
+.box-dynamical .box-foot .box-id {
+  margin-left: auto;
+}
+
+/* A box a shortcut acted on (paste, duplicate, mute…) flashes once. */
+.box.flash {
+  animation: box-flash 700ms var(--ease);
+}
+@keyframes box-flash {
+  from {
+    box-shadow:
+      var(--shadow),
+      0 0 0 3px var(--control-soft),
+      0 0 calc(var(--glow) * 18px) var(--control-soft);
+  }
+}
+
+/* While a cable is dragged: the ports it can land on pulse, the others fade. */
+.react-flow__handle.port.candidate {
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--port) 35%, transparent),
+    0 0 calc(var(--glow) * 10px) var(--port);
+  animation: port-candidate 900ms ease-in-out infinite alternate;
+}
+.react-flow__handle.port.not-candidate {
+  opacity: 0.25;
+}
+@keyframes port-candidate {
+  to {
+    box-shadow:
+      0 0 0 6px color-mix(in oklab, var(--port) 15%, transparent),
+      0 0 calc(var(--glow) * 14px) var(--port);
+  }
+}
+
+/* The Output box's export: busy state with a progress bar. */
+.export-busy {
+  position: relative;
+  overflow: hidden;
+  min-width: 150px;
+  cursor: progress;
+}
+.export-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--audio-soft);
+  transition: width var(--dur-fast) linear;
+}
+.export-text {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box.flash,
+  .react-flow__handle.port.candidate {
+    animation: none;
+  }
+}

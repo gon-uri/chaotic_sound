@@ -2,8 +2,9 @@
 
 import { audioVariables, defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
+import { useEditorStore } from "../editor/editorStore.ts";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -48,7 +49,11 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   const set = (name: string, value: number | string | boolean | null): void =>
     usePatchStore.getState().setParam(id, name, value);
   const reset = (name: string) => (): void => set(name, null);
-  const [advanced, setAdvanced] = useState(false);
+  // "More" open: the editor store knows, so the canvas draws this box above its neighbours
+  // (the open section may reach over the box below; it is never hidden under it).
+  const advanced = useEditorStore((s) => s.expanded.has(id));
+  const setExpanded = useEditorStore((s) => s.setExpanded);
+  useEffect(() => () => setExpanded(id, false), [id, setExpanded]); // forget it on removal
   const advancedId = useId();
 
   const system = paramOf<string>(b, "system") ?? "rossler";
@@ -99,6 +104,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
         <SelectField
           label={t.system}
           className="title-select"
+          title={sys.displayName}
           value={system}
           options={SYSTEM_OPTIONS}
           onChange={(v) => set("system", v)}
@@ -190,7 +196,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
         className="disclosure nodrag"
         aria-expanded={advanced}
         aria-controls={advancedId}
-        onClick={() => setAdvanced((a) => !a)}
+        onClick={() => setExpanded(id, !advanced)}
       >
         <span className="chev" aria-hidden="true">
           ▸
@@ -293,6 +299,10 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
             {resets} {t.resets}
           </span>
         )}
+        {/* The id lives here: the title strip needs its width for long system names. */}
+        <span className="box-id" title={id}>
+          {id}
+        </span>
       </div>
     </BoxFrame>
   );

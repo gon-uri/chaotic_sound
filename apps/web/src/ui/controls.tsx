@@ -67,11 +67,14 @@ export function SelectField<T extends string>(props: {
   options: readonly { value: T; label: string }[];
   onChange: (v: T) => void;
   className?: string;
+  /** Tooltip (e.g. the whole name when the field is too narrow to show it). */
+  title?: string;
 }): ReactNode {
   return (
     <select
       className={`select nodrag ${props.className ?? ""}`}
       aria-label={props.label}
+      title={props.title}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value as T)}
     >

@@ -129,3 +129,32 @@
     animation: none;
   }
 }
+
+/* The minimap (ADR 0022): the patch in small, boxes in the colour of what they put out. */
+.react-flow {
+  --xy-minimap-background-color: var(--panel);
+  --xy-minimap-mask-background-color: color-mix(in oklab, var(--bg) 65%, transparent);
+  --xy-minimap-mask-stroke-color: var(--line-strong);
+  --xy-minimap-node-background-color: var(--line-strong);
+  --xy-minimap-node-stroke-color: transparent;
+}
+.react-flow__minimap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.react-flow__minimap .minimap-box {
+  fill: var(--line-strong);
+}
+.react-flow__minimap .minimap-audio {
+  fill: color-mix(in oklab, var(--audio) 70%, var(--panel));
+}
+.react-flow__minimap .minimap-control {
+  fill: color-mix(in oklab, var(--control) 70%, var(--panel));
+}
+.react-flow__minimap .minimap-box.muted {
+  opacity: 0.35;
+}
+.react-flow__controls-button.on {
+  color: var(--control);
+}

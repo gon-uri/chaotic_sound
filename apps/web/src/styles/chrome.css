@@ -489,3 +489,201 @@
     display: none;
   }
 }
+
+/* ---- Editor ergonomics (ADR 0022) ---------------------------------------------------- */
+
+/* Record: a dot that lights in the audio colour while it records (a live signal). */
+.record-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.record-button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.record-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+}
+.record-button.recording {
+  border-color: var(--accent);
+}
+.record-button.recording .record-dot {
+  background: var(--accent);
+  box-shadow: var(--glow-audio);
+  animation: record-blink 1s steps(2, jump-none) infinite;
+}
+.record-time {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes record-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The cheat sheet in the Help panel. */
+.help-panel {
+  width: 400px;
+}
+.cheat-sheet {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.cheat-sheet dl {
+  display: grid;
+  grid-template-columns: 8.5em 1fr; /* the same in every group, so the columns line up */
+  gap: 4px var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+.cheat-sheet dt {
+  display: flex;
+  gap: 3px;
+  justify-content: flex-end;
+}
+.cheat-sheet dd {
+  margin: 0;
+  align-self: center;
+}
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--ink);
+}
+
+/* The quick-add palette. */
+.quick-add {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.quick-add-input {
+  margin: var(--space-2);
+  padding: 6px var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  outline: none;
+}
+.quick-add-input:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.quick-add-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--space-1);
+}
+.quick-add-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-3);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.quick-add-option.active {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+.quick-add-empty {
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.quick-add-hint {
+  padding: 4px var(--space-3) 6px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* The export panel above the Output box's button. */
+.export-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.export-lengths {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.export-lengths legend {
+  margin-bottom: 4px;
+}
+.export-lengths button {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: var(--text-xs);
+}
+.export-lengths button.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+.export-other {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  width: 100%;
+}
+.export-other input {
+  width: 70px;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+@media (max-width: 1280px) {
+  .record-cap {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  .toolbar,
+  .transport {
+    gap: var(--space-2);
+  }
+  .record-time {
+    display: none;
+  }
+  .record-button.recording .record-time {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-button.recording .record-dot {
+    animation: none;
+  }
+}

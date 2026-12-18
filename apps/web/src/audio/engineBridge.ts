@@ -12,6 +12,8 @@ import {
 } from "@chaotic-sound/engine/worklet/protocol";
 import processorUrl from "@chaotic-sound/engine/worklet?worker&url";
 import { create } from "zustand";
+import { useEditorStore } from "../editor/editorStore.ts";
+import { effectiveMutes } from "../editor/mutes.ts";
 import { catalogDocument } from "../store/catalog.ts";
 import { onEngineMessage, usePatchStore } from "../store/patchStore.ts";
 import { clearProbes, publishProbes } from "./probes.ts";
@@ -50,6 +52,14 @@ const MUTED = new URLSearchParams(globalThis.location?.search ?? "").has("mute")
 export function getAnalyser(): AnalyserNode | null {
   return analyser;
 }
+/**
+ * The running audio graph (after the first Play): the context and the engine's node, for
+ * the recorder (recorder.ts), which taps the engine before the master gain.
+ */
+export function audioGraph(): { ctx: AudioContext; engine: AudioWorkletNode } | null {
+  return ctx !== null && node !== null && !dead ? { ctx, engine: node } : null;
+}
+
 /** Set when the processor crashed: the next Play builds a new context and node. */
 let dead = false;
 
@@ -129,8 +139,61 @@ async function createContext(): Promise<AudioContext> {
   }
 }
 
+// ---------------------------------------------------------------------------------------
+// Mute and solo (spec §6 "Performance state", ADR 0022). The engine forgets every mute on
+// `load`, so after each load we send the whole set again; between loads we send only the
+// changes. `sentMutes` is what the engine has been told.
+
+let sentMutes: ReadonlySet<string> = new Set();
+let syncQueued = false;
+
+function wantedMutes(): ReadonlySet<string> {
+  return effectiveMutes(usePatchStore.getState().doc, useEditorStore.getState().solo);
+}
+
+/** Tell the engine about every mute (right after a load, when it has none). */
+function sendAllMutes(): void {
+  sentMutes = wantedMutes();
+  for (const id of sentMutes) send({ type: "mute", blockId: id, muted: true });
+}
+
+/** Send only what changed since the last message. */
+function syncMutes(): void {
+  const next = wantedMutes();
+  for (const id of sentMutes) if (!next.has(id)) send({ type: "mute", blockId: id, muted: false });
+  for (const id of next) if (!sentMutes.has(id)) send({ type: "mute", blockId: id, muted: true });
+  sentMutes = next;
+}
+
+/**
+ * Sync after the current task: a store change is announced before its engine edit is sent
+ * (a pasted muted box must exist in the engine before it can be muted). A microtask runs
+ * after the code that changed the store, and before any audio is rendered.
+ */
+function queueSync(): void {
+  if (syncQueued) return;
+  syncQueued = true;
+  queueMicrotask(() => {
+    syncQueued = false;
+    syncMutes();
+  });
+}
+
+usePatchStore.subscribe(queueSync);
+useEditorStore.subscribe((s, prev) => {
+  if (s.solo !== prev.solo) queueSync();
+});
+
 // Forward every accepted patch change to the worklet (if it is running).
-onEngineMessage((msg) => send(msg));
+onEngineMessage((msg) => {
+  send(msg);
+  if (msg.type === "load") sendAllMutes();
+  // A removed block's mute is forgotten by the engine: forget it here too.
+  if (msg.type === "edit" && msg.edit.op === "removeBlock") {
+    const id = msg.edit.id;
+    sentMutes = new Set([...sentMutes].filter((x) => x !== id));
+  }
+});
 
 export async function play(): Promise<void> {
   try {
@@ -179,6 +242,7 @@ export async function play(): Promise<void> {
     }
     await ctx.resume();
     send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
+    sendAllMutes();
     send({ type: "play", playing: true });
     useAudioStore.setState({ playing: true, sampleRate: ctx.sampleRate, error: null });
     updateProbing();
@@ -191,4 +255,10 @@ export function stop(): void {
   send({ type: "play", playing: false });
   useAudioStore.setState({ playing: false });
   updateProbing(); // switches probing off and clears the probes
+}
+
+/** Play or stop (the transport button and the space bar). */
+export function togglePlay(): void {
+  if (useAudioStore.getState().playing) stop();
+  else void play();
 }

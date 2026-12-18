@@ -1,7 +1,7 @@
 /**
  * The header: the instrument's front panel. From left to right: the mark and wordmark,
- * the patch tools (Add, File, Undo/Redo), the transport (Play/Stop, elapsed time, master
- * meter and scope), and the app tools (Atlas, theme, help, About).
+ * the patch tools (Add, File, Undo/Redo), the transport (Play/Stop, Record, elapsed time,
+ * master meter and scope), and the app tools (Atlas, theme, help with the shortcuts, About).
  */
 
 import {
@@ -11,8 +11,13 @@ import {
   withoutDefaults,
 } from "@chaotic-sound/engine";
 import { useReactFlow } from "@xyflow/react";
-import { type ReactNode, useRef } from "react";
-import { play, stop, useAudioStore } from "./audio/engineBridge.ts";
+import { Fragment, type ReactNode, useRef } from "react";
+import { togglePlay, useAudioStore } from "./audio/engineBridge.ts";
+import { toggleRecording, useRecorderStore } from "./audio/recorder.ts";
+import { RECORD_CAP_S } from "./audio/recording.ts";
+import { useEditorStore } from "./editor/editorStore.ts";
+import { boxTypeOrder } from "./editor/palette.ts";
+import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
 import { PresetMenuItems } from "./presets/PresetMenu.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
@@ -26,14 +31,8 @@ import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
 
-/** Box types for the Add menu: the familiar ones first, new engine types next, Output last. */
-function addOrder(): BlockType[] {
-  const first = ["dynamical", "modulator", "sum", "control_sum"];
-  const all = Object.keys(BLOCK_SPECS) as BlockType[];
-  const known = first.filter((x) => all.includes(x as BlockType)) as BlockType[];
-  const rest = all.filter((x) => !first.includes(x) && x !== "output");
-  return [...known, ...rest, ...(all.includes("output") ? (["output"] as BlockType[]) : [])];
-}
+// Play or stop: kept here too, so code that imports it from the toolbar keeps working.
+export { togglePlay };
 
 function download(name: string, text: string): void {
   const a = document.createElement("a");
@@ -43,10 +42,61 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Play or stop (also bound to the space bar in App.tsx). */
-export function togglePlay(): void {
-  if (useAudioStore.getState().playing) stop();
-  else void play();
+/**
+ * Record what is heard into a WAV file (audio/recorder.ts). Pressed while stopped, it starts
+ * Play too. While recording it shows the recorded time; the length is capped.
+ */
+function RecordButton(): ReactNode {
+  const status = useRecorderStore((s) => s.status);
+  const seconds = useRecorderStore((s) => s.seconds);
+  const on = status === "recording" || status === "saving";
+  return (
+    <button
+      type="button"
+      className={`record-button${on ? " recording" : ""}`}
+      aria-pressed={on}
+      aria-label={on ? t.recordStop : t.record}
+      title={withShortcut(t.recordTitle, "record")}
+      disabled={status === "arming" || status === "saving"}
+      onClick={toggleRecording}
+    >
+      <span className="record-dot" aria-hidden="true" />
+      <span className="record-time">
+        {on ? formatElapsed(seconds) : t.record}
+        {on && <span className="record-cap"> / {formatElapsed(RECORD_CAP_S)}</span>}
+      </span>
+    </button>
+  );
+}
+
+/** The cheat sheet: every shortcut, from the same table the keyboard handler reads. */
+function CheatSheet(): ReactNode {
+  const mac = isMac();
+  const groups = ["play", "edit", "view"] as const;
+  return (
+    <div className="cheat-sheet">
+      <h2>{t.shortcutsTitle}</h2>
+      {groups.map((g) => (
+        <dl key={g} aria-label={t.shortcutGroups[g]}>
+          {SHORTCUTS.filter((s) => s.group === g).map((s) => (
+            <Fragment key={s.id}>
+              <dt>
+                {s.keys.length === 0 ? (
+                  <kbd>{t.doubleClick}</kbd>
+                ) : (
+                  s.keys.map((k, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of keys
+                    <kbd key={i}>{shortcutLabel([k], mac)}</kbd>
+                  ))
+                )}
+              </dt>
+              <dd>{t.shortcutNames[s.id]}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      ))}
+    </div>
+  );
 }
 
 function Elapsed(): ReactNode {
@@ -68,7 +118,7 @@ function Transport(): ReactNode {
         type="button"
         className={`play-button${playing ? " playing" : ""}`}
         aria-pressed={playing}
-        title={t.playHint}
+        title={withShortcut(t.play, "play")}
         onClick={togglePlay}
       >
         <span className="play-icon" aria-hidden="true">
@@ -76,6 +126,7 @@ function Transport(): ReactNode {
         </span>
         <span className="play-label">{playing ? t.stop : t.play}</span>
       </button>
+      <RecordButton />
       <Elapsed />
       <div className="master" role="img" aria-label={t.master}>
         <ScopeScreen width={96} height={30} grid={false} />
@@ -129,6 +180,8 @@ export function Toolbar(): ReactNode {
   const store = usePatchStore.getState;
   const notify = useUiStore((s) => s.notify);
   const fileInput = useRef<HTMLInputElement>(null);
+  const helpOpen = useEditorStore((s) => s.helpOpen);
+  const setHelpOpen = useEditorStore((s) => s.setHelpOpen);
 
   const add = (type: BlockType): void => {
     const canvas = document.querySelector(".canvas")?.getBoundingClientRect();
@@ -165,11 +218,11 @@ export function Toolbar(): ReactNode {
         <MenuButton
           label={<>＋ {t.add}</>}
           className="tool accent"
-          title={t.addTitle}
+          title={withShortcut(t.addTitle, "add")}
           panelClassName="add-menu"
         >
           {(close) =>
-            addOrder().map((type) => {
+            boxTypeOrder().map((type) => {
               const spec = BLOCK_SPECS[type];
               const disabled = type === "output" && hasOutput;
               return (
@@ -250,7 +303,7 @@ export function Toolbar(): ReactNode {
             className="tool icon"
             disabled={!canUndo}
             onClick={() => store().undo()}
-            title={t.undoTitle}
+            title={withShortcut(t.undo, "undo")}
             aria-label={t.undo}
           >
             ↶
@@ -260,7 +313,7 @@ export function Toolbar(): ReactNode {
             className="tool icon"
             disabled={!canRedo}
             onClick={() => store().redo()}
-            title={t.redoTitle}
+            title={withShortcut(t.redo, "redo")}
             aria-label={t.redo}
           >
             ↷
@@ -288,9 +341,11 @@ export function Toolbar(): ReactNode {
           kind="dialog"
           className="tool icon"
           ariaLabel={t.help}
-          title={t.help}
+          title={withShortcut(t.help, "help")}
           align="end"
           panelClassName="help-panel"
+          open={helpOpen}
+          onOpenChange={setHelpOpen}
         >
           {() => (
             <>
@@ -304,6 +359,7 @@ export function Toolbar(): ReactNode {
                 <span className="legend-cable audio" /> {t.signalAudio}
                 <span className="legend-cable control" /> {t.signalControl}
               </p>
+              <CheatSheet />
             </>
           )}
         </MenuButton>

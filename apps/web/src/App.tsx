@@ -1,15 +1,17 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { About } from "./About.tsx";
 import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
+import { QuickAdd } from "./editor/QuickAdd.tsx";
+import { useEditorKeys } from "./editor/useEditorKeys.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
-import { Toolbar, togglePlay } from "./Toolbar.tsx";
+import { Toolbar } from "./Toolbar.tsx";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
 
@@ -60,47 +62,39 @@ function LearnMoreSlot(): ReactNode {
   ) : null;
 }
 
-/** Is the keyboard focus in a place where the space bar types or presses something? */
-function spaceIsTaken(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  return (
-    target.closest("input, textarea, select, button, [role='menuitem'], [role='radio']") !== null
-  );
+/**
+ * Does something other than the editor have the keyboard? An overlay that registered with
+ * `setOverlayOpen` (the welcome, the palette, a dialog…), or a page of the app.
+ */
+function keyboardTaken(): boolean {
+  if (anyOverlayOpen()) return true;
+  const ui = useUiStore.getState();
+  return ui.aboutOpen || ui.atlasOpen || ui.learnMoreBlock !== null || ui.learnMoreSystem !== null;
+}
+
+/**
+ * The editor's keyboard shortcuts and clipboard (editor/useEditorKeys.ts). A component of
+ * its own because it needs React Flow's helpers, which work only inside <ReactFlowProvider>.
+ */
+function EditorKeys(): ReactNode {
+  useEditorKeys(keyboardTaken);
+  return null;
 }
 
 export function App(): ReactNode {
   const playing = useAudioStore((s) => s.playing);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (anyOverlayOpen()) return; // an overlay (the welcome, a dialog…) has the keyboard
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "z") {
-        if (spaceIsTaken(e.target) && (e.target as HTMLElement).tagName === "INPUT") return;
-        e.preventDefault();
-        if (e.shiftKey) usePatchStore.getState().redo();
-        else usePatchStore.getState().undo();
-      }
-      if (e.key === " " && !mod && !e.repeat && !spaceIsTaken(e.target)) {
-        const ui = useUiStore.getState();
-        if (ui.aboutOpen || ui.atlasOpen || ui.learnMoreBlock || ui.learnMoreSystem) return;
-        e.preventDefault();
-        togglePlay();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
   return (
     <ReactFlowProvider>
       {/* data-playing lets CSS animate the cables only while the patch plays. */}
       <div className="app" data-playing={playing ? "" : undefined}>
+        <EditorKeys />
         <Toolbar />
         <main className="canvas">
           <Canvas />
         </main>
         <StatusBar />
         <Toasts />
+        <QuickAdd />
         <LearnMoreSlot />
         <About />
         <StageSlot />
