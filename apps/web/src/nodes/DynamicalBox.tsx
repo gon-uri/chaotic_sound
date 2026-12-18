@@ -239,21 +239,6 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           />
         )}
       </Row>
-      {hasRoute && (
-        <Row data={data} name="range" className="range-row" title={t.rangeTitle}>
-          <span className="row-label label">{t.range}</span>
-          <Segmented
-            label={t.range}
-            className="range-switch"
-            value={onRoute ? "route" : "chaos"}
-            options={[
-              { value: "chaos", label: t.rangeChaos },
-              { value: "route", label: t.rangeRoute },
-            ]}
-            onChange={setRange}
-          />
-        </Row>
-      )}
       <Row data={data} port="param">
         <Knob
           label={
@@ -271,6 +256,21 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           onChange={(v) => set("param", v)}
           onReset={reset("param")}
         />
+        {hasRoute && (
+          // The range switch sits in the Param row: it says what the knob walks through.
+          <span className="range-switch-wrap" data-row="range" title={t.rangeTitle}>
+            <Segmented
+              label={t.range}
+              className="range-switch vertical"
+              value={onRoute ? "route" : "chaos"}
+              options={[
+                { value: "chaos", label: t.rangeChaos },
+                { value: "route", label: t.rangeRoute },
+              ]}
+              onChange={setRange}
+            />
+          </span>
+        )}
       </Row>
       {onRoute && (
         <Suspense fallback={<div className="route-row-pending" />}>

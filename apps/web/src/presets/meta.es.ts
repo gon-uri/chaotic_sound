@@ -303,7 +303,27 @@ export const presets: Readonly<Record<string, PresetText>> = {
     description:
       "Una rampa lleva a Rössler de un solo bucle, por la duplicación de período, al caos.",
     tryThis:
-      "Desconecta la rampa y gira Param a mano: en un cuarto aparece una octava por debajo; en la mitad, otra.",
+      "Desconecta la rampa y gira Param a mano: pasado un cuarto se suma un tono una octava bajo la nota; pasados tres cuartos, el caos.",
+  },
+  doubling_staircase: {
+    title: "Escalera de duplicaciones",
+    description: "Rössler sube su ruta un escalón cada 8 s: 1, 2, 4, 8 vueltas, caos, luego 3.",
+    tryThis:
+      "Mira el cursor en el diagrama de la voz: en el segundo escalón de dos vueltas, escucha la octava de abajo; en el último, el tono grave una duodécima más abajo.",
+  },
+  chord_on_the_route: {
+    title: "Acorde en la ruta",
+    description:
+      "Un acorde de A con tres rutas en tres tramos: dos vueltas, una y la ventana de tres.",
+    tryThis:
+      "La ventana de la voz de Rössler suma un D grave (un tercio de la frecuencia de A3). Baja su Param a 0.8: el D se va y entra un soplo de caos.",
+  },
+  road_on_the_keys: {
+    title: "La ruta en el teclado",
+    description:
+      "El jerk de Sprott en el teclado, con Param como ruta: cada nota trae su octava abajo.",
+    tryThis:
+      "Mantén una nota y gira Param: bajo un cuarto es limpia, pasados tres cuartos se vuelve caos, cerca de 0.87 la ventana suma una duodécima abajo.",
   },
   "01_voice_moorespiegel": {
     title: "Voz de Moore–Spiegel",

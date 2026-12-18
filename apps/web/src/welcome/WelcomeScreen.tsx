@@ -109,6 +109,7 @@ export function WelcomeScreen(): ReactNode {
                     className="pg-screen wl-card-screen"
                     system={p.system}
                     u={p.u}
+                    range={p.range}
                     tokens={tokens}
                     width={1}
                   />

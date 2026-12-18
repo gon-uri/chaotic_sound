@@ -1,0 +1,43 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "walk",
+      "type": "modulator",
+      "params": { "shape": "ramp_up", "period_s": 72.0 }
+    },
+    {
+      "id": "step",
+      "type": "modulator",
+      "params": { "shape": "square", "period_s": 8.0 }
+    },
+    {
+      "id": "stairs",
+      "type": "sample_hold",
+      "params": {}
+    },
+    {
+      "id": "voice",
+      "type": "dynamical",
+      "params": { "system": "rossler", "range": "route", "note": "A3", "tonality": 0.0 }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": { "size": 0.6, "decay": 0.45, "mix": 0.2 }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": { "volume": 0.62 }
+    }
+  ],
+  "cables": [
+    { "from": "walk.out", "to": "stairs.in" },
+    { "from": "step.out", "to": "stairs.gate" },
+    { "from": "stairs.out", "to": "voice.param" },
+    { "from": "voice.out", "to": "room.in" },
+    { "from": "room.out", "to": "out.in" }
+  ]
+}

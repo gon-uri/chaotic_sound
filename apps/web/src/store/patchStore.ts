@@ -588,13 +588,21 @@ export function boxSize(type: BlockType): { width: number; height: number } {
  */
 export const DRIVE_OPEN_HEIGHT = 155;
 
-/** The size of one box of a patch: its type's size, plus what its cables open. */
+/**
+ * Extra height of a voice on its route to chaos (range "route"): the diagram, its words and
+ * the ladder under the Param row (nodes/routeFace.tsx, ADR 0040). A system without a route
+ * shows none, but the layout cannot tell before its tables arrive: it keeps the room.
+ */
+export const ROUTE_OPEN_HEIGHT = 150;
+
+/** The size of one box of a patch: its type's size, plus what its cables and range open. */
 export function blockSize(doc: PatchDocument, b: BlockJson): { width: number; height: number } {
   const size = boxSize(b.type);
-  if (b.type === "dynamical" && doc.cables.some((c) => c.to === `${b.id}.drive`)) {
-    return { width: size.width, height: size.height + DRIVE_OPEN_HEIGHT };
-  }
-  return size;
+  if (b.type !== "dynamical") return size;
+  let height = size.height;
+  if (doc.cables.some((c) => c.to === `${b.id}.drive`)) height += DRIVE_OPEN_HEIGHT;
+  if (b.params?.range === "route") height += ROUTE_OPEN_HEIGHT;
+  return { width: size.width, height };
 }
 
 /** Horizontal and vertical gaps between automatically placed boxes. */
