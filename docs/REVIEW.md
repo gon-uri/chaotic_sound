@@ -276,11 +276,82 @@ independently and boldly. The evaluation and the ordered plan are in `roadmap.md
    (per-system resolution, tuning by unstable periodic orbits), two parked (the Harmonizer
    box, one symbolic source for the systems). *Say so if you disagree.*
 
-### G2. Batch 1 (four agents; results will be added here when merged)
+### G2. Batch 1 results
 
-| Agent | Work | ADR |
-|---|---|---|
-| A | Engine probe, worklet streaming, live-data store | 0017 |
-| D | Filter, delay and reverb boxes in both engines | 0018 |
-| B | Instrument UI: knobs, live screens, cables, themes | 0019 |
-| C | Learn-more exhibit and the Atlas | 0020 |
+Four agents worked in parallel, each on its own branch; I merged and checked them together.
+Try it: `npm run web`, then http://localhost:5174. Two address flags help when looking
+around: `?mute` (the engine runs, the speakers stay silent) and `?genericfaces` (every box
+drawn with the generic face that new box types get).
+
+#### Instrument UI (agent B, ADR 0019, `docs/design/web-app.md` §4)
+
+What changed: every box is a rack module with a live screen; each input port sits on the row
+of its own knob; real rotary knobs (drag, Shift for fine steps, wheel, keys, double-click to
+reset, click the number to type a value); sagging cables that show the signal flowing; a
+header with the transport, a master scope and meter, the Add and File menus, the Atlas, and
+the theme switch. Space plays and stops.
+
+Choices to check:
+
+1. **Secondary settings fold under "More"** (cents, heard variable left/right, pitch lock,
+   amp curve, pitch range). Whether it is open is not saved in the patch.
+2. **The Output box lost its Play button**: the header transport and the space bar replace
+   it. It keeps Export WAV.
+3. **A knob driven by a cable shows the live value** as a glowing arc in the cable's colour,
+   and the hand-set pointer dims (the cable replaces the knob, spec §3).
+4. **The "classic value" tick** on the parameter knob (ρ = 28, c = 5.7, …) sets the knob when
+   clicked. This answers the open question B3 of section A3 with "yes".
+5. **Stereo is now in the UI**: "heard variable" left and right.
+6. **The attractor on a box sways slowly only while playing**; stopped, it is a still, dimmer
+   portrait that follows the parameter knob.
+7. **The modulator's period is a logarithmic knob**, 50 ms to 10 min; exact values can be
+   typed.
+8. **The automatic layout** stacks boxes by their real heights and wraps a tall column into
+   a grid (see `06_chaotic_chord`).
+9. Known rough edges: opening "More" can overlap the box below; long system names are cut
+   in the title strip; no favicon yet.
+
+#### Learn-more exhibit and the Atlas (agent C, ADR 0020)
+
+What changed: Learn more is a full-screen exhibit. A large glowing 3D attractor with a
+tracer; **"Release twins"** (two orbits 10⁻⁶ apart, with their distance plotted on a log
+scale and the growth rate in words); the knob as a **scrubber over an orbit diagram**
+computed in the background by the engine's own kernel; the waveform and spectrum of what you
+hear; a fact card with **"Try it" experiments** that act on the box; and the page's text
+split into Story / Equations / In the synth / Deep dive / References. The **Atlas** is a
+gallery of all systems; a system opened from it can be added to the patch.
+
+Choices to check:
+
+1. **The system pages were not rewritten.** The exhibit only splits them by their headings.
+   The new short texts are in `docs/systems/facts.json`: who, year, field, a summary of at
+   most 40 words, four numbers and the experiments, each citing the page's references.
+2. **Every sound claim is labelled "Prediction"**, also where the page states it without
+   the word "hypothesis". Stricter than asked; relax it after your listening tests.
+3. **The orbit diagram reaches beyond the knob's range** (shaded), but only inside the range
+   the lab swept and only up to the first safety reset. So Rössler shows its period-doubling
+   cascade from c ≈ 2.64 and Chua its doublings below the knob; Lorenz extends only upwards
+   and Rikitake only downwards.
+4. **The twins' sentence is the fit of one pair**, shown next to the catalog's long-run λ.
+   One pair can differ from λ by tens of percent; the text says so.
+5. **Twin B is drawn in the control colour.** That gives the colour a second meaning ("the
+   other copy"), against rule 3 of the visual identity. A neutral would not glow. *My
+   recommendation: keep; it is the clearest picture.*
+6. **Facts to verify in `facts.json`** (the agent's own doubts):
+   - Chua: "sketched on napkins … to make a circuit behave chaotically" (a paraphrase of the
+     History section); the experiment value α = 14.25 for "one scroll".
+   - Rössler: the field "Chemistry (abstract model)"; "the most clearly pitched system in
+     the app" (from the page's "by our measurements").
+   - Rikitake: "780 000 years"; "(1+√5)/2" as z at the equilibria for μ = 1.
+   - Duffing: the card names Duffing 1918 and Holmes 1979; Ueda's 1961 chaos is only in the
+     tabs.
+   - Lorenz: "×10⁻⁶ per time unit" for "volumes shrink about a millionfold".
+   - Experiment values picked inside each window: Rössler c = 5.28 and 6.72; Duffing
+     γ = 0.4645 and 0.5001; Rikitake μ = 0.78.
+7. Known gaps: the spectrum is of the raw variable, not of the sound after the tonality
+   step; a sweep experiment adds undo entries; windows thinner than a diagram column
+   (Lorenz's) do not show.
+
+#### Engine probe (agent A, ADR 0017) and effects (agent D, ADR 0018)
+
+To be added when their branches are merged.
