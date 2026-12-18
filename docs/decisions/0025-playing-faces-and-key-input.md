@@ -25,8 +25,8 @@ on the Chaos box *why* it makes rhythm: the orbit crossing a plane.
 ### Faces (`apps/web/src/nodes/`, `ui/screens/`)
 
 1. **Keyboard.** A note readout (name and Hz) with output ports `pitch` (with a mini meter)
-   and `gate` (a lamp) beside it; a two-octave piano (C3 up, octave buttons between C1 and
-   C6) that plays with the mouse or touch, and slides from key to key while held; an
+   and `gate` (a lamp) beside it; a two-octave piano (from C3; the octave buttons move its
+   lowest C between C1 and C6) that plays with the mouse or touch, and slides from key to key while held; an
    arm button (**Keys**) and, when the browser has Web MIDI, a **MIDI** button; glide knob
    (`off`, ms or s, typed the same way), retrigger switch, start note. The pitch range folds
    under "More". The piano lights the notes that are held, whatever plays them.
