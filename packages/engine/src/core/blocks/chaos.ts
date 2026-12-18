@@ -14,7 +14,7 @@ import { type TunedRenderer, tunedRenderer } from "../dsp/kernels.ts";
 import { chaosSlewCoefficient, schmittGate } from "../dsp/playing.ts";
 import { makeRk4Scratch, type TunedRenderArgs, TWO_PI } from "../dsp/rk4.ts";
 import { stableSeed } from "../dsp/rng.ts";
-import { getSystem, servesBox, type SystemDef } from "../dsp/systems.ts";
+import { getSystem, type SystemDef, servesBox } from "../dsp/systems.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
 import { type ProbeBuffer, type ProbeInfo, TRAIL_CAPACITY, Trail, trailStride } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";

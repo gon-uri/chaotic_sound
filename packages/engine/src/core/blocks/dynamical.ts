@@ -25,7 +25,7 @@ import { type TunedRenderer, tunedRenderer } from "../dsp/kernels.ts";
 import { midiToHz, NOTE_MAX, NOTE_MIN, noteToHz, noteToMidi } from "../dsp/pitch.ts";
 import { makeRk4Scratch, type TunedRenderArgs } from "../dsp/rk4.ts";
 import { Mulberry32, stableSeed } from "../dsp/rng.ts";
-import { audioVariables, getSystem, servesBox, type SystemDef } from "../dsp/systems.ts";
+import { audioVariables, getSystem, type SystemDef, servesBox } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
 import {

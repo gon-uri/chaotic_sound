@@ -97,9 +97,9 @@ export {
   audioVariables,
   type BoxKind,
   getSystem,
-  servesBox,
   SYSTEMS,
   type SystemDef,
+  servesBox,
   systemsFor,
 } from "./core/dsp/systems.ts";
 export { Engine, type EngineOptions } from "./core/engine.ts";
