@@ -1,0 +1,82 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "lfo",
+      "type": "modulator",
+      "params": {
+        "period_s": 0.03
+      }
+    },
+    {
+      "id": "burst",
+      "type": "chaos",
+      "params": {
+        "system": "hindmarshrose",
+        "period_s": 0.01,
+        "section": "z",
+        "threshold": 0.3
+      }
+    },
+    {
+      "id": "spike",
+      "type": "chaos",
+      "params": {
+        "system": "hindmarshrose",
+        "period_s": 0.02,
+        "section": "x",
+        "threshold": 0.6,
+        "param": 0.0,
+        "seed": 5
+      }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0005,
+        "decay": 0.004,
+        "sustain": 0.4,
+        "release": 0.002
+      }
+    },
+    {
+      "id": "v",
+      "type": "dynamical",
+      "params": {
+        "note": "A3"
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "lfo.out",
+      "to": "burst.param"
+    },
+    {
+      "from": "burst.gate",
+      "to": "env.gate"
+    },
+    {
+      "from": "env.out",
+      "to": "v.amp"
+    },
+    {
+      "from": "spike.x",
+      "to": "v.param"
+    },
+    {
+      "from": "spike.y",
+      "to": "v.tonality"
+    },
+    {
+      "from": "v.out",
+      "to": "out.in"
+    }
+  ]
+}

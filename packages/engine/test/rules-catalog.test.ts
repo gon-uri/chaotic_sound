@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "vitest";
 import { Catalog, CatalogError, type EntryJson } from "../src/core/catalog.ts";
-import { getSystem, SYSTEMS } from "../src/core/dsp/systems.ts";
+import { getSystem, SYSTEMS, systemsFor } from "../src/core/dsp/systems.ts";
 import { Engine } from "../src/core/engine.ts";
 import { catalog, single } from "./helpers.ts";
 import { editedCatalog } from "./rules-helpers.ts";
@@ -62,5 +62,42 @@ describe.each(MALFORMED)("a catalog with %s", (_, edit) => {
     const doc = single({ system: "lorenz", observable: "x", param: 0.999 });
     expect(() => e.load(doc, editedCatalog("lorenz", edit), FS)).toThrow(/catalog entry lorenz/);
     expect(e.patch?.blocks[0]?.params).toEqual({ system: "rossler" });
+  });
+});
+
+/**
+ * Which boxes run a system (spec v0.9 §7 `boxes`, ADR 0038): the registry and the catalog
+ * agree, Hindmarsh–Rose serves only the Chaos box, and the old systems serve both.
+ */
+describe("boxes", () => {
+  const cat = new Catalog(catalog);
+
+  test("the neuron runs only in a Chaos box; every other system in both", () => {
+    expect(getSystem("hindmarshrose").boxes).toEqual(["chaos"]);
+    expect(cat.get("hindmarshrose").boxes).toEqual(["chaos"]);
+    expect(systemsFor("chaos")).toEqual(SYSTEMS.map((s) => s.name));
+    expect(systemsFor("dynamical")).toEqual(
+      SYSTEMS.map((s) => s.name).filter((n) => n !== "hindmarshrose"),
+    );
+    for (const name of systemsFor("dynamical")) expect(cat.get(name).boxes).toBeNull();
+    expect(cat.get("hindmarshrose").periodMethod).toBe("burst");
+  });
+
+  test("a catalog whose boxes disagree with the registry is refused", () => {
+    const edited = new Catalog(
+      editedCatalog("hindmarshrose", (e) => void (e.boxes = ["dynamical", "chaos"])),
+    );
+    expect(() => edited.get("hindmarshrose").checkAgainst(getSystem("hindmarshrose"))).toThrow(
+      /boxes/,
+    );
+    const gained = new Catalog(editedCatalog("lorenz", (e) => void (e.boxes = ["chaos"])));
+    expect(() => gained.get("lorenz").checkAgainst(getSystem("lorenz"))).toThrow(CatalogError);
+  });
+
+  test("a Dynamical box refuses the neuron (its document is an error)", () => {
+    const e = new Engine();
+    expect(() => e.load(single({ system: "hindmarshrose" }), catalog, FS)).toThrow(
+      /runs only in a Chaos box/,
+    );
   });
 });

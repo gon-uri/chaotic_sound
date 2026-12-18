@@ -315,6 +315,7 @@ const en = {
     perLoop ? `one rise per loop (${every})` : `about one rise every ${count} loops (${every})`,
   sectionRises: (count: string, every: string): string =>
     `about ${count} rises per loop (${every})`,
+  sectionNotes: { oncePerBurst: "at a threshold near 30 % it rises once per burst" },
   periodHint: "The time of one loop of the attractor: the tempo of the music it writes",
   thresholdHint: "Where the plane cuts the orbit: 50 % is the variable's mean",
   outputs: "Outputs",

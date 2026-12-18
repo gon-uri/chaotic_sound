@@ -93,7 +93,15 @@ export {
   type ScaleName,
 } from "./core/dsp/playing.ts";
 export { crc32, Mulberry32, stableSeed } from "./core/dsp/rng.ts";
-export { audioVariables, getSystem, SYSTEMS, type SystemDef } from "./core/dsp/systems.ts";
+export {
+  audioVariables,
+  type BoxKind,
+  getSystem,
+  SYSTEMS,
+  type SystemDef,
+  servesBox,
+  systemsFor,
+} from "./core/dsp/systems.ts";
 export { Engine, type EngineOptions } from "./core/engine.ts";
 export { checkAndOrder } from "./core/graph.ts";
 export {

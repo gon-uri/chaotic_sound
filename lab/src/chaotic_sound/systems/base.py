@@ -22,6 +22,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+BOXES = ("dynamical", "chaos")
+"""Box types that run a system (spec v0.9 §7 ``boxes``, ADR 0038)."""
+
 RhsFunc = Callable[[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]], None]
 """Type of a system right-hand side; in practice a numba dispatcher."""
 
@@ -52,7 +55,9 @@ class SystemDef:
     rhs
         The numba-compiled right-hand side (see module docstring).
     dysts_name
-        Class name of the same system in dysts, used by the tests and the catalog builder.
+        Class name of the same system in dysts, used by the tests and the catalog builder;
+        ``""`` when dysts has no class with the same equations (Hindmarsh–Rose: dysts uses
+        another scaling, ADR 0038).
     period_hint
         Rough time scale in system time (dysts' ``period`` estimate). The lab uses it only to
         choose step sizes and analysis windows before measuring the real period.
@@ -72,6 +77,17 @@ class SystemDef:
         the first period doubling, ``end`` lies inside chaos. ``end`` may be below ``start``
         (the cascade then runs downward in the parameter). ``None``: the system has no clean
         period-doubling cascade and no route (``docs/studies/route-to-chaos.md``).
+    boxes
+        The boxes that may run the system (spec v0.9 §7 ``boxes``, ADR 0038): a subset of
+        :data:`BOXES`, copied into the catalog. ``None`` (every system before ADR 0038): all
+        of them, and the catalog entry has no ``boxes`` field.
+    period_method
+        Forces the catalog builder's period method (ADR 0010, ADR 0038) instead of letting it
+        choose from the spectrum: ``"burst"`` for a bursting neuron, whose P is the mean
+        interval between burst onsets (:mod:`chaotic_sound.analysis.bursts`). ``None``: the
+        builder chooses (drive, peak centroid or return time).
+    period_observable
+        With ``period_method``: the variable P is measured on (a burster's membrane potential).
     """
 
     name: str
@@ -90,6 +106,9 @@ class SystemDef:
     default_coupling: str | None = None
     equations_latex: str = ""
     route_interval: tuple[float, float] | None = None
+    boxes: tuple[str, ...] | None = None
+    period_method: str | None = None
+    period_observable: str | None = None
     notes: str = field(default="", compare=False)
 
     def __post_init__(self) -> None:
@@ -101,9 +120,19 @@ class SystemDef:
             raise ValueError(f"{self.name}: unknown modulated_param {self.modulated_param!r}")
         if self.default_coupling is not None and self.default_coupling not in self.audio_variables:
             raise ValueError(f"{self.name}: default_coupling must be an audible variable")
+        if self.boxes is not None and (not self.boxes or not set(self.boxes) <= set(BOXES)):
+            raise ValueError(f"{self.name}: boxes must be a non-empty subset of {BOXES}")
+        if (self.period_method is None) != (self.period_observable is None):
+            raise ValueError(f"{self.name}: period_method and period_observable go together")
+        if self.period_observable is not None and self.period_observable not in self.variables:
+            raise ValueError(f"{self.name}: unknown period_observable {self.period_observable!r}")
         lo, hi = self.candidate_range
         if not lo < self.default_value < hi:
             raise ValueError(f"{self.name}: default value must lie inside candidate_range")
+
+    def serves(self, box: str) -> bool:
+        """Whether a box of type ``box`` (``"dynamical"`` or ``"chaos"``) may run the system."""
+        return self.boxes is None or box in self.boxes
 
     @property
     def dim(self) -> int:

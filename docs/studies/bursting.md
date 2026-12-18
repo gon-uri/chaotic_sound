@@ -432,3 +432,46 @@ At r = 0.006, I = 3.1125 (bursts / spikes locked):
      has a shape (the return map). "This is chaos in a living cell: Hindmarsh and Rose, 1984."
   A preset, "Neuron drummer": x gate → Envelope → Noise → Filter (hi-hat rolls), z gate →
   Envelope → a low Dynamical voice (a kick on every burst).
+
+## Phase 2: the catalog's answer and the neuron as a voice
+
+The neuron is in the catalog (ADR 0038, spec v0.9 §7). Two measurements belong here.
+
+**The builder's range is narrower than this study's.** With the `burst` period method the
+catalog builder (records four times longer for a burster, hysteresis tolerance 10 % on P)
+selects I ∈ [3.0375, 3.1833], default 3.1083 (u = 0.49), against [2.96, 3.2125] above
+(Q4). Both ends are period jumps (17 % at 3.0333 below a regular window at 3.0375, where
+P_burst is about 187; 21 % at 3.1875), which the longer records resolve and the study's
+coarser scan missed. On the table grid P grows from 151.9 to 176.5 with no step above
+5.4 %; every one of the 130 points is chaotic per burst (λ·P_burst from 0.13 to 2.4,
+2.0 at the default). Taken as the builder gives it.
+
+**As a voice** (part `tonality`): the committed entry played by a real Dynamical block, the
+`boxes` rule lifted for the script only; 3 s at 48 kHz, first second dropped, three seeds.
+
+| note | τ | harmonicity | strongest partial | its offset (cents) | wobble | flatness |
+|---|---|---|---|---|---|---|
+| A1 | 0.0 | 0.33 | 1 | +107 | 0.04 | 0.003 |
+| A1 | 0.3 | 0.31 | 1 | +107 | 0.07 | 0.002 |
+| A1 | 0.5 | 0.31 | 1 | +5 | 0.07 | 0.002 |
+| A1 | 0.7 | 0.35 | 1 | +5 | 0.08 | 0.001 |
+| A1 | 1.0 | 0.42 | 1 | +21 | 0.02 | 0.000 |
+| A3 | 0.0 | 0.34 | 1 | +268 | 0.01 | 0.319 |
+| A3 | 0.3 | 0.37 | 1 | +5 | 0.03 | 0.279 |
+| A3 | 0.5 | 0.48 | 1 | −2 | 0.04 | 0.221 |
+| A3 | 0.7 | 0.68 | 1 | −2 | 0.05 | 0.128 |
+| A3 | 1.0 | 0.98 | 1 | −2 | 0.00 | 0.000 |
+
+(Harmonicity: share of the power within ±1 % of the harmonics of f0; every voice reaches
+0.85 at τ = 1 in `tests/test_tonality.py`. Wobble: std/mean of the level in 50 ms windows.)
+
+Tuned by its bursts, the box puts the burst rate on the note: at A3 the bursts come 220
+times a second, far too fast to hear as a pulse, and the spikes inside them make an
+inharmonic buzz (harmonicity 0.34 raw, the strongest partial 268 cents off the note). The
+tonality knob pulls the strongest partial onto the note from τ = 0.3 and reaches 0.98 at
+τ = 1, but then the level is steady (wobble 0.00): a plain tone, with nothing of the
+bursting left. At A1 the harmonic resynthesis never takes over (0.42 at τ = 1), because
+most of the power is in the spikes, not at the burst rate. A pulse one can hear needs a
+burst rate of a few per second, which is the Chaos box's range, not a voice's. So the
+answer to "a pitched, pulsing voice?" is no: pitched only once the pulsing is gone. The
+`boxes` rule stands.

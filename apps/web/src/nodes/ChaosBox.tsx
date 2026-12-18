@@ -10,7 +10,7 @@
  * `docs/studies/chaos-box.md`: a clock, or an irregular trigger, and how often it fires.
  */
 
-import { defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
+import { defaultParam, getSystem, SYSTEMS, servesBox } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
@@ -24,7 +24,13 @@ import { formatPercent, formatShortTime, parsePercent } from "../ui/format.ts";
 import { Knob, type KnobTick } from "../ui/Knob.tsx";
 import { linearScale, logScale, roundSig } from "../ui/knobMath.ts";
 import { PortColumn } from "../ui/Lamp.tsx";
-import { formatPeriod, loopsText, parsePeriod, sectionFacts } from "../ui/playing.ts";
+import {
+  formatPeriod,
+  loopsText,
+  parsePeriod,
+  SECTION_NOTES,
+  sectionFacts,
+} from "../ui/playing.ts";
 import { chaosView } from "../ui/projection.ts";
 import { ChaosScreen } from "../ui/screens/ChaosScreen.tsx";
 import { axesLabel } from "../ui/screens/PhaseScreen.tsx";
@@ -42,10 +48,11 @@ const SECTIONS = ["x", "y", "z"] as const;
 type Section = (typeof SECTIONS)[number];
 
 /**
- * The Chaos box offers the systems whose variables are x, y and z (all five in v1), by the
- * first word of their name ("Duffing (forced)" → "Duffing"): the title strip is short.
+ * The Chaos box offers the systems it may run (spec v0.9 §7 `boxes`: every one, the
+ * Hindmarsh–Rose neuron included) whose variables are x, y and z, by the first word of their
+ * name ("Duffing (forced)" → "Duffing"): the title strip is short.
  */
-const XYZ_SYSTEMS = SYSTEMS.filter((s) => s.variables.join() === "x,y,z");
+const XYZ_SYSTEMS = SYSTEMS.filter((s) => servesBox(s, "chaos") && s.variables.join() === "x,y,z");
 const systemOptions = () => XYZ_SYSTEMS.map((s) => ({ value: s.name, label: shortSystemName(s) }));
 
 /** "Lorenz · x: an irregular trigger, about one rise every 4 loops (0.40 s)". */
@@ -61,7 +68,9 @@ function sectionHint(system: string, section: Section, periodS: number): string 
   }
   const every = formatShortTime(facts.seconds);
   const rate = several ? t.sectionRises(count, every) : t.sectionRate(count, perLoop, every);
-  return `${name} · ${section}: ${t.sectionKinds[facts.kind]}, ${rate}`;
+  const note = SECTION_NOTES[system]?.[section];
+  const extra = note === undefined ? "" : `; ${t.sectionNotes[note]}`;
+  return `${name} · ${section}: ${t.sectionKinds[facts.kind]}, ${rate}${extra}`;
 }
 
 export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {

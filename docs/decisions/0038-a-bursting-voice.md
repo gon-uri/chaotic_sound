@@ -2,7 +2,7 @@
 
 # 0038. A bursting neuron: Hindmarsh–Rose for the Chaos box, not as a voice
 
-- Status: Proposed (study only; the integration waits for the lead after agent R's merge)
+- Status: Proposed (integrated in batch 4; it waits for the owner's review)
 - Date: 2026-12-18
 
 ## Context
@@ -91,3 +91,34 @@ the engine, spec or catalog changed in this phase.
   map).
 - **ISI-based burst detection** (Otsu on log ISI): it splits a Hindmarsh–Rose burst before its
   slow last spike (measured: bursts of 7 spikes read as 6 + 1).
+
+## Integration (batch 4 phase 2)
+
+What the integration settled, where it differs from the proposal above:
+
+- **`boxes`.** A system declares the boxes that may run it (`SystemDef.boxes`; `None`, the
+  default, means both). The catalog entry carries `"boxes": ["chaos"]` only for the neuron
+  (the field is left out when unset, so the nine old entries stayed byte-identical; the test
+  checks it). A Dynamical box naming a Chaos-only system is an error in both engines (spec
+  v0.9 §4.2 `system`, §7 "Which boxes, and bursts"); the editor's voice menu does not list it.
+- **The `burst` period method** (spec §7): spikes by prominence, burst gaps by Otsu on the
+  troughs between spikes, P = mean time between burst onsets; chaos per burst
+  (λ·P_burst > 0.1). Two settings the study did not foresee: records four times longer for a
+  burster (`burst_record_factor`), and a 10 % hysteresis tolerance on P instead of 3 %: the
+  burst period of a chaotic record wanders ±4 %, and with 3 % the range search found every
+  point "direction-dependent".
+- **The range is the builder's, narrower than the study's:** I ∈ [3.0375, 3.1833], default
+  3.1083 (u = 0.49), against [2.96, 3.2125]. Both ends are period jumps (17 % and 21 %) that
+  the longer records resolve. P 151.9–176.5, steps ≤ 5.4 %, all 130 points chaotic per burst.
+- **Names.** System `hindmarshrose`, shown as "Hindmarsh–Rose neuron" / "Neurona de
+  Hindmarsh–Rose"; default coupling y; golden fixture `f38_neuron_chaos`; preset "Neuron
+  Drummer" (`neuron_drummer`).
+- **Learn more for a system that is not a voice.** The exhibit asks `servesBox(def,
+  "dynamical")`: for the neuron the sound panel is titled "Its rhythm" and says why it is not
+  a voice, and "Add to patch" adds a Chaos box (section z, threshold 0.3) instead of a voice.
+  The Atlas miniature and the hero scale each axis on its own (z spans a twentieth of y).
+- **As a voice, measured and rejected** (study, part `tonality`): at A3 the raw voice is 0.34
+  harmonic with its strongest partial 268 cents off the note; the tonality knob reaches 0.98
+  at τ = 1 only by flattening the bursts away (level wobble 0.00); at A1 it never passes 0.42.
+  The `boxes` rule stands.
+

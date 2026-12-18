@@ -176,6 +176,19 @@ export const SECTION_TABLE: Readonly<
   aizawa: { x: [10.0, 0.0], y: [10.0, 0.0], z: [2.5, 0.05] },
   rucklidge: { x: [6.3, 0.25], y: [3.6, 0.31], z: [9.9, 0.19] },
   sprottjerk: { x: [10.0, 0.05], y: [10.0, 0.04], z: [10.0, 0.02] },
+  // ADR 0038 (same study, CHAOS_SYSTEMS=hindmarshrose): a loop is a burst; x and y rise once
+  // per spike, z (the slow current) about once per burst, exactly once near threshold 0.3.
+  hindmarshrose: { x: [49.0, 0.84], y: [60.6, 0.79], z: [11.2, 0.23] },
+};
+
+/**
+ * A word a section's hint adds for some systems (ADR 0038): the neuron's z fires once per
+ * burst at a threshold near 0.3 (0.96–1.01 rises per burst, docs/studies/bursting.md Q5).
+ */
+export const SECTION_NOTES: Readonly<
+  Record<string, Readonly<Partial<Record<"x" | "y" | "z", "oncePerBurst">>>>
+> = {
+  hindmarshrose: { z: "oncePerBurst" },
 };
 
 export type SectionKind = "exact" | "clock" | "loose" | "trigger" | "wild";

@@ -33,11 +33,13 @@ const systems: Readonly<Record<string, string>> = {
   rikitake: "Dinamo de Rikitake",
   duffing: "Duffing (forzado)",
   sprottjerk: "Jerk de Sprott",
+  hindmarshrose: "Neurona de Hindmarsh–Rose",
 };
 
 /** Short forms where the first word of the name would not do ("Sprott's"). */
 const systemsShort: Readonly<Record<string, string>> = {
   sprottjerk: "Sprott",
+  hindmarshrose: "Hindmarsh–Rose",
 };
 
 export const PACK: Pack = {

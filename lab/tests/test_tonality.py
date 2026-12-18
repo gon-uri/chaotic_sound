@@ -16,7 +16,7 @@ from chaotic_sound.dsp import (
     tonal,
     tonal_state,
 )
-from chaotic_sound.systems import list_systems
+from chaotic_sound.systems import systems_for
 
 FS = 48_000
 
@@ -95,7 +95,7 @@ def test_partials_stay_below_the_limit() -> None:
     assert p[f > 0.45 * FS].sum() < 1e-12 * p.sum()
 
 
-@pytest.mark.parametrize("system", list_systems())
+@pytest.mark.parametrize("system", systems_for("dynamical"))
 def test_tonality_makes_every_system_harmonic_at_the_same_level(
     context: BlockContext, system: str
 ) -> None:
@@ -164,7 +164,7 @@ def test_stereo_channels_have_their_own_tonality_state(context: BlockContext) ->
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("system", list_systems())
+@pytest.mark.parametrize("system", systems_for("dynamical"))
 def test_tonality_stays_in_tune(context: BlockContext, system: str) -> None:
     """The mix keeps the note (seed average, the catalog's pitch estimator, A3 at 48 kHz).
 

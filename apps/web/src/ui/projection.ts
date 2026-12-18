@@ -34,6 +34,7 @@ const VIEWS: Readonly<Record<string, View>> = {
   aizawa: { across: 0, up: 2, depth: 1, tilt: 0.3, yaw: 0, sway: 0.6 },
   rucklidge: { across: 0, up: 2, depth: 1, tilt: 0.1, yaw: 0.25, sway: 0.35 },
   sprottjerk: { across: 0, up: 1, depth: 2, tilt: 0.2, yaw: 0.2, sway: 0.35 },
+  hindmarshrose: { across: 0, up: 2, depth: 1, tilt: 0.2, yaw: 0.35, sway: 0.3 },
 };
 const DEFAULT_VIEW: View = { across: 0, up: 1, depth: 2, tilt: 0, yaw: 0, sway: 0.3 };
 

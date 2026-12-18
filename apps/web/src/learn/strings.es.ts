@@ -22,7 +22,7 @@ export const learn: Shape<LearnStrings> = {
   draftTitle: "Los datos de estas páginas se están revisando antes de publicarlos.",
   atlasTitle: "Atlas de atractores",
   atlasLead:
-    "Cada voz de este sintetizador es un sistema caótico de la historia de la ciencia. Elige uno para explorarlo.",
+    "Cada sistema de este sintetizador es caótico y viene de la historia de la ciencia: las voces, y una neurona que solo lleva el tiempo. Elige uno para explorarlo.",
   openAtlas: "Atlas",
   backToAtlas: "Todos los sistemas",
   previous: "Sistema anterior",
@@ -79,6 +79,11 @@ export const learn: Shape<LearnStrings> = {
   soundRaw: (tonality: string) =>
     `Esta es la variable en bruto. La perilla Tonalidad (ahora en ${tonality}) mezcla en lo que oyes una versión armónica de ella.`,
   heardVar: "variable que suena",
+  rhythmTitle: "Su ritmo",
+  shownVar: "variable que se muestra",
+  notAVoice:
+    "No es una voz: dentro de cada ráfaga sus disparos se frenan una o dos octavas, así que no le cabe ninguna nota. Funciona en el módulo Caos, donde un período P es el tiempo de una ráfaga a la siguiente, y la compuerta en z con el umbral cerca del 30 % sube una vez por ráfaga.",
+  addToPatchChaos: "Añadir un módulo Caos",
   who: "Quién",
   year: "Año",
   field: "Campo",

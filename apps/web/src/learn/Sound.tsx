@@ -118,7 +118,8 @@ function drawSpectrum(
   g.textAlign = "right";
   g.textBaseline = "top";
   g.fillStyle = tokens.muted;
-  g.fillText(`1/P = ${Math.round(hzOfOneOverP)} Hz`, w - 2, 2);
+  // NaN for a system that is not a voice: it has no note, so 1/P has no frequency.
+  if (Number.isFinite(hzOfOneOverP)) g.fillText(`1/P = ${Math.round(hzOfOneOverP)} Hz`, w - 2, 2);
 }
 
 export function Sound({
@@ -133,6 +134,7 @@ export function Sound({
   pitchLock,
   tonality,
   range = "chaos",
+  voice = true,
 }: {
   /** The box's range (ADR 0033): the worker integrates the route's parameter. */
   range?: "chaos" | "route";
@@ -146,6 +148,8 @@ export function Sound({
   noteName: string;
   pitchLock: boolean;
   tonality: number;
+  /** False for a system that only the Chaos box runs (spec v0.9 §7 `boxes`). */
+  voice?: boolean;
 }): ReactNode {
   const wave = useRef<HTMLCanvasElement>(null);
   const spec = useRef<HTMLCanvasElement>(null);
@@ -181,7 +185,7 @@ export function Sound({
   // lock, the default's period without. The spectral peak at 1/P(u) then sounds at k / P(u).
   const pUsed = pitchLock ? entry.period(u) : entry.period(entry.uDefault);
   const k = pUsed * f0;
-  const peakHz = k / entry.period(u);
+  const peakHz = voice ? k / entry.period(u) : Number.NaN;
 
   useEffect(() => {
     if (!msg) return;
@@ -194,10 +198,10 @@ export function Sound({
     <section className="lx-panel lx-sound" aria-labelledby="lx-sound-title">
       <div className="lx-panel-head">
         <h2 id="lx-sound-title" className="lx-label">
-          {ls.soundTitle}
+          {voice ? ls.soundTitle : ls.rhythmTitle}
         </h2>
         <span className="lx-readout">
-          {ls.heardVar}: <strong>{observable}</strong>
+          {voice ? ls.heardVar : ls.shownVar}: <strong>{observable}</strong>
         </span>
       </div>
       <div className="lx-sound-plots">
@@ -215,12 +219,18 @@ export function Sound({
           <canvas ref={spec} className="lx-screen" role="img" aria-label={ls.specLabel} />
         </figure>
       </div>
-      <p className="lx-small">
-        {ls.soundNote(ls.fmt(k, 4), ls.fmt(peakHz, 4), noteName)}{" "}
-        {!pitchLock &&
-          ls.soundNoteUnlocked(cents >= 0 ? `+${Math.round(cents)}` : `${Math.round(cents)}`)}{" "}
-        {ls.soundRaw(tonality.toFixed(2))}
-      </p>
+      {voice ? (
+        <p className="lx-small">
+          {ls.soundNote(ls.fmt(k, 4), ls.fmt(peakHz, 4), noteName)}{" "}
+          {!pitchLock &&
+            ls.soundNoteUnlocked(
+              cents >= 0 ? `+${Math.round(cents)}` : `${Math.round(cents)}`,
+            )}{" "}
+          {ls.soundRaw(tonality.toFixed(2))}
+        </p>
+      ) : (
+        <p className="lx-small">{ls.notAVoice}</p>
+      )}
     </section>
   );
 }

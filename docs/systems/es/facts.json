@@ -342,6 +342,31 @@
           "text": "Hacia μ ≈ 2.029 el movimiento se repite: el vaivén se detiene."
         }
       ]
+    },
+    "hindmarshrose": {
+      "who": "J. L. Hindmarsh y R. M. Rose",
+      "field": "Neurociencia",
+      "summary": "Una célula nerviosa modelo que dispara en ráfagas: disparos rápidos y luego un silencio. Una corriente lenta cuenta los disparos y apaga y enciende la célula; en un intervalo de la corriente de entrada las ráfagas se vuelven caóticas.",
+      "numbers": [
+        { "label": "ecuaciones: dos rápidas hacen los disparos, una lenta las ráfagas" },
+        { "label": "cents que bajan los disparos de una ráfaga: no cabe ninguna nota" },
+        { "label": "mayor exponente de Lyapunov por ráfaga en el valor predeterminado" },
+        { "label": "subida de la compuerta en z por ráfaga con el umbral en 0.3" }
+      ],
+      "experiments": [
+        {
+          "label": "Ráfagas cortas",
+          "text": "En el extremo inferior de la perilla las ráfagas son las más cortas: unas 152 unidades de tiempo de una a la siguiente."
+        },
+        {
+          "label": "Ráfagas largas",
+          "text": "En el extremo superior de la perilla las ráfagas duran más, unas 177 unidades de tiempo, y tienen más disparos."
+        },
+        {
+          "label": "Barre la corriente",
+          "text": "El módulo Caos mantiene su tempo mientras la corriente se mueve: una ráfaga por período, sea cual sea su duración."
+        }
+      ]
     }
   }
 }

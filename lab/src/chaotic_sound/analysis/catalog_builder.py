@@ -28,7 +28,7 @@ import dataclasses
 import datetime as dt
 import math
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -105,6 +105,16 @@ class BuildSettings:
     bounds_expansion: float = 1.0
     """Safety box = observed [min, max] widened by this many widths on each side."""
     max_refinements: int = 6
+    burst_lyapunov_threshold: float = 0.1
+    """``period_method = "burst"`` (ADR 0038): chaotic if λ·P_burst > this (nats per burst)."""
+    burst_period_tolerance: float = 0.10
+    """``period_method = "burst"``: hysteresis tolerance on P. Chaotic burst intervals vary
+    by ≈ 30 % and are correlated, so two records of ≈ 550 bursts differ by up to ≈ 6 %
+    (measured): the 3 % of a voice would flag noise as hysteresis."""
+    burst_record_factor: float = 4.0
+    """``period_method = "burst"``: records are this many times longer. Durations are in units
+    of P_ref (a spike), and a burst lasts ≈ 7 of them: a plain sweep record holds only
+    ≈ 140 bursts, and its mean burst interval is ±4 % noise."""
 
 
 @dataclass
@@ -171,6 +181,8 @@ def point_period(
         return stats.centroid_period
     if method == "return_time":
         return stats.return_time
+    if method == "burst":
+        return stats.burst_period
     raise ValueError(f"unknown period method {method!r}")
 
 
@@ -243,6 +255,8 @@ def _dysts_info(system: SystemDef) -> dict[str, Any]:
         import dysts.flows
     except ImportError:  # dysts is a dev-only dependency
         return {}
+    if not system.dysts_name:  # no dysts class with the same equations (ADR 0038)
+        return {}
     model = getattr(dysts.flows, system.dysts_name)()
     keys = ("citation", "description", "doi", "period", "maximum_lyapunov_estimated")
     return {k: getattr(model, k, None) for k in keys}
@@ -262,13 +276,27 @@ def build_system(
         if progress is not None:
             progress(f"[{system.name}] {msg}")
 
+    if system.period_method == "burst":  # longer records for the slow bursts (ADR 0038)
+        f = settings.burst_record_factor
+        settings = replace(
+            settings,
+            sweep=replace(settings.sweep, record_periods=f * settings.sweep.record_periods),
+            tables=replace(settings.tables, record_periods=f * settings.tables.record_periods),
+            hysteresis=replace(
+                settings.hysteresis, record_periods=f * settings.hysteresis.record_periods
+            ),
+        )
     drive = system.drive_period()
     reference = reference_scale(system, settings.sweep)
     ref_point = analyze_point(system, system.default_value, reference, settings.tables)
-    observable = choose_tuning_observable(ref_point)
-    method = choose_period_method(
-        system, ref_point, observable, settings.prominence_threshold, settings.drive_tolerance
-    )
+    if system.period_method is not None and system.period_observable is not None:
+        observable, method = system.period_observable, system.period_method  # ADR 0038
+    else:
+        observable = choose_tuning_observable(ref_point)
+        method = choose_period_method(
+            system, ref_point, observable, settings.prominence_threshold,
+            settings.drive_tolerance,
+        )  # fmt: skip
     say(f"P_ref = {reference.period:.5g}; tuning on {observable} by {method}")
 
     def period_of(point: PointResult) -> float:
@@ -280,12 +308,22 @@ def build_system(
     def prominence_of(point: PointResult) -> float:
         return point.variables[observable].prominence if point.bounded else 0.0
 
+    # Chaos is λ·P_ref > 0.05 nats per period; a burster's is λ·P_burst > 0.1 nats per burst
+    # (ADR 0038), P_burst taken at the reference value. A burster serves no voice, so the
+    # musicality rule (min_prominence) does not apply to it.
+    bursting = method == "burst"
+    chaos_period = period_of(ref_point) if bursting else reference.period
+    chaos_threshold = settings.burst_lyapunov_threshold if bursting else settings.lyapunov_threshold
+    if bursting:
+        if not math.isfinite(chaos_period):
+            raise RuntimeError(f"{system.name}: no bursts at the reference value")
+        say(f"P_burst at the reference = {chaos_period:.5g}; chaos if λ·P_b > {chaos_threshold}")
     lo_c, hi_c = system.candidate_range
     criteria = RangeCriteria(
-        lyapunov_threshold=settings.lyapunov_threshold,
+        lyapunov_threshold=chaos_threshold,
         drift_threshold=settings.sweep.drift_threshold,
         max_period_jump=settings.max_period_jump,
-        min_prominence=settings.min_prominence,
+        min_prominence=0.0 if bursting else settings.min_prominence,
         min_chaotic_fraction=settings.min_chaotic_fraction,
         escape_margin=settings.escape_margin_fraction * (hi_c - lo_c),
     )
@@ -294,7 +332,7 @@ def build_system(
         results: list[PointResult], ref_value: float, extra: Callable[[PointResult], str | None]
     ) -> RangeSelection:
         return select_playable_range(
-            results, ref_value, reference.period, period_of, drift_of, prominence_of, criteria,
+            results, ref_value, chaos_period, period_of, drift_of, prominence_of, criteria,
             extra,
         )  # fmt: skip
 
@@ -325,7 +363,10 @@ def build_system(
         flags = hysteresis(
             system, grid, reference, settings.hysteresis, x_lo, x_hi, observable, period_of,
             std_tolerance=settings.hysteresis_std_tolerance,
-            period_tolerance=settings.hysteresis_period_tolerance,
+            period_tolerance=(
+                settings.burst_period_tolerance if bursting
+                else settings.hysteresis_period_tolerance
+            ),
         )  # fmt: skip
         hyst_values, hyst_flags = [float(v) for v in grid], flags
         if all(flags):
@@ -341,8 +382,7 @@ def build_system(
 
     # 5. Default in the middle of the range; its state is on the attractor branch.
     i_def = choose_default(
-        sweep_results, selection, reference.period, settings.lyapunov_threshold,
-        settings.default_neighborhood,
+        sweep_results, selection, chaos_period, chaos_threshold, settings.default_neighborhood,
     )  # fmt: skip
     p_default = float(sweep_results[i_def].value)
     x_default = sweep_results[i_def].x_end.copy()
@@ -386,7 +426,7 @@ def build_system(
     x_default = table_results[k_def].x_end.copy()
     entry = _make_entry(
         system, settings, reference, method, observable, selection, u_grid, table_results,
-        measured, curve, corrected, p_default, x_default, notes,
+        measured, curve, corrected, p_default, x_default, notes, chaos_period, chaos_threshold,
     )  # fmt: skip
     say(f"P(u) in [{entry.period_table.min():.5g}, {entry.period_table.max():.5g}]")
     return SystemBuild(
@@ -420,6 +460,8 @@ def _make_entry(
     p_default: float,
     x_default: NDArray[np.float64],
     notes: list[str],
+    chaos_period: float,
+    chaos_threshold: float,
 ) -> CatalogEntry:
     observables = {
         var: ObservableTable(
@@ -466,14 +508,15 @@ def _make_entry(
         "build_log": notes,
         "period_measured": measured.tolist(),
         "period_corrected_indices": corrected,
-        "chaotic_fraction": float(
-            np.mean([x * reference.period > settings.lyapunov_threshold for x in lyap])
-        ),
+        "chaotic_fraction": float(np.mean([x * chaos_period > chaos_threshold for x in lyap])),
         "lyapunov": lyap,
-        "lyapunov_per_period": [x * reference.period for x in lyap],
+        "lyapunov_per_period": [x * chaos_period for x in lyap],
         "max_relative_period_step": float(steps.max()) if steps.size else 0.0,
         "dysts": _dysts_info(system),
     }
+    if method == "burst":  # ADR 0038: λ is quoted per burst, at the reference's P_burst
+        info["chaos_period"] = chaos_period
+        info["chaos_threshold"] = chaos_threshold
     return CatalogEntry(
         name=system.name,
         param=system.modulated_param,
@@ -494,6 +537,7 @@ def _make_entry(
         bounds_hi=hi,
         initial_condition=x0,
         info=info,
+        boxes=system.boxes,
     )
 
 

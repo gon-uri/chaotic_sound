@@ -68,7 +68,7 @@ export interface EntryJson {
   u_default: number;
   u_grid: number[];
   period: number[];
-  period_method: "peak_centroid" | "return_time" | "drive" | "section_return_time";
+  period_method: "peak_centroid" | "return_time" | "drive" | "section_return_time" | "burst";
   period_observable: string;
   default_observable: string;
   default_coupling: string;
@@ -80,6 +80,8 @@ export interface EntryJson {
   info?: Record<string, unknown>;
   /** The route to chaos (v0.9), only for systems that have one. */
   route?: RouteJson;
+  /** The boxes that may run the system (v0.9, ADR 0038); absent: every box. */
+  boxes?: ("dynamical" | "chaos")[];
 }
 
 /** JSON shape of the whole catalog document. */
@@ -188,6 +190,8 @@ export class CatalogEntry {
   readonly initialCondition: Float64Array;
   /** The route's JSON (spec v0.9 §7), or null for a system without a route. */
   readonly routeJson: RouteJson | null;
+  /** The boxes that may run the system (spec v0.9 §7, ADR 0038), or null: every box. */
+  readonly boxes: readonly ("dynamical" | "chaos")[] | null;
   /**
    * Only in the route view (`forRange("route")`): p(u) on `uGrid`, interpolated instead of
    * the linear map of spec §4.2 step 4; null in an ordinary entry.
@@ -226,6 +230,7 @@ export class CatalogEntry {
     this.boundsHi = Float64Array.from(e.bounds.hi);
     this.initialCondition = Float64Array.from(e.initial_condition);
     this.routeJson = view === null ? (e.route ?? null) : null;
+    this.boxes = e.boxes ?? null;
     this.paramTable = view === null ? null : Float64Array.from(view.p);
     this.knobDefault = view === null ? null : view.uDefault;
   }
@@ -374,6 +379,9 @@ export class CatalogEntry {
       if (pt.length !== g.length || !(up || down)) {
         problems.push("the route's p table must match u_grid and be monotone");
       }
+    }
+    if ((this.boxes ?? []).join(",") !== (system.boxes ?? []).join(",")) {
+      problems.push(`boxes ${this.boxes} != the system's ${system.boxes}`);
     }
     if (this.routeJson !== null) {
       try {

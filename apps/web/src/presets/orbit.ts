@@ -39,6 +39,9 @@ export const CLASSIC_VIEW: Readonly<Record<string, View>> = {
   aizawa: { angle: 0, tilt: 0.25 },
   rucklidge: { angle: 0.3, tilt: 0.1 },
   sprottjerk: { angle: 0.3, tilt: 0.2, perAxis: true },
+  // ADR 0038: the neuron's slow current z spans a twentieth of y; seen from the side, the
+  // bursts are loops that climb z and the silence is the slow fall back.
+  hindmarshrose: { angle: 0.35, tilt: 0.2, perAxis: true },
 };
 
 /**

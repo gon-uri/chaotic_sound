@@ -29,7 +29,9 @@ def test_committed_catalog_is_complete_and_sane(catalog: Catalog) -> None:
         # Pitch lock needs a smooth tuning curve; musicality needs a pitched tuning variable.
         steps = np.abs(np.diff(e.period_table) / e.period_table[:-1])
         assert steps.max() <= 0.15, name
-        assert e.observables[e.period_observable].prominence.min() >= 0.15, name
+        assert e.boxes == system.boxes, name
+        if system.serves("dynamical"):  # a voice must be pitched; a burster is not (ADR 0038)
+            assert e.observables[e.period_observable].prominence.min() >= 0.15, name
         assert e.info["range_selection"]["chaotic_fraction"] >= 0.6, name
 
 
@@ -86,14 +88,18 @@ CHAOS_FIELDS_SHA256 = {
     "sprottjerk": "7170bca379d54e2d41e2d99caf02a4dc523c55d1af2510da444088871424a5b7",
 }
 ROUTE_SYSTEMS = ("rossler", "chua", "sprottjerk")
+NEW_SYSTEMS = ("hindmarshrose",)
+"""Systems added after the hashes above (ADR 0038): adding them changed no old entry."""
 
 
 def test_old_fields_of_every_entry_are_unchanged() -> None:
     from chaotic_sound.catalog import default_catalog_path
 
     raw = json.loads(default_catalog_path().read_text(encoding="utf-8"))["systems"]
-    assert set(raw) == set(CHAOS_FIELDS_SHA256)
-    for name, entry in raw.items():
+    assert set(raw) == set(CHAOS_FIELDS_SHA256) | set(NEW_SYSTEMS)
+    for name in CHAOS_FIELDS_SHA256:
+        entry = raw[name]
+        assert "boxes" not in entry, name  # the nine voices of v0.8 serve every box
         rest = {k: v for k, v in entry.items() if k != "route"}
         text = json.dumps(rest, sort_keys=True, ensure_ascii=False).encode()
         assert hashlib.sha256(text).hexdigest() == CHAOS_FIELDS_SHA256[name], name
@@ -155,3 +161,18 @@ def test_range_view_rules(catalog: Catalog) -> None:
     table = ross.param_table
     assert table is not None
     assert ross.param_value(mid) == pytest.approx(0.5 * (table[3] + table[4]))
+
+
+# A bursting neuron for the Chaos box (spec v0.9 §7 `boxes` and "burst", ADR 0038) --------
+
+
+def test_the_neuron_is_tuned_by_its_bursts(catalog: Catalog) -> None:
+    e = catalog["hindmarshrose"]
+    assert e.boxes == ("chaos",) and e.route is None
+    assert (e.period_method, e.period_observable, e.default_coupling) == ("burst", "x", "y")
+    assert e.to_dict()["boxes"] == ["chaos"]
+    # A burst lasts many spikes: P is several times the reference (spike) time scale.
+    assert e.period_table.min() > 4 * e.info["reference_period"]
+    # Chaos is counted per burst at the reference's P_burst (ADR 0038).
+    assert e.info["chaos_threshold"] == 0.1
+    assert e.info["range_selection"]["chaotic_fraction"] >= 0.6

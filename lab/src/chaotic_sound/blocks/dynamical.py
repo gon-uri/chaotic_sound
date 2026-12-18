@@ -138,6 +138,8 @@ class DynamicalParams(BlockParams):
         self.check_types()
         if self.system not in SYSTEMS:
             raise ValueError(f"unknown system {self.system!r}; available: {sorted(SYSTEMS)}")
+        if not SYSTEMS[self.system].serves("dynamical"):  # spec v0.9 §7 `boxes`, ADR 0038
+            raise ValueError(f"{self.system} runs only in a Chaos box (its catalog `boxes`)")
         if self.range not in RANGES:
             raise ValueError(f"range must be one of {RANGES}, got {self.range!r}")
         check_note_settings(self, ("note", "pitch_min", "pitch_max"))

@@ -10,7 +10,7 @@ from chaotic_sound.blocks import BlockContext, Dynamical
 from chaotic_sound.blocks.dynamical import AMP_EXPONENT, IC_PERTURBATION, PEAK_TARGET, RMS_TARGET
 from chaotic_sound.pitch import cents_between, note_to_hz
 from chaotic_sound.rng import stable_seed
-from chaotic_sound.systems import list_systems
+from chaotic_sound.systems import systems_for
 
 FS = 48_000
 
@@ -63,7 +63,7 @@ def seeds_cents(
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("system", list_systems())
+@pytest.mark.parametrize("system", systems_for("dynamical"))
 @pytest.mark.parametrize(
     ("note", "fs"), [("A2", 48_000), ("A3", 48_000), ("A4", 48_000), ("A3", 44_100), ("A3", 96_000)]
 )
@@ -73,7 +73,7 @@ def test_tuned_to_the_note(context: BlockContext, system: str, note: str, fs: in
     assert max(abs(c) for c in cents) < SINGLE_CENTS[system], cents
 
 
-@pytest.mark.parametrize("system", list_systems())
+@pytest.mark.parametrize("system", systems_for("dynamical"))
 @pytest.mark.parametrize("u", [0.0, 0.5, 1.0])
 def test_loudness_is_normalized_across_the_range(
     context: BlockContext, system: str, u: float
