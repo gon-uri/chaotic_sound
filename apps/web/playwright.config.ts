@@ -15,7 +15,8 @@
 
 import { defineConfig } from "@playwright/test";
 
-const PORT = 4190;
+// E2E_PORT: another port, so two checkouts (git worktrees) can run the tests at once.
+const PORT = Number(process.env.E2E_PORT ?? 4190);
 
 export default defineConfig({
   testDir: "e2e",
