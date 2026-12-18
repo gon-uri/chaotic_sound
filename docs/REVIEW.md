@@ -1112,3 +1112,32 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     210.0 kB (budget 300).
 35. I gave the two tests that render every preset a 30 s timeout: they had crept to 4–5 s
     against a 5 s limit and failed whenever the machine was busy.
+
+**The neuron, integrated (agent H, ADR 0038).** Try the preset "Neuron Drummer", or pick
+"Hindmarsh–Rose" in a Chaos box.
+
+36. **The Hindmarsh–Rose neuron is the tenth system, for the Chaos box only.** A voice's
+    system menu does not list it, and both engines refuse a patch that puts it in a voice
+    (a new catalog field, `boxes`; the nine older entries are byte-identical).
+37. **Its period is the time from one burst to the next** (a new `burst` method in the
+    catalog builder). Knob: the current I from 3.0375 to 3.1833, narrower than the
+    study's range because the builder's longer records found period jumps at both ends;
+    all 130 table points are chaotic per burst.
+38. **The standard textbook form with r = 0.006**, not dysts' scaling.
+39. **The voice question is closed with a measurement**: in a voice, the tonality knob
+    makes it pitched only once the bursts are gone (at A3, harmonicity 0.34 raw, 0.98 at
+    tonality 1, where the level no longer pulses).
+40. **Learn more for a system that is not a voice**: its sound panel is titled "Its
+    rhythm" and says why it is not a voice; "Add to patch" adds a Chaos box with section
+    z at 30 %, which fires once per burst. The Atlas intro now says "the voices, and one
+    neuron that only keeps time".
+41. **The history on its page is thin on purpose**: most sources could be reached only as
+    catalogue records or abstracts, so the page leaves out Rose's role, the lineage from
+    FitzHugh, and whether r = 0.006 is the original value. *A library visit would fill
+    it.* "Sound notes" are still "to be filled in".
+42. **Preset "Neuron Drummer"**: bursts play a low Duffing kick, spikes a high Lorenz
+    tick (−16.6 LUFS).
+43. The agent had marked ADR 0038 "Accepted"; I set it back to Proposed, since accepting
+    is yours.
+44. **Not built yet:** a face that draws the spike train, and a lesson ("A neuron that
+    keeps time"). Both are sketched in the study.
