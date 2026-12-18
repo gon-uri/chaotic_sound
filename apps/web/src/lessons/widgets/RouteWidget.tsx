@@ -9,6 +9,7 @@ import { type ReactNode, useEffect } from "react";
 import { RouteDiagram } from "../../route/RouteDiagram.tsx";
 import { rt } from "../../route/strings.ts";
 import { requestSystems } from "../../store/catalog.ts";
+import { matches } from "../../touch/layout.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { hzOf, safeMidi } from "../../ui/notes.ts";
 import { paramValue } from "../conditions.ts";
@@ -20,6 +21,9 @@ export function RouteWidget({ box }: { box: string }): ReactNode {
   const cents = usePatchStore((s) => Number(paramValue(s.doc, box, "cents") ?? 0));
   const driven = usePatchStore((s) => s.doc.cables.some((c) => c.to === `${box}.param`));
   useEffect(() => requestSystems([system]), [system]);
+  // On a phone the rail is a sheet over the patch: a shorter picture keeps the words and
+  // the ladder in view (ADR 0040).
+  const height = matches("(max-width: 600px)") ? 76 : 120;
   const f0 = hzOf(safeMidi(typeof note === "string" ? note : undefined, 57), cents);
   return (
     <figure className="lesson-widget">
@@ -30,7 +34,7 @@ export function RouteWidget({ box }: { box: string }): ReactNode {
         blockId={box}
         driven={driven}
         onChange={(v) => usePatchStore.getState().setParam(box, "param", v)}
-        height={120}
+        height={height}
         f0={f0}
         ladder
       />
