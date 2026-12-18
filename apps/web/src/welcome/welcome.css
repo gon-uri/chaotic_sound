@@ -1,0 +1,330 @@
+/*
+ * The welcome. Design tokens only (theme.css); every class starts with `wl-`. The cards reuse
+ * the gallery's screen style (`pg-screen`, presets.css).
+ */
+
+.wl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-color: var(--bg);
+  /* A soft pool of light behind the drawing, from the screen glass colour. */
+  background-image:
+    radial-gradient(ellipse at 68% 30%, var(--screen-bg), transparent 60%),
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+.wl-overlay :focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.wl-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wl-page {
+  position: relative; /* above the backdrop */
+  max-width: 1280px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.wl-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.wl-close:hover {
+  border-color: var(--ink);
+}
+
+/* Title and the one sentence. */
+.wl-hero {
+  max-width: 34rem;
+  padding-top: 2vh;
+}
+.wl-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(30px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.wl-lead {
+  margin: var(--space-4) 0 0;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+}
+.wl-sub {
+  margin: var(--space-2) 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.wl-label {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The featured presets: big buttons. */
+.wl-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.wl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  text-align: left;
+  background: color-mix(in oklab, var(--panel) 92%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.wl-card:hover {
+  border-color: var(--audio);
+  transform: translateY(-3px);
+}
+.wl-card-screen {
+  aspect-ratio: 16 / 10;
+}
+.wl-card-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.wl-card-desc {
+  font-size: var(--text-md);
+  line-height: 1.4;
+  color: var(--muted);
+  flex: 1;
+}
+.wl-card-play {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.wl-card:hover .wl-card-play {
+  box-shadow: var(--glow-audio);
+}
+
+/* How it works */
+.wl-how-box {
+  padding: var(--space-4);
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.wl-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+.wl-step {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.wl-step-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.wl-step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.wl-step-text {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* The drawings: thin lines, signals in their colours (only signals glow). */
+.wl-ill {
+  flex: none;
+  width: 84px;
+  height: 56px;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.wl-ill-panel {
+  fill: var(--panel-raised);
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+.wl-ill-label {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.wl-ill-screen {
+  fill: var(--screen-bg);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.wl-ill-audio {
+  stroke: var(--audio);
+  filter: drop-shadow(0 0 calc(var(--glow) * 3px) var(--audio));
+}
+.wl-ill-control {
+  stroke: var(--control);
+  stroke-dasharray: 5 4;
+  filter: drop-shadow(0 0 calc(var(--glow) * 3px) var(--control));
+}
+.wl-ill-port-audio {
+  fill: var(--panel-raised);
+  stroke: var(--audio);
+}
+.wl-ill-port-control {
+  fill: var(--panel-raised);
+  stroke: var(--control);
+}
+.wl-ill-track {
+  stroke: var(--line-strong);
+  stroke-width: 3;
+}
+.wl-ill-pointer {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* Ways out */
+.wl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wl-button {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0.04em;
+  padding: 7px 14px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.wl-button:hover {
+  border-color: var(--ink);
+}
+.wl-button.quiet {
+  background: none;
+  border-color: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wl-button.quiet:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .wl-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .wl-page {
+    padding: var(--space-6) var(--space-4);
+  }
+  .wl-hero {
+    padding-top: 30vh; /* the drawing sits above the title on narrow screens */
+  }
+  .wl-steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+@media (max-width: 520px) {
+  .wl-cards {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  /* Small screens: the picture beside the words, so all four cards fit on one screen. */
+  .wl-card {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--space-3);
+  }
+  .wl-card-screen {
+    grid-row: 1 / 4;
+    aspect-ratio: 1;
+    margin: 0;
+  }
+  .wl-card-play {
+    justify-self: start;
+    margin-top: var(--space-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wl-card:hover {
+    transform: none;
+  }
+}
+.wl-backdrop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wl-spacer {
+  flex: 1;
+}

@@ -1,0 +1,130 @@
+/* The Share button and its panel. Design tokens only; every class starts with `sh-`. */
+
+.sh-panel {
+  width: min(440px, calc(100vw - 24px));
+  padding: var(--space-3);
+}
+.sh-field-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sh-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.sh-link {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--screen-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.sh-copy {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  padding: 4px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+.sh-help {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  line-height: 1.45;
+}
+.sh-length {
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .sh-label {
+    display: none;
+  }
+}
+
+/* The poster panel, inside the Learn-more exhibit (it uses the exhibit's lx- buttons). */
+.sh-poster {
+  position: relative;
+}
+.sh-poster-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--space-3);
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.sh-poster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.sh-x {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.sh-poster-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.sh-poster-choices .lx-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sh-size {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.lx-button.primary .sh-size {
+  color: inherit;
+  opacity: 0.8;
+}
+.sh-status {
+  min-height: 1.2em;
+  margin: var(--space-2) 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--control);
+}
+.sh-preview {
+  display: block;
+  margin: 0 auto var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.sh-preview.portrait {
+  height: 300px;
+}
+.sh-preview.landscape {
+  width: 100%;
+}
+.sh-save {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+.sh-note {
+  margin-bottom: 0;
+}

@@ -1,0 +1,32 @@
+/** UI text of the welcome. Plain, short sentences for both audiences. */
+
+export const ws = {
+  title: "Chaotic Sound",
+  lead: "A synthesizer whose voices are chaotic equations from the history of science, each tuned to a musical note.",
+  sub: "Weather, a circuit, a dynamo, a pendulum: press one and listen.",
+  featuredLabel: "Press one to hear it",
+  play: "Play",
+  playLabel: (title: string) => `Play ${title}`,
+  how: "How it works",
+  steps: [
+    {
+      title: "Boxes",
+      text: "A Dynamical box solves a chaotic system in real time and plays it as a note. Other boxes move, mix and shape the sound.",
+    },
+    {
+      title: "Cables",
+      text: "Cables carry signals from box to box: warm for audio, dashed and cool for control.",
+    },
+    {
+      title: "Knobs",
+      text: "A knob changes the equations. Turn Param and the attractor, and its timbre, change shape.",
+    },
+  ],
+  waysOut: "Other ways to start",
+  start: "Start with one voice",
+  startTitle: "A single Rössler voice, ready to play",
+  browse: "All presets",
+  atlas: "Atlas of attractors",
+  never: "Don't show again",
+  close: "Close the welcome",
+};

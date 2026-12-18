@@ -1,0 +1,102 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "swing",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_down",
+        "period_s": 0.6
+      }
+    },
+    {
+      "id": "slow",
+      "type": "modulator",
+      "params": {
+        "shape": "sine",
+        "period_s": 20.0
+      }
+    },
+    {
+      "id": "fast",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 7.0
+      }
+    },
+    {
+      "id": "drive",
+      "type": "control_sum",
+      "params": {
+        "gain": 0.5
+      }
+    },
+    {
+      "id": "duffing",
+      "type": "dynamical",
+      "params": {
+        "note": "G2",
+        "tonality": 0.4,
+        "system": "duffing",
+        "amp_curve": "linear"
+      }
+    },
+    {
+      "id": "body",
+      "type": "filter",
+      "params": {
+        "mode": "lowpass",
+        "cutoff": 0.5,
+        "resonance": 0.3
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.7178,
+        "feedback": 0.35,
+        "mix": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "swing.out",
+      "to": "duffing.amp"
+    },
+    {
+      "from": "slow.out",
+      "to": "drive.in"
+    },
+    {
+      "from": "fast.out",
+      "to": "drive.in"
+    },
+    {
+      "from": "drive.out",
+      "to": "duffing.param"
+    },
+    {
+      "from": "duffing.out",
+      "to": "body.in"
+    },
+    {
+      "from": "body.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

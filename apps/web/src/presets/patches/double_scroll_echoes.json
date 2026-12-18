@@ -1,0 +1,66 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "pluck",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_down",
+        "period_s": 0.5
+      }
+    },
+    {
+      "id": "wander",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 16.0
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "note": "A3",
+        "tonality": 0.5,
+        "system": "chua"
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.5643,
+        "feedback": 0.55,
+        "mix": 0.4,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "pluck.out",
+      "to": "chua.amp"
+    },
+    {
+      "from": "wander.out",
+      "to": "chua.param"
+    },
+    {
+      "from": "chua.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

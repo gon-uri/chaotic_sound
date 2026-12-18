@@ -1,0 +1,40 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "climb",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_up",
+        "period_s": 60.0,
+        "mode": "once"
+      }
+    },
+    {
+      "id": "rossler",
+      "type": "dynamical",
+      "params": {
+        "note": "A2",
+        "tonality": 0.0
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.8
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "climb.out",
+      "to": "rossler.param"
+    },
+    {
+      "from": "rossler.out",
+      "to": "out.in"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "three",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.4
+      }
+    },
+    {
+      "id": "two",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.6
+      }
+    },
+    {
+      "id": "one",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 1.2
+      }
+    },
+    {
+      "id": "lorenz",
+      "type": "dynamical",
+      "params": {
+        "note": "B3",
+        "tonality": 0.6,
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "note": "E3",
+        "tonality": 0.6,
+        "system": "chua"
+      }
+    },
+    {
+      "id": "duffing",
+      "type": "dynamical",
+      "params": {
+        "note": "E2",
+        "tonality": 0.6,
+        "system": "duffing"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.3,
+        "decay": 0.3,
+        "damping": 0.4,
+        "mix": 0.2
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "three.out",
+      "to": "lorenz.amp"
+    },
+    {
+      "from": "two.out",
+      "to": "chua.amp"
+    },
+    {
+      "from": "one.out",
+      "to": "duffing.amp"
+    },
+    {
+      "from": "lorenz.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "chua.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "duffing.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

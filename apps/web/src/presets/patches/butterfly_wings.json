@@ -1,0 +1,55 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "weather",
+      "type": "modulator",
+      "params": {
+        "shape": "sine",
+        "period_s": 24.0
+      }
+    },
+    {
+      "id": "lorenz",
+      "type": "dynamical",
+      "params": {
+        "note": "D3",
+        "observable": "x",
+        "observable_right": "y",
+        "tonality": 0.4,
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.45,
+        "feedback": 0.3,
+        "mix": 0.25
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "weather.out",
+      "to": "lorenz.param"
+    },
+    {
+      "from": "lorenz.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

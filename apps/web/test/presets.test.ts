@@ -1,0 +1,156 @@
+/**
+ * The preset catalog (presets/): every preset is a valid patch that sounds, below clipping,
+ * and the catalog tolerates files without metadata and metadata without files.
+ *
+ * Nobody can listen during automated checks, so the presets are checked by numbers: an
+ * offline render with the engine core (the same code as the browser's audio worklet).
+ */
+
+import type { PatchDocument } from "@chaotic-sound/engine";
+import { renderOffline } from "@chaotic-sound/engine/offline";
+import { describe, expect, test } from "vitest";
+import { OWN_PRESETS } from "../src/examples.ts";
+import {
+  buildCatalog,
+  featured,
+  PRESETS,
+  tagsInUse,
+  titleFromFile,
+  withTag,
+} from "../src/presets/catalog.ts";
+import { PRESET_META, TAGS } from "../src/presets/meta.ts";
+import { catalogDocument } from "../src/store/catalog.ts";
+import { boxSize, layout, validatePatch } from "../src/store/patchStore.ts";
+
+const SECONDS = 4;
+
+interface Level {
+  peak: number;
+  /** RMS of the last two seconds (both channels). */
+  rms: number;
+  nan: number;
+  resets: number;
+}
+
+function level(patch: PatchDocument): Level {
+  const r = renderOffline(validatePatch(patch), catalogDocument, { seconds: SECONDS });
+  let peak = 0;
+  let nan = 0;
+  let sum = 0;
+  let n = 0;
+  const tail = r.left.length - 2 * r.sampleRate;
+  for (const ch of [r.left, r.right]) {
+    for (let i = 0; i < ch.length; i++) {
+      const v = ch[i]!;
+      if (!Number.isFinite(v)) nan++;
+      peak = Math.max(peak, Math.abs(v));
+      if (i >= tail) {
+        sum += v * v;
+        n++;
+      }
+    }
+  }
+  let resets = 0;
+  for (const d of Object.values(r.diagnostics)) resets += d.safety_resets ?? 0;
+  return { peak, rms: Math.sqrt(sum / n), nan, resets };
+}
+
+describe("every preset sounds, below clipping", () => {
+  test.each(PRESETS.map((p) => [p.id, p.patch] as const))("%s", (id, patch) => {
+    const l = level(patch);
+    console.log(
+      `${id.padEnd(26)} peak ${l.peak.toFixed(3)}  rms ${l.rms.toFixed(3)} (${(20 * Math.log10(l.rms)).toFixed(1)} dBFS)  resets ${l.resets}`,
+    );
+    expect(l.nan).toBe(0);
+    // The Output box soft-clips above 0.9 (spec §4.4): stay below the knee.
+    expect(l.peak).toBeLessThan(0.9);
+    // Not silent: at least -40 dBFS over the last two seconds.
+    expect(l.rms).toBeGreaterThan(0.01);
+  });
+
+  test("the gallery's own presets never need a safety reset", () => {
+    for (const p of OWN_PRESETS) expect(level(p.patch).resets, p.name).toBe(0);
+  });
+});
+
+describe("the catalog", () => {
+  test("every own preset file has an entry, and every entry's text is filled in", () => {
+    const entries = new Set(PRESET_META.map((m) => m.file));
+    for (const p of OWN_PRESETS) expect(entries.has(p.name), p.name).toBe(true);
+    for (const m of PRESET_META) {
+      expect(m.title.length, m.file).toBeGreaterThan(0);
+      expect(m.description.length, m.file).toBeGreaterThan(0);
+      expect(m.description.length, `${m.file}: one line`).toBeLessThanOrEqual(90);
+      expect(m.tryThis.length, m.file).toBeGreaterThan(0);
+      expect(m.tags.length, m.file).toBeGreaterThan(0);
+    }
+  });
+
+  test("ids are unique", () => {
+    const ids = PRESETS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  test("four featured presets, in order", () => {
+    const f = featured();
+    expect(f.map((p) => p.featured)).toEqual([1, 2, 3, 4]);
+  });
+
+  test("the featured system is played by the patch", () => {
+    for (const p of PRESETS) {
+      const systems = p.patch.blocks
+        .filter((b) => b.type === "dynamical")
+        .map((b) => (b.params?.system as string | undefined) ?? "rossler");
+      expect(systems, p.id).toContain(p.system);
+    }
+  });
+
+  test("a file without an entry still shows, titled from its name", () => {
+    const patch = PRESETS[0]!.patch;
+    const out = buildCatalog([{ name: "15_lorenz_drummer", patch }], []);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.title).toBe("Lorenz drummer");
+    expect(out[0]!.tags).toEqual([]);
+    expect(titleFromFile("17_keyboard_voice")).toBe("Keyboard voice");
+    expect(titleFromFile("42")).toBe("42");
+  });
+
+  test("an entry without a file is skipped", () => {
+    const patch = PRESETS[0]!.patch;
+    const out = buildCatalog(
+      [{ name: "a", patch }],
+      [
+        { file: "missing", title: "Gone", description: "d", tags: ["voice"], tryThis: "t" },
+        { file: "a", title: "A", description: "d", tags: ["voice"], tryThis: "t" },
+      ],
+    );
+    expect(out.map((p) => p.id)).toEqual(["a"]);
+  });
+
+  test("tag filter", () => {
+    const tags = tagsInUse();
+    expect(tags.length).toBeGreaterThan(3);
+    expect(tags.every((t) => (TAGS as readonly string[]).includes(t))).toBe(true);
+    expect(withTag(PRESETS, null)).toHaveLength(PRESETS.length);
+    for (const p of withTag(PRESETS, "stereo")) expect(p.tags).toContain("stereo");
+  });
+
+  test("the presets' automatic layout never overlaps boxes", () => {
+    for (const p of OWN_PRESETS) {
+      const pos = layout(p.patch);
+      const r = p.patch.blocks.map((b) => ({ ...pos.get(b.id)!, ...boxSize(b.type), id: b.id }));
+      for (let i = 0; i < r.length; i++) {
+        for (let j = i + 1; j < r.length; j++) {
+          const a = r[i]!;
+          const b = r[j]!;
+          const hit =
+            a.x < b.x + b.width &&
+            b.x < a.x + a.width &&
+            a.y < b.y + b.height &&
+            b.y < a.y + a.height;
+          expect(hit, `${p.name}: ${a.id} overlaps ${b.id}`).toBe(false);
+        }
+      }
+    }
+  });
+});
