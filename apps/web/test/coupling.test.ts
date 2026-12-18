@@ -293,6 +293,25 @@ describe("refused coupling loops, in words", () => {
     expect(refusal(d, "c.out", "a.drive")).toBe(t.couplingLoopFeedback);
   });
 
+  test("a loop through other boxes says why; a cable refused for another reason does not", () => {
+    const sum = (id: string) => ({ id, type: "sum" }) as PatchDocument["blocks"][number];
+    const filter = { id: "f", type: "filter" } as PatchDocument["blocks"][number];
+    const d = doc(
+      [voice("a"), sum("m"), sum("n"), filter, { id: "out", type: "output" }],
+      [
+        ["a.out", "m.in"],
+        ["m.out", "n.in"],
+        ["a.out", "f.in"],
+        ["n.out", "out.in"],
+      ],
+    );
+    expect(couplingLoop(d, "n.out", "m.in")).toBe("cycle");
+    expect(refusal(d, "n.out", "m.in")).toBe(t.cableLoop);
+    expect(refusal(d, "m.out", "m.in")).toBe(t.cableLoop);
+    // f.in already has its cable: refused for that, so no words about loops.
+    expect(refusal(d, "n.out", "f.in")).toBeNull();
+  });
+
   test("an allowed cable has no words", () => {
     const d = doc([voice("a"), voice("b"), voice("c")], [["a.sync", "b.drive"]]);
     expect(refusal(d, "b.sync", "c.drive")).toBeNull();

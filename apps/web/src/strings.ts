@@ -352,6 +352,8 @@ const en = {
   couplingLoopSelf: "A voice cannot drive itself: coupling goes from one voice to another.",
   couplingLoopFeedback:
     "Voices may pull each other only directly, sync into drive: this cable would bring a voice's own sound back through other boxes.",
+  cableLoop:
+    "This cable would bring a box's output back into itself. The only loops allowed are voices pulling each other, Sync into Drive.",
   armedStatusTitle:
     "The letters play notes; ⌘ / Ctrl shortcuts, Space and the arrows still work. Click or press Esc to stop.",
 } as const;

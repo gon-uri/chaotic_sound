@@ -15,9 +15,9 @@ import { EN_PLANS } from "../src/teach/content/index.ts";
 import { curtainLetters, letter } from "../src/teach/curtain.ts";
 import { TEACH_LIMITS as L, mergeWords, type TeachPlan } from "../src/teach/format.ts";
 import {
+  clockPitches,
   computeFigure,
   figureSvg,
-  clockPitches,
   lockError,
   PICTURED,
   pairs,

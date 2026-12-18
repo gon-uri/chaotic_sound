@@ -249,7 +249,11 @@ describe("on the engine's probes (ADR 0039's study numbers)", () => {
     version: 0,
     blocks: [
       { id: "a", type: "dynamical", params: params as Record<string, never> },
-      { id: "b", type: "dynamical", params: { ...params, cents } as unknown as Record<string, never> },
+      {
+        id: "b",
+        type: "dynamical",
+        params: { ...params, cents } as unknown as Record<string, never>,
+      },
       { id: "out", type: "output" },
     ],
     cables: [
@@ -302,7 +306,9 @@ describe("the presets on loops do what their words say (ADR 0041)", () => {
     return out;
   }
 
-  test("Ring of Three: free while the pull is low, in step (copying) at its height", { timeout: 60_000 }, () => {
+  test("Ring of Three: free while the pull is low, in step (copying) at its height", {
+    timeout: 60_000,
+  }, () => {
     const doc = OWN_PRESETS.find((p) => p.name === "ring_of_three")!.patch;
     const f = frames(doc, 16, ["one", "two", "three"]);
     for (const id of ["one", "two", "three"]) {
