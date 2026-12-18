@@ -1241,6 +1241,26 @@ describe("real-time safety: no allocation in process()", () => {
     for (const [where, b] of Object.entries(gliding))
       expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
+
+  // ADR 0034: an engine that started with part of the catalog and was handed a system later
+  // (addSystems, then the edit that uses it) renders without allocating, like any other.
+  test("after addSystems and the edit that uses the new system, nothing allocates", async () => {
+    const doc = loadPatch("06_chaotic_chord.json");
+    const only = (names: string[]) => ({
+      ...catalog,
+      systems: Object.fromEntries(names.map((n) => [n, catalog.systems[n]!])),
+    });
+    const grown = new Set<Engine>();
+    const bytes = await allocationsPerQuantum([doc], (e) => {
+      if (grown.has(e)) return;
+      grown.add(e); // once, at the first warm-up quantum
+      e.load(doc, only(["rossler", "chua", "lorenz", "rikitake", "duffing"]), FS);
+      e.addSystems(only(["aizawa", "sprottjerk"]));
+      e.edit({ op: "setParams", id: "lorenz", params: { system: "aizawa" } });
+      e.edit({ op: "setParams", id: "chua", params: { system: "sprottjerk" } });
+    });
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 30_000);
 });
 
 // Tests that kill mutations which survived the first live tests (an independent

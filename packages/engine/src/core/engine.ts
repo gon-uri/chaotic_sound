@@ -5,7 +5,14 @@
 
 import type { Diagnostics, EnginePort, ProbeLayout, ProbeSlot } from "../ports.ts";
 import { type BlockRuntime, createBlock } from "./blocks/index.ts";
-import { Catalog, type CatalogDocument } from "./catalog.ts";
+import {
+  CATALOG_FORMAT,
+  CATALOG_VERSION,
+  Catalog,
+  type CatalogDocument,
+  type CatalogEntry,
+} from "./catalog.ts";
+import { getSystem } from "./dsp/systems.ts";
 import { type CompiledGraph, compileGraph, prepareInput } from "./graph.ts";
 import {
   applyEdit,
@@ -66,6 +73,17 @@ export class Engine implements EnginePort {
     }
     const cat = catalog instanceof Catalog ? catalog : new Catalog(catalog);
     this.install(normalizePatch(patch), cat, sampleRate, false);
+  }
+
+  /**
+   * Grow the catalog of a loaded engine with the systems of `part` (ADR 0034). Only the
+   * catalog changes: no block, graph, mute or probe layout is touched, so the sound goes on
+   * exactly as before; the edit that names the new system comes afterwards, as usual.
+   * Atomic: everything is checked before the new catalog replaces the old one.
+   */
+  addSystems(part: CatalogDocument): void {
+    if (this.doc === null || this.catalog === null) throw new PatchError("no patch loaded");
+    this.catalog = grownCatalog(this.catalog, part);
   }
 
   /**
@@ -353,6 +371,34 @@ function fadeOutputs(block: BlockRuntime, mute: Float64Array, n: number, step: n
  */
 function rollback(block: BlockRuntime, names: readonly string[], old: Record<string, ParamValue>) {
   for (let i = names.length - 1; i >= 0; i--) block.setParam?.(names[i]!, old[names[i]!]);
+}
+
+/**
+ * A new Catalog holding the entries of `base` and those of `part` that `base` lacks (ADR
+ * 0034). `base` is not modified (a caller may share it). Throws, changing nothing, if `part`
+ * is not a catalog document of this version or if a new entry does not fit its system.
+ */
+function grownCatalog(base: Catalog, part: CatalogDocument): Catalog {
+  const extra = new Catalog(part); // checks the format and the version, parses the tables
+  const added: CatalogEntry[] = [];
+  for (const [name, entry] of extra.entries) {
+    if (base.entries.has(name)) continue; // already known: the first entry stays
+    entry.checkAgainst(getSystem(name)); // the check a block makes when it is built
+    added.push(entry);
+  }
+  if (added.length === 0) return base;
+  // An empty catalog with base's metadata, filled with the entries. `entries` is typed
+  // ReadonlyMap (read-only for users of a Catalog); this one is ours alone until returned.
+  const grown = new Catalog({
+    format: CATALOG_FORMAT,
+    catalog_version: CATALOG_VERSION,
+    metadata: { ...base.metadata },
+    systems: {},
+  });
+  const entries = grown.entries as Map<string, CatalogEntry>;
+  for (const [name, entry] of base.entries) entries.set(name, entry);
+  for (const entry of added) entries.set(entry.name, entry);
+  return grown;
 }
 
 /** Identity of a block's settings: a block is reused only while this stays the same. */

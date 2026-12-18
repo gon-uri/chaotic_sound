@@ -17,6 +17,12 @@ import type { Diagnostics, ProbeLayout } from "../../ports.ts";
 
 export type ToWorklet =
   | { type: "load"; patch: PatchDocument; catalog: CatalogDocument }
+  /**
+   * More systems for the engine's catalog (ADR 0034): `part` is a catalog document holding
+   * only them. Sent just before the edit that first names one of them; it changes no
+   * sound. Answered only on error (`error`).
+   */
+  | { type: "addSystems"; part: CatalogDocument }
   | { type: "edit"; edit: PatchEdit }
   | { type: "setParam"; blockId: string; name: string; value: ParamValue | null }
   | { type: "reset" }
