@@ -16,6 +16,10 @@ export interface BlockProbe {
    * - dynamical: `param`, `amp`, `tonality`: the smoothed values in use, in [0, 1]. They
    *   follow the cable when one is connected, so a knob can show where it really is.
    *   `hz`: the frequency being played. `level`: the peak of |out| since the last frame.
+   *   `coupling`, `sync_error`, `drive` (ADR 0026); `ratio`, `coherence`, `phase` (the
+   *   phase probe against the voice whose `sync` drives this one, ADR 0039; NaN without);
+   *   `loop_hz` (the loop rate really played over the last 0.5 s, ADR 0041; NaN while
+   *   silent).
    * - sum: `level`. output: `level_l`, `level_r` (peaks after the volume and soft clip).
    * - filter: `cutoff`, `resonance` (smoothed, in [0, 1]), `level`.
    * - delay: `time`, `mix` (in [0, 1]), `seconds` (the delay length the tape slew has

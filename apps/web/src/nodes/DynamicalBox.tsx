@@ -116,10 +116,11 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   const entry = systemFacts(system);
   const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
   // The range (spec v0.9 §4.2, ADR 0033): which tables the knob reads. Whether the system has
-  // a route is in its tables, so the switch appears once they are here (a re-render).
+  // a route is in the small index, so the switch is there at once (ADR 0041); the tables
+  // the route's face draws arrive later (a re-render).
   useSystems([system]);
   const full = isLoaded(system) ? catalog.get(system) : null;
-  const hasRoute = full?.hasRoute ?? false;
+  const hasRoute = entry.hasRoute;
   const rangeSetting = (paramOf<string>(b, "range") ?? "chaos") as RangeName;
   // A system without a route plays "route" as "chaos" (the engine's rule): so does the face.
   const onRoute = hasRoute && rangeSetting === "route";

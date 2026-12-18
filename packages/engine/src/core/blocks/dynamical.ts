@@ -29,7 +29,7 @@ import { Mulberry32, stableSeed } from "../dsp/rng.ts";
 import { audioVariables, getSystem, type SystemDef, servesBox } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
-import { comparePhases, LoopClock, PhaseScratch, trackLoops } from "../phase.ts";
+import { comparePhases, LoopClock, loopRate, PhaseScratch, trackLoops } from "../phase.ts";
 import {
   PeakMeter,
   type ProbeBuffer,
@@ -482,6 +482,7 @@ export class Dynamical implements BlockRuntime {
         "ratio",
         "coherence",
         "phase",
+        "loop_hz",
       ],
       trailDim: this.dim,
       trailCapacity: TRAIL_CAPACITY,
@@ -834,7 +835,8 @@ export class Dynamical implements BlockRuntime {
    * `drive` (the peak of |d| since the last read, after the clip); `ratio`, `coherence` and
    * `phase` (the phase probe against the voice whose `sync` drives this one, over the last
    * 0.5 s, core/phase.ts; NaN without such a drive or with fewer than 3 loops of either);
-   * then the trail. NaN before the first chunk.
+   * `loop_hz` (the loop rate actually played over the same window, in Hz, NaN with fewer
+   * than 3 loops: the note a pull has moved the voice to, ADR 0041); then the trail. NaN before the first chunk.
    */
   readProbe(out: ProbeBuffer, offset: number): void {
     const n = this.lastN;
@@ -865,7 +867,9 @@ export class Dynamical implements BlockRuntime {
     } else {
       for (let k = 8; k < 11; k++) out[offset + k] = Number.NaN;
     }
-    this.trail.write(out, offset + 11);
+    // The loop rate actually played (Hz) over the same window, driven or not (ADR 0041).
+    out[offset + 11] = loopRate(this.loopClock, this.phaseScratch.own) * this.sampleRate;
+    this.trail.write(out, offset + 12);
   }
 
   /** g(a) per sample: a^1.661 (perceptual), a (linear), or a blend while the law glides. */

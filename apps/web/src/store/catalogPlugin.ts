@@ -32,7 +32,7 @@ export const SYSTEM_PREFIX = "virtual:catalog-system/";
 const HIDDEN = "\0";
 
 /** The facts of one system that the index carries (see store/catalog.ts, `SystemFacts`). */
-export function factsOf(e: CatalogEntry): Record<string, number | string> {
+export function factsOf(e: CatalogEntry): Record<string, number | string | boolean> {
   return {
     name: e.name,
     param: e.param,
@@ -43,6 +43,9 @@ export function factsOf(e: CatalogEntry): Record<string, number | string> {
     uDefault: e.uDefault,
     defaultObservable: e.defaultObservable,
     defaultCoupling: e.defaultCoupling,
+    // Whether the system has a route (ADR 0033): the voice's chaos/route switch shows at
+    // once, before the tables arrive (ADR 0041).
+    hasRoute: e.hasRoute,
   };
 }
 
