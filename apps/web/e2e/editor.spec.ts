@@ -66,14 +66,23 @@ test("the main journey through the editor", async ({ page }) => {
   // Stop.
   await page.getByRole("button", { name: /^(play|stop)$/i }).click();
 
-  // Load an example from the File menu.
+  // Load a preset: File → Presets… opens the gallery; a card's main button loads its patch.
   await page.getByRole("button", { name: /file/i }).click();
-  await page.getByRole("menuitem", { name: /chaotic chord/i }).click();
+  await page.getByRole("menuitem", { name: /^presets/i }).click();
+  const gallery = page.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  await gallery.getByRole("button", { name: "Load Chaotic Chord", exact: true }).click();
+  await expect(gallery).toBeHidden();
   await expect.poll(() => boxCount(page)).toBeGreaterThan(4);
 
   // Export a WAV: a real RIFF/WAVE file of plausible size (10 s of 16-bit stereo or more).
+  // The Output box's button opens a small panel (the length); its Export button renders.
   const downloading = page.waitForEvent("download", { timeout: 60_000 });
-  await page.getByRole("button", { name: /wav/i }).first().click();
+  await page
+    .getByRole("button", { name: /export wav/i })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /export$/i }).click();
   const download = await downloading;
   const path = await download.path();
   const bytes = await readFile(path);
