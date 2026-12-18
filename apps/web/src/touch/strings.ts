@@ -45,7 +45,12 @@ export const tt = {
   // Live announcements
   playing: "Playing",
   stopped: "Stopped",
-  // Screen descriptions (the orbit pictures)
+  // Screen descriptions: what each picture shows, never its live value
+  meterScreen: "Level meter",
+  valueScreen: "Meter of the control value",
+  scopeScreen: "Oscilloscope: the waveform of the sound",
+  waveScreen: (shape: string, periodS: number, once: boolean) =>
+    `The ${shape.replace(/_/g, " ")} wave, ${once ? "once over" : "one cycle every"} ${periodS} s; a pen marks the live value`,
   orbitScreen: (system: string, axes: string) =>
     `${system}'s orbit, drawn in the ${axes} plane; it moves while the patch plays`,
 } as const;

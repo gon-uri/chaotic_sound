@@ -50,6 +50,12 @@ body {
   transform: translate(50%, -50%) scale(1.3);
 }
 
+/* Keyboard focus on a port: the ring wins over the port's own glow (lit, candidate). */
+.react-flow__handle.port:focus-visible {
+  box-shadow: var(--focus-ring);
+  animation: none;
+}
+
 /* The ports' "Connect to…" menu (touch/PortMenu.tsx). */
 .port-menu .menu-item {
   justify-content: space-between;

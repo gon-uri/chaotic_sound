@@ -34,10 +34,18 @@ export function ExportButton(): ReactNode {
   const [other, setOther] = useState("");
   if (progress !== null) {
     return (
-      <output className="small-button export-busy" aria-live="polite">
+      // A progress bar, not a live region: its percent is read when asked, not at every step.
+      <div
+        className="small-button export-busy"
+        role="progressbar"
+        aria-label={t.exportWav}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+      >
         <span className="export-bar" style={{ width: `${Math.round(progress * 100)}%` }} />
         <span className="export-text">{t.exportProgress(progress)}</span>
-      </output>
+      </div>
     );
   }
   return (

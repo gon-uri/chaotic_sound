@@ -106,9 +106,11 @@ function Elapsed(): ReactNode {
   const seconds = useAudioStore((s) => s.seconds);
   const playing = useAudioStore((s) => s.playing);
   return (
-    <output className={`elapsed${playing ? " on" : ""}`} aria-label={t.elapsed}>
+    // role="timer": a clock whose changes screen readers do not announce (an <output> would
+    // be a live region, read out ten times a second).
+    <span role="timer" className={`elapsed${playing ? " on" : ""}`} aria-label={t.elapsed}>
       {formatElapsed(seconds)}
-    </output>
+    </span>
   );
 }
 

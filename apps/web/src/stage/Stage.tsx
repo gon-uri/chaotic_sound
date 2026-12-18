@@ -229,9 +229,9 @@ export function Stage(): ReactNode {
         >
           {playing ? "■" : "▶"}
         </button>
-        <output className="stage-elapsed" aria-label={ts.elapsed}>
+        <span role="timer" className="stage-elapsed" aria-label={ts.elapsed}>
           {formatElapsed(seconds)}
-        </output>
+        </span>
         <Scope label={ts.scope} />
         {voices.length > 1 && (
           <span className="stage-focus" title={ts.focusHint}>
