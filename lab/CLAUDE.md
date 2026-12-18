@@ -32,12 +32,12 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
   `patch`.
 - **Hot loops live in numba `@njit` functions** in `integrate.py` or `dsp.py` (the effect
   boxes' kernels are at the end of `dsp.py`; their blocks share `blocks/effect.py`; the
-  playing boxes' kernels and mappings follow them, spec §4.10–4.14, ADR 0021).
+  playing boxes' kernels and mappings follow them, spec §4.10–4.14, ADR 0021). No Python
+  per-sample loops elsewhere. Kernels take preallocated arrays and do not allocate per sample.
 - **Key events** are not part of a patch: `Patch.render(events=…)` plays scripted
   `KeyEvent`s on exact frames (it splits its chunks there), and `taps=…` keeps the whole
   signal of chosen output ports in `last_taps`. `export_golden.py` stores both in the
-  golden files that need them (`events`, `controls`). No Python
-  per-sample loops elsewhere. Kernels take preallocated arrays and do not allocate per sample.
+  golden files that need them (`events`, `controls`).
 - **float64 everywhere.** Arrays are C-contiguous. Audio has shape `(n, 2)`; control signals
   have shape `(n,)`.
 - **Block-size independence.** A block's output must not depend on how the render is chunked.
