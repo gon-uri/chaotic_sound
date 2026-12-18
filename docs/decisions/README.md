@@ -39,6 +39,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0023](0023-first-run-presets-and-sharing.md) | First run and sharing: welcome, preset gallery, a patch in a link, attractor poster | Proposed |
 | [0024](0024-stage-e2e-and-pwa.md) | The Stage, end-to-end browser tests, installable and offline (PWA), an initial-load budget | Proposed |
 | [0025](0025-playing-faces-and-key-input.md) | Faces of the playing boxes; computer keys, on-screen keys and MIDI play one armed Keyboard box | Proposed |
+| [0026](0026-coupling-noise-ringmod.md) | Coupling: one-way diffusive drive between voices (`drive`, `sync`, κ = 20·c² pulls per loop, y by default); Noise and Ring modulator (spec v0.8) | Proposed |
 | [0027](0027-guided-lessons.md) | Guided lessons: lessons as data, a rail beside the patch, conditions read from the stores, live widgets | Proposed |
 | [0028](0028-touch-accessibility-and-load.md) | Touch and narrow screens (compact layout, tap to connect, focus gesture), accessibility (contrast test, keyboard cables), lighter first load | Proposed |
 

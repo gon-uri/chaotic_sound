@@ -9,10 +9,11 @@ musicians curious about math.
 ## Status
 
 - Phase 1 is done: the Python reference engine, analysis and catalog v2 in `lab/`. The spec is
-  v0.7: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
+  v0.8: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
   0014), the effect boxes Filter, Delay and Reverb (ADR 0018), and the playing boxes
   Keyboard, Envelope, Chaos, Sample & hold and Quantizer with gates and key events (ADR
-  0021).
+  0021). Spec v0.8 adds one-way coupling between voices (synchronization) and the Noise and
+  Ring modulator boxes (ADR 0026).
 - Phase 2 is done for the engine: the TypeScript engine in `packages/engine/`, verified
   against the golden vectors and run live in the browser through `apps/playground/`. It
   also reports live probes for the displays (ADR 0017) and takes performance state that is
@@ -28,7 +29,7 @@ musicians curious about math.
   `docs/design/touch-and-accessibility.md`).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
-  batch 1). Neither is merged into `main`. Batch 3 is proposed in the roadmap.
+  batch 1), batch 3 on `improve/batch-3` (which contains both). None is merged into `main`.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map

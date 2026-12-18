@@ -740,3 +740,37 @@ check:
    I moved the compact break point from 800 to 900 px and two label break points.
 2. **A lesson pointed at a hidden Play button on phones** (the dock has its own). Lessons
    now point at the one that is on screen.
+
+##### Coupling, Noise and Ring modulator (agent J, ADR 0026, spec v0.8)
+
+A follower voice can now be pulled onto a leader's orbit: a cable from the leader's `sync`
+output to the follower's `drive` input, and a Coupling knob. Both engines have it, with
+new demos 19 to 23. Every golden file and catalog number that existed is unchanged. The
+study is `docs/studies/coupling.md`; the mathematics is in `docs/math/synchronization.md`.
+Choices and findings to check:
+
+1. **The default coupled variable is y for all five systems.** y locks everywhere from 1
+   to 2 pulls per loop, with no escapes and no mirror locks. The others are worse and
+   instructive: Lorenz through x needs 6.8; Lorenz through z locks only in a band, and
+   often onto the mirror image; Rössler through z never locks; Chua through x escapes.
+2. **The knob's law is κ = 20·c² pulls per loop**, default c = 0.5 (κ = 5). The thresholds
+   fall at c ≈ 0.22 to 0.32, as intended.
+3. **A locked pair is a copy to within 0.3 to 0.5%**; pitch moves by less than 0.3 Hz and
+   level by less than 0.3 dB. The error grows with the note (2.4% at C7), because the
+   drive is held for one sample.
+4. **Different parameters give generalized synchronization**: the follower becomes a
+   function of the leader, not a copy (two followers agree with each other exactly, and
+   differ from the leader by 0.3 to 7%).
+5. **Different notes: no 2:1 or 3:2 locking.** I had hoped for self-harmonizing chaos; it
+   does not happen. Instead the follower is *captured*: above c ≈ 0.3 to 0.5 it leaves its
+   own note and plays the leader's. Demo 21 shows it. *An honest negative result, and a
+   usable effect.*
+6. **Different systems lock in phase** (a Rössler driven by a Lorenz keeps time with it,
+   without copying it). Demo 20.
+7. **Departures from my design, all sound**: the drive is clipped to a little beyond the
+   variable's range (without it a full-scale square wave made followers escape); no
+   stability rule was needed (ε·h stays below 0.08 by the way the catalog chooses its
+   step); a muted leader keeps driving its followers.
+8. **Noise** draws two random numbers per sample (white and pink from one draw were
+   correlated); its default amp is 0.5. **Ring modulator**: out = 4·a·b at mix 1.
+9. **Cost**: a coupled voice costs 1.2× a free one; a free voice costs what it did.
