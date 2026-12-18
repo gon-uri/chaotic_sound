@@ -438,8 +438,10 @@ async function clocksFigure(): Promise<Figure> {
         x: { min: 0, max: 11, ticks: [0, 2, 4, 6, 8, 10], unit: "plain" },
         y: { min: -3, max: 18, ticks: [0, 5, 10, 15], unit: "plain" },
         lines: [
+          // Both solid: where they meet they are one line, which is the point. Each label sits
+          // at its line's start, where the two are apart.
           { points: p.left, label: 0 },
-          { points: p.right, dashed: true, label: 1 },
+          { points: p.right, label: 1 },
         ],
         dots: [],
         marks: [

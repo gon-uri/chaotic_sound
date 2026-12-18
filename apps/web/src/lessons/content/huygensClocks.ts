@@ -98,7 +98,7 @@ export const huygensClocks: Lesson = {
     },
     {
       id: "name",
-      text: "In 1665 Christiaan Huygens, recovering from an illness, saw two pendulum clocks on one support swing in step. Oscillators that fall into step by pulling each other are called synchronized.",
+      text: "In 1665 Christiaan Huygens, recovering from an illness, saw two pendulum clocks on one support keep time together, swinging opposite ways. Oscillators that fall into step by pulling each other are called synchronized.",
       widget: picture,
     },
   ],

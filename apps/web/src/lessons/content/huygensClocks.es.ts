@@ -45,7 +45,7 @@ export const huygensClocks: LessonText = {
       text: "La imagen lo resume: dentro de la lengua sombreada el par lleva el compás. Cuanto más lejos las notas, más fuerte el tirón que hace falta.",
     },
     name: {
-      text: "En 1665 Christiaan Huygens, convaleciente de una enfermedad, vio dos relojes de péndulo sobre un mismo soporte oscilar a compás. Los osciladores que se acompasan tirando uno del otro están sincronizados.",
+      text: "En 1665 Christiaan Huygens, enfermo y en reposo, vio dos relojes de péndulo sobre un soporte marcar el mismo tiempo, en sentidos opuestos. Los osciladores que se acompasan tirando uno del otro están sincronizados.",
     },
   },
 };
