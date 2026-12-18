@@ -109,6 +109,32 @@ const en = {
   history: "History",
   /** Heading of a page's "## Sources" section, shown under the references. */
   sources: "Sources",
+  // The bursting neuron (ADR 0042): the Chaos box's face, and its rhythm in the exhibit.
+  neuron: {
+    view: "View",
+    spikes: "Spikes",
+    spikesTitle: "The membrane potential x against time, the slow current z beneath it",
+    orbit: "Orbit",
+    orbitTitle: "The orbit in space, with the section's plane",
+    screen: (name: string, section: string, threshold: string) =>
+      `${name}: a spike train. Above, the membrane potential x against time; below, the slow current z, which climbs during each burst and ends it. A dashed line marks the section, ${section} at ${threshold}; a tick under the picture marks each gate.`,
+    counts: "Spikes per burst",
+    countsTitle:
+      "The number of spikes in each of the last bursts, newest last. In the chaotic range it never settles into a pattern.",
+    countsNone: "waiting for a burst…",
+    span: (seconds: string) => `${seconds} shown`,
+    // The exhibit's "Its rhythm" panel.
+    trainTitle: "Spike train, 4 bursts",
+    trainLabel:
+      "Four bursts of the neuron: the membrane potential x against time, with the slow current z beneath it.",
+    histTitle: "Time between bursts",
+    histLabel: (cv: string) =>
+      `A histogram of the time from one burst to the next, in units of the period P. A metronome would be one bar; this neuron's times vary by ${cv} % (standard deviation over mean).`,
+    histAxis: "burst to burst, in P",
+    histNote: (bursts: number, cv: string, lo: number, hi: number) =>
+      `${bursts} bursts at this current: the time between them varies by ${cv} %, and a burst has from ${lo} to ${hi} spikes. A metronome would draw one bar.`,
+    spikesAxis: "spikes in the burst",
+  },
 };
 
 /** The type of the English table: its translations (strings.*.ts beside it) must match it. */

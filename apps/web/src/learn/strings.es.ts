@@ -106,4 +106,28 @@ export const learn: Shape<LearnStrings> = {
   plainWords: "En palabras simples",
   history: "Historia",
   sources: "Fuentes",
+  neuron: {
+    view: "Vista",
+    spikes: "Disparos",
+    spikesTitle: "El potencial de membrana x en el tiempo, con la corriente lenta z debajo",
+    orbit: "Órbita",
+    orbitTitle: "La órbita en el espacio, con el plano de la sección",
+    screen: (name: string, section: string, threshold: string) =>
+      `${name}: un tren de disparos. Arriba, el potencial de membrana x en el tiempo; abajo, la corriente lenta z, que sube durante cada ráfaga y la termina. Una línea de trazos marca la sección, ${section} en ${threshold}; una marca bajo la imagen señala cada compuerta.`,
+    counts: "Disparos por ráfaga",
+    countsTitle:
+      "El número de disparos de cada una de las últimas ráfagas, la más nueva al final. En la zona caótica nunca se asienta en un patrón.",
+    countsNone: "esperando una ráfaga…",
+    span: (seconds: string) => `${seconds} a la vista`,
+    trainTitle: "Tren de disparos, 4 ráfagas",
+    trainLabel:
+      "Cuatro ráfagas de la neurona: el potencial de membrana x en el tiempo, con la corriente lenta z debajo.",
+    histTitle: "Tiempo entre ráfagas",
+    histLabel: (cv: string) =>
+      `Un histograma del tiempo de una ráfaga a la siguiente, en unidades del período P. Un metrónomo sería una sola barra; los tiempos de esta neurona varían un ${cv} % (desviación estándar sobre media).`,
+    histAxis: "de ráfaga a ráfaga, en P",
+    histNote: (bursts: number, cv: string, lo: number, hi: number) =>
+      `${bursts} ráfagas con esta corriente: el tiempo entre ellas varía un ${cv} %, y una ráfaga tiene de ${lo} a ${hi} disparos. Un metrónomo dibujaría una sola barra.`,
+    spikesAxis: "disparos de la ráfaga",
+  },
 };

@@ -10,13 +10,17 @@
  * It imitates the contract of audio/probes.ts at 30 frames a second: modulators and
  * control sums publish `out`; dynamical boxes integrate their system with the engine's
  * `attractorPoints` and publish a trail of about 8 oscillations (32 points each), plus
- * `param`, `amp`, `tonality`, `hz` and `level`; sums and the output publish levels.
+ * `param`, `amp`, `tonality`, `hz` and `level`; sums and the output publish levels. A Chaos
+ * box that runs a bursting neuron publishes its dense trail (256 points per period, ADR 0042)
+ * and its outputs and gate; other Chaos boxes publish nothing.
  * The levels are rough guesses, not the engine's arithmetic.
  */
 
 import {
   type AttractorPoints,
   attractorPoints,
+  BURST_TRAIL_CAPACITY,
+  BURST_TRAIL_PER_PERIOD,
   defaultParam,
   midiToHz,
   noteToHz,
@@ -26,6 +30,7 @@ import {
 } from "@chaotic-sound/engine";
 import { useAudioStore } from "../../audio/engineBridge.ts";
 import { type BlockProbe, clearProbes, publishProbes } from "../../audio/probes.ts";
+import { isBurster } from "../../learn/bursters.ts";
 import { catalog, isLoaded } from "../../store/catalog.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 
@@ -137,6 +142,46 @@ export function startFakeProbes(): void {
       const lvl = 0.35 * amp * (0.85 + 0.15 * Math.random());
       level.set(b.id, lvl);
       probes.set(b.id, { values: { param: u, amp, tonality, hz, level: lvl }, trail, dim });
+    }
+
+    // A bursting neuron in a Chaos box (ADR 0042): its trail, outputs and gate.
+    for (const b of doc.blocks) {
+      if (b.type !== "chaos") continue;
+      const system = (p(b.id, "system") as string | undefined) ?? "lorenz";
+      if (!isBurster(system) || !isLoaded(system)) continue;
+      const entry = catalog.get(system);
+      const u = cv(b.id, "param", (p(b.id, "param") as number | undefined) ?? entry.uDefault);
+      const per = BURST_TRAIL_PER_PERIOD;
+      const runLength = per * 60;
+      let v = voices.get(b.id);
+      if (!v || v.system !== system || Math.abs(v.u - u) > 0.01) {
+        const run = attractorPoints(catalog, system, u, runLength, per, 10);
+        v = { system, u, run, index: BURST_TRAIL_CAPACITY };
+        voices.set(b.id, v);
+      }
+      const periodS = (p(b.id, "period_s") as number | undefined) ?? 1;
+      const step = mode.includes("slow") ? 4 : Math.max(1, Math.round((per * 0.033) / periodS));
+      v.index = (v.index + step) % runLength;
+      const n = BURST_TRAIL_CAPACITY;
+      const trail = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const j = (v.index - n + i + runLength) % runLength;
+        for (let k = 0; k < 3; k++) trail[i * 3 + k] = v.run.points[j * 3 + k]!;
+      }
+      const vars = ["x", "y", "z"] as const;
+      const outs = vars.map((name, k) => {
+        const o =
+          0.5 + 0.5 * ((trail[(n - 1) * 3 + k]! - entry.mean(name, u)) / entry.peak(name, u));
+        return Math.max(0, Math.min(1, o));
+      });
+      const section = vars.indexOf(((p(b.id, "section") as string | undefined) ?? "x") as "x");
+      const threshold = (p(b.id, "threshold") as number | undefined) ?? 0.5;
+      const values = { x: outs[0]!, y: outs[1]!, z: outs[2]!, param: u, threshold };
+      probes.set(b.id, {
+        values: { ...values, gate: outs[section]! >= threshold ? 1 : 0 },
+        trail,
+        dim: 3,
+      });
     }
 
     for (let pass = 0; pass < 3; pass++) {
