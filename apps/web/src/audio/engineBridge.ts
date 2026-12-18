@@ -137,7 +137,11 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
  * number when the device runs faster than 96 kHz. The browser converts to the device rate.
  */
 async function createContext(): Promise<AudioContext> {
+  preferPlaybackSession();
   const first = new AudioContext({ latencyHint: "interactive" }); // at the device's rate
+  // Resume now, while we are still inside the tap or click that called play(): Safari on
+  // iPhone starts audio only from code that runs during the gesture, not after an `await`.
+  void first.resume();
   const rate = engineRate(first.sampleRate);
   if (rate === first.sampleRate) return first;
   await first.close();
@@ -204,6 +208,33 @@ onEngineMessage((msg) => {
     sentMutes = new Set([...sentMutes].filter((x) => x !== id));
   }
 });
+
+/**
+ * iPhone and iPad: ask for a "playback" audio session, so the sound plays even when the
+ * ring/silent switch is on silent, like a music app (Safari 16.4 and later; elsewhere
+ * `navigator.audioSession` does not exist and nothing happens).
+ */
+function preferPlaybackSession(): void {
+  const nav = globalThis.navigator as Navigator & { audioSession?: { type: string } };
+  try {
+    if (nav?.audioSession) nav.audioSession.type = "playback";
+  } catch {
+    // an older browser that refuses: the default session is fine
+  }
+}
+
+/**
+ * A phone may suspend the audio while the patch "plays" (a call, the screen locked, another
+ * app took the sound). The next tap or key press on the page wakes it up again: browsers
+ * allow `resume()` only in answer to the visitor.
+ */
+function wakeOnGesture(): void {
+  if (ctx !== null && ctx.state !== "running" && useAudioStore.getState().playing) {
+    void ctx.resume();
+  }
+}
+globalThis.addEventListener?.("pointerdown", wakeOnGesture, true);
+globalThis.addEventListener?.("keydown", wakeOnGesture, true);
 
 export async function play(): Promise<void> {
   try {

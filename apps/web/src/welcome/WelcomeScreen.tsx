@@ -16,6 +16,7 @@ import { Miniature } from "../presets/Miniature.tsx";
 import { useModal } from "../presets/modal.ts";
 import { defaultPatch, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { useCoarse } from "../touch/layout.ts";
 import { Backdrop } from "./Backdrop.tsx";
 import { Steps } from "./Steps.tsx";
 import { ws } from "./strings.ts";
@@ -30,6 +31,9 @@ export function WelcomeScreen(): ReactNode {
   const notNow = useCallback(() => close(false), [close]);
   const root = useRef<HTMLDivElement>(null);
   const onKeyDown = useModal("welcome", root, notNow);
+  // A phone has no computer keys: there a card that waits for keys just says Play (its
+  // Keyboard box has an on-screen piano).
+  const coarse = useCoarse();
 
   // The first card has the focus: Enter plays it, Tab goes on to the others.
   useEffect(() => {
@@ -96,7 +100,9 @@ export function WelcomeScreen(): ReactNode {
                 <button
                   type="button"
                   className="wl-card"
-                  aria-label={p.needsKeys ? ws.playKeysLabel(p.title) : ws.playLabel(p.title)}
+                  aria-label={
+                    p.needsKeys && !coarse ? ws.playKeysLabel(p.title) : ws.playLabel(p.title)
+                  }
                   aria-describedby={`wl-card-${p.id}`}
                   onClick={() => playPreset(p)}
                 >
@@ -112,7 +118,7 @@ export function WelcomeScreen(): ReactNode {
                     {p.description}
                   </span>
                   <span className="wl-card-play" aria-hidden="true">
-                    {p.needsKeys ? `⌨ ${ws.playKeys}` : `▶ ${ws.play}`}
+                    {p.needsKeys && !coarse ? `⌨ ${ws.playKeys}` : `▶ ${ws.play}`}
                   </span>
                 </button>
               </li>

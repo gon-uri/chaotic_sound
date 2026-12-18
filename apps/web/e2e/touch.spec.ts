@@ -1,0 +1,141 @@
+/**
+ * A visit on a phone (ADR 0028), emulated by Chrome: a 390 × 844 screen in portrait, with
+ * a touch screen (`hasTouch`) and a phone's viewport rules (`isMobile`). Taps are real
+ * touch events; a knob is turned with a one-finger drag sent through the Chrome DevTools
+ * Protocol (Playwright's own touchscreen can only tap).
+ *
+ * This is an emulation: it checks the layout, the touch events and the logic, not a real
+ * phone's browser, its audio or its latency.
+ */
+
+import type { Locator, Page } from "@playwright/test";
+import { boxCount, expect, test } from "./fixtures.ts";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+/** The page must never scroll sideways. */
+async function noSideScroll(page: Page): Promise<void> {
+  const widths = await page.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    window: window.innerWidth,
+  }));
+  expect(widths.page, "horizontal scroll").toBeLessThanOrEqual(widths.window);
+}
+
+/** A one-finger drag from the middle of `target`, `dy` pixels down (negative = up). */
+async function touchDrag(page: Page, target: Locator, dy: number): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("nothing to drag");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, py: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y: py }],
+    });
+  await touch("touchStart", y);
+  for (let i = 1; i <= 8; i++) await touch("touchMove", y + (dy * i) / 8);
+  await touch("touchEnd", y + dy);
+  await cdp.detach();
+}
+
+/** Open the folded tools (the header's Tools button) if they are folded. */
+async function openTools(page: Page): Promise<void> {
+  const tools = page.getByRole("button", { name: "Tools" });
+  if ((await tools.getAttribute("aria-expanded")) === "false") await tools.tap();
+}
+
+test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay", async ({
+  page,
+}) => {
+  await page.goto("./?mute");
+  await noSideScroll(page);
+
+  // Ten seconds in: a welcome card plays a preset with one tap.
+  const welcome = page.getByTestId("welcome");
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole("button", { name: /^play /i }).first().tap();
+  await expect(welcome).toBeHidden();
+  const stop = page.getByRole("button", { name: /^stop$/i });
+  await expect(stop).toBeVisible(); // the dock's Play turned into Stop
+  await noSideScroll(page);
+
+  // The dock stops and plays again.
+  await stop.tap();
+  await expect(page.getByRole("button", { name: /^play$/i })).toBeVisible();
+
+  // A new patch, from the folded File menu.
+  await openTools(page);
+  await page.getByRole("button", { name: /^file/i }).tap();
+  await page.getByRole("menuitem", { name: /new patch/i }).tap();
+  await expect.poll(() => boxCount(page)).toBe(2);
+
+  // Turn a knob with a finger: the value moves, and the page does not scroll.
+  const knob = page.locator('[data-id="osc1"]').getByRole("slider").first();
+  const before = await knob.getAttribute("aria-valuenow");
+  await touchDrag(page, knob, -60);
+  await expect.poll(() => knob.getAttribute("aria-valuenow")).not.toBe(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // Add a box from the dock's + (the quick-add palette).
+  await page.getByRole("button", { name: /add a box/i }).tap();
+  await page.getByRole("option", { name: /modulator/i }).tap();
+  await expect.poll(() => boxCount(page)).toBe(3);
+
+  // Connect two ports by two taps: the Modulator's output, then osc1's Param input.
+  const mod = page.locator(".react-flow__node-box_modulator");
+  const from = mod.locator('.react-flow__handle.source[data-handleid="out"]');
+  const to = page.locator('.react-flow__handle.target[data-nodeid="osc1"][data-handleid="param"]');
+  await from.tap();
+  await expect(to).toHaveClass(/candidate/); // the ports it can go to light up
+  await to.tap();
+  await expect(page.getByText(/2 cables/)).toBeAttached();
+  await expect(to).toHaveClass(/connected/);
+
+  // A tap on a port, then on the canvas: nothing is made, nothing stays lit.
+  await from.tap();
+  await page.getByRole("button", { name: /^cancel$/i }).tap();
+  await expect(to).not.toHaveClass(/candidate/);
+
+  // Every overlay opens and closes by touch, without sideways scroll.
+  const overlays: [string, RegExp, () => Locator][] = [
+    ["Atlas", /^atlas$/i, () => page.getByRole("dialog", { name: /atlas/i })],
+    ["About", /^about$/i, () => page.getByRole("dialog", { name: /about/i })],
+    ["Help", /^help$/i, () => page.getByRole("dialog", { name: /help/i })],
+  ];
+  for (const [name, button, dialog] of overlays) {
+    await openTools(page);
+    await page.locator(".toolbar").getByRole("button", { name: button }).tap();
+    await expect(dialog(), name).toBeVisible();
+    await noSideScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog(), name).toBeHidden();
+  }
+
+  // The preset gallery, from the File menu.
+  await openTools(page);
+  await page.getByRole("button", { name: /^file/i }).tap();
+  await page.getByRole("menuitem", { name: /^presets/i }).tap();
+  const gallery = page.getByRole("dialog", { name: /presets/i });
+  await expect(gallery).toBeVisible();
+  await noSideScroll(page);
+  await page.keyboard.press("Escape");
+  await expect(gallery).toBeHidden();
+});
+
+test("a phone: the port's Connect-to menu makes and removes a cable", async ({ page }) => {
+  await page.goto("./?mute&nowelcome");
+  const port = page.locator('.react-flow__handle.source[data-nodeid="osc1"][data-handleid="out"]');
+  await port.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu", { name: /connect/i });
+  await expect(menu).toBeVisible();
+  // osc1 is already plugged into the Output: the first line disconnects it.
+  await menu.getByRole("menuitem", { name: /disconnect/i }).first().click();
+  await expect(page.getByText(/0 cables/)).toBeAttached();
+  await expect(port).toBeFocused();
+  await page.keyboard.press("Enter");
+  await menu.getByRole("menuitem", { name: /connect to out/i }).click();
+  await expect(page.getByText(/1 cables/)).toBeAttached();
+});
