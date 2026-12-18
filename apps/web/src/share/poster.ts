@@ -8,6 +8,7 @@
  */
 
 import { type Catalog, type CatalogDocument, getSystem } from "@chaotic-sound/engine";
+import { systemName } from "../i18n/strings.ts";
 import type { Rect } from "../presets/draw.ts";
 import { type FlatOrbit, flatOrbit } from "../presets/orbit.ts";
 import { EQUATIONS, formatValue } from "./equations.ts";
@@ -153,7 +154,7 @@ export function posterContent(
     };
   });
   return {
-    title: def.displayName,
+    title: systemName(def),
     byline: facts ? `${facts.who} · ${facts.year}` : "",
     field: facts?.field ?? "",
     equations: text?.lines ?? [],

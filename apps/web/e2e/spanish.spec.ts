@@ -1,0 +1,146 @@
+/**
+ * The app in Spanish (ADR 0030), opened with the address flag `?lang=es`: the first visit
+ * (welcome, a preset that plays, the first steps of a lesson), the toolbar at every width,
+ * accessibility, and the language switch there and back. Always silent (`?mute`); the
+ * fixture fails a test on any console error, including the mechanism's own warning that a
+ * text was read before the Spanish pack arrived.
+ */
+
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, openApp, test } from "./fixtures.ts";
+
+const play = (page: Page) => page.getByRole("button", { name: /^(tocar|parar)\b/i });
+
+async function openSpanish(page: Page, extra = ""): Promise<void> {
+  await page.goto(`./?mute&nowelcome&lang=es${extra}`);
+  await expect(play(page)).toBeVisible();
+}
+
+async function seriousViolations(page: Page): Promise<string[]> {
+  const result = await new AxeBuilder({ page }).analyze();
+  return result.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id} (${v.nodes.length}): ${v.help} — ${v.nodes[0]?.target.join(" ")}`);
+}
+
+test("a first visit in Spanish: the welcome, a preset that plays, a lesson's first steps", async ({
+  page,
+}) => {
+  await page.goto("./?mute&lang=es");
+  const welcome = page.getByTestId("welcome");
+  await expect(welcome).toBeVisible();
+  // The first paint is already Spanish, and the page says so.
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(welcome.getByText(/un sintetizador cuyas voces/i)).toBeVisible();
+  await expect(welcome.getByRole("heading", { name: /cómo funciona/i })).toBeVisible();
+
+  // A featured preset, by its Spanish title: it loads and plays (muted).
+  await welcome.getByRole("button", { name: /coro de atractores extraños/i }).click();
+  await expect(welcome).toBeHidden();
+  // Playing. (At this width the Spanish label is folded away and the button is named by its
+  // tooltip, "Tocar (Espacio)"; the pressed state says it plays.)
+  await expect(play(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/\d{4,6} Hz/)).toBeVisible();
+  await play(page).click();
+  await expect(play(page)).toHaveAttribute("aria-pressed", "false");
+
+  // The lessons menu, then the first lesson's first two steps.
+  await page.getByRole("button", { name: /^lecciones$/i }).click();
+  await page.getByRole("menuitem", { name: /qué es el caos/i }).click();
+  const rail = page.getByRole("complementary", { name: /^lección:/i });
+  await expect(rail).toBeVisible();
+  await expect(rail.locator(".lesson-count")).toHaveText("Paso 1 de 8");
+  await expect(rail.getByText(/estos dos módulos caos/i)).toBeVisible();
+  await rail.getByRole("button", { name: /^(siguiente|saltar)/i }).click();
+  await expect(rail.locator(".lesson-count")).toHaveText("Paso 2 de 8");
+  await expect(rail.getByText(/pulsa tocar y escucha/i)).toBeVisible();
+  await play(page).click();
+  await expect(rail.locator(".lesson-status")).toContainText("✓");
+  await expect(rail.getByText(/una sola melodía/i)).toBeVisible();
+  await play(page).click(); // stop the sound
+});
+
+test("the toolbar fits every window width in Spanish", async ({ page }) => {
+  await openSpanish(page);
+  for (const width of [
+    1600, 1501, 1500, 1440, 1366, 1361, 1360, 1300, 1280, 1241, 1240, 1200, 1121, 1120, 1100, 1024,
+    900, 801, 800, 600, 390,
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    const sizes = await page.evaluate(() => ({
+      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
+      page: document.documentElement.scrollWidth,
+    }));
+    expect(sizes.toolbar, `toolbar at ${width} px`).toBeLessThanOrEqual(width);
+    expect(sizes.page, `page at ${width} px`).toBeLessThanOrEqual(width);
+  }
+});
+
+test("the editor and the welcome have no serious accessibility problems in Spanish", async ({
+  page,
+}) => {
+  await openSpanish(page);
+  expect(await seriousViolations(page), "editor").toEqual([]);
+  await page.goto("./?mute&lang=es");
+  await expect(page.getByTestId("welcome")).toBeVisible();
+  expect(await seriousViolations(page), "welcome").toEqual([]);
+});
+
+test("the language switch goes to Spanish and back, and remembers", async ({ page }) => {
+  await openApp(page); // English: the browser's language (en-US), no flag, nothing saved
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  // In the toolbar the switch is a small menu (EN / ES).
+  await page.getByRole("button", { name: /^language: en\b/i }).click();
+  await page.getByRole("menuitem", { name: /español/i }).click();
+  // The page reloads in Spanish and keeps its other flags.
+  await expect(page.getByRole("button", { name: /^tocar\b/i })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  expect(new URL(page.url()).searchParams.has("mute")).toBe(true);
+  await expect(page.getByRole("button", { name: /^idioma: es\b/i })).toBeVisible();
+
+  // The choice is saved: a plain visit (no flag) opens in Spanish, welcome included.
+  await page.goto("./?mute");
+  const welcome = page.getByTestId("welcome");
+  await expect(welcome.getByRole("button", { name: /todos los presets/i })).toBeVisible();
+
+  // And back to English from the welcome's own switch (a pair of radio buttons).
+  const lang = welcome.getByRole("radiogroup", { name: /^idioma$/i });
+  await expect(lang.getByRole("radio", { name: /español/i })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await lang.getByRole("radio", { name: /english/i }).click();
+  await expect(
+    page.getByTestId("welcome").getByRole("button", { name: /all presets/i }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.goto("./?mute&nowelcome");
+  await expect(page.getByRole("button", { name: /^play\b/i })).toBeVisible();
+});
+
+test("the Help, About and the preset gallery speak Spanish", async ({ page }) => {
+  await openSpanish(page);
+  await page.getByRole("button", { name: /^ayuda/i }).click();
+  await expect(page.getByRole("heading", { name: /cómo conectar/i })).toBeVisible();
+  await expect(page.getByText(/tocar o parar/i).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^acerca de$/i }).click();
+  const about = page.getByRole("dialog", { name: /acerca de/i });
+  await expect(about.getByText(/software libre/i)).toBeVisible();
+  // The attribution line stays exactly as NOTICE.md requires it, in every language.
+  await expect(
+    about.getByText(
+      "Based on chaotic_sound by Gonzalo Uribarri (github.com/gon-uri/chaotic_sound)",
+    ),
+  ).toBeVisible();
+  await about.getByRole("button", { name: /cerrar/i }).click();
+
+  await page.getByRole("button", { name: /archivo/i }).click();
+  await page.getByRole("menuitem", { name: /^presets/i }).click();
+  const gallery = page.getByRole("dialog");
+  await expect(gallery.getByRole("button", { name: /^para empezar$/i })).toBeVisible();
+  await expect(gallery.getByText(/prueba esto/i).first()).toBeVisible();
+  await expect(gallery.getByRole("button", { name: /^cargar tócame/i })).toBeVisible();
+});

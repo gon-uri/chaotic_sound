@@ -1,6 +1,8 @@
 /** UI text of the welcome. Plain, short sentences for both audiences. */
 
-export const ws = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   title: "Chaotic Sound",
   lead: "A synthesizer whose voices are chaotic equations from the history of science, each tuned to a musical note.",
   sub: "Weather, a circuit, a dynamo, a pendulum: press one and listen.",
@@ -31,3 +33,8 @@ export const ws = {
   never: "Don't show again",
   close: "Close the welcome",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type WelcomeStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ws = localized(en, "welcome");

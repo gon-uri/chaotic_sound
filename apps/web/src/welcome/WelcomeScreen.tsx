@@ -7,6 +7,7 @@
 import "../presets/presets.css";
 import "./welcome.css";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { LanguageSwitch } from "../i18n/LanguageSwitch.tsx";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { LessonEntry } from "../lessons/LessonSlot.tsx";
 import { loadPreset } from "../presets/actions.ts";
@@ -142,6 +143,7 @@ export function WelcomeScreen(): ReactNode {
           </button>
           <LessonEntry leave={() => close(true)} />
           <span className="wl-spacer" />
+          <LanguageSwitch className="wl-lang" />
           <button type="button" className="wl-button quiet" onClick={() => close(true)}>
             {ws.never}
           </button>

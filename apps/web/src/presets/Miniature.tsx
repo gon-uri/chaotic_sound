@@ -6,6 +6,7 @@
 
 import { getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef } from "react";
+import { systemName as localSystemName } from "../i18n/strings.ts";
 import { prepareCanvas, type Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
 import { drawTrace } from "./draw.ts";
@@ -15,7 +16,7 @@ import { ps } from "./strings.ts";
 /** The display name of a system ("Rössler"), or its key if unknown. */
 export function systemName(system: string): string {
   try {
-    return getSystem(system).displayName;
+    return localSystemName(getSystem(system));
   } catch {
     return system;
   }

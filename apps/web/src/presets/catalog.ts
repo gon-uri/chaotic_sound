@@ -7,6 +7,8 @@
 
 import type { PatchDocument } from "@chaotic-sound/engine";
 import { EXAMPLES, type NamedPatch, OWN_PRESETS } from "../examples.ts";
+import { deferred, PACK } from "../i18n/index.ts";
+import type { PresetText } from "../i18n/pack.ts";
 import { PRESET_META, type PresetMeta, TAGS, type Tag } from "./meta.ts";
 
 export interface Preset {
@@ -102,8 +104,31 @@ export function buildCatalog(
   return out;
 }
 
+/**
+ * The metadata with its words in the reader's language: the pack's text for each preset id
+ * (i18n/pack.ts), or the English of meta.ts for an id the pack does not know.
+ */
+export function localizeMeta(
+  meta: readonly PresetMeta[],
+  texts: Readonly<Record<string, PresetText>> | undefined = PACK?.presets,
+): PresetMeta[] {
+  return meta.map((m) => {
+    const tr = texts?.[m.file];
+    return tr === undefined ? m : { ...m, ...tr };
+  });
+}
+
+/** A tag's name in the reader's language. */
+export function tagLabel(tag: Tag): string {
+  return PACK?.tags[tag] ?? tag;
+}
+
 /** Every preset: the gallery's own first, then the examples. */
-export const PRESETS: readonly Preset[] = buildCatalog([...OWN_PRESETS, ...EXAMPLES], PRESET_META);
+export const PRESETS: readonly Preset[] = deferred(
+  buildCatalog([...OWN_PRESETS, ...EXAMPLES], PRESET_META),
+  () => buildCatalog([...OWN_PRESETS, ...EXAMPLES], localizeMeta(PRESET_META)),
+  "presets",
+);
 
 /** The featured presets, in their `featured` order. */
 export function featured(presets: readonly Preset[] = PRESETS): Preset[] {

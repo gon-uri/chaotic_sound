@@ -4,9 +4,10 @@
  * chunks), so this text costs nothing on the first load. The rest is in strings.ts.
  */
 
+import { localized } from "../i18n/index.ts";
 import type { HintWords } from "./lock.ts";
 
-export const cs = {
+const en = {
   coupling: "Coupling",
   couplingTitle:
     "How hard the leader pulls this voice: κ pulls per loop (20 × Coupling²). Most pairs lock from about 30 %.",
@@ -48,3 +49,8 @@ export const cs = {
   ringProduct: "A × B",
   mixTitle: "0: input A alone · 1: the product 4·A·B",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type CouplingStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const cs = localized(en, "coupling");

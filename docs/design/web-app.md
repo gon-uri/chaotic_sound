@@ -117,6 +117,46 @@ the row of the control it drives; output ports sit on the right edge, beside the
   live data for the screens; `=always` without Play, `=slow` for slow trails),
   `?genericfaces` (every box with the generic face).
 
+## 4b. Words and languages (ADR 0030)
+
+Every word a visitor reads lives in a strings file, never in a component. The app speaks
+English and Spanish; the reader's language is fixed when the page loads.
+
+**Where words live**
+
+- The editor: `src/strings.ts`. Each feature has its own file: `ui/strings-coupling.ts`,
+  `learn/strings.ts`, `touch/`, `welcome/`, `pwa/`, `lessons/` (two files), `stage/`,
+  `presets/`, `share/`, and `i18n/strings.ts` for About and a few others.
+- Presets: `presets/meta.ts`. Lessons: `lessons/content/*.ts`.
+- Spanish sits beside each one, in a file of the same name ending in `.es.ts`. All of them
+  are gathered in `i18n/es.ts`.
+
+**To add a string**
+
+1. Add it to the English table: `const en = { …, myWord: "My word" }`.
+2. Use it: `t.myWord` (or the table's own name: `cs`, `ws`, `ps`…). Inside a component or
+   function, never in a module-level constant: the table is ready only once the language
+   pack has loaded.
+3. `npm run check` now fails in the Spanish sibling: add `myWord: "Mi palabra"`. Use the
+   words of `docs/design/spanish-glossary.md`.
+4. `npm test` checks that the Spanish is not empty, not identical to the English (except
+   for the allow-list in `test/i18n.test.ts`), and keeps every number and placeholder.
+
+A text with values is a function in both languages:
+``count: (n: number) => `${n} boxes` ``. Spanish may reorder the words, but must keep
+every value.
+
+**A new preset or lesson**: add its Spanish to `presets/meta.es.ts` or to
+`lessons/content/<lesson>.es.ts` (and `lessons/catalog.es.ts`). Until then it shows in
+English, and `npm test` names what is missing.
+
+**To add a language**: follow ADR 0030 ("How to add a language"). In short: one line in
+`i18n/language.ts`, a `*.xx.ts` beside each `*.es.ts`, an `i18n/xx.ts`, one line in
+`PACKS` (`i18n/index.ts`), and a test block.
+
+**To try a language**: add `?lang=es` or `?lang=en` to the address. The choice made with
+the switch (toolbar or welcome) is saved in the browser.
+
 ## 5. Open questions for the owner
 
 1. ~~Visual style~~: answered by the owner (early electronic or cyberpunk); see

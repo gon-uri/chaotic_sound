@@ -4,6 +4,8 @@
  * while the lessons themselves (content/) load with the rail, on first use.
  */
 
+import { deferred, PACK } from "../i18n/index.ts";
+
 export interface LessonMeta {
   id: string;
   title: string;
@@ -12,7 +14,7 @@ export interface LessonMeta {
   minutes: number;
 }
 
-export const LESSON_LIST: readonly LessonMeta[] = [
+const EN_LIST: readonly LessonMeta[] = [
   {
     id: "what-is-chaos",
     title: "What is chaos?",
@@ -50,6 +52,13 @@ export const LESSON_LIST: readonly LessonMeta[] = [
     minutes: 3,
   },
 ];
+
+/** The list in the reader's language (the pack's words by id; English for an id it lacks). */
+export const LESSON_LIST: readonly LessonMeta[] = deferred(
+  EN_LIST,
+  () => EN_LIST.map((l) => ({ ...l, ...PACK?.lessonList[l.id] })),
+  "lesson list",
+);
 
 export function lessonMeta(id: string): LessonMeta | undefined {
   return LESSON_LIST.find((l) => l.id === id);

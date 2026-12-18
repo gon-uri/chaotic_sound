@@ -28,6 +28,7 @@ import { useStageStore } from "./stageStore.ts";
 import { ts } from "./strings.ts";
 import { stageVoices, voiceLabel } from "./voices.ts";
 import "./stage.css";
+import { systemName as localSystemName } from "../i18n/strings.ts";
 
 /** The pointer and the display hide after this long without movement (ms). */
 const IDLE_MS = 3000;
@@ -43,7 +44,7 @@ function isSystem(name: string): boolean {
 
 function systemName(name: string): string {
   try {
-    return getSystem(name).displayName;
+    return localSystemName(getSystem(name));
   } catch {
     return name;
   }

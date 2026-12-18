@@ -7,6 +7,7 @@
 
 import { getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { shortSystemName } from "../../i18n/strings.ts";
 import { prepareCanvas, type Tokens, useTokens } from "../../learn/look.ts";
 import { heardVariable } from "../../learn/model.ts";
 import { PARAM_SYMBOLS } from "../../nodes/DynamicalBox.tsx";
@@ -116,7 +117,7 @@ export function OrbitStrip({
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
-        {rs.stripTitle} · {getSystem(system).displayName.split(/[ (]/)[0]}
+        {rs.stripTitle} · {shortSystemName(getSystem(system))}
         {computed < s.us.length && (
           <span className="lesson-widget-legend">{rs.stripComputing}</span>
         )}

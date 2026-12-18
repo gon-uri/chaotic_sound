@@ -1,0 +1,132 @@
+/* The language switch (ADR 0030): two small letters, drawn like the theme switch. */
+
+.lang-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.lang-switch button {
+  min-width: 24px;
+  height: 26px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+.lang-switch button:hover {
+  color: var(--ink);
+}
+.lang-switch button.on {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+@media (pointer: coarse) {
+  .lang-switch button {
+    min-width: 44px;
+    height: 38px;
+  }
+}
+
+.lang-button {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+.lang-check {
+  display: inline-block;
+  width: 1.2em;
+}
+
+/*
+ * Room in the toolbar. The language button took 40 px, and Spanish words are longer
+ * ("Lecciones", "Compartir", "Escenario", "Archivo"…). So the toolbar's words give way a
+ * little sooner than the breakpoints in styles/chrome.css, styles/touch.css and
+ * lessons/lessons-menu.css say: in English by up to 55 px, in Spanish (`:lang(es)`, from
+ * <html lang>) by up to 125 px. Each block repeats one of those rules at a wider width
+ * (with one more class: this file loads before styles.css, so it must be more specific);
+ * the end-to-end tests check every width from 390 to 1600 px in both languages. Touch
+ * screens are left out: there the tools fold into a drawer (styles/touch.css).
+ */
+@media (max-width: 1520px) and (not (pointer: coarse)) {
+  .toolbar .sh-label,
+  .toolbar .stage-button .stage-button-label,
+  .toolbar .atlas-label {
+    display: none;
+  }
+}
+@media (max-width: 1390px) and (not (pointer: coarse)) {
+  .toolbar .lesson-button-label {
+    display: none;
+  }
+}
+@media (max-width: 1335px) and (not (pointer: coarse)) {
+  .toolbar .tagline {
+    display: none;
+  }
+  .toolbar .record-button:not(.recording) .record-time {
+    display: none;
+  }
+}
+@media (max-width: 1262px) and (not (pointer: coarse)) {
+  header.toolbar,
+  .toolbar .transport {
+    gap: var(--space-2);
+  }
+  .toolbar .play-label {
+    display: none;
+  }
+  .toolbar .play-button {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (max-width: 1140px) and (not (pointer: coarse)) {
+  .toolbar .brand-text {
+    display: none;
+  }
+}
+
+@media (max-width: 1625px) and (not (pointer: coarse)) {
+  :lang(es) .toolbar .sh-label,
+  :lang(es) .toolbar .stage-button .stage-button-label,
+  :lang(es) .toolbar .atlas-label {
+    display: none;
+  }
+}
+@media (max-width: 1445px) and (not (pointer: coarse)) {
+  :lang(es) .lesson-button-label {
+    display: none;
+  }
+}
+@media (max-width: 1365px) and (not (pointer: coarse)) {
+  :lang(es) .tagline,
+  :lang(es) .record-button:not(.recording) .record-time {
+    display: none;
+  }
+}
+@media (max-width: 1320px) and (not (pointer: coarse)) {
+  :lang(es) .toolbar,
+  :lang(es) .transport {
+    gap: var(--space-2);
+  }
+  :lang(es) .play-label {
+    display: none;
+  }
+  :lang(es) .play-button {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+@media (max-width: 1185px) and (not (pointer: coarse)) {
+  :lang(es) .brand-text {
+    display: none;
+  }
+}

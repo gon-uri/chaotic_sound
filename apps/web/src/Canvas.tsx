@@ -46,6 +46,7 @@ import { cableId, deleteEdits } from "./editor/fragment.ts";
 import { isMutedInUi } from "./editor/mutes.ts";
 import { setPointer } from "./editor/pointer.ts";
 import { withShortcut } from "./editor/shortcuts.ts";
+import { xt } from "./i18n/strings.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
@@ -159,6 +160,7 @@ export function Canvas(): ReactNode {
           sourceHandle,
           target,
           targetHandle,
+          ariaLabel: xt.flow.edge(source, target),
           data: { signal: signalType(doc, c.from) },
           selected: selected.has(cableId(c.from, c.to)),
         };
@@ -283,6 +285,7 @@ export function Canvas(): ReactNode {
 
   return (
     <ReactFlow
+      ariaLabelConfig={flowLabels()}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -342,4 +345,23 @@ export function Canvas(): ReactNode {
       )}
     </ReactFlow>
   );
+}
+
+/** React Flow's screen-reader words in the reader's language (its keys are React Flow's own). */
+function flowLabels() {
+  const f = xt.flow;
+  return {
+    "node.a11yDescription.default": f.nodeHelp,
+    "node.a11yDescription.keyboardDisabled": f.nodeHelpKeys,
+    "node.a11yDescription.ariaLiveMessage": (p: { direction: string; x: number; y: number }) =>
+      f.nodeMoved(p.direction, p.x, p.y),
+    "edge.a11yDescription.default": f.edgeHelp,
+    "controls.ariaLabel": f.controls,
+    "controls.zoomIn.ariaLabel": f.zoomIn,
+    "controls.zoomOut.ariaLabel": f.zoomOut,
+    "controls.fitView.ariaLabel": f.fitView,
+    "controls.interactive.ariaLabel": f.interactive,
+    "minimap.ariaLabel": f.minimap,
+    "handle.ariaLabel": f.handle,
+  };
 }

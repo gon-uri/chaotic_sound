@@ -3,7 +3,9 @@
  * Spanish next). Components import `t` and never hard-code text.
  */
 
-export const t = {
+import { localized } from "./i18n/index.ts";
+
+const en = {
   appTitle: "chaotic_sound",
   wordmark: "CHAOTIC SOUND",
   tagline: "Make music with strange attractors",
@@ -343,6 +345,11 @@ export const t = {
   armedStatusTitle:
     "The letters play notes; ⌘ / Ctrl shortcuts, Space and the arrows still work. Click or press Esc to stop.",
 } as const;
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type AppStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const t = localized(en, "app");
 
 /** "control_sum" → "Control sum": a readable name for a type or parameter we do not know. */
 export function humanize(name: string): string {

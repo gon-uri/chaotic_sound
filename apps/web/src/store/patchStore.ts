@@ -20,6 +20,7 @@ import {
 } from "@chaotic-sound/engine";
 import type { ToWorklet } from "@chaotic-sound/engine/worklet/protocol";
 import { create } from "zustand";
+import { xt } from "../i18n/strings.ts";
 import { catalog, catalogDocument } from "./catalog.ts";
 
 const STORAGE_KEY = "chaotic-sound:patch";
@@ -308,7 +309,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     addBlock: (type, pos) => {
       const { doc } = get();
       if (type === "output" && doc.blocks.some((b) => b.type === "output")) {
-        set({ error: "A patch has exactly one Output box." });
+        set({ error: xt.oneOutput });
         return null;
       }
       const id = freshId(doc, type);

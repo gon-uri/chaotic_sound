@@ -1,6 +1,8 @@
 /** Every string of the touch, narrow-screen and accessibility work (ADR 0028). */
 
-export const tt = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   moreTools: "Tools",
   moreToolsTitle: "Show or hide the tools (File, Share, Atlas, theme, help…)",
   dock: "Quick controls",
@@ -54,3 +56,8 @@ export const tt = {
   orbitScreen: (system: string, axes: string) =>
     `${system}'s orbit, drawn in the ${axes} plane; it moves while the patch plays`,
 } as const;
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type TouchStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const tt = localized(en, "touch");

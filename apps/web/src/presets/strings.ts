@@ -1,6 +1,8 @@
 /** UI text of the preset gallery and the preset items of the File menu. */
 
-export const ps = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   presets: "Presets",
   browse: "Presets…",
   browseTitle: "Ready-made patches, with a picture and a hint each",
@@ -21,3 +23,8 @@ export const ps = {
   voices: (n: number) => (n === 1 ? "1 voice" : `${n} voices`),
   miniature: (system: string) => `The ${system} attractor`,
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type PresetStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ps = localized(en, "presetUi");

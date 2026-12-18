@@ -7,9 +7,10 @@
 
 import "./presets.css";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { xt } from "../i18n/strings.ts";
 import { useTokens } from "../learn/look.ts";
 import { loadPreset } from "./actions.ts";
-import { PRESETS, type Preset, tagsInUse, withTag } from "./catalog.ts";
+import { PRESETS, type Preset, tagLabel, tagsInUse, withTag } from "./catalog.ts";
 import { useGalleryStore } from "./galleryStore.ts";
 import { Miniature, systemName } from "./Miniature.tsx";
 import type { Tag } from "./meta.ts";
@@ -50,10 +51,10 @@ function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => v
         )}
       </div>
       <div className="pg-foot">
-        <ul className="pg-tags" aria-label="Tags">
+        <ul className="pg-tags" aria-label={xt.tags}>
           {p.tags.map((t) => (
             <li key={t} className="pg-tag">
-              {t}
+              {tagLabel(t)}
             </li>
           ))}
         </ul>
@@ -126,7 +127,7 @@ export function Gallery(): ReactNode {
               aria-pressed={tag === t}
               onClick={() => setTag(t)}
             >
-              {t ?? ps.all}
+              {t === null ? ps.all : tagLabel(t)}
             </button>
           ))}
           <span className="pg-count" aria-live="polite">

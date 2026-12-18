@@ -4,7 +4,9 @@
  * the rail. (The lessons' own words live in their files in content/, which are data.)
  */
 
-export const ls = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   button: "Lessons",
   buttonTitle: "Guided lessons: short stories that play the patch with you",
   menuLabel: "Lessons",
@@ -20,3 +22,8 @@ export const ls = {
   entryKicker: "Start here",
   loading: "Loading the lesson…",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type LessonMenuStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ls = localized(en, "lessonMenu");

@@ -12,16 +12,21 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "./theme.css";
 import "./styles.css";
+import { loadLanguage } from "./i18n/index.ts";
 import { registerPwa } from "./pwa/register.ts";
 import { startLinkLoading } from "./share/linkStart.ts";
 import { applyTheme, savedTheme } from "./theme.ts";
 
 applyTheme(savedTheme()); // before the first paint, so the page never flashes another theme
-startLinkLoading(); // a patch in the page address replaces the saved one
-registerPwa();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The reader's language pack first (Spanish readers only; English needs nothing), then the
+// rest, so that the first text anyone sees is already in their language (ADR 0030).
+void loadLanguage().then(() => {
+  startLinkLoading(); // a patch in the page address replaces the saved one
+  registerPwa();
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});
