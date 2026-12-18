@@ -1,0 +1,105 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.05
+      }
+    },
+    {
+      "id": "lead",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "observable_right": "z",
+        "tonality": 0.0
+      }
+    },
+    {
+      "id": "fol",
+      "type": "dynamical",
+      "params": {
+        "coupling": 0.8
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "range": "route",
+        "param": 0.5625,
+        "note": "A2"
+      }
+    },
+    {
+      "id": "sj",
+      "type": "dynamical",
+      "params": {
+        "system": "sprottjerk",
+        "range": "route",
+        "param": 0.95,
+        "pitch_lock": false,
+        "note": "E2"
+      }
+    },
+    {
+      "id": "rik",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "range": "route",
+        "note": "A3"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "tri.out",
+      "to": "lead.param"
+    },
+    {
+      "from": "lead.sync",
+      "to": "fol.drive"
+    },
+    {
+      "from": "lead.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "fol.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "chua.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "sj.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "rik.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

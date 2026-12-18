@@ -26,6 +26,7 @@ ROSSLER = SystemDef(
     initial_condition=(6.5134412, 0.4772013, 0.34164294),
     modulated_param="c",
     candidate_range=(3.0, 12.0),
+    route_interval=(2.5, 5.7),  # ADR 0033: c = 5.7 at knob 1 is the textbook value
     rhs=rossler_rhs,
     dysts_name="Rossler",
     period_hint=5.9086,

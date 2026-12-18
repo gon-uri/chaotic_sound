@@ -12,7 +12,7 @@
  * variable, level-normalized, so another box can follow this one.
  */
 
-import { type CatalogEntry, interpInto, type ObservableTable } from "../catalog.ts";
+import { type CatalogEntry, interpInto, type ObservableTable, type RangeName } from "../catalog.ts";
 import {
   dcBlock,
   dcBlockCoefficient,
@@ -272,8 +272,11 @@ export class Dynamical implements BlockRuntime {
     this.system = system;
     let entry: CatalogEntry;
     try {
-      entry = ctx.catalog.get(system.name);
-      entry.checkAgainst(system);
+      const full = ctx.catalog.get(system.name);
+      full.checkAgainst(system);
+      // spec v0.9 §4.2 "Range": the route's tables, or the chaotic range's. A system without
+      // a route plays its chaotic range for "route" (ADR 0033).
+      entry = full.forRange(params.range as RangeName);
     } catch (e) {
       throw blockError(id, (e as Error).message);
     }
@@ -504,6 +507,8 @@ export class Dynamical implements BlockRuntime {
       const period = this.pitchLock ? this.periodU[i]! : this.periodUnlocked;
       this.dtau[i] = (period * this.freq[i]!) / fs;
     }
+    // Route (spec v0.9 §4.2 step 4): p = interp(clip(u_s), u_grid, p table) instead.
+    if (e.paramTable !== null) interpInto(this.u, e.uGrid, e.paramTable, this.pValues, n);
 
     // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
     this.resets += this.advance(n, dIn, cIn);

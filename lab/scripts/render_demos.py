@@ -427,6 +427,23 @@ def ring_of_two() -> Patch:
     return p
 
 
+def route_to_chaos() -> Patch:
+    """One knob, the whole route to chaos (ADR 0033).
+
+    A 40 s ramp carries a Rössler voice from a period-1 loop through period 2 and 4 into
+    chaos, then holds at c = 5.7. The note (A2) holds the whole way; at the doublings a tone
+    one octave below it fades in, then two octaves below. Tonality is 0 so that the
+    sub-octaves are heard raw (the harmonic resynthesis keeps only the note's harmonics).
+    """
+    p = Patch()
+    p.add_block("modulator", "ramp", shape="ramp_up", period_s=40.0, mode="once")
+    p.add_block("dynamical", "ross", system="rossler", range="route", note="A2", tonality=0.0)
+    p.add_block("output", "out", volume=0.9)
+    p.connect("ramp.out", "ross.param")
+    p.connect("ross.out", "out.in")
+    return p
+
+
 KEYBOARD_MELODY = [
     (0.0, "noteOn", 57), (0.4, "noteOff", 57), (0.5, "noteOn", 60), (0.9, "noteOff", 60),
     (1.0, "noteOn", 64), (1.4, "noteOn", 62), (1.8, "noteOff", 62), (1.9, "noteOff", 64),
@@ -489,6 +506,9 @@ DEMOS: list[Demo] = [
          "Noise vs chaos: melodies from Noise rand and Lorenz x (at the y section), one clock",
          16.0, noise_or_chaos),
     Demo("23_ring_of_two", "Ring modulator: Lorenz A3 times Rössler E3", 12.0, ring_of_two),
+    Demo("24_route_to_chaos",
+         "Route to chaos: one ramp takes Rössler A2 through period doubling into chaos",
+         45.0, route_to_chaos),
 ]  # fmt: skip
 
 

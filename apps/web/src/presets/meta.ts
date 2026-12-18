@@ -209,6 +209,15 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Stop the fade (unplug the Ring mod's mix) and turn Mix by hand: 0 is the Lorenz alone, 100 % only the product.",
   },
   {
+    file: "24_route_to_chaos",
+    title: "Route to Chaos",
+    description: "One ramp takes Rössler from one loop through period doubling into chaos.",
+    tags: ["movement", "science"],
+    system: "rossler",
+    tryThis:
+      "Unplug the ramp and turn Param by hand: at a quarter a tone an octave below fades in, at half a second one.",
+  },
+  {
     file: "18_keyboard_voice",
     title: "Keyboard Voice",
     description: "The smallest playable patch: keys, an envelope, a Duffing voice, a room.",

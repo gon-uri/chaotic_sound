@@ -22,6 +22,7 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   modulator: { shape: "sine", period_s: 4, mode: "loop" },
   dynamical: {
     system: "rossler",
+    range: "chaos", // spec v0.9 §4.2 (ADR 0033)
     note: "A3",
     cents: 0,
     pitch_min: "A1",

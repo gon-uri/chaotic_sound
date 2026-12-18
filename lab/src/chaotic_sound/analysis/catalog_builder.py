@@ -24,6 +24,7 @@ variable changes the timbre, not the tuning.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import math
 from collections.abc import Callable
@@ -34,6 +35,19 @@ import numpy as np
 from numpy.typing import NDArray
 
 from chaotic_sound import __version__
+from chaotic_sound.analysis.route import (
+    KNOB_CHAOS,
+    KNOB_FIRST_DOUBLING,
+    KNOB_SECOND_DOUBLING,
+    KNOB_THIRD_DOUBLING,
+    Landmarks,
+    RoutePoint,
+    find_landmarks,
+    route_anchors,
+    route_param_table,
+    route_point,
+    scan_route,
+)
 from chaotic_sound.analysis.sweep import (
     DEFAULT_SETTINGS,
     SWEEP_SETTINGS,
@@ -44,12 +58,14 @@ from chaotic_sound.analysis.sweep import (
     ReferenceScale,
     analyze_point,
     choose_default,
+    continuation,
     hysteresis,
     reference_scale,
     select_playable_range,
     sweep,
 )
-from chaotic_sound.catalog import Catalog, CatalogEntry, ObservableTable
+from chaotic_sound.catalog import Catalog, CatalogEntry, ObservableTable, RouteTables
+from chaotic_sound.integrate import trajectory
 from chaotic_sound.systems.base import SystemDef
 
 DYSTS_COMMIT = "2a03f1ae7b0680b0470458783dcb4664660e131a"
@@ -107,6 +123,8 @@ class SystemBuild:
     table_results: list[PointResult]
     entry: CatalogEntry
     notes: list[str]
+    route: RouteBuild | None = None
+    """The route to chaos (ADR 0033), when the system has one; ``entry.route`` holds it."""
 
 
 def choose_tuning_observable(point: PointResult) -> str:
@@ -487,6 +505,8 @@ def build_catalog(
     """Build entries for ``systems`` and wrap them in a :class:`~chaotic_sound.catalog.Catalog`."""
     settings = settings or BuildSettings()
     builds = {s.name: build_system(s, settings, progress) for s in systems}
+    for b in builds.values():
+        add_route(b, settings, progress)
     metadata = {
         "generator": f"chaotic_sound {__version__}",
         "generated": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
@@ -495,3 +515,230 @@ def build_catalog(
     }
     catalog = Catalog(entries={k: b.entry for k, b in builds.items()}, metadata=metadata)
     return catalog, builds
+
+
+# --------------------------------------------------------------------------------------
+# The route to chaos (spec v0.9, ADR 0033)
+# --------------------------------------------------------------------------------------
+
+ROUTE_METHOD = "section_return_time"
+"""How the route's P(u) is measured (ADR 0033): the mean time between upward crossings of
+the tuning variable's mean, i.e. the time of one loop, which does not jump at a doubling."""
+ROUTE_SCAN_POINTS = 400
+
+
+@dataclass
+class RouteBuild:
+    """Everything produced while building one system's route (for the study and plots)."""
+
+    system: SystemDef
+    observable: str
+    scan: list[RoutePoint]
+    landmarks: Landmarks
+    anchors: tuple[NDArray[np.float64], NDArray[np.float64]]
+    table_results: list[PointResult]
+    hysteresis_values: list[float]
+    hysteresis_flags: list[bool]
+    counts: list[int]
+    route: RouteTables
+    notes: list[str]
+
+
+def _route_period(point: PointResult, observable: str, method: str) -> float:
+    stats = point.variables[observable]
+    if method == "section_return_time":
+        return stats.section_time
+    if method == "peak_centroid":
+        return stats.centroid_period
+    if method == "return_time":
+        return stats.return_time
+    raise ValueError(f"unknown route period method {method!r}")
+
+
+def build_route(
+    system: SystemDef,
+    observable: str,
+    settings: BuildSettings | None = None,
+    progress: Callable[[str], None] | None = None,
+    method: str = ROUTE_METHOD,
+    x_start: NDArray[np.float64] | None = None,
+) -> RouteBuild | None:
+    """Build the route tables of ``system`` (``None`` if it has no ``route_interval``).
+
+    1. A scan of :data:`ROUTE_SCAN_POINTS` values from ``start`` to ``end`` by continuation
+       counts the distinct section values (:func:`~chaotic_sound.analysis.route.scan_route`)
+       and :func:`~chaotic_sound.analysis.route.find_landmarks` locates the cascade.
+    2. :func:`~chaotic_sound.analysis.route.route_anchors` makes the knob map; p(u) is
+       sampled on the uniform 129-point grid (the anchors are grid nodes).
+    3. Each grid point is analysed like a catalog table point (``settings.tables``), by
+       continuation from knob 0 upward: P(u) by ``method``, and μ, σ, π, prominence of every
+       audible variable.
+    4. A hysteresis test (as for the chaotic range) sweeps every other grid point both ways;
+       a route that depends on the direction of travel is refused.
+    5. h_max = min P(u)/N, the bounding box and the initial condition (the period-1 orbit at
+       knob 0, the route's default) follow the chaotic range's rules.
+
+    ``x_start`` (default: the system's initial condition) seeds the first integration; pass
+    the chaotic entry's initial condition (Sprott's jerk escapes from dysts' point at the
+    route's start).
+    """
+    if system.route_interval is None:
+        return None
+    settings = settings or BuildSettings()
+    notes: list[str] = []
+
+    def say(msg: str) -> None:
+        notes.append(msg)
+        if progress is not None:
+            progress(f"[{system.name} route] {msg}")
+
+    start, end = system.route_interval
+    seed = system.initial_state() if x_start is None else np.array(x_start, dtype=np.float64)
+    first = route_point(system, start, seed, observable, system.period_hint)
+    if not first.bounded:
+        raise RuntimeError(f"{system.name}: the route's start escapes from x_start")
+    loop = first.loop_time
+    first = route_point(system, start, first.x_end, observable, loop)
+    say(f"loop time at {system.modulated_param} = {start:g}: {loop:.5g}; tuning on {observable}")
+    scan = scan_route(system, np.linspace(start, end, ROUTE_SCAN_POINTS), first.x_end,
+                      observable, loop)  # fmt: skip
+    marks = find_landmarks(system, scan, observable, loop)
+    say(f"landmarks: {marks}")
+    anchors = route_anchors(start, end, marks)
+    u_grid = np.linspace(0.0, 1.0, settings.table_points)
+    p_table = route_param_table(u_grid, anchors)
+
+    # Escape box: the larger spread of the two ends (the limit cycle at knob 0 is small).
+    spreads, centres = [], []
+    for r in (scan[0], scan[-1]):
+        params = system.params_array(**{system.modulated_param: r.value})
+        tr, _ = trajectory(system, params, r.x_end, dt=loop / 32, n_samples=32 * 200,
+                           h_max=loop / 256)  # fmt: skip
+        spreads.append(tr.std(axis=0))
+        centres.append(tr.mean(axis=0))
+    mean = 0.5 * (centres[0] + centres[1])
+    std = np.maximum(np.maximum(spreads[0], spreads[1]), 1e-9)
+    reference = ReferenceScale(period=loop, mean=mean, std=std)
+
+    results = continuation(system, p_table, reference, settings.tables, first.x_end)
+    if not all(r.bounded for r in results):
+        raise RuntimeError(f"{system.name}: the route leaves its bounds")
+    measured = np.array([_route_period(r, observable, method) for r in results])
+    curve, corrected = robust_period_curve(
+        measured, settings.period_median_window, settings.period_outlier_tolerance
+    )
+    counts = [r.count for r in scan_route(system, p_table, first.x_end, observable, loop)]
+
+    # Hysteresis: every other grid point, up from knob 0 and down from knob 1.
+    hyst_p = p_table[::2]
+    flags = hysteresis(
+        system, hyst_p, reference, settings.hysteresis, first.x_end, results[-1].x_end,
+        observable, lambda r: _route_period(r, observable, method),
+        std_tolerance=settings.hysteresis_std_tolerance,
+        period_tolerance=settings.hysteresis_period_tolerance,
+    )  # fmt: skip
+    if not all(flags):
+        bad = [float(v) for v, ok in zip(hyst_p, flags, strict=True) if not ok]
+        say(f"hysteresis at {[round(v, 6) for v in bad]}")
+        raise RuntimeError(f"{system.name}: the route depends on the direction of travel")
+
+    observables = {
+        var: ObservableTable(
+            mean=np.array([r.variables[var].mean for r in results]),
+            std=np.array([r.variables[var].std for r in results]),
+            peak=np.array([r.variables[var].peak for r in results]),
+            prominence=np.array([r.variables[var].prominence for r in results]),
+        )
+        for var in system.audio_variables
+    }
+    lo = np.full(system.dim, -1.0)
+    hi = np.full(system.dim, 2.0 * math.pi + 1.0)
+    for var in system.audio_variables:
+        i = system.variable_index(var)
+        vmin = min(r.variables[var].minimum for r in results)
+        vmax = max(r.variables[var].maximum for r in results)
+        span = vmax - vmin
+        lo[i] = vmin - settings.bounds_expansion * span
+        hi[i] = vmax + settings.bounds_expansion * span
+    x0 = first.x_end.copy()
+    for i in system.phase_indices:
+        x0[i] = x0[i] % (2.0 * math.pi)
+
+    ua, pa = anchors
+
+    def knob_of(p: float) -> float:
+        order = np.argsort(pa)
+        return float(np.interp(p, pa[order], ua[order]))
+
+    landmarks: dict[str, Any] = {
+        "first_doubling": {"u": KNOB_FIRST_DOUBLING, "p": marks.first_doubling},
+        "second_doubling": {"u": KNOB_SECOND_DOUBLING, "p": marks.second_doubling},
+        "third_doubling": {"u": KNOB_THIRD_DOUBLING, "p": marks.third_doubling},
+        "chaos": {"u": KNOB_CHAOS, "p": marks.chaos},
+    }
+    if marks.period3 is not None:
+        w0, w1 = marks.period3
+        landmarks["period3"] = {"u": [knob_of(w0), knob_of(w1)], "p": [w0, w1]}
+    lyap = [r.lyapunov * float(c) for r, c in zip(results, curve, strict=True)]
+    info: dict[str, Any] = {
+        "interval": [start, end],
+        "anchors": {"u": ua.tolist(), "p": pa.tolist()},
+        "section_counts": counts,
+        "lyapunov_per_period": lyap,
+        "period_measured": measured.tolist(),
+        "period_corrected_indices": corrected,
+        "period_by_method": {
+            m: [_route_period(r, observable, m) for r in results]
+            for m in ("section_return_time", "peak_centroid", "return_time")
+        },
+        "build_log": notes,
+    }
+    route = RouteTables(
+        u_grid=u_grid,
+        p_table=p_table,
+        u_default=0.0,
+        period_table=curve,
+        period_method=method,
+        period_observable=observable,
+        observables=observables,
+        h_max=float(np.min(curve)) / settings.steps_per_period,
+        steps_per_period=settings.steps_per_period,
+        bounds_lo=lo,
+        bounds_hi=hi,
+        initial_condition=x0,
+        landmarks=landmarks,
+        info=info,
+    )
+    say(f"P(u) in [{curve.min():.5g}, {curve.max():.5g}]; counts {counts[0]} → {counts[-1]}")
+    return RouteBuild(
+        system=system, observable=observable, scan=scan, landmarks=marks, anchors=anchors,
+        table_results=results, hysteresis_values=[float(v) for v in hyst_p],
+        hysteresis_flags=flags, counts=counts, route=route, notes=notes,
+    )  # fmt: skip
+
+
+def with_route(entry: CatalogEntry, route: RouteTables | None) -> CatalogEntry:
+    """``entry`` with its ``route`` replaced (every other field unchanged)."""
+    return dataclasses.replace(entry, route=route)
+
+
+def route_for_entry(
+    system: SystemDef,
+    entry: CatalogEntry,
+    settings: BuildSettings | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> RouteBuild | None:
+    """:func:`build_route` for a catalog entry: tuned on its observable, from its state."""
+    return build_route(system, entry.period_observable, settings, progress,
+                       x_start=entry.initial_condition)  # fmt: skip
+
+
+def add_route(
+    build: SystemBuild,
+    settings: BuildSettings | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> None:
+    """Build ``build``'s route (if its system has one) and attach it to its entry."""
+    build.route = route_for_entry(build.system, build.entry, settings, progress)
+    if build.route is not None:
+        build.entry = with_route(build.entry, build.route.route)

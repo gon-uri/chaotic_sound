@@ -7,7 +7,10 @@ engine. Per system it holds:
 - on a grid of u values: the system's characteristic period P(u) (system time), and for each
   audible variable its mean μ(u), standard deviation σ(u) and robust peak π(u) (the 99.9th
   percentile of |x − μ|);
-- the integration resolution ``h_max``, a safety bounding box and the initial condition.
+- the integration resolution ``h_max``, a safety bounding box and the initial condition;
+- (spec v0.9, ADR 0033) for systems with a period-doubling cascade, a ``route`` object: the
+  same kind of tables for the route to chaos, on their own u grid, with a monotone table
+  p(u) instead of the linear map, and the knob positions of the route's landmarks.
 
 This module only reads, writes and interpolates catalogs; producing one is the job of
 :mod:`chaotic_sound.analysis.catalog_builder`.
@@ -78,6 +81,78 @@ class ObservableTable:
         )
 
 
+RANGES = ("chaos", "route")
+"""Values of a Dynamical box's ``range`` setting (spec §4.2, ADR 0033)."""
+
+
+@dataclass(frozen=True)
+class RouteTables:
+    """The route to chaos of one system (spec v0.9 §4.2 and §7, ADR 0033).
+
+    The knob u ∈ [0, 1] maps onto the parameter through ``p_table`` (monotone, interpolated
+    linearly on ``u_grid``) instead of the chaotic range's linear map. Knob 0 is a period-1
+    limit cycle, knob 1 lies inside chaos. Every other table plays the role of the entry's
+    own table of the same name.
+    """
+
+    u_grid: NDArray[np.float64]
+    p_table: NDArray[np.float64]
+    """p(u) on ``u_grid``: strictly monotone (increasing or decreasing)."""
+    u_default: float
+    period_table: NDArray[np.float64]
+    period_method: PeriodMethod
+    period_observable: str
+    observables: dict[str, ObservableTable]
+    h_max: float
+    steps_per_period: int
+    bounds_lo: NDArray[np.float64]
+    bounds_hi: NDArray[np.float64]
+    initial_condition: NDArray[np.float64]
+    landmarks: dict[str, Any]
+    """Knob positions ``u`` and parameter values ``p`` of ``first_doubling``,
+    ``second_doubling``, ``third_doubling``, ``chaos`` and (when inside) ``period3``, whose
+    ``u`` and ``p`` are ``[start, end]`` pairs."""
+    info: dict[str, Any] = field(default_factory=dict, compare=False)
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-ready representation."""
+        return {
+            "u_grid": self.u_grid.tolist(),
+            "p": self.p_table.tolist(),
+            "u_default": self.u_default,
+            "period": self.period_table.tolist(),
+            "period_method": self.period_method,
+            "period_observable": self.period_observable,
+            "observables": {k: v.to_dict() for k, v in self.observables.items()},
+            "h_max": self.h_max,
+            "steps_per_period": self.steps_per_period,
+            "bounds": {"lo": self.bounds_lo.tolist(), "hi": self.bounds_hi.tolist()},
+            "initial_condition": self.initial_condition.tolist(),
+            "landmarks": self.landmarks,
+            "info": self.info,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> RouteTables:
+        """Inverse of :meth:`to_dict`."""
+        return cls(
+            u_grid=_arr(d["u_grid"]),
+            p_table=_arr(d["p"]),
+            u_default=float(d["u_default"]),
+            period_table=_arr(d["period"]),
+            period_method=str(d["period_method"]),
+            period_observable=str(d["period_observable"]),
+            observables={k: ObservableTable.from_dict(v) for k, v in d["observables"].items()},
+            h_max=float(d["h_max"]),
+            steps_per_period=int(d["steps_per_period"]),
+            bounds_lo=_arr(d["bounds"]["lo"]),
+            bounds_hi=_arr(d["bounds"]["hi"]),
+            initial_condition=_arr(d["initial_condition"]),
+            landmarks=dict(d["landmarks"]),
+            info=dict(d.get("info", {})),
+        )
+
+
 @dataclass(frozen=True)
 class CatalogEntry:
     """Everything an engine needs to run one system (spec §4.2)."""
@@ -106,15 +181,66 @@ class CatalogEntry:
     bounds_hi: NDArray[np.float64]
     initial_condition: NDArray[np.float64]
     info: dict[str, Any] = field(default_factory=dict, compare=False)
+    route: RouteTables | None = None
+    """The route to chaos (ADR 0033), or ``None`` for a system without one."""
+    param_table: NDArray[np.float64] | None = field(default=None, compare=False)
+    """Only in the view :meth:`for_range` returns for the route: p(u) on ``u_grid``."""
+    knob_default: float | None = field(default=None, compare=False)
+    """Only in the route view: the knob's default position (else derived from p_default)."""
 
     @property
     def u_default(self) -> float:
         """Knob position of the default parameter value."""
+        if self.knob_default is not None:
+            return self.knob_default
         return (self.p_default - self.p_min) / (self.p_max - self.p_min)
 
     def param_value(self, u: ArrayLike) -> NDArray[np.float64]:
-        """Map knob values u ∈ [0, 1] linearly onto [p_min, p_max] (spec §4.2 step 2)."""
+        """Map knob values u ∈ [0, 1] onto the parameter (spec §4.2 step 4).
+
+        Linearly onto [p_min, p_max]; in the route view, by interpolating ``param_table``.
+        """
+        if self.param_table is not None:
+            return self._interp(u, self.param_table)
         return self.p_min + np.clip(_arr(u), 0.0, 1.0) * (self.p_max - self.p_min)
+
+    def for_range(self, range_name: str) -> CatalogEntry:
+        """Return the tables a Dynamical box plays with ``range = range_name`` (spec §4.2).
+
+        ``"chaos"``, or ``"route"`` for a system without a route, is this entry itself.
+        ``"route"`` gives a view whose tables, knob map, ``h_max``, bounds, initial condition
+        and default knob are the route's; the name, parameter, default observable and default
+        coupling stay the entry's.
+        """
+        if range_name not in RANGES:
+            raise ValueError(f"range must be one of {RANGES}, got {range_name!r}")
+        r = self.route
+        if range_name == "chaos" or r is None:
+            return self
+        p0 = float(np.interp(r.u_default, r.u_grid, r.p_table))
+        return CatalogEntry(
+            name=self.name,
+            param=self.param,
+            p_min=float(np.min(r.p_table)),
+            p_max=float(np.max(r.p_table)),
+            p_default=p0,
+            p_reference=self.p_reference,
+            u_grid=r.u_grid,
+            period_table=r.period_table,
+            period_method=r.period_method,
+            period_observable=r.period_observable,
+            observables=r.observables,
+            default_observable=self.default_observable,
+            default_coupling=self.default_coupling,
+            h_max=r.h_max,
+            steps_per_period=r.steps_per_period,
+            bounds_lo=r.bounds_lo,
+            bounds_hi=r.bounds_hi,
+            initial_condition=r.initial_condition,
+            info=r.info,
+            param_table=r.p_table,
+            knob_default=r.u_default,
+        )
 
     def _interp(self, u: ArrayLike, table: NDArray[np.float64]) -> NDArray[np.float64]:
         return np.interp(np.clip(_arr(u), 0.0, 1.0), self.u_grid, table)
@@ -171,6 +297,15 @@ class CatalogEntry:
             problems.append("period table must be finite and positive")
         if not (self.p_min < self.p_max and self.p_min <= self.p_default <= self.p_max):
             problems.append("p_min < p_max and p_min ≤ p_default ≤ p_max are required")
+        if self.param_table is not None:
+            steps = np.diff(self.param_table)
+            if self.param_table.shape != g.shape or not (np.all(steps > 0) or np.all(steps < 0)):
+                problems.append("the route's p table must match u_grid and be monotone")
+        if self.route is not None:
+            try:
+                self.for_range("route").check_against(system)
+            except ValueError as err:
+                problems.append(f"route: {err}")
         if problems:
             raise ValueError(f"catalog entry {self.name!r}: " + "; ".join(problems))
 
@@ -195,6 +330,7 @@ class CatalogEntry:
             "bounds": {"lo": self.bounds_lo.tolist(), "hi": self.bounds_hi.tolist()},
             "initial_condition": self.initial_condition.tolist(),
             "info": self.info,
+            **({} if self.route is None else {"route": self.route.to_dict()}),
         }
 
     @classmethod
@@ -220,6 +356,7 @@ class CatalogEntry:
             bounds_hi=_arr(d["bounds"]["hi"]),
             initial_condition=_arr(d["initial_condition"]),
             info=dict(d.get("info", {})),
+            route=RouteTables.from_dict(d["route"]) if "route" in d else None,
         )
 
 

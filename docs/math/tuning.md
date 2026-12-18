@@ -297,8 +297,7 @@ drive is exact. Hence the method-specific estimator.
 - **Perception.** All the pitch numbers above are signal measures. Listening tests are still
   needed, especially for weakly pitched variables such as Lorenz x and y (prominence below
   0.1 across the range).
-- **Route to chaos** (future). Lock to the mean loop time (the return time). It stays
-  continuous through period doubling, so the note holds while sub-octaves appear.
+- **Route to chaos**: done in v0.9, see §9.
 
 ## 8. Reproduce
 
@@ -308,3 +307,55 @@ caffeinate -is uv run python scripts/build_catalog.py   # ≈ 2 min: catalog + f
 uv run python scripts/render_demos.py                   # WAVs + spectrograms + report
 uv run pytest -q                                        # 231 tests, incl. tuning accuracy
 ```
+
+## 9. The route to chaos (spec v0.9, ADR 0033)
+
+With `range = "route"` a Dynamical box plays a second set of tables: a stretch of the
+parameter that starts on a period-1 limit cycle and crosses the period-doubling cascade
+into chaos (`docs/studies/route-to-chaos.md`). Everything in §1–§5 applies with three
+changes.
+
+**The period is the loop time.** On a period-n orbit the true period is n loops, and it
+doubles at every bifurcation; tuning on it would drop the note an octave each time. The
+route's P(u) is instead the mean time between upward crossings of the tuning variable's
+mean μ (a Poincaré section; `section_return_time` in `analysis/spectrum.py`):
+
+  P(u) = (t_last − t_first) / (number of crossings − 1),
+
+with each crossing time found by linear interpolation. On a period-n orbit this is the
+true period over n, exactly; it is continuous through each doubling (the split starts
+infinitesimally) and defined in chaos. So with k = P(u)·f₀ the component at f₀ stays put,
+and a doubling adds lines at f₀/2 (then f₀/4, …) that fade in from silence. The peak
+centroid (§2) and the mean time between maxima agree with it within 2.3 cents on all three
+routes; the note holds within 0.1 cent while the orbit is periodic.
+
+**The knob map is a table.** u ↦ p goes through the route's `p` table on `u_grid` (129
+points) instead of the linear map of §4. The builder places anchors at the landmarks and
+interpolates linearly in p between them:
+
+| knob u | 0 | 0.25 | 0.5 | 0.625 | 0.75 | 108/128 … 116/128 | 1 |
+|---|---|---|---|---|---|---|---|
+| p | start | 1st doubling | 2nd | 3rd | chaos | period-3 window ± 15 % | end |
+
+**Finding the landmarks.** Along a continuation scan (300 transient loops, 256 recorded,
+64 samples per loop) the section values are the maxima of the tuning variable above μ; the
+count of distinct values (tolerance 2·10⁻³ of the range, capped at 64) is 1, 2, 4, 8 on a
+period-1, 2, 4, 8 orbit and large in chaos. The doublings are the first values with
+count ≥ 2, 4, 8, chaos the first with count > 32, each refined by 14 bisection steps with
+1500 transient loops. The period-3 window is the stretch past chaos with count 3. Then the
+builder runs the usual pipeline on the 129 grid points (continuation, robust P curve,
+level tables, hysteresis, bounds, an initial condition on the cycle at knob 0) and checks
+the counts against the layout above: 1 up to 0.25, 2 up to 0.5, 4 up to 0.625.
+
+| System | route | 1st | 2nd | 3rd | chaos | period-3 window | P (system time) |
+|---|---|---|---|---|---|---|---|
+| Rössler | c 2.5 → 5.7 | 2.8328 | 3.8383 | 4.1281 | 4.2058 | 5.1850–5.3797 | 5.749–5.856 |
+| Chua (y) | α 12.6 → 14.05 | 13.1415 | 13.5789 | 13.6695 | 13.7159 | 13.9168–13.9201 | 1.4916–1.5312 |
+| Sprott's jerk | μ 2.16 → 2.0265 | 2.1259 | 2.0713 | 2.0606 | 2.0574 | 2.03005–2.02909 | 11.76–12.135 |
+
+Lorenz and Duffing have a cascade, but it starts with a symmetry-breaking bifurcation:
+the orbit lands on one of two mirror-image cycles, and its x and y are off-centre by a
+random sign. They have no route for now.
+
+Reproduce: `caffeinate -is uv run python scripts/build_catalog.py` (the routes are part of
+it; `--route-only` rebuilds only them) and `uv run python scripts/studies/route.py`.
