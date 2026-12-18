@@ -15,6 +15,7 @@ import { usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
+import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
@@ -61,11 +62,13 @@ function StatusBar(): ReactNode {
   return (
     <footer className="statusbar">
       <span className={`status-led${playing ? " on" : ""}`} aria-hidden="true" />
-      <span>{playing ? `${sampleRate ?? ""} ${t.sampleRate}` : t.audioStartHint}</span>
+      <span className={playing ? undefined : "status-hint"}>
+        {playing ? `${sampleRate ?? ""} ${t.sampleRate}` : t.audioStartHint}
+      </span>
       <span className="status-sep" aria-hidden="true">
         ·
       </span>
-      <span>
+      <span className="status-counts">
         {boxes} {t.statusBoxes} · {cables} {t.statusCables}
       </span>
       <ArmedIndicator />
@@ -123,6 +126,7 @@ export function App(): ReactNode {
         </main>
         <StatusBar />
         <Toasts />
+        <TouchLayer />
         <QuickAdd />
         <LearnMoreSlot />
         <About />

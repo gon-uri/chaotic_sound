@@ -51,6 +51,9 @@ import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
 import { boxName, t } from "./strings.ts";
+import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
+import { cancelTap } from "./touch/portActions.ts";
+import { useFocusGesture } from "./touch/useFocusGesture.ts";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
 function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
@@ -83,6 +86,8 @@ export function Canvas(): ReactNode {
   const minimap = useEditorStore((s) => s.minimap);
   const { fitView } = useReactFlow();
   const openPalette = usePaletteOpener();
+  // Touch screens: double-tap a box to zoom it to the screen, tap outside to zoom back.
+  const focus = useFocusGesture();
   useEffect(() => {
     if (loads === 0) return;
     // Wait one frame so React Flow has measured the new boxes.
@@ -239,13 +244,28 @@ export function Canvas(): ReactNode {
     [],
   );
 
-  // Double-click on the bare canvas: quick add at that spot.
+  // Double-click on the bare canvas: quick add at that spot. (On a touch screen a double
+  // tap on the canvas fits the patch instead: there the + button adds.)
   const onDoubleClick = useCallback(
     (e: ReactMouseEvent) => {
       if (!(e.target as Element).classList.contains("react-flow__pane")) return;
+      if (matches(COARSE_QUERY)) return;
       openPalette({ x: e.clientX, y: e.clientY });
     },
     [openPalette],
+  );
+
+  // A tap or click on the bare canvas: give up a cable started by a tap, or leave a
+  // focused box (touch screens).
+  const onPaneClick = useCallback(
+    (e: ReactMouseEvent) => {
+      if (useEditorStore.getState().pending !== null) {
+        cancelTap();
+        return;
+      }
+      if (matches(COARSE_QUERY) || matches(COMPACT_QUERY)) focus.onPaneTap(e);
+    },
+    [focus],
   );
 
   return (
@@ -262,6 +282,10 @@ export function Canvas(): ReactNode {
       isValidConnection={isValidConnection}
       onDelete={onDelete}
       onDoubleClick={onDoubleClick}
+      onPaneClick={onPaneClick}
+      onNodeClick={focus.onNodeTap}
+      // Cables are made by our own tap-to-connect (touch/connect.ts), not React Flow's.
+      connectOnClick={false}
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
       onPointerLeave={() => setPointer(null)}
       zoomOnDoubleClick={false}

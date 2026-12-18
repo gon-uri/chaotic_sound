@@ -11,7 +11,7 @@ import {
   withoutDefaults,
 } from "@chaotic-sound/engine";
 import { useReactFlow } from "@xyflow/react";
-import { Fragment, type ReactNode, useRef } from "react";
+import { Fragment, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { togglePlay, useAudioStore } from "./audio/engineBridge.ts";
 import { toggleRecording, useRecorderStore } from "./audio/recorder.ts";
 import { RECORD_CAP_S } from "./audio/recording.ts";
@@ -26,6 +26,8 @@ import { boxSize, defaultPatch, freeSpot, usePatchStore } from "./store/patchSto
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { THEMES } from "./theme.ts";
+import { useCoarse } from "./touch/layout.ts";
+import { tt } from "./touch/strings.ts";
 import { formatElapsed } from "./ui/format.ts";
 import { prefersReducedMotion } from "./ui/frameLoop.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
@@ -172,8 +174,46 @@ function ThemeSwitch(): ReactNode {
   );
 }
 
+/**
+ * On a compact screen (touch/layout.ts) the tools fold away: this button shows or hides
+ * them, in rows under the header (styles/touch.css). They stay the same elements on every
+ * screen, only their place changes. A tap outside the header folds them again.
+ */
+function useDrawer(header: RefObject<HTMLElement | null>) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent): void => {
+      const target = e.target as Element;
+      // A menu opened from the drawer (File, Help…) is a popover in <body>: it counts as inside.
+      if (header.current?.contains(target) || target.closest?.(".popover")) return;
+      setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, [open, header]);
+  return [open, setOpen] as const;
+}
+
+function HelpItems(): ReactNode {
+  // On a touch screen the touch gestures come first; the keyboard line is for everyone.
+  const coarse = useCoarse();
+  const items = coarse
+    ? [...tt.touchHelpItems, ...t.helpItems, ...tt.keyboardHelpItems]
+    : [...t.helpItems, ...tt.keyboardHelpItems];
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function Toolbar(): ReactNode {
   const { screenToFlowPosition } = useReactFlow();
+  const header = useRef<HTMLElement>(null);
+  const [drawer, setDrawer] = useDrawer(header);
   const playing = useAudioStore((s) => s.playing);
   const canUndo = usePatchStore((s) => s.past.length > 0);
   const canRedo = usePatchStore((s) => s.future.length > 0);
@@ -206,7 +246,7 @@ export function Toolbar(): ReactNode {
   };
 
   return (
-    <header className="toolbar">
+    <header ref={header} className="toolbar" data-drawer={drawer ? "open" : undefined}>
       <div className="brand">
         <LorenzMark playing={playing} reduced={prefersReducedMotion()} />
         <div className="brand-text">
@@ -215,7 +255,20 @@ export function Toolbar(): ReactNode {
         </div>
       </div>
 
-      <nav className="tools" aria-label={t.file}>
+      {/* Shown only on compact screens (styles/touch.css). */}
+      <button
+        type="button"
+        className="tool icon drawer-toggle"
+        aria-expanded={drawer}
+        aria-controls="toolbar-tools toolbar-app-tools"
+        aria-label={tt.moreTools}
+        title={tt.moreToolsTitle}
+        onClick={() => setDrawer(!drawer)}
+      >
+        <span aria-hidden="true">{drawer ? "✕" : "☰"}</span>
+      </button>
+
+      <nav id="toolbar-tools" className="tools" aria-label={t.file}>
         <MenuButton
           label={<>＋ {t.add}</>}
           className="tool accent"
@@ -324,7 +377,7 @@ export function Toolbar(): ReactNode {
 
       <Transport />
 
-      <div className="app-tools">
+      <div id="toolbar-app-tools" className="app-tools">
         <ShareTools />
         <StageButton />
         <LessonButton />
@@ -332,6 +385,8 @@ export function Toolbar(): ReactNode {
           type="button"
           className="tool atlas-button"
           title={t.atlasTitle}
+          // The word may be hidden on a narrow screen: the name stays.
+          aria-label={t.atlas}
           onClick={() => useUiStore.getState().setAtlas(true)}
         >
           <span aria-hidden="true">◎</span>
@@ -352,11 +407,7 @@ export function Toolbar(): ReactNode {
           {() => (
             <>
               <h2>{t.helpTitle}</h2>
-              <ul>
-                {t.helpItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <HelpItems />
               <p className="legend">
                 <span className="legend-cable audio" /> {t.signalAudio}
                 <span className="legend-cable control" /> {t.signalControl}

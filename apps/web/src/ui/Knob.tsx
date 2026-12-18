@@ -2,7 +2,8 @@
  * A rotary knob (SVG).
  *
  * - Drag up or down to turn it (Shift = fine), or use the mouse wheel, or the keyboard
- *   (arrows, Page Up/Down, Home, End) when it has focus. Double-click resets the default.
+ *   (arrows, Page Up/Down, Home, End) when it has focus. Double-click resets the default;
+ *   on a touch screen, a double tap does (ADR 0028).
  * - Click the readout to type an exact value (when the knob knows how to parse it).
  * - When a cable drives the knob's input, the cable's value replaces the knob's (spec §3):
  *   the knob then shows the live value as an arc in the cable's colour, and the hand-set
@@ -69,6 +70,10 @@ export interface KnobProps {
 }
 
 const R_ARC = 16;
+/** Two taps closer than this are a double tap. */
+const DOUBLE_TAP_MS = 320;
+/** A finger that moves less than this is tapping, not turning. */
+const TAP_SLOP_PX = 3;
 const R_BODY = 11.5;
 
 export function Knob(props: KnobProps): ReactNode {
@@ -108,7 +113,7 @@ export function Knob(props: KnobProps): ReactNode {
   // Wheel: React registers wheel listeners as "passive" (they cannot cancel scrolling), so
   // we add our own listener with { passive: false } to keep the page from scrolling.
   useEffect(() => {
-    const el = rootRef.current?.querySelector<SVGSVGElement>(".knob-dial");
+    const el = rootRef.current?.querySelector<HTMLDivElement>(".knob-focus");
     if (!el) return;
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
@@ -150,24 +155,37 @@ export function Knob(props: KnobProps): ReactNode {
 
   // Pointer dragging. `setPointerCapture` keeps sending pointer events to the knob even
   // when the pointer leaves it, so a drag never "drops" the knob.
-  const drag = useRef<{ y: number; n: number } | null>(null);
-  const onPointerDown = (e: PointerEvent<SVGSVGElement>): void => {
+  // `moved` tells a drag from a tap; `lastTap` is when the last tap ended (double tap).
+  const drag = useRef<{ y: number; n: number; y0: number; moved: boolean } | null>(null);
+  const lastTap = useRef(0);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return;
+    e.currentTarget.focus();
+    // A finger or a pen: a second tap soon after a first one resets the knob. (A mouse has
+    // the browser's own double-click, below.) `pointerType` says what made the event.
+    if (e.pointerType !== "mouse" && e.timeStamp - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      drag.current = null;
+      props.onReset();
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
-    e.currentTarget.parentElement?.focus();
-    drag.current = { y: e.clientY, n };
+    drag.current = { y: e.clientY, n, y0: e.clientY, moved: false };
   };
-  const onPointerMove = (e: PointerEvent<SVGSVGElement>): void => {
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
     if (!d) return;
     const next = dragNorm(d.n, d.y - e.clientY, e.shiftKey);
     // Move the reference point each event, so pressing Shift mid-drag changes the speed
     // from here on instead of jumping.
-    drag.current = { y: e.clientY, n: next };
-    setNorm(next);
+    const moved = d.moved || Math.abs(e.clientY - d.y0) > TAP_SLOP_PX;
+    drag.current = { ...d, y: e.clientY, n: next, moved };
+    if (moved) setNorm(next);
   };
-  const endDrag = (): void => {
+  const endDrag = (e: PointerEvent<HTMLDivElement>): void => {
+    const d = drag.current;
     drag.current = null;
+    if (d && !d.moved && e.type === "pointerup") lastTap.current = e.timeStamp;
   };
   const onKeyDown = (e: KeyboardEvent): void => {
     const next = keyNorm(currentNorm(), e.key, e.shiftKey);
@@ -185,7 +203,7 @@ export function Knob(props: KnobProps): ReactNode {
   return (
     <div
       ref={rootRef}
-      className={`knob nodrag nowheel${driven ? " driven" : ""}`}
+      className={`knob nodrag nopan nowheel${driven ? " driven" : ""}`}
       data-signal={live?.signal}
     >
       {/* The dial and its ticks. The ticks are buttons of their own, so they sit beside the
@@ -202,17 +220,19 @@ export function Knob(props: KnobProps): ReactNode {
           aria-valuenow={value}
           aria-valuetext={valueText}
           onKeyDown={onKeyDown}
+          // The pointer handlers sit on the dial's wrapper, which grows on touch screens
+          // (a larger hit area: styles/controls.css), not on the drawing itself.
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onDoubleClick={() => props.onReset()}
         >
           <svg
             className="knob-dial"
             viewBox="0 0 44 44"
             width={size}
             height={size}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onDoubleClick={() => props.onReset()}
             aria-hidden="true"
           >
             <path className="knob-track" d={arcPath(c, c, R_ARC, 0, 1)} />
@@ -255,6 +275,9 @@ export function Knob(props: KnobProps): ReactNode {
             className="knob-input"
             // biome-ignore lint/a11y/noAutofocus: the user just clicked the readout to type
             autoFocus
+            // A phone shows its number keyboard (with a minus and a point) for this field.
+            inputMode="decimal"
+            enterKeyHint="done"
             defaultValue={valueText.replace(/^.*= /, "")}
             aria-labelledby={labelId}
             onKeyDown={(e) => {

@@ -53,6 +53,15 @@ export interface EditorState {
   exportProgress: number | null;
   /** The Help panel (with the cheat sheet), opened by its button or the ? key. */
   helpOpen: boolean;
+  /**
+   * Tap to connect (touch/connect.ts): the port tapped first, waiting for a second tap.
+   * Its candidates are in `candidates`.
+   */
+  pending: CableStart | null;
+  /** The port whose "Connect to…" menu is open (keyboard and screen readers), or null. */
+  portMenu: CableStart | null;
+  setPending: (start: CableStart | null, candidates?: ReadonlySet<string>) => void;
+  setPortMenu: (start: CableStart | null) => void;
   setHelpOpen: (open: boolean) => void;
   setSelection: (ids: Iterable<string>) => void;
   /** Add or remove one id (React Flow reports selection changes one at a time). */
@@ -99,6 +108,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   expanded: new Set(),
   exportProgress: null,
   helpOpen: false,
+  pending: null,
+  portMenu: null,
+  setPending: (start, candidates) => set({ pending: start, candidates: candidates ?? new Set() }),
+  setPortMenu: (start) => set({ portMenu: start }),
   setHelpOpen: (open) => set({ helpOpen: open }),
   setSelection: (ids) => set({ selection: new Set(ids) }),
   toggleSelected: (id, on) => set((s) => ({ selection: withMember(s.selection, id, on) })),
@@ -137,5 +150,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
 // A new patch (New, Open, a preset, a shared link) starts with nothing selected or soloed.
 usePatchStore.subscribe((s, prev) => {
-  if (s.loads !== prev.loads) useEditorStore.setState({ selection: new Set(), solo: new Set() });
+  if (s.loads !== prev.loads) {
+    useEditorStore.setState({
+      selection: new Set(),
+      solo: new Set(),
+      pending: null,
+      portMenu: null,
+      candidates: new Set(),
+    });
+  }
 });
