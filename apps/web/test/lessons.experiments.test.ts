@@ -19,6 +19,7 @@ import catalogJson from "../../../catalog/systems.json";
 import { startWatch, tick, type World } from "../src/lessons/conditions.ts";
 import { LESSONS } from "../src/lessons/content/index.ts";
 import type { Condition } from "../src/lessons/format.ts";
+import { LADDER, levelOf, type Regime, regimeAt, routeMarks } from "../src/route/regime.ts";
 import { type LockState, lockStep, UNLOCKED } from "../src/ui/lock.ts";
 
 const catalog = new Catalog(catalogJson as unknown as CatalogDocument);
@@ -498,4 +499,159 @@ describe("lesson 6: chaos or noise", () => {
     expect(jumpRatio(m.a)).toBeGreaterThan(0.9);
     expect(jumpRatio(m.b)).toBeLessThan(0.35);
   });
+});
+
+// ---------------------------------------------------------------------------------------
+// Lesson 7 (ADR 0040): the road to chaos. The tones under the note, measured on the lesson's
+// own patch (and, for the ladder of every route face, on all three routes).
+
+/** Spectrum of a route voice at knob `u`: levels of its lines under the note, in dB. */
+function routeLines(
+  patch: PatchDocument,
+  u: number,
+  f0: number,
+  overrides: Record<string, unknown> = {},
+  loops = 16,
+): { half: number; third: number; quarter: number; cents: number; lines: number } {
+  const fs = 48_000;
+  const doc = withParams(patch, "voice", { param: u, ...overrides });
+  const x = new Float64Array(2 * fs);
+  let k = 0;
+  render(doc, 2.5, fs, ["voice.out"], (t, [v]) => {
+    if (t >= 0.5 && k < x.length) x[k++] = v!;
+  });
+  const seg = 16_384;
+  const p = welchSpectrum(x, seg);
+  const band = (f: number): number => {
+    let s = 0;
+    for (let i = 1; i < p.length; i++) if (Math.abs((i * fs) / seg - f) <= 0.03 * f) s += p[i]!;
+    return s;
+  };
+  const top = band(f0);
+  const db = (f: number): number => 10 * Math.log10(band(f) / top);
+  // The note's line: its power-weighted centre within ±3 %, in cents from f0.
+  let w = 0;
+  let wf = 0;
+  for (let i = 1; i < p.length; i++) {
+    const f = (i * fs) / seg;
+    if (Math.abs(f - f0) <= 0.03 * f0) {
+      w += p[i]!;
+      wf += p[i]! * f;
+    }
+  }
+  // Share of the power on spectral lines (within 0.25 % or 1.5 bins of a multiple of
+  // f0/loops, below 8 f0): about 1 for an orbit that repeats within `loops` turns (or a
+  // divisor of it), less when noise creeps in.
+  let line = 0;
+  let all = 0;
+  const g = f0 / loops;
+  for (let i = 1; i < p.length; i++) {
+    const f = (i * fs) / seg;
+    if (f > 8 * f0) break;
+    all += p[i]!;
+    const h = Math.round(f / g);
+    if (h >= 1 && Math.abs(f - h * g) <= Math.max(0.0025 * f, (1.5 * fs) / seg)) line += p[i]!;
+  }
+  return {
+    half: db(f0 / 2),
+    third: db(f0 / 3),
+    quarter: db(f0 / 4),
+    cents: 1200 * Math.log2(wf / w / f0),
+    lines: line / all,
+  };
+}
+
+describe("lesson 7: the road to chaos", () => {
+  const lesson = LESSONS["road-to-chaos"]!;
+  const patch = lesson.patch;
+  const level = (id: string): { above?: number; below?: number } =>
+    lesson.steps.find((s) => s.id === id)!.until as { above?: number; below?: number };
+  const marks = routeMarks(catalog.get("rossler").routeJson!);
+
+  test("each step waits in the stretch its text describes", () => {
+    const u0 = patch.blocks.find((b) => b.id === "voice")!.params!.param as number;
+    expect(regimeAt(marks, u0)).toBe("one");
+    expect(regimeAt(marks, level("turn").above!)).toBe("two");
+    expect(regimeAt(marks, level("again").above!)).toBe("four");
+    expect(regimeAt(marks, level("chaos").above!)).toBe("chaos");
+    const w = level("window");
+    expect(w.above).toBeCloseTo(marks.window![0], 3);
+    expect(w.below).toBeCloseTo(marks.window![1], 3);
+    // Wide enough for the arrow keys (1 % a press) from where the chaos step leaves the knob.
+    expect(w.below! - w.above!).toBeGreaterThan(0.04);
+  });
+
+  test("one loop: no tone under the note; past a third an octave below joins, the note held", {
+    timeout: 30_000,
+  }, () => {
+    const start = routeLines(patch, 0.05, 440);
+    expect(start.half).toBeLessThan(-60);
+    expect(Math.abs(start.cents)).toBeLessThan(2);
+    for (const u of [0.3, 0.4]) {
+      const two = routeLines(patch, u, 440);
+      expect(two.half, `u ${u}`).toBeGreaterThan(-22);
+      expect(two.quarter, `u ${u}`).toBeLessThan(-60);
+      expect(Math.abs(two.cents), `u ${u}`).toBeLessThan(2);
+    }
+  });
+
+  test("four loops: two octaves below is about 40 dB under the note (seen, hardly heard)", {
+    timeout: 30_000,
+  }, () => {
+    for (const u of [0.56, 0.69]) {
+      const four = routeLines(patch, u, 440);
+      expect(four.quarter, `u ${u}`).toBeGreaterThan(-46);
+      expect(four.quarter, `u ${u}`).toBeLessThan(-34);
+      expect(four.half, `u ${u}`).toBeGreaterThan(-20);
+      expect(Math.abs(four.cents), `u ${u}`).toBeLessThan(2);
+    }
+  });
+
+  test("chaos: a breath of noise around the tone, which stays on its note", {
+    timeout: 30_000,
+  }, () => {
+    const cascade = routeLines(patch, 0.69, 440);
+    const chaos = routeLines(patch, 0.8, 440);
+    expect(cascade.lines).toBeGreaterThan(0.98); // eight loops: every bit on a line
+    expect(chaos.lines).toBeLessThan(0.93); // more than 7 % of the sound off the lines
+    expect(Math.abs(chaos.cents)).toBeLessThan(5);
+  });
+
+  test("in the window the octaves vanish and a tone an octave and a fifth below comes in", {
+    timeout: 30_000,
+  }, () => {
+    for (const u of [0.86, 0.875, 0.89]) {
+      const w = routeLines(patch, u, 440, {}, 12); // three loops, then six, then twelve
+      expect(w.third, `u ${u}`).toBeGreaterThan(-25);
+      expect(w.half, `u ${u}`).toBeLessThan(-50);
+      expect(w.quarter, `u ${u}`).toBeLessThan(-50);
+      expect(w.lines, `u ${u}`).toBeGreaterThan(0.98); // the breath of noise is gone
+    }
+  });
+
+  // The ladder on every route face (route/regime.ts `LADDER`) claims these classes.
+  test.each(["rossler", "chua", "sprottjerk"])(
+    "%s: the ladder's lit tones are measured",
+    {
+      timeout: 60_000,
+    },
+    (system) => {
+      const m = routeMarks(catalog.get(system).routeJson!);
+      const at: [number, Regime][] = [
+        [0.12, "one"],
+        [0.37, "two"],
+        [0.56, "four"],
+        [0.69, "cascade"],
+        [(m.window![0] + m.window![1]) / 2, "window"],
+      ];
+      for (const [u, regime] of at) {
+        expect(regimeAt(m, u)).toBe(regime);
+        const lines = routeLines(patch, u, 220, { system, note: "A3" });
+        const want = LADDER[regime];
+        expect(levelOf(lines.half), `${system} ${regime} f0/2`).toBe(want.half);
+        expect(levelOf(lines.third), `${system} ${regime} f0/3`).toBe(want.third);
+        expect(levelOf(lines.quarter), `${system} ${regime} f0/4`).toBe(want.quarter);
+      }
+    },
+  );
 });

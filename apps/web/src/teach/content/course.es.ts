@@ -5,7 +5,7 @@ import type { CourseWords } from "./course.ts";
 export const course: CourseWords = {
   title: "El recorrido",
   intro:
-    "Seis lecciones cortas, cada una una idea que el grupo oye antes de ponerle nombre. Se apoyan unas en otras en este orden, pero cada plan dice qué necesita, así que también se puede elegir una sola.",
+    "Siete lecciones cortas, cada una una idea que el grupo oye antes de ponerle nombre. Se apoyan unas en otras en este orden, pero cada plan dice qué necesita, así que también se puede elegir una sola.",
   pathTitle: "El camino",
   cuts: [
     {
@@ -25,8 +25,8 @@ export const course: CourseWords = {
       ],
     },
     {
-      title: "Tres clases",
-      note: "Todo el camino, dos lecciones por clase, con tiempo para conversar.",
+      title: "Cuatro clases",
+      note: "Todo el camino, dos lecciones por clase y la última con tiempo para tocar, y tiempo para conversar.",
       classes: [
         {
           title: "Clase 1: sensible y afinado",
@@ -48,6 +48,18 @@ export const course: CourseWords = {
             { what: "Un juego de cuál es cuál con el telón, sobre cualquier preset." },
           ],
         },
+        {
+          title: "Clase 4: la ruta al caos",
+          parts: [
+            {},
+            {
+              what: "En parejas: poner una voz en la ruta de otro sistema y encontrar los mismos hitos de oído y con la vista.",
+            },
+            {
+              what: "Tocar el preset Escalera de duplicaciones; conversación: ¿qué se le escapó al oído que el diagrama mostró?",
+            },
+          ],
+        },
       ],
     },
   ],
@@ -60,6 +72,7 @@ export const course: CourseWords = {
         "Una ventana de orden se oye como un cambio de color, del zumbido que respira al tono estable (lección 4).",
         "Acompasarse: dos intérpretes que se escuchan, y el tirón que hace falta (lección 5).",
         "Los límites del oído: dos melodías que suenan parecidas y están hechas de forma muy distinta (lección 6).",
+        "Una nota fija con tonos que aparecen una octava, dos octavas, y una octava y una quinta por debajo (lección 7).",
       ],
     },
     {
@@ -71,6 +84,7 @@ export const course: CourseWords = {
         "Ventanas y duplicación de período, como en los mapas de una joroba, por ejemplo el mapa logístico (lección 4).",
         "La sincronización: un umbral, y una simetría que la impide (lección 5).",
         "Determinismo frente a azar: predecible un paso por delante, impredecible a lo lejos (lección 6).",
+        "Diagramas de bifurcación y la ruta de duplicaciones de período hacia el caos, con el orden que vuelve en ventanas (lección 7).",
       ],
     },
   ],

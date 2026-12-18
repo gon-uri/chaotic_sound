@@ -1,0 +1,25 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "voice",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "range": "route",
+        "note": "A4",
+        "param": 0.05,
+        "tonality": 0.0
+      },
+      "ui": { "x": 40, "y": 40 }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": { "volume": 0.6 },
+      "ui": { "x": 402, "y": 133 }
+    }
+  ],
+  "cables": [{ "from": "voice.out", "to": "out.in" }]
+}

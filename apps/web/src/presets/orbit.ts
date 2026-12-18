@@ -7,7 +7,7 @@
  * the sound), turned to the system's classic view, and flattened to 2D.
  */
 
-import { type Catalog, getSystem, integrateOrbit } from "@chaotic-sound/engine";
+import { type Catalog, getSystem, integrateOrbit, type RangeName } from "@chaotic-sound/engine";
 
 /** How a 3D attractor is seen: turned by `angle` about the vertical, tipped by `tilt`. */
 export interface View {
@@ -66,6 +66,8 @@ export interface FlatOptions {
   samplesPerPeriod: number;
   transientPeriods?: number;
   view?: View;
+  /** The box's range (default "chaos"; ADR 0033). */
+  range?: RangeName;
 }
 
 /** Integrate `system` at knob position `u` and flatten it with `view` (default: classic). */
@@ -79,6 +81,7 @@ export function flatOrbit(
     count: options.count,
     samplesPerPeriod: options.samplesPerPeriod,
     transientPeriods: options.transientPeriods ?? 30,
+    range: options.range ?? "chaos",
   });
   const phase = getSystem(system).phaseIndices;
   const [ia, iu, id] = axes(system);
@@ -160,12 +163,21 @@ export const MINIATURE_POINTS = 10_000;
 const cache = new Map<string, FlatOrbit>();
 
 /** A miniature orbit (`MINIATURE_POINTS` points), computed once and cached. */
-export function miniature(catalog: Catalog, system: string, u: number | null): FlatOrbit {
-  const knob = u ?? catalog.get(system).uDefault;
-  const key = `${system}:${knob.toFixed(3)}`;
+export function miniature(
+  catalog: Catalog,
+  system: string,
+  u: number | null,
+  range: RangeName = "chaos",
+): FlatOrbit {
+  const knob = u ?? catalog.get(system).forRange(range).uDefault;
+  const key = `${system}:${range}:${knob.toFixed(3)}`;
   let flat = cache.get(key);
   if (flat === undefined) {
-    flat = flatOrbit(catalog, system, knob, { count: MINIATURE_POINTS, samplesPerPeriod: 40 });
+    flat = flatOrbit(catalog, system, knob, {
+      count: MINIATURE_POINTS,
+      samplesPerPeriod: 40,
+      range,
+    });
     cache.set(key, flat);
   }
   return flat;

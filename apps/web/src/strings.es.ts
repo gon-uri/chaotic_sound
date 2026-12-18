@@ -147,6 +147,17 @@ export const app: Shape<AppStrings> = {
   pitchRangeHint: "Las notas que recorre la entrada de altura (0 → grave, 1 → aguda)",
   pitchFromCable: "por cable",
   classic: "Valor clásico",
+  range: "Recorrido",
+  rangeTitle:
+    "Caos: la perilla se mueve dentro del recorrido caótico del sistema. Ruta: la perilla va de una vuelta, por duplicaciones de período, hasta el caos, con la nota fija.",
+  rangeChaos: "Caos",
+  rangeRoute: "Ruta",
+  routeTicks: [
+    "primera duplicación",
+    "segunda duplicación",
+    "tercera duplicación",
+    "empieza el caos",
+  ],
   about: "Acerca de",
   aboutTagline:
     "Un sintetizador modular cuyas voces son sistemas dinámicos caóticos, afinados en notas musicales.",

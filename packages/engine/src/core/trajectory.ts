@@ -5,9 +5,13 @@
  *
  * None of this runs in the audio path. Everything here is pure: plain numbers in, new arrays
  * out (ADR 0011).
+ *
+ * Every function takes the box's `range` ("chaos" by default, or "route": spec v0.9 §4.2,
+ * ADR 0033) and reads the tables of `entry.forRange(range)`, so a route box's pictures use
+ * the route's knob map, loop time, step size and initial state, like its sound (ADR 0040).
  */
 
-import type { Catalog } from "./catalog.ts";
+import { type Catalog, type CatalogEntry, interp, type RangeName } from "./catalog.ts";
 import { tunedRenderer } from "./dsp/kernels.ts";
 import { makeRk4Scratch } from "./dsp/rk4.ts";
 import { getSystem } from "./dsp/systems.ts";
@@ -47,6 +51,25 @@ export interface OrbitOptions {
    * time step, through P(u), which the catalog clamps to the range.
    */
   readonly p?: number;
+  /** The box's range (default "chaos"): which tables the knob reads (ADR 0033). */
+  readonly range?: RangeName;
+}
+
+/**
+ * The knob position of the parameter value `p`: the inverse of `entry.paramValue`. Linear
+ * on a chaotic range (not clipped, so a value beyond the range gives u outside [0, 1]); on a
+ * route view it inverts the monotone table `paramTable` (increasing or decreasing), clipped
+ * to the route's ends.
+ */
+export function knobOfParam(entry: CatalogEntry, p: number): number {
+  const table = entry.paramTable;
+  if (table === null) return (p - entry.pMin) / (entry.pMax - entry.pMin);
+  const n = table.length;
+  if (table[n - 1]! > table[0]!) return interp(p, table, entry.uGrid);
+  // A decreasing table (Sprott's jerk: μ falls along the route): interpolate it reversed.
+  const pr = Float64Array.from(table).reverse();
+  const ur = Float64Array.from(entry.uGrid).reverse();
+  return interp(p, pr, ur);
 }
 
 /**
@@ -60,7 +83,7 @@ export function integrateOrbit(
   options: OrbitOptions,
 ): Orbit {
   const system = getSystem(systemName);
-  const entry = catalog.get(systemName);
+  const entry = catalog.get(systemName).forRange(options.range ?? "chaos");
   const dim = system.variables.length;
   const samplesPerPeriod = options.samplesPerPeriod ?? 48;
   const transientPeriods = options.transientPeriods ?? 20;
@@ -121,8 +144,14 @@ export function attractorPoints(
   count = 20_000,
   samplesPerPeriod = 48,
   transientPeriods = 20,
+  range: RangeName = "chaos",
 ): AttractorPoints {
-  const o = integrateOrbit(catalog, systemName, u, { count, samplesPerPeriod, transientPeriods });
+  const o = integrateOrbit(catalog, systemName, u, {
+    count,
+    samplesPerPeriod,
+    transientPeriods,
+    range,
+  });
   return { points: o.points, count: o.count, dim: o.dim, variables: o.variables };
 }
 
@@ -148,6 +177,7 @@ export function twinOrbits(
   count: number,
   separation = 1e-6,
   samplesPerPeriod = 48,
+  range: RangeName = "chaos",
 ): TwinOrbits {
   const system = getSystem(systemName);
   const dim = system.variables.length;
@@ -155,7 +185,7 @@ export function twinOrbits(
   const xb = Float64Array.from(x0);
   const step = separation / Math.sqrt(free.length);
   for (const i of free) xb[i] = xb[i]! + step;
-  const opts = { count, samplesPerPeriod, transientPeriods: 0 };
+  const opts = { count, samplesPerPeriod, transientPeriods: 0, range };
   const a = integrateOrbit(catalog, systemName, u, { ...opts, x0 });
   const b = integrateOrbit(catalog, systemName, u, { ...opts, x0: xb });
   const distance = new Float64Array(count);
@@ -276,7 +306,9 @@ export interface DiagramColumn {
 /**
  * The local maxima of `observable` at the parameter value `p` (which may lie a little outside
  * the knob's range), after a transient, starting from the catalog's initial condition like a
- * fresh box.
+ * fresh box. With `range = "route"` the time step and the start come from the route's
+ * tables, at the knob position whose parameter is `p` (the route's map is a table, not a
+ * line: `knobOfParam`).
  */
 export function orbitDiagramColumn(
   catalog: Catalog,
@@ -286,17 +318,19 @@ export function orbitDiagramColumn(
   recordPeriods = 120,
   transientPeriods = 150,
   samplesPerPeriod = 40,
+  range: RangeName = "chaos",
 ): DiagramColumn {
   const system = getSystem(systemName);
-  const entry = catalog.get(systemName);
+  const entry = catalog.get(systemName).forRange(range);
   const index = system.variables.indexOf(observable);
   if (index < 0) throw new RangeError(`${systemName} has no variable ${observable}`);
-  const u = (p - entry.pMin) / (entry.pMax - entry.pMin);
+  const u = knobOfParam(entry, p);
   const o = integrateOrbit(catalog, systemName, u, {
     count: Math.round(recordPeriods * samplesPerPeriod),
     samplesPerPeriod,
     transientPeriods,
     p,
+    range,
   });
   return { p, maxima: localMaxima(o.points, o.dim, index), resets: o.resets };
 }

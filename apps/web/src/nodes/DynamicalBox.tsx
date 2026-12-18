@@ -1,12 +1,19 @@
 /** The dynamical box (spec §4.2): a chaotic system tuned to a note. */
 
-import { audioVariables, defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
+import {
+  audioVariables,
+  defaultParam,
+  getSystem,
+  knobOfParam,
+  type RangeName,
+  SYSTEMS,
+} from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { systemName } from "../i18n/strings.ts";
-import { paramValue, systemFacts } from "../store/catalog.ts";
+import { catalog, isLoaded, paramValue, systemFacts } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { labelOf, t } from "../strings.ts";
@@ -17,8 +24,9 @@ import { Knob, type KnobTick } from "../ui/Knob.tsx";
 import { linearScale, roundSig } from "../ui/knobMath.ts";
 import { LiveText } from "../ui/LiveText.tsx";
 import { NotePicker } from "../ui/NotePicker.tsx";
-import { formatHz, midiToNote, safeMidi } from "../ui/notes.ts";
+import { formatHz, hzOf, midiToNote, safeMidi } from "../ui/notes.ts";
 import { OutputNames } from "../ui/OutputNames.tsx";
+import { useSystems } from "../ui/SystemPending.tsx";
 import { axesLabel, type PhaseOverlay, PhaseScreen } from "../ui/screens/PhaseScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
 
@@ -34,6 +42,8 @@ const PORT_COLUMN = 30;
  */
 const loadCouplingFace = () => import("./playingFaces.tsx");
 const CouplingRows = lazy(() => loadCouplingFace().then((m) => ({ default: m.CouplingRows })));
+/** The route's diagram (routeFace.tsx): its own chunk, loaded on the first voice put on a route. */
+const RouteRow = lazy(() => import("./routeFace.tsx").then((m) => ({ default: m.RouteRow })));
 
 /**
  * The overlay that draws `leader`'s orbit as a ghost (ui/screens/ghost.ts, in the same
@@ -96,7 +106,16 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   // The small facts from the catalog index (always here; the tables arrive later, ADR 0032).
   const entry = systemFacts(system);
   const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
-  const u = paramOf<number>(b, "param") ?? entry.uDefault;
+  // The range (spec v0.9 §4.2, ADR 0033): which tables the knob reads. Whether the system has
+  // a route is in its tables, so the switch appears once they are here (a re-render).
+  useSystems([system]);
+  const full = isLoaded(system) ? catalog.get(system) : null;
+  const hasRoute = full?.hasRoute ?? false;
+  const rangeSetting = (paramOf<string>(b, "range") ?? "chaos") as RangeName;
+  // A system without a route plays "route" as "chaos" (the engine's rule): so does the face.
+  const onRoute = hasRoute && rangeSetting === "route";
+  const view = full?.forRange(onRoute ? "route" : "chaos") ?? null;
+  const u = paramOf<number>(b, "param") ?? view?.uDefault ?? entry.uDefault;
   const amp = paramOf<number>(b, "amp") ?? 1;
   const tonality =
     paramOf<number>(b, "tonality") ?? (defaultParam("dynamical", "tonality") as number);
@@ -119,20 +138,39 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   // The leader's orbit as a ghost on the screen.
   const ghost = useGhost(leader);
 
-  // The parameter's real value, and its classic value from the literature as a tick.
-  const pOf = (v: number): string => `${symbol} = ${roundSig(paramValue(entry, v), 4)}`;
-  const uOfP = (p: number): number => (p - entry.pMin) / (entry.pMax - entry.pMin);
+  // The parameter's real value (through the route's table on a route: its knob map is not a
+  // line), and as ticks the classic value from the literature, or the route's landmarks.
+  const pAt = (v: number): number => (view ? view.paramValue(v) : paramValue(entry, v));
+  const pOf = (v: number): string => `${symbol} = ${roundSig(pAt(v), 4)}`;
+  const uOfP = (p: number): number =>
+    view ? knobOfParam(view, p) : (p - entry.pMin) / (entry.pMax - entry.pMin);
   const ticks: KnobTick[] = [];
-  const uRef = uOfP(entry.pReference);
-  if (uRef > 0 && uRef < 1) {
-    ticks.push({
-      value: Number(uRef.toFixed(4)),
-      title: `${t.classic}: ${symbol} = ${entry.pReference}`,
+  const route = onRoute ? (full?.routeJson ?? null) : null;
+  if (route !== null) {
+    const l = route.landmarks;
+    const marks = [l.first_doubling, l.second_doubling, l.third_doubling, l.chaos];
+    marks.forEach((m, i) => {
+      ticks.push({ value: m.u, title: `${t.routeTicks[i]}: ${symbol} = ${roundSig(m.p, 5)}` });
     });
+  } else {
+    const uRef = uOfP(entry.pReference);
+    if (uRef > 0 && uRef < 1) {
+      ticks.push({
+        value: Number(uRef.toFixed(4)),
+        title: `${t.classic}: ${symbol} = ${entry.pReference}`,
+      });
+    }
   }
   const parseP = (text: string): number | null => {
     const p = Number(text.replace(",", "."));
     return Number.isFinite(p) ? Math.max(0, Math.min(1, Number(uOfP(p).toFixed(4)))) : null;
+  };
+  // Changing the range puts the knob back to the new range's default (the route starts at
+  // one loop): the same number means another place on the other range (ADR 0040).
+  const setRange = (v: RangeName): void => {
+    usePatchStore
+      .getState()
+      .edit({ op: "setParams", id, params: { range: v === "chaos" ? null : v, param: null } });
   };
 
   const knob = (name: "param" | "amp" | "tonality") => {
@@ -161,6 +199,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
             blockId={id}
             system={system}
             u={u}
+            range={onRoute ? "route" : "chaos"}
             width={DYNAMICAL_WIDTH - 24 - PORT_COLUMN}
             height={148}
             label={axesLabel(system)}
@@ -217,7 +256,33 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           onChange={(v) => set("param", v)}
           onReset={reset("param")}
         />
+        {hasRoute && (
+          // The range switch sits in the Param row: it says what the knob walks through.
+          <span className="range-switch-wrap" data-row="range" title={t.rangeTitle}>
+            <Segmented
+              label={t.range}
+              className="range-switch vertical"
+              value={onRoute ? "route" : "chaos"}
+              options={[
+                { value: "chaos", label: t.rangeChaos },
+                { value: "route", label: t.rangeRoute },
+              ]}
+              onChange={setRange}
+            />
+          </span>
+        )}
       </Row>
+      {onRoute && (
+        <Suspense fallback={<div className="route-row-pending" />}>
+          <RouteRow
+            id={id}
+            system={system}
+            u={u}
+            driven={driven(data, "param") !== null}
+            f0={pitchDriven ? null : hzOf(noteMidi, cents)}
+          />
+        </Suspense>
+      )}
       <Row data={data} port="amp">
         <Knob
           label={t.amp}

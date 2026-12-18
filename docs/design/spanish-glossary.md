@@ -78,6 +78,7 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Pitch lock | Nota fija | |
 | Tonality | Tonalidad | |
 | Pitch range | Registro | |
+| Range (a voice's switch: Chaos / Route) | Recorrido (Caos / Ruta) | as the system pages' "Recorrido de la perilla" (ADR 0040) |
 | Param, Amp, Cents, Gate, Glide, Sync, Feedback, Ping-pong | unchanged | synth vocabulary |
 | Attack, Decay, Sustain, Release | Ataque, Caída, Sostenido, Liberación | |
 | Cutoff, Resonance | Corte, Resonancia | |
@@ -116,6 +117,12 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | orbit diagram | diagrama de órbitas |
 | window of order | ventana de orden |
 | period doubling | duplicación de período |
+| route to chaos; the road to chaos (the lesson) | ruta al caos; la ruta al caos |
+| bifurcation diagram | diagrama de bifurcación |
+| period-3 window | ventana de período 3 |
+| landmark (on the route) | hito |
+| a breath of noise | un soplo de ruido |
+| sub-octave; an octave below; a twelfth below | suboctava; una octava abajo; una duodécima abajo |
 | initial condition, starting point | condición inicial, punto de partida |
 | noise | ruido |
 

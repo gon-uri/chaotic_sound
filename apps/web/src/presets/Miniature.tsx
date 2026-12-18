@@ -5,7 +5,7 @@
  * tables have downloaded (ADR 0032).
  */
 
-import { getSystem } from "@chaotic-sound/engine";
+import { getSystem, type RangeName } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef } from "react";
 import { systemName as localSystemName } from "../i18n/strings.ts";
 import { prepareCanvas, type Tokens } from "../learn/look.ts";
@@ -27,6 +27,8 @@ export function systemName(system: string): string {
 export function Miniature(props: {
   system: string;
   u: number | null;
+  /** The box's range (default "chaos"). */
+  range?: RangeName;
   tokens: Tokens;
   className?: string;
   /** Line width in CSS pixels. */
@@ -38,7 +40,7 @@ export function Miniature(props: {
   decorative?: boolean;
 }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { system, u, tokens, width = 0.9 } = props;
+  const { system, u, tokens, width = 0.9, range = "chaos" } = props;
   const ready = useSystems([system]) === "loaded";
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function Miniature(props: {
     const draw = (): void => {
       const c = prepareCanvas(el);
       if (!c || c.w === 0) return;
-      const orbit = miniature(catalog, system, u);
+      const orbit = miniature(catalog, system, u, range);
       const pad = Math.min(c.w, c.h) * 0.1;
       const rect = { x: pad, y: pad, w: c.w - 2 * pad, h: c.h - 2 * pad };
       // The trace is stroked in short pieces whose overlaps add up (draw.ts), so a longer
@@ -67,7 +69,7 @@ export function Miniature(props: {
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, [system, u, tokens, width, ready]);
+  }, [system, u, range, tokens, width, ready]);
 
   return (
     <canvas

@@ -215,7 +215,37 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["movement", "science"],
     system: "rossler",
     tryThis:
-      "Unplug the ramp and turn Param by hand: at a quarter a tone an octave below fades in, at half a second one.",
+      "Unplug the ramp and turn Param by hand: past a quarter a tone an octave below joins the note; past three quarters, chaos.",
+  },
+  {
+    file: "doubling_staircase",
+    title: "Doubling Staircase",
+    description: "Rössler climbs its route one stair every 8 s: 1, 2, 4, 8 loops, chaos, then 3.",
+    tags: ["science", "movement", "drone"],
+    system: "rossler",
+    tryThis:
+      "Watch the cursor on the voice's diagram: on the second stair of two loops, listen for the octave below; on the last, for the low tone a twelfth down.",
+  },
+  {
+    file: "chord_on_the_route",
+    title: "Chord on the Route",
+    description:
+      "An A chord of three routes on three stretches: two loops, one, and the window of three.",
+    tags: ["chord", "drone", "science"],
+    system: "rossler",
+    tryThis:
+      "The Rössler voice's window adds a low D (a third of A3's frequency). Turn its Param down to 0.8: the D goes, and a breath of chaos comes in.",
+  },
+  {
+    file: "road_on_the_keys",
+    title: "Road on the Keys",
+    description:
+      "Sprott's jerk on the keys, with Param as the road: each note gets an octave below.",
+    tags: ["playable", "voice", "science"],
+    system: "sprottjerk",
+    tryThis:
+      "Hold a note and turn Param: under a quarter it is plain, past three quarters it turns to chaos, near 0.87 the window adds a twelfth below.",
+    needsKeys: true,
   },
   {
     file: "18_keyboard_voice",

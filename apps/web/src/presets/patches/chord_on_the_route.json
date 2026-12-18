@@ -1,0 +1,64 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "low",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "range": "route",
+        "note": "A2",
+        "param": 0.4,
+        "tonality": 0.0,
+        "amp": 0.8
+      }
+    },
+    {
+      "id": "mid",
+      "type": "dynamical",
+      "params": {
+        "system": "sprottjerk",
+        "range": "route",
+        "note": "E3",
+        "param": 0.12,
+        "tonality": 0.0,
+        "amp": 0.7
+      }
+    },
+    {
+      "id": "high",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "range": "route",
+        "note": "A3",
+        "param": 0.875,
+        "tonality": 0.0,
+        "amp": 0.7
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": { "gain": 0.6 }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": { "size": 0.7, "decay": 0.55, "mix": 0.25 }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": { "volume": 0.95 }
+    }
+  ],
+  "cables": [
+    { "from": "low.out", "to": "mix.in" },
+    { "from": "mid.out", "to": "mix.in" },
+    { "from": "high.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "room.in" },
+    { "from": "room.out", "to": "out.in" }
+  ]
+}

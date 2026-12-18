@@ -18,7 +18,16 @@ export type ToWorker =
       /** Parameter values of the columns, increasing. */
       ps: number[];
     }
-  | { type: "sound"; id: number; system: string; entry: EntryJson; u: number; observable: string }
+  | {
+      type: "sound";
+      id: number;
+      system: string;
+      entry: EntryJson;
+      u: number;
+      observable: string;
+      /** The box's range (ADR 0033); omitted: "chaos". */
+      range?: "chaos" | "route";
+    }
   | { type: "stop" };
 
 export type FromWorker =

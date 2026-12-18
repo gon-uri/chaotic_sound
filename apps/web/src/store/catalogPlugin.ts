@@ -8,8 +8,9 @@
  * - `virtual:catalog-index`: the small facts every page needs at once (each system's
  *   parameter, its range and defaults), the toolbar's mark, and one loader per system.
  *   It is part of the first load: about 0.3 kB per system after gzip.
- * - `virtual:catalog-system/<name>`: one system's whole entry (tables, info). Each is its
- *   own chunk (a separate .js file of the build), fetched only when the page asks for it.
+ * - `virtual:catalog-system/<name>`: one system's entry: the tables, and of the lab's `info`
+ *   only what the app reads (`chunkEntry`, ADR 0040). Each is its own chunk (a separate
+ *   .js file of the build), fetched only when the page asks for it.
  *
  * A "virtual module" is a module that exists only inside the bundler: the plugin answers
  * `resolveId` (yes, I know this name) and `load` (here is its source) instead of a file.
@@ -68,12 +69,53 @@ function indexSource(doc: CatalogDocument): string {
   ].join("\n");
 }
 
+type EntryJson = CatalogDocument["systems"][string];
+
+/**
+ * The `info` fields of an entry that the app reads (ADR 0040, "What a chunk carries"); the
+ * lab's other notes (build logs, measured periods, the dysts record, …) stay in the file.
+ * - `candidate_range`: how far the exhibit's orbit diagram may look beyond the knob;
+ * - `lyapunov`, `lyapunov_per_period`: the exhibit's chaos strip and fact.
+ * The poster's equations read the engine's own default parameters (they are the same).
+ */
+export const KEPT_INFO = ["candidate_range", "lyapunov", "lyapunov_per_period"] as const;
+/** The route's `info` fields the app reads: the chaos strip under the route's diagram. */
+export const KEPT_ROUTE_INFO = ["lyapunov_per_period"] as const;
+
+/** Only `keys` of an info object, its number lists rounded to 4 significant digits. */
+function keep(
+  info: Record<string, unknown> | undefined,
+  keys: readonly string[],
+): Record<string, unknown> | undefined {
+  if (info === undefined) return undefined;
+  const round = (v: unknown): unknown =>
+    typeof v === "number" ? Number(v.toPrecision(4)) : Array.isArray(v) ? v.map(round) : v;
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (k in info) out[k] = round(info[k]);
+  return out;
+}
+
+/**
+ * What a system's chunk carries: the whole entry the engine reads (its tables are never
+ * touched: the sound must be the reference's to the last bit), with `info` and the route's
+ * `info` cut down to what the pictures read. Rounding those to 4 digits changes no pixel.
+ */
+export function chunkEntry(entry: EntryJson): EntryJson {
+  const out: EntryJson = { ...entry, info: keep(entry.info, KEPT_INFO) };
+  if (entry.info === undefined) delete out.info;
+  if (entry.route !== undefined) {
+    out.route = { ...entry.route, info: keep(entry.route.info, KEPT_ROUTE_INFO) };
+    if (entry.route.info === undefined) delete out.route.info;
+  }
+  return out;
+}
+
 /** The source of `virtual:catalog-system/<name>`: the entry, parsed from a string. */
 function systemSource(doc: CatalogDocument, name: string): string {
   const entry = doc.systems[name];
   if (entry === undefined) throw new Error(`catalog has no system ${name}`);
   // JSON.parse of a string is faster for the browser than the same object as code.
-  return `export default JSON.parse(${JSON.stringify(JSON.stringify(entry))});`;
+  return `export default JSON.parse(${JSON.stringify(JSON.stringify(chunkEntry(entry)))});`;
 }
 
 export function catalogModules(): Plugin {

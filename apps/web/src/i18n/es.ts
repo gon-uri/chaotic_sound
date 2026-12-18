@@ -14,6 +14,7 @@ import { rail } from "../lessons/strings-rail.es.ts";
 import { presets, tags } from "../presets/meta.es.ts";
 import { presetUi } from "../presets/strings.es.ts";
 import { pwa } from "../pwa/strings.es.ts";
+import { route } from "../route/strings.es.ts";
 import { share } from "../share/strings.es.ts";
 import { stage } from "../stage/strings.es.ts";
 import { catalog } from "../store/strings.es.ts";
@@ -42,6 +43,7 @@ const systemsShort: Readonly<Record<string, string>> = {
 export const PACK: Pack = {
   app,
   coupling,
+  route,
   learn,
   touch,
   welcome,

@@ -134,7 +134,12 @@ export type Widget =
   /** One loop of a voice drawn against time, with its period and speed (lesson 2). */
   | { kind: "loopClock"; box: string }
   /** The orbit diagram over a stretch of the knob, with a marker at the box's knob. */
-  | { kind: "orbitStrip"; box: string; from: number; to: number };
+  | { kind: "orbitStrip"; box: string; from: number; to: number }
+  /**
+   * The bifurcation diagram of a route box (range "route"), with a cursor at its knob, the
+   * stretch in words and the tones under the note (lesson 5, ADR 0040). A drag turns Param.
+   */
+  | { kind: "routeDiagram"; box: string };
 
 export interface StepButton {
   label: string;

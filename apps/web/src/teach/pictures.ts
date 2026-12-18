@@ -18,10 +18,18 @@
  *   return-map widget computes it; lesson 6's dice are a seeded uniform generator;
  * - lesson 4: Rössler's orbit diagram over the lesson's stretch of the knob;
  * - lesson 5: the lesson's patch in the engine at 48 kHz, read through the live probes as
- *   the app reads them: the cable plugged in, Coupling 0, then 50 % at 2 s, then 15 % at 5 s.
+ *   the app reads them: the cable plugged in, Coupling 0, then 50 % at 2 s, then 15 % at 5 s;
+ * - lesson 7: the bifurcation diagram of the voice's route (the engine's `bifurcationDiagram`,
+ *   the same computation as the lesson's widget), with the route's landmarks.
  */
 
-import { Engine, Mulberry32, orbitDiagramColumn, type PatchDocument } from "@chaotic-sound/engine";
+import {
+  bifurcationDiagram,
+  Engine,
+  Mulberry32,
+  orbitDiagramColumn,
+  type PatchDocument,
+} from "@chaotic-sound/engine";
 import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { paramValue } from "../lessons/conditions.ts";
 import { EN_LESSONS } from "../lessons/content/index.ts";
@@ -336,6 +344,39 @@ async function lockFigure(): Promise<Figure> {
 }
 
 // ---------------------------------------------------------------------------------------
+// Lesson 7: the road to chaos.
+
+async function roadFigure(): Promise<Figure> {
+  const patch = lessonPatch("road-to-chaos");
+  const system = String(paramValue(patch, "voice", "system"));
+  const columns = 161;
+  const knobs = Array.from({ length: columns }, (_, i) => i / (columns - 1));
+  await breathe();
+  const d = bifurcationDiagram(catalog, system, "route", knobs);
+  const dots: [number, number][] = [];
+  for (let i = 0; i < d.count; i++) dots.push([d.knob[i]!, d.value[i]!]);
+  const l = catalog.get(system).routeJson!.landmarks;
+  const w = l.period3;
+  return {
+    lesson: "road-to-chaos",
+    panels: [
+      {
+        x: { min: 0, max: 1, ticks: [0, 0.25, 0.5, 0.75, 1], unit: "percent" },
+        y: { min: -0.04, max: 1.04, ticks: [] },
+        lines: [],
+        dots,
+        ...(w ? { band: { from: w.u[0], to: w.u[1], label: 3 } } : {}),
+        marks: [
+          { at: l.first_doubling.u, along: "x", label: 0 },
+          { at: l.second_doubling.u, along: "x", label: 1 },
+          { at: l.chaos.u, along: "x", label: 2 },
+        ],
+      },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------------------------------
 
 const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   "what-is-chaos": twinsFigure,
@@ -344,6 +385,7 @@ const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   order: orderFigure,
   "two-become-one": lockFigure,
   "chaos-or-noise": noiseFigure,
+  "road-to-chaos": roadFigure,
 };
 
 /** The lessons that have a picture (test/teach.test.ts: every lesson must). */

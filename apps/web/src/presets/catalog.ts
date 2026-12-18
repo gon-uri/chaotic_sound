@@ -5,7 +5,7 @@
  * - metadata without a patch file is skipped.
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import type { PatchDocument, RangeName } from "@chaotic-sound/engine";
 import { EXAMPLES, type NamedPatch, OWN_PRESETS } from "../examples.ts";
 import { deferred, PACK } from "../i18n/index.ts";
 import type { PresetText } from "../i18n/pack.ts";
@@ -21,6 +21,8 @@ export interface Preset {
   system: string;
   /** The knob position of that system's box in the patch (for the miniature). */
   u: number | null;
+  /** That box's range (spec v0.9 §4.2): the miniature reads the route's tables on a route. */
+  range: RangeName;
   tryThis: string;
   featured: number | null;
   /** Silent until someone plays its Keyboard box (meta.ts). */
@@ -47,14 +49,19 @@ export function featuredVoice(patch: PatchDocument): { system: string; u: number
   return { system, u };
 }
 
-/** The knob of the first box playing `system`, if the patch sets it. */
-function knobOf(patch: PatchDocument, system: string): number | null {
+/** The knob and range of the first box playing `system`, as far as the patch sets them. */
+function knobOf(patch: PatchDocument, system: string): { u: number | null; range: RangeName } {
   for (const b of patch.blocks) {
     if (b.type !== "dynamical") continue;
     const s = typeof b.params?.system === "string" ? b.params.system : "rossler";
-    if (s === system) return typeof b.params?.param === "number" ? b.params.param : null;
+    if (s === system) {
+      return {
+        u: typeof b.params?.param === "number" ? b.params.param : null,
+        range: b.params?.range === "route" ? "route" : "chaos",
+      };
+    }
   }
-  return null;
+  return { u: null, range: "chaos" };
 }
 
 /** Join patches and metadata: entries first, in catalog order, then the rest by name. */
@@ -77,7 +84,7 @@ export function buildCatalog(
       description: m.description,
       tags: m.tags,
       system,
-      u: knobOf(patch, system),
+      ...knobOf(patch, system),
       tryThis: m.tryThis,
       featured: m.featured ?? null,
       needsKeys: m.needsKeys ?? false,
@@ -94,7 +101,7 @@ export function buildCatalog(
       description: "",
       tags: [],
       system: voice.system,
-      u: voice.u,
+      ...knobOf(p.patch, voice.system),
       tryThis: "",
       featured: null,
       needsKeys: false,

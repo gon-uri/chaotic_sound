@@ -7,7 +7,12 @@
  * year, its equations and its parameter values sit beside or below it, with a credit line.
  */
 
-import { type Catalog, type CatalogDocument, getSystem } from "@chaotic-sound/engine";
+import {
+  type Catalog,
+  type CatalogDocument,
+  getSystem,
+  type RangeName,
+} from "@chaotic-sound/engine";
 import { systemName } from "../i18n/strings.ts";
 import type { Rect } from "../presets/draw.ts";
 import { type FlatOrbit, flatOrbit } from "../presets/orbit.ts";
@@ -95,11 +100,17 @@ export const POSTER_TRANSIENT_LAPS = 60;
  * One long orbit of `system` at knob position `u`, flattened to the system's classic view.
  * 80 000 points; about 10 ms with the engine's kernel, so no worker is needed.
  */
-export function posterOrbit(catalog: Catalog, system: string, u: number): FlatOrbit {
+export function posterOrbit(
+  catalog: Catalog,
+  system: string,
+  u: number,
+  range: RangeName = "chaos",
+): FlatOrbit {
   return flatOrbit(catalog, system, u, {
     count: POSTER_LAPS * POSTER_POINTS_PER_LAP,
     samplesPerPeriod: POSTER_POINTS_PER_LAP,
     transientPeriods: POSTER_TRANSIENT_LAPS,
+    range,
   });
 }
 

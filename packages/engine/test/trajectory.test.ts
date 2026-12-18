@@ -12,6 +12,7 @@ import {
   fft,
   growthRate,
   integrateOrbit,
+  knobOfParam,
   localMaxima,
   orbitDiagramColumn,
   twinOrbits,
@@ -168,5 +169,53 @@ describe("fft and welchSpectrum", () => {
       // bin k is k / (2048 dt) = k / (64 P): the peak should sit at bin ≈ 64.
       expect(Math.abs(best - 64)).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe("the route's pictures read the route's tables (ADR 0033, ADR 0040)", () => {
+  const ROUTES = ["rossler", "chua", "sprottjerk"] as const;
+
+  test.each(ROUTES)("%s: knobOfParam inverts the route's knob map", (name) => {
+    const v = CAT.get(name).forRange("route");
+    for (const u of [0, 0.1, 0.25, 0.4, 0.625, 0.75, 0.87, 1]) {
+      expect(knobOfParam(v, v.paramValue(u))).toBeCloseTo(u, 9);
+    }
+    // And the chaotic range's line, unclipped beyond it.
+    const e = CAT.get(name);
+    expect(knobOfParam(e, e.paramValue(0.3))).toBeCloseTo(0.3, 12);
+    expect(knobOfParam(e, e.pMax + (e.pMax - e.pMin))).toBeCloseTo(2, 12);
+  });
+
+  test("integrateOrbit with range route uses the route's map, loop time and start", () => {
+    const v = CAT.get("rossler").forRange("route");
+    const o = integrateOrbit(CAT, "rossler", 0.1, { count: 300, range: "route" });
+    const byP = integrateOrbit(CAT, "rossler", 0.1, {
+      count: 300,
+      range: "route",
+      p: v.paramValue(0.1),
+    });
+    expect(Array.from(o.points)).toEqual(Array.from(byP.points));
+    expect(o.dt).toBeCloseTo(v.period(0.1) / 48, 12);
+    const chaos = integrateOrbit(CAT, "rossler", 0.1, { count: 300 });
+    expect(Array.from(chaos.points)).not.toEqual(Array.from(o.points));
+    // A system without a route plays its chaotic range: the same orbit.
+    const a = attractorPoints(CAT, "lorenz", 0.4, 200, 32, 5, "route");
+    const b = attractorPoints(CAT, "lorenz", 0.4, 200, 32, 5);
+    expect(Array.from(a.points)).toEqual(Array.from(b.points));
+  });
+
+  test("orbitDiagramColumn on the route: one maximum in period 1, two in period 2", () => {
+    const v = CAT.get("rossler").forRange("route");
+    const count = (u: number): number => {
+      const col = orbitDiagramColumn(CAT, "rossler", v.paramValue(u), "x", 60, 150, 40, "route");
+      expect(col.resets).toBe(0);
+      const sorted = Array.from(col.maxima).sort((a, b) => a - b);
+      let n = 1;
+      for (let i = 1; i < sorted.length; i++) if (sorted[i]! - sorted[i - 1]! > 0.05) n++;
+      return n;
+    };
+    expect(count(0.12)).toBe(1);
+    expect(count(0.37)).toBe(2);
+    expect(count(0.56)).toBe(4);
   });
 });

@@ -51,6 +51,12 @@ const EN_LIST: readonly LessonMeta[] = [
     promise: "Two melodies, one from dice, one from an orbit. Which is which?",
     minutes: 3,
   },
+  {
+    id: "road-to-chaos",
+    title: "The road to chaos",
+    promise: "Turn one knob from a steady tone into chaos, one doubling at a time.",
+    minutes: 4,
+  },
 ];
 
 /** The list in the reader's language (the pack's words by id; English for an id it lacks). */

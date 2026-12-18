@@ -177,7 +177,7 @@ describe("the course", () => {
         expect(total, c.title).toBeGreaterThanOrEqual(40);
       }
     }
-    // The three classes go through the whole path.
+    // The classes of the second cut go through the whole path, in order.
     const three = course.cuts[1]!.classes.flatMap((c) =>
       c.parts.flatMap((p) => ("lesson" in p ? [p.lesson] : [])),
     );

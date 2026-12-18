@@ -54,6 +54,7 @@ function runSound(msg: Extract<ToWorker, { type: "sound" }>): void {
     count: spp * 256,
     samplesPerPeriod: spp,
     transientPeriods: 50,
+    range: msg.range ?? "chaos",
   });
   const index = orbit.variables.indexOf(msg.observable);
   const signal = new Float64Array(orbit.count);
@@ -69,6 +70,7 @@ function runSound(msg: Extract<ToWorker, { type: "sound" }>): void {
     samplesPerPeriod: 128,
     transientPeriods: 0,
     x0: orbit.final,
+    range: msg.range ?? "chaos",
   });
   const wave = new Float32Array(fine.count);
   for (let n = 0; n < fine.count; n++) wave[n] = fine.points[n * fine.dim + index]!;

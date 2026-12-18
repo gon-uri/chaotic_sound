@@ -15,7 +15,7 @@
  * are here the glass is empty and says "Loading…" (or offers Retry if the download failed).
  */
 
-import { attractorPoints, getSystem } from "@chaotic-sound/engine";
+import { attractorPoints, getSystem, type RangeName } from "@chaotic-sound/engine";
 import { type ReactNode, useRef } from "react";
 import { type BlockProbe, getProbe, probeFrame } from "../../audio/probes.ts";
 import { catalog } from "../../store/catalog.ts";
@@ -39,6 +39,7 @@ const PAD = 8;
 
 interface Portrait {
   readonly system: string;
+  readonly range: RangeName;
   readonly u: number;
   readonly viewKey: string;
   readonly points: Float64Array;
@@ -51,14 +52,14 @@ interface Portrait {
 
 const keyOfView = (v: View): string => `${v.across}${v.up}${v.depth}${v.tilt}${v.yaw}${v.sway}`;
 
-function computePortrait(system: string, u: number, view: View): Portrait | null {
+function computePortrait(system: string, range: RangeName, u: number, view: View): Portrait | null {
   try {
-    const a = attractorPoints(catalog, system, u, PORTRAIT_POINTS, 32, 12);
+    const a = attractorPoints(catalog, system, u, PORTRAIT_POINTS, 32, 12, range);
     const norm = normalizer(a.points, a.dim, a.count);
     const extent = projectedExtent(a.points, a.dim, a.count, norm, view);
     const viewKey = keyOfView(view);
     const { points, dim, count } = a;
-    return { system, u, viewKey, points, dim, count, norm, extent, view };
+    return { system, range, u, viewKey, points, dim, count, norm, extent, view };
   } catch {
     return null; // an unknown system: leave the glass empty
   }
@@ -116,6 +117,8 @@ export function PhaseScreen(props: {
   system: string;
   /** The knob's position (used when no live value is available). */
   u: number;
+  /** The box's range (default "chaos"): a route box's knob reads the route's tables. */
+  range?: RangeName;
   width: number;
   height: number;
   label: string;
@@ -150,16 +153,18 @@ export function PhaseScreen(props: {
     const targetU = liveU !== undefined && Number.isFinite(liveU) ? liveU : props.u;
     const view = props.view ?? viewOf(props.system);
     const viewKey = keyOfView(view);
+    const range = props.range ?? "chaos";
 
     // Recompute the portrait when the system or the parameter changed (throttled when live).
     const p = state.portrait;
     const stale =
       p === null ||
       p.system !== props.system ||
+      p.range !== range ||
       p.viewKey !== viewKey ||
       (Math.abs(p.u - targetU) > 0.002 && (!live || now - state.computedAt > RECOMPUTE_MS));
     if (stale) {
-      state.portrait = computePortrait(props.system, targetU, view);
+      state.portrait = computePortrait(props.system, range, targetU, view);
       state.computedAt = now;
     }
     const portrait = state.portrait;
@@ -169,7 +174,7 @@ export function PhaseScreen(props: {
     // Skip the frame if nothing visible changed.
     const frame = live ? probeFrame() : -1;
     const extra = props.overlay?.key(now) ?? "";
-    const key = `${s.version}|${portrait?.system}|${portrait?.viewKey}|${portrait?.u}|${frame}|${sway.toFixed(3)}|${extra}`;
+    const key = `${s.version}|${portrait?.system}|${portrait?.range}|${portrait?.viewKey}|${portrait?.u}|${frame}|${sway.toFixed(3)}|${extra}`;
     if (key === state.drawnKey) return;
     state.drawnKey = key;
 

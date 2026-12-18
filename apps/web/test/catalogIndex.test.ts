@@ -9,6 +9,7 @@ import { FACTS, FORMAT, LOADERS, LORENZ_MARK, VERSION } from "virtual:catalog-in
 import { Catalog, type CatalogDocument, SYSTEMS } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { SYSTEM_NAMES, systemFacts } from "../src/store/catalog.ts";
+import { chunkEntry, KEPT_INFO, KEPT_ROUTE_INFO } from "../src/store/catalogPlugin.ts";
 import { markPath } from "../src/ui/markPath.ts";
 
 const doc = JSON.parse(
@@ -46,10 +47,33 @@ describe("the catalog index", () => {
     expect(systemFacts(name).pMax).toBe(doc.systems[name]!.p_max);
   });
 
-  test.each(names)("%s: its chunk holds the file's whole entry", async (name) => {
-    const module = await LOADERS[name]!();
-    expect(module.default).toEqual(doc.systems[name]);
-  });
+  test.each(names)(
+    "%s: its chunk holds the entry the engine reads, info cut down",
+    async (name) => {
+      const module = await LOADERS[name]!();
+      const chunk = module.default as CatalogDocument["systems"][string];
+      const full = doc.systems[name]!;
+      expect(chunk).toEqual(chunkEntry(full));
+      // Everything but `info` is the file's, to the last bit (the sound depends on it).
+      const { info: _a, route: routeChunk, ...restChunk } = chunk;
+      const { info: _b, route: routeFull, ...restFull } = full;
+      expect(restChunk).toEqual(restFull);
+      if (routeFull !== undefined) {
+        const { info: _c, ...r1 } = routeChunk!;
+        const { info: _d, ...r2 } = routeFull;
+        expect(r1).toEqual(r2);
+        expect(Object.keys(routeChunk!.info ?? {})).toEqual([...KEPT_ROUTE_INFO]);
+      } else expect(routeChunk).toBeUndefined();
+      expect(Object.keys(chunk.info ?? {})).toEqual(
+        KEPT_INFO.filter((k) => k in (full.info ?? {})),
+      );
+      // The engine reads the chunk exactly as it reads the file.
+      const one = (e: typeof full) =>
+        new Catalog({ ...doc, systems: { [name]: e } }).get(name).forRange("route");
+      expect(one(chunk).paramValue(0.3)).toBe(one(full).paramValue(0.3));
+      expect(one(chunk).period(0.7)).toBe(one(full).period(0.7));
+    },
+  );
 
   test("the toolbar mark is the Lorenz butterfly computed from the file", () => {
     expect(LORENZ_MARK).toMatch(/^M[\d.]+ [\d.]+L/);

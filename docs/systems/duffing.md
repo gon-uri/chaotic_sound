@@ -102,6 +102,7 @@ Numbers are in the system's own time units.
 - **What did not limit it:** the motion never escapes, since the double-well potential keeps it bounded at every γ. $y$ stays pitched everywhere (prominence at least 0.26, above the 0.15 floor), and $P$ never jumps. The level of $y$ grows by about 15% from the bottom of the range to the top, and the app evens that out as the knob moves.
 - **A hidden steady tone:** the large one-cycle swing coexists with the chaos across the whole range (see above). A box that lands on it plays a steady, periodic tone at $f_0$ with no chaotic halo. It stays there at every knob position, because the swing is stable across the range. The app starts on the chaotic attractor, though, and in our simulations it never fell off. About 550,000 drive cycles of random knob jumps, smoothed over two drive cycles like the app's parameter slew, plus repeated full sweeps up and down, never landed on the swing. Changing the pitch, by hand or through the pitch input, only rescales time, so it does not change which motion the box is on. This is still untested in the app itself.
 - **dysts' period:** dysts lists 7.45, which is not the drive period.
+- **No route:** Duffing has a period-doubling cascade too ($\gamma$ from about 0.31 to 0.34), but inside one of its two wells: the box would pick one of two mirror-image orbits by chance, and a crisis across the wells follows straight after, so its box has no Range switch (our own scan).
 
 ## Sound notes
 

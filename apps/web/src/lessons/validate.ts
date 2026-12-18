@@ -110,6 +110,14 @@ function checkWidget(where: string, w: Widget, doc: PatchDocument, problems: str
       need(w.box, ["dynamical", "chaos"]);
       if (!(w.from >= 0 && w.to <= 1 && w.from < w.to)) problems.push(`${where}: bad strip range`);
       return;
+    case "routeDiagram": {
+      need(w.box, ["dynamical"]);
+      // The picture is of the route: the box must be on it (its system must have one, which
+      // the lesson tests check against the catalog).
+      const range = doc.blocks.find((b) => b.id === w.box)?.params?.range;
+      if (range !== "route") problems.push(`${where}: routeDiagram needs ${w.box} on its route`);
+      return;
+    }
   }
 }
 

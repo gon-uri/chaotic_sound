@@ -12,6 +12,7 @@ import type { RailStrings } from "../lessons/strings-rail.ts";
 import type { Tag } from "../presets/meta.ts";
 import type { PresetStrings } from "../presets/strings.ts";
 import type { PwaStrings } from "../pwa/strings.ts";
+import type { RouteStrings } from "../route/strings.ts";
 import type { ShareStrings } from "../share/strings.ts";
 import type { StageStrings } from "../stage/strings.ts";
 import type { CatalogStrings } from "../store/strings.ts";
@@ -58,6 +59,7 @@ export interface Pack {
   // One part per strings file.
   readonly app: Shape<AppStrings>;
   readonly coupling: Shape<CouplingStrings>;
+  readonly route: Shape<RouteStrings>;
   readonly learn: Shape<LearnStrings>;
   readonly touch: Shape<TouchStrings>;
   readonly welcome: Shape<WelcomeStrings>;

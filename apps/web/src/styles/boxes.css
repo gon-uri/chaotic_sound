@@ -555,3 +555,17 @@
     animation: none;
   }
 }
+
+/* The route to chaos on a voice (ADR 0040): the range switch at the end of the Param row,
+   and the room its diagram takes while its chunk loads (route/route.css draws the rest). */
+.range-switch-wrap {
+  margin-left: auto;
+  display: flex;
+}
+.route-row {
+  padding-top: 2px;
+  padding-bottom: 6px;
+}
+.route-row-pending {
+  height: 144px;
+}

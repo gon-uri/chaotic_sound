@@ -11,6 +11,7 @@ import {
   growthRate,
   integrateOrbit,
   interp,
+  type RangeName,
   twinOrbits,
 } from "@chaotic-sound/engine";
 import { catalog, catalogDocument } from "../store/catalog.ts";
@@ -26,12 +27,30 @@ export function entryInfo(system: string): EntryInfo {
   return (catalogDocument.systems[system]?.info ?? {}) as EntryInfo;
 }
 
-/** The lab's largest Lyapunov exponent at knob position u (interpolated), or null. */
-export function catalogLyapunov(system: string, u: number): number | null {
+/**
+ * The lab's largest Lyapunov exponent at knob position u (interpolated), or null. On a route
+ * (ADR 0033) the chunk keeps only the exponent per period (catalogPlugin.ts): divided by the
+ * period at u it is the same rate per unit of system time.
+ */
+export function catalogLyapunov(
+  system: string,
+  u: number,
+  range: RangeName = "chaos",
+): number | null {
+  const uc = Math.min(1, Math.max(0, u));
+  if (range === "route") {
+    const route = catalogDocument.systems[system]?.route as
+      | { info?: { lyapunov_per_period?: number[] } }
+      | undefined;
+    const perPeriod = route?.info?.lyapunov_per_period;
+    if (!perPeriod) return null;
+    const e = catalog.get(system).forRange("route");
+    return interp(uc, e.uGrid, Float64Array.from(perPeriod)) / e.period(uc);
+  }
   const lyap = entryInfo(system).lyapunov;
   if (!lyap) return null;
   const e = catalog.get(system);
-  return interp(Math.min(1, Math.max(0, u)), e.uGrid, Float64Array.from(lyap));
+  return interp(uc, e.uGrid, Float64Array.from(lyap));
 }
 
 /** The heard variable of a box (its `observable` setting, else the catalog's default). */
@@ -92,6 +111,8 @@ export function toView(
 export interface Shape {
   system: string;
   u: number;
+  /** The range the knob walks (ADR 0033). */
+  range: RangeName;
   /** Normalized view positions, 3 per point. */
   positions: Float32Array;
   /** Speed at each point, divided by its 95th percentile (≈ 0 … 1, a little above at most). */
@@ -110,11 +131,18 @@ export interface Shape {
 }
 
 /** Integrate the attractor at knob position u (or at the raw parameter value p). */
-export function heroShape(system: string, u: number, count = 16_000, samplesPerPeriod = 48): Shape {
+export function heroShape(
+  system: string,
+  u: number,
+  count = 16_000,
+  samplesPerPeriod = 48,
+  range: RangeName = "chaos",
+): Shape {
   const orbit = integrateOrbit(catalog, system, u, {
     count,
     samplesPerPeriod,
     transientPeriods: 30,
+    range,
   });
   const lo = [Infinity, Infinity, Infinity];
   const hi = [-Infinity, -Infinity, -Infinity];
@@ -150,6 +178,7 @@ export function heroShape(system: string, u: number, count = 16_000, samplesPerP
   return {
     system,
     u,
+    range,
     positions,
     speed,
     states: orbit.points,
@@ -187,7 +216,7 @@ export interface TwinRun {
 export function makeTwinRun(shape: Shape, start: Float64Array, periods = 250): TwinRun {
   const spp = shape.samplesPerPeriod;
   const count = periods * spp;
-  const tw = twinOrbits(catalog, shape.system, shape.u, start, count, 1e-6, spp);
+  const tw = twinOrbits(catalog, shape.system, shape.u, start, count, 1e-6, spp, shape.range);
   const scale = attractorScale(tw.a);
   const a = new Float32Array(count * 3);
   const b = new Float32Array(count * 3);
@@ -213,7 +242,7 @@ export function makeTwinRun(shape: Shape, start: Float64Array, periods = 250): T
     fit,
     apart,
     shown,
-    lambda: catalogLyapunov(shape.system, shape.u),
+    lambda: catalogLyapunov(shape.system, shape.u, shape.range),
   };
 }
 

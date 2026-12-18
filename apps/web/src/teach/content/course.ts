@@ -1,5 +1,5 @@
 /**
- * The course view of the teachers' page: the six lessons as a path, two ways to cut it into
+ * The course view of the teachers' page: the seven lessons as a path, two ways to cut it into
  * classes, and what to stress in a music class and in a mathematics or physics class.
  *
  * A part of a class is a lesson (its minutes are its plan's timeline, so they never drift) or
@@ -32,7 +32,7 @@ export interface Course {
 export const course = {
   title: "The course",
   intro:
-    "Six short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
+    "Seven short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
   pathTitle: "The path",
   cuts: [
     {
@@ -53,8 +53,8 @@ export const course = {
       ],
     },
     {
-      title: "Three classes",
-      note: "The whole path, two lessons per class, with time to discuss.",
+      title: "Four classes",
+      note: "The whole path, two lessons per class and the last one with time to play, and time to discuss.",
       classes: [
         {
           title: "Class 1: sensitive and tuned",
@@ -80,6 +80,20 @@ export const course = {
             { minutes: 12, what: "A game of which is which with the curtain, on any preset." },
           ],
         },
+        {
+          title: "Class 4: the road to chaos",
+          parts: [
+            { lesson: "road-to-chaos" },
+            {
+              minutes: 12,
+              what: "In pairs: put a voice on another system's route and find the same landmarks by ear and by eye.",
+            },
+            {
+              minutes: 10,
+              what: "Play the preset Doubling Staircase; discussion: what did the ear miss that the diagram showed?",
+            },
+          ],
+        },
       ],
     },
   ],
@@ -92,6 +106,7 @@ export const course = {
         "A window of order is heard as a change of colour, from breathing buzz to steady tone (lesson 4).",
         "Falling into step: two players who listen to each other, and the pull it takes (lesson 5).",
         "The limits of the ear: two melodies that sound alike yet are made very differently (lesson 6).",
+        "A held note with tones appearing an octave, two octaves, and an octave and a fifth below it (lesson 7).",
       ],
     },
     {
@@ -103,6 +118,7 @@ export const course = {
         "Windows and period doubling, as in one-hump maps such as the logistic map (lesson 4).",
         "Synchronization: a threshold, and a symmetry that blocks it (lesson 5).",
         "Determinism against randomness: predictable one step ahead, unpredictable far ahead (lesson 6).",
+        "Bifurcation diagrams and the period-doubling road into chaos, with order returning in windows (lesson 7).",
       ],
     },
   ],
