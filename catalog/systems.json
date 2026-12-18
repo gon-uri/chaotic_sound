@@ -3,7 +3,7 @@
  "catalog_version": 2,
  "metadata": {
   "generator": "chaotic_sound 0.1.0",
-  "generated": "2026-12-18T15:32:44+00:00",
+  "generated": "2026-12-18T15:42:27+00:00",
   "dysts_commit": "2a03f1ae7b0680b0470458783dcb4664660e131a",
   "settings": {
    "sweep_points": 241,
@@ -31156,7 +31156,7 @@
     3.150690748752049
    ],
    "info": {
-    "display_name": "Hindmarsh–Rose",
+    "display_name": "Hindmarsh–Rose neuron",
     "variables": [
      "x",
      "y",
@@ -31202,7 +31202,7 @@
     },
     "build_log": [
      "P_ref = 23.875; tuning on x by burst",
-     "P_burst at the reference = 167.45; chaos if λ·P_burst > 0.1",
+     "P_burst at the reference = 167.45; chaos if λ·P_b > 0.1",
      "selected [3.0375, 3.1833]",
      "  low end: period jump of 17% at 3.03333; high end: period jump of 21% at 3.1875",
      "default I = 3.1083 (dysts value 3.25)",

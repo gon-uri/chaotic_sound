@@ -33,7 +33,7 @@ def hindmarshrose_rhs(x, p, out):  # type: ignore[no-untyped-def]
 
 HINDMARSHROSE = SystemDef(
     name="hindmarshrose",
-    display_name="Hindmarsh–Rose",
+    display_name="Hindmarsh–Rose neuron",
     variables=("x", "y", "z"),
     param_names=("a", "b", "c", "d", "r", "s", "xR", "I"),
     default_params=(1.0, 3.0, 1.0, 5.0, 0.006, 4.0, -1.6, 3.25),

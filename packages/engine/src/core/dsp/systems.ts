@@ -209,7 +209,7 @@ const sprottjerk: SystemDef = {
  */
 const hindmarshrose: SystemDef = {
   name: "hindmarshrose",
-  displayName: "Hindmarsh–Rose",
+  displayName: "Hindmarsh–Rose neuron",
   variables: ["x", "y", "z"],
   paramNames: ["a", "b", "c", "d", "r", "s", "xR", "I"],
   defaultParams: [1, 3, 1, 5, 0.006, 4, -1.6, 3.25],
