@@ -112,7 +112,7 @@ describe("the pendulums", () => {
     const beat = 220 * (1 - 2 ** (-5 / 1200));
     expect(swingOffset(0, "free", r, 0.1)).toBeCloseTo(wrapTurns(-beat * 0.1), 9);
     // Capped so the eye can follow.
-    const far = { ...r, ratio: 2 ** (300 / 1200) };
+    const far = { ...r, ratio: 2 ** (60 / 1200) };
     expect(swingOffset(0, "free", far, 0.1)).toBeCloseTo(-0.15, 9);
     let o = 0.4;
     for (let i = 0; i < 60; i++) o = swingOffset(o, "inStep", r, 1 / 30);
