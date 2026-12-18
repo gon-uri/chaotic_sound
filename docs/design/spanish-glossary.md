@@ -125,6 +125,12 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | sub-octave; an octave below; a twelfth below | suboctava; una octava abajo; una duodécima abajo |
 | initial condition, starting point | condición inicial, punto de partida |
 | noise | ruido |
+| neuron; nerve cell | neurona; célula nerviosa |
+| spike (of a neuron) | disparo |
+| burst (of spikes) | ráfaga |
+| spike train | tren de disparos |
+| membrane potential; slow current | potencial de membrana; corriente lenta |
+| (drum) roll; beat (a pulse) | redoble; pulso |
 
 ## Preset tags
 

@@ -12,7 +12,7 @@ export const neuron: LessonText = {
         "Cada grupo es una ráfaga: la corriente lenta z, dibujada debajo, sube hasta que detiene los disparos.",
     },
     beat: {
-      text: "Cada vez que se enciende la lámpara de la compuerta, suena el tambor. Escucha unos segundos: ¿lleva un pulso regular?",
+      text: "Cada vez que se enciende la lámpara del gate, suena el tambor. Escucha unos segundos: ¿lleva un pulso regular?",
       after: "Más o menos un golpe por ráfaga, pero de vez en cuando una ráfaga da dos.",
     },
     threshold: {
@@ -32,7 +32,7 @@ export const neuron: LessonText = {
       after: "Un redoble: un golpe por disparo, de 3 a 11 en una ráfaga.",
     },
     drummer: {
-      text: "Dos copias de una misma neurona: la compuerta en z toca el tambor en cada ráfaga, la de x un tic en cada disparo. Este es el preset La neurona baterista.",
+      text: "Dos copias de una misma neurona: el gate en z toca el tambor en cada ráfaga, el de x un tic en cada disparo. Este es el preset La neurona baterista.",
     },
   },
 };

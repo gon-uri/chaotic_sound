@@ -83,7 +83,7 @@ export const learn: Shape<LearnStrings> = {
   rhythmTitle: "Su ritmo",
   shownVar: "variable que se muestra",
   notAVoice:
-    "No es una voz: dentro de cada ráfaga sus disparos se frenan una o dos octavas, así que no le cabe ninguna nota. Funciona en el módulo Caos, donde un período P es el tiempo de una ráfaga a la siguiente, y la compuerta en z con el umbral cerca del 30 % sube una vez por ráfaga.",
+    "No es una voz: dentro de cada ráfaga sus disparos se frenan una o dos octavas, así que no le cabe ninguna nota. Funciona en el módulo Caos, donde un período P es el tiempo de una ráfaga a la siguiente, y el gate en z con el umbral cerca del 30 % sube una vez por ráfaga.",
   addToPatchChaos: "Añadir un módulo Caos",
   who: "Quién",
   year: "Año",
@@ -114,7 +114,7 @@ export const learn: Shape<LearnStrings> = {
     orbit: "Órbita",
     orbitTitle: "La órbita en el espacio, con el plano de la sección",
     screen: (name: string, section: string, threshold: string) =>
-      `${name}: un tren de disparos. Arriba, el potencial de membrana x en el tiempo; abajo, la corriente lenta z, que sube durante cada ráfaga y la termina. Una línea de trazos marca la sección, ${section} en ${threshold}; una marca bajo la imagen señala cada compuerta.`,
+      `${name}: un tren de disparos. Arriba, el potencial de membrana x en el tiempo; abajo, la corriente lenta z, que sube durante cada ráfaga y la termina. Una línea de trazos marca la sección, ${section} en ${threshold}; una marca bajo la imagen señala cada gate.`,
     counts: "Disparos por ráfaga",
     countsTitle:
       "El número de disparos de cada una de las últimas ráfagas, la más nueva al final. En la zona caótica nunca se asienta en un patrón.",

@@ -16,7 +16,7 @@ export const plan: Words<typeof en> = {
       "Un dispositivo por pareja con auriculares: cada pareja mueve su propio umbral y su corriente, y compara las cuentas bajo la pantalla.",
   },
   timeline: [
-    { what: "Tocar, mirar los disparos en grupos, oír el tambor en la compuerta." },
+    { what: "Tocar, mirar los disparos en grupos, oír el tambor en el gate." },
     { what: "Bajar la línea sobre z del 50 % al 30 %: un pulso por ráfaga." },
     { what: "La imagen de muchas ráfagas; girar la corriente: la dispersión se queda." },
     { what: "La sección en x: un redoble en cada disparo; luego ambos, la neurona baterista." },
@@ -25,14 +25,14 @@ export const plan: Words<typeof en> = {
   moments: [
     {
       do: "Toca y señala la pantalla: disparos rápidos en grupos, luego silencio. La línea de abajo es la corriente lenta z: sube durante cada grupo y baja en el silencio.",
-      ask: "El tambor suena cada vez que se enciende la lámpara de la compuerta. ¿Llevará un pulso regular, como un metrónomo?",
+      ask: "El tambor suena cada vez que se enciende la lámpara del gate. ¿Llevará un pulso regular, como un metrónomo?",
       expect:
         "Más o menos un golpe por grupo de disparos (una ráfaga), pero no a intervalos iguales, y de vez en cuando una ráfaga da dos golpes.",
       wrong: "La neurona es un reloj que dispara a un ritmo fijo.",
       meet: "Que la clase lea en voz alta durante un minuto las cuentas bajo la pantalla: el número de disparos de cada ráfaga no deja de cambiar.",
     },
     {
-      do: "Muestra la línea de trazos sobre z: la compuerta sube cuando z la atraviesa al subir. Baja el Umbral hasta el 30 %.",
+      do: "Muestra la línea de trazos sobre z: el gate sube cuando z la atraviesa al subir. Baja el Umbral hasta el 30 %.",
       ask: "¿Dónde debe estar la línea para que cada ráfaga la cruce una vez, y solo una?",
       expect:
         "Abajo en la rampa de z, en el 30 %: z la cruza una vez al subir en cada ráfaga. En el 50 % las pequeñas ondas que cada disparo deja en z pueden cruzarla dos veces.",
@@ -49,7 +49,7 @@ export const plan: Words<typeof en> = {
     },
     {
       do: "Cambia la sección a x: la línea pasa a los disparos. Luego el último paso añade una segunda copia de la neurona, y tambor y tic suenan juntos.",
-      ask: "Si la compuerta mira el voltaje x en lugar de z, ¿cuántos golpes dará una ráfaga?",
+      ask: "Si el gate mira el voltaje x en lugar de z, ¿cuántos golpes dará una ráfaga?",
       expect:
         "Uno por disparo: un redoble de 3 a 11 golpes, de distinta longitud en cada ráfaga. Con las dos copias: un bombo en cada ráfaga y un redoble de tics dentro.",
       wrong: "Cada ráfaga da el mismo redoble.",
@@ -60,11 +60,11 @@ export const plan: Words<typeof en> = {
     "Hindmarsh y Rose escribieron sus ecuaciones en 1984 para explicar ráfagas en células reales. En parejas, inventad un ritmo con dos neuronas a corrientes distintas, y describid qué lo hace sonar vivo o mecánico.",
   checks: [
     {
-      q: "¿Por qué una compuerta sobre z en el 30 % da un pulso por ráfaga?",
+      q: "¿Por qué un gate sobre z en el 30 % da un pulso por ráfaga?",
       a: "z sube una vez durante cada ráfaga y baja en el silencio; una línea baja en su rampa se cruza una vez al subir en cada ráfaga.",
     },
     {
-      q: "¿Por qué una compuerta sobre x da un redoble?",
+      q: "¿Por qué un gate sobre x da un redoble?",
       a: "x es el voltaje: atraviesa la línea en cada disparo, y una ráfaga tiene varios disparos, de 3 a 11.",
     },
     {
@@ -74,19 +74,19 @@ export const plan: Words<typeof en> = {
   ],
   picture: {
     caption:
-      "Cuatro ráfagas de la neurona de la lección, con su propio patch: el voltaje x arriba, la corriente lenta z abajo con la sección en el 30 %. Cada línea de trazos es una compuerta: una por ráfaga.",
+      "Cuatro ráfagas de la neurona de la lección, con su propio patch: el voltaje x arriba, la corriente lenta z abajo con la sección en el 30 %. Cada línea de trazos es un gate: una por ráfaga.",
     x: "tiempo (s)",
     y: "x arriba, z abajo",
     labels: ["x, el voltaje", "z, corriente lenta", "sección, 30 %"],
   },
   worksheet: {
     intro:
-      "Un módulo Caos hace correr una célula nerviosa modelo, la neurona de Hindmarsh–Rose. Sus disparos llegan en ráfagas; un tambor suena cada vez que sube su compuerta.",
+      "Un módulo Caos hace correr una célula nerviosa modelo, la neurona de Hindmarsh–Rose. Sus disparos llegan en ráfagas; un tambor suena cada vez que sube su gate.",
     predict: [
       "¿Llevará el tambor un pulso regular, como un metrónomo?",
-      "Si la compuerta mira el voltaje x en lugar de la corriente lenta z, ¿cuántos golpes dará una ráfaga?",
+      "Si el gate mira el voltaje x en lugar de la corriente lenta z, ¿cuántos golpes dará una ráfaga?",
     ],
-    draw: "Esboza tres ráfagas: los disparos de x arriba, la rampa de z abajo. Dibuja la línea del 30 % sobre z y marca dónde sube la compuerta.",
+    draw: "Esboza tres ráfagas: los disparos de x arriba, la rampa de z abajo. Dibuja la línea del 30 % sobre z y marca dónde sube el gate.",
     questions: [
       "¿Por qué la línea en el 50 % a veces dio dos golpes en una ráfaga?",
       "¿Qué cambió la corriente en la imagen de muchas ráfagas, y qué no cambió?",
