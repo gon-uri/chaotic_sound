@@ -28,6 +28,11 @@ export function Miniature(props: {
   className?: string;
   /** Line width in CSS pixels. */
   width?: number;
+  /**
+   * The picture repeats what the text beside it says (the system's name): hide it from
+   * screen readers, so a button's name is just its words.
+   */
+  decorative?: boolean;
 }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { system, u, tokens, width = 0.9 } = props;
@@ -64,8 +69,9 @@ export function Miniature(props: {
     <canvas
       ref={canvas}
       className={props.className}
-      role="img"
-      aria-label={ps.miniature(systemName(system))}
+      {...(props.decorative
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": ps.miniature(systemName(system)) })}
     />
   );
 }

@@ -4,7 +4,8 @@
  * license and where to get the source (section 13).
  */
 
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { useModal } from "./presets/modal.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 
@@ -22,23 +23,36 @@ function ExternalLink(props: { href: string; children: ReactNode }): ReactNode {
 
 export function About(): ReactNode {
   const open = useUiStore((s) => s.aboutOpen);
+  return open ? <AboutDialog /> : null;
+}
+
+/**
+ * The dialog itself, mounted only while open. `useModal` (presets/modal.ts) gives it what
+ * every dialog needs: Esc closes, Tab stays inside, and the focus goes back on close.
+ */
+function AboutDialog(): ReactNode {
   const setAbout = useUiStore((s) => s.setAbout);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setAbout(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, setAbout]);
-  if (!open) return null;
+  const close = useCallback(() => setAbout(false), [setAbout]);
+  const root = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const onKeyDown = useModal("about", root, close);
+  // The focus moves into the dialog when it opens.
+  useEffect(() => closeButton.current?.focus({ preventScroll: true }), []);
   return (
     <div className="modal-backdrop">
-      <dialog open className="modal about" aria-label={t.about}>
+      <dialog
+        ref={root}
+        open
+        className="modal about"
+        aria-label={t.about}
+        aria-modal="true"
+        onKeyDown={onKeyDown}
+      >
         <button
+          ref={closeButton}
           type="button"
           className="modal-close"
-          onClick={() => setAbout(false)}
+          onClick={close}
           aria-label={t.close}
         >
           ×

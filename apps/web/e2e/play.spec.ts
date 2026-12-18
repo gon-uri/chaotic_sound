@@ -11,7 +11,7 @@ async function loadPreset(page: Page, title: string): Promise<void> {
   await page.getByRole("button", { name: /file/i }).click();
   await page.getByRole("menuitem", { name: /^presets/i }).click();
   const gallery = page.getByRole("dialog");
-  await gallery.getByRole("button", { name: `Load ${title}`, exact: true }).click();
+  await gallery.getByRole("button", { name: new RegExp(`^Load ${title}`) }).click();
   await expect(gallery).toBeHidden();
 }
 

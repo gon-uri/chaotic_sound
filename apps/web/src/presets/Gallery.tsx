@@ -29,11 +29,13 @@ function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => v
       <button
         type="button"
         className="pg-load"
-        aria-label={ps.load(p.title)}
         aria-describedby={descId}
         onClick={() => onChoose(p, false)}
       >
-        <Miniature className="pg-screen" system={p.system} u={p.u} tokens={tokens} />
+        <Miniature className="pg-screen" system={p.system} u={p.u} tokens={tokens} decorative />
+        {/* The name is "Load" (for screen readers only) and the visible text, so a voice-
+            control user can say what they see (WCAG 2.5.3, label in name). */}
+        <span className="sr-only">{ps.loadVerb} </span>
         <span className="pg-title">{p.title}</span>
         <span className="pg-meta">
           {systemName(p.system)} · {ps.voices(voices(p))}

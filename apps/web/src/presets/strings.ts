@@ -10,7 +10,7 @@ export const ps = {
     "Ready-made patches. Choose one to load it, or press Play to hear it at once. Every one is a starting point: change anything.",
   filter: "Show",
   all: "All",
-  load: (title: string) => `Load ${title}`,
+  loadVerb: "Load",
   play: "Play",
   playLabel: (title: string) => `Load and play ${title}`,
   tryThis: "Try this",

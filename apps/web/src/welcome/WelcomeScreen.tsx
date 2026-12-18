@@ -100,10 +100,8 @@ export function WelcomeScreen(): ReactNode {
                 <button
                   type="button"
                   className="wl-card"
-                  aria-label={
-                    p.needsKeys && !coarse ? ws.playKeysLabel(p.title) : ws.playLabel(p.title)
-                  }
-                  aria-describedby={`wl-card-${p.id}`}
+                  // No aria-label: the card's name is its visible text (title, line, action),
+                  // so what a voice-control user reads is what they can say (WCAG 2.5.3).
                   onClick={() => playPreset(p)}
                 >
                   <Miniature
@@ -114,11 +112,10 @@ export function WelcomeScreen(): ReactNode {
                     width={1}
                   />
                   <span className="wl-card-title">{p.title}</span>
-                  <span className="wl-card-desc" id={`wl-card-${p.id}`}>
-                    {p.description}
-                  </span>
-                  <span className="wl-card-play" aria-hidden="true">
-                    {p.needsKeys && !coarse ? `⌨ ${ws.playKeys}` : `▶ ${ws.play}`}
+                  <span className="wl-card-desc">{p.description}</span>
+                  <span className="wl-card-play">
+                    <span aria-hidden="true">{p.needsKeys && !coarse ? "⌨ " : "▶ "}</span>
+                    {p.needsKeys && !coarse ? ws.playKeys : ws.play}
                   </span>
                 </button>
               </li>

@@ -345,3 +345,12 @@ body {
     display: none;
   }
 }
+
+/* On a highlighted line the grey blurb would fall under 4.5:1: it takes the ink colour. */
+.quick-add-option.active .add-blurb,
+.menu-item:hover .add-blurb,
+.menu-item:focus .add-blurb,
+.menu-item:hover .port-menu-box,
+.menu-item:focus .port-menu-box {
+  color: var(--ink);
+}

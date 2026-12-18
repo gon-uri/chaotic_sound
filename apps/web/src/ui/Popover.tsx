@@ -27,6 +27,11 @@ export function Popover(props: {
   placement?: "below" | "above";
   className?: string;
   label?: string;
+  /**
+   * A panel of text that may scroll (Help): it takes the focus itself (`tabIndex={0}`), so
+   * a keyboard can scroll it and a screen reader starts reading there.
+   */
+  focusable?: boolean;
 }): ReactNode {
   const panel = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -85,6 +90,7 @@ export function Popover(props: {
       className={`popover ${props.className ?? ""}`}
       role="dialog"
       aria-label={props.label}
+      tabIndex={props.focusable ? 0 : undefined}
       style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: -9999 }}
     >
       {props.children}

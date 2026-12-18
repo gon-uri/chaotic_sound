@@ -71,7 +71,7 @@ test("the main journey through the editor", async ({ page }) => {
   await page.getByRole("menuitem", { name: /^presets/i }).click();
   const gallery = page.getByRole("dialog");
   await expect(gallery).toBeVisible();
-  await gallery.getByRole("button", { name: "Load Chaotic Chord", exact: true }).click();
+  await gallery.getByRole("button", { name: /^Load Chaotic Chord/ }).click();
   await expect(gallery).toBeHidden();
   await expect.poll(() => boxCount(page)).toBeGreaterThan(4);
 
