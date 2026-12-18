@@ -154,22 +154,34 @@ playable first card on the welcome. That completes 2.2.
 Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
 images; deploying the site stays a manual step.
 
-### Batch 3 (proposed, not started)
+### Batch 3 (in progress, 2026-12-18; branch `improve/batch-3`)
 
 The instrument can now be played and can compose for itself. What is missing is the
 teaching that ties sound to idea, the one phenomenon of chaos nobody has heard here yet
-(synchronization), and phones.
+(synchronization), and phones. Contracts that went in first: the designs
+(`docs/ideas/coupling-and-synchronization.md`, `docs/ideas/guided-lessons.md`), a slot for
+the lessons, and a `data-row` name on every control row so a lesson can point at it.
 
-| Agent | Work | Improvements |
-|---|---|---|
-| J | **Coupling** in both engines (spec v0.8): a `drive` input on the Dynamical box that pulls one variable toward another voice's (Pecora–Carroll style, strength on a knob), so two Lorenz voices can be heard and seen to lock; a study of when they lock and what it does to the tuning; a Noise box and a Ring modulator while the engine is open | 2.4, 2.5 |
-| K | **Guided lessons** that drive the patch: short interactive stories on a side rail, each step sets knobs, lights a control and waits for the learner to act. "What is chaos?" (twin voices drift apart: the butterfly effect, heard), "Why is it in tune?" (time rescaling), "A section you can hear" (the Chaos box's plane and gate), "The route to chaos" (sweep the knob through a period-doubling cascade) | 3.6 |
-| L | **Touch and phones**: a layout for narrow screens (one box at a time with a patch overview), pinch and drag, larger hit areas; the accessibility pass (screen-reader names, focus order, contrast in all themes); the catalog loaded lazily to free the size budget | 1.6, 4.3 |
-| M | **More systems** with the `add-dynamical-system` skill (Halvorsen, Moore–Spiegel, Rucklidge, Sprott's simplest flows), each with its catalog entry, Atlas page and a preset; and Spanish for the whole interface | 3.7 |
+**Phase 1**, three agents in parallel:
 
-After J: the coupling's face (a "lock" meter that shows the distance between the two
-orbits shrinking) and a synchronization lesson. Still waiting for the owner: historical
-photographs (3.4).
+| Agent | Work | Improvements | ADR |
+|---|---|---|---|
+| J | **Coupling** in both engines (spec v0.8): a `drive` input and a `sync` output on the Dynamical box, one-way diffusive coupling with a strength knob, so two voices can be heard and seen to lock; the study of when they lock; a Noise box and a Ring modulator | 2.4, 2.5 | 0026 |
+| K | **Guided lessons** that drive the patch, as data: "What is chaos?", "Why is it in tune?", "A section you can hear", "Order inside chaos" | 3.6 | 0027 |
+| L | **Touch and phones**: a layout for narrow screens, touch gestures, larger hit areas; the accessibility pass; a lighter first load | 1.6, 4.3 | 0028 |
+
+**Phase 2**, after J is merged (the engine is one agent at a time):
+
+| Agent | Work | Improvements | ADR |
+|---|---|---|---|
+| M | **More systems** with the `add-dynamical-system` skill (Halvorsen, Moore–Spiegel, Rucklidge, Sprott), each with its catalog entry, exhibit, Atlas card and a preset | 3.7 | 0029 |
+| N | The **faces** of coupling (a lock meter), Noise and Ring modulator; presets; the lessons "Two become one" and "Chaos or noise?" | 2.4, 3.6 | 0026 |
+| O | **Spanish** for the whole interface, after K, L and N (it touches every text) | 3.7 | 0030 |
+
+Not in this batch: mutual coupling and feedback cables (they need a box that integrates
+both systems in one kernel), and the lesson "The route to chaos" (it needs parameter values
+below the chaotic range and a study of the tuning there). Still waiting for the owner:
+historical photographs (3.4).
 
 ### Verdict on the ideas recorded below
 

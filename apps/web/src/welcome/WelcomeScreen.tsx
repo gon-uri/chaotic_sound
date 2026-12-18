@@ -8,6 +8,7 @@ import "../presets/presets.css";
 import "./welcome.css";
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
+import { LessonEntry } from "../lessons/LessonSlot.tsx";
 import { loadPreset } from "../presets/actions.ts";
 import { featured, type Preset } from "../presets/catalog.ts";
 import { useGalleryStore } from "../presets/galleryStore.ts";
@@ -136,6 +137,7 @@ export function WelcomeScreen(): ReactNode {
           <button type="button" className="wl-button" onClick={atlas}>
             {ws.atlas}
           </button>
+          <LessonEntry leave={() => close(true)} />
           <span className="wl-spacer" />
           <button type="button" className="wl-button quiet" onClick={() => close(true)}>
             {ws.never}

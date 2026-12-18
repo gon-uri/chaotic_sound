@@ -18,6 +18,7 @@ import { RECORD_CAP_S } from "./audio/recording.ts";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { boxTypeOrder } from "./editor/palette.ts";
 import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
+import { LessonButton } from "./lessons/LessonSlot.tsx";
 import { PresetMenuItems } from "./presets/PresetMenu.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
@@ -326,6 +327,7 @@ export function Toolbar(): ReactNode {
       <div className="app-tools">
         <ShareTools />
         <StageButton />
+        <LessonButton />
         <button
           type="button"
           className="tool atlas-button"

@@ -176,6 +176,8 @@ function OutputHandle(props: {
 export function Row(props: {
   data: BoxData;
   port?: string;
+  /** A name for rows without a port, so a lesson can point at them (`data-row`). */
+  name?: string;
   children?: ReactNode;
   className?: string;
 }): ReactNode {
@@ -183,7 +185,10 @@ export function Row(props: {
   const cables = props.port ? (props.data.cablesIn[props.port] ?? 0) : 0;
   const candidate = useCandidateClass(`${props.data.block.id}.${props.port ?? ""}`);
   return (
-    <div className={`row${spec ? " has-port" : ""} ${props.className ?? ""}`}>
+    <div
+      className={`row${spec ? " has-port" : ""} ${props.className ?? ""}`}
+      data-row={props.name ?? props.port}
+    >
       {spec && (
         <Handle
           id={spec.name}

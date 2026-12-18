@@ -6,6 +6,7 @@ import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
 import { QuickAdd } from "./editor/QuickAdd.tsx";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
+import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
@@ -126,6 +127,7 @@ export function App(): ReactNode {
         <LearnMoreSlot />
         <About />
         <StageSlot />
+        <LessonSlot />
         <WelcomeSlot />
       </div>
     </ReactFlowProvider>

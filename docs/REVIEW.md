@@ -1,6 +1,6 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-12-18: section G, the improvement push (batches 1 and 2 done; batch 3 proposed in the roadmap).
+- Last updated: 2026-12-18: section G, the improvement push (batches 1 and 2 done; batch 3 in progress).
 - Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
@@ -642,3 +642,31 @@ check:
    still has the focus, and Space presses it again. Standard browser behaviour; not changed.
 5. **The Filter allocated about 85 bytes per chunk** since batch 1 (agent E found and fixed
    it; the test that should have caught it only failed when run alone).
+
+### G4. Batch 3 (in progress; branch `improve/batch-3`, which contains batches 1 and 2)
+
+#### Decisions I took before sending the agents
+
+1. **Coupling is one-way** (a leader's `sync` output into a follower's `drive` input), as in
+   Pecora and Carroll's experiment. Mutual coupling needs a cycle in the graph, and a cycle
+   needs a delay of a whole chunk, which destroys the effect and makes the sound depend on
+   the chunk size. It is left for a later box that integrates both systems together.
+   Design: `docs/ideas/coupling-and-synchronization.md`.
+2. **The coupling is diffusive and acts on one variable**: ε·(v★ − v) added to that
+   variable's equation. It vanishes when the orbits agree, so a locked follower plays a
+   true orbit of its own system. The variable is a setting (`couple`); its default per
+   system comes from a study. *Lorenz locks through x and not through z: the box lets you
+   hear that.*
+3. **A separate `sync` output** carries the raw orbit, untouched by tonality, amp and the
+   DC blocker, so the leader can sound any way it likes while it drives.
+4. **The Coupling knob means "pulls per loop"** (ε = C·c²/P): the same position has the
+   same meaning at every note and parameter value. C comes from the study.
+5. **Lessons are data, not code** (`docs/ideas/guided-lessons.md`): steps with a text, an
+   action, a target and a condition, read by one player. Everything a lesson does is a
+   normal edit, so undo works.
+6. **"The route to chaos" is not in this batch.** The Param knob only covers the chaotic
+   range (ADR 0012), so period doubling cannot be reached with it. The lesson "Order inside
+   chaos" uses the periodic windows that are inside the range.
+7. **The engine work is two agents in a row** (coupling first, new systems after), because
+   both rewrite the per-system kernels.
+8. **Spanish goes last**, after every other agent of the batch has added its texts.
