@@ -729,6 +729,60 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
+/* An exhibit whose system's tables are downloading (ADR 0034). */
+.lx-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 50vh;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+.lx-pending-line {
+  animation: lx-pending-breathe 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-pending-line {
+    animation: none;
+  }
+}
+
+/* A card's glass while its system's tables download (ADR 0034): same size, a calm line. */
+.lx-card-glass {
+  position: relative;
+  display: block;
+}
+.lx-card-glass .lx-card-screen {
+  display: block;
+}
+.lx-card-pending {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  animation: lx-pending-breathe 2.4s ease-in-out infinite;
+}
+.lx-card-pending.failed {
+  animation: none;
+}
+@keyframes lx-pending-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lx-card-pending {
+    animation: none;
+  }
+}
 .lx-card-name {
   font-family: var(--font-display);
   font-size: var(--text-lg);

@@ -212,20 +212,114 @@ base("a failed download says so and offers Retry, which works", async ({ page })
   expect(errors).toEqual([]);
 });
 
-test("Learn more waits for every system, then opens", async ({ page }) => {
+/**
+ * Open Learn more on the seed patch's Rössler box, then go to the previous exhibit, Lorenz
+ * (a system the patch does not use). Returns the system chunks asked for from the start.
+ */
+async function openLorenzExhibit(page: Page): Promise<string[]> {
+  const { asked, release } = await holdSystems(page);
+  release(); // let everything through, but count it
   await openApp(page, "&nosw");
   await expect(page.locator(".screen-pending")).toHaveCount(0);
+  await page
+    .locator('.react-flow__node[data-id="osc1"]')
+    .getByRole("button", { name: /learn more/i })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { level: 1 })).toHaveText(/^Rössler/);
+  await dialog.getByRole("button", { name: "Previous system" }).click();
+  await expect(dialog.getByRole("heading", { level: 1 })).toHaveText(/^Lorenz/);
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  return asked;
+}
+
+test("Learn more on Lorenz downloads Lorenz alone; another exhibit loads its own", async ({
+  page,
+}) => {
+  const asked = await openLorenzExhibit(page);
+  // Among the systems' chunks: the seed patch's (Rössler) and the exhibit's, nothing else.
+  expect(asked).toEqual(["rossler", "lorenz"]);
+
+  // The previous exhibit (the last system, wrapping around) is not here: it says so, then
+  // shows.
+  const held = await holdSystems(page);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Previous system" }).click(); // the last one
+  const last = SYSTEMS[SYSTEMS.length - 1]!;
+  await expect(dialog.getByRole("status")).toHaveText(/^Loading .+…$/);
+  // Close still works while it waits, and so do the other buttons of the header.
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+  held.release();
+  await expect(dialog.getByRole("status")).toHaveCount(0);
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  expect(held.asked).toEqual([last]);
+});
+
+// A failed download logs "Failed to load resource" in the console, on purpose (as above).
+base("a failed exhibit says so, the others still open, and Retry works", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Failed to (load resource|fetch)/.test(m.text())) {
+      errors.push(m.text());
+    }
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await openLorenzExhibit(page);
+  // From now on Chua's download fails (a route added later is asked first).
+  let chuaOffline = true;
+  await page.route(CHUNK, (route) =>
+    chuaOffline && systemOf(route.request().url()) === "chua" ? route.abort() : route.fallback(),
+  );
+  const dialog = page.getByRole("dialog");
+  const title = dialog.getByRole("heading", { level: 1 });
+  const next = dialog.getByRole("button", { name: "Next system" });
+
+  await next.click(); // Rössler (the seed patch's: here)
+  await expect(title).toHaveText(/^Rössler/);
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  await next.click(); // Chua: its download fails
+  await expect(title).toHaveText(/^Chua/);
+  await expect(dialog.getByRole("alert")).toHaveText(/Could not load Chua\./);
+  await next.click(); // Rikitake: unaffected
+  await expect(title).toHaveText(/^Rikitake/);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  await dialog.getByRole("button", { name: "Previous system" }).click(); // back to Chua
+  await expect(dialog.getByRole("alert")).toHaveText(/Could not load Chua\./);
+
+  chuaOffline = false;
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(title).toHaveText(/^Chua/);
+  await expect(dialog.locator("canvas").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the Atlas downloads a card's system when the card comes into view", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 }); // one column of cards
+  await openApp(page, "&nosw");
+  await expect(page.locator(".screen-pending")).toHaveCount(0); // Rössler is here
   const { asked, release } = await holdSystems(page);
+  release();
+  // The Atlas opens from an exhibit ("Atlas"): open Rössler's from its box first.
   await page
     .getByRole("button", { name: /learn more/i })
     .first()
     .click();
-  await expect(page.getByText("Loading the systems…")).toBeVisible();
-  release();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("dialog").locator("canvas").first()).toBeVisible();
-  // Every system but the one already here was downloaded.
-  expect([...asked].sort()).toEqual(SYSTEMS.filter((s) => s !== "rossler").sort());
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Atlas" }).click();
+  await dialog.getByRole("button", { name: "All systems" }).click();
+  const cards = dialog.locator(".lx-card");
+  await expect(cards).toHaveCount(SYSTEMS.length);
+  await expect(cards.first().locator(".lx-card-pending")).toHaveCount(0); // Lorenz drew
+  // The cards far below were not asked for.
+  expect(asked.length).toBeLessThan(SYSTEMS.length - 1);
+  expect(asked).not.toContain(SYSTEMS[SYSTEMS.length - 1]);
+  // Scroll to the last card: its system downloads, and its miniature replaces the line.
+  const last = cards.last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last.locator(".lx-card-pending")).toHaveCount(0);
+  expect(asked).toContain(SYSTEMS[SYSTEMS.length - 1]);
 });
 
 test("a lesson, the Stage and undo work when the catalog arrives late", async ({ page }) => {

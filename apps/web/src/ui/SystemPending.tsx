@@ -1,6 +1,7 @@
 /**
  * Waiting for systems' tables (ADR 0032): a hook that asks for them and re-renders when
- * they arrive, a calm placeholder for a screen, and a gate for whole pages.
+ * they arrive, and a calm placeholder for a screen. (Learn more has its own waiting page:
+ * learn/LearnMore.tsx.)
  */
 
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
@@ -70,33 +71,4 @@ export function SystemPending(props: {
       )}
     </div>
   );
-}
-
-/**
- * Render `children` once every system of `names` is here; until then `waiting` (or a
- * plain message), and after a failure a message with Retry. For pages that show any system
- * (Learn more, the Atlas).
- */
-export function SystemsGate(props: {
-  names: readonly string[];
-  children: ReactNode;
-  /** Wraps the message, so it sits where the page would (for example a modal backdrop). */
-  frame?: (message: ReactNode) => ReactNode;
-}): ReactNode {
-  const status = useSystems(props.names);
-  if (status === "loaded") return props.children;
-  const message =
-    status === "failed" ? (
-      <div className="systems-gate" role="alert">
-        <span>{ks.failedAll}</span>
-        <button type="button" className="lx-button" onClick={() => requestSystems(props.names)}>
-          {ks.retry}
-        </button>
-      </div>
-    ) : (
-      <div className="systems-gate" role="status">
-        {ks.loadingAll}
-      </div>
-    );
-  return props.frame ? props.frame(message) : message;
 }

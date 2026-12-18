@@ -9,8 +9,6 @@ export const catalog: Shape<CatalogStrings> = {
   retry: "Reintentar",
   playFailed:
     "No se pudieron cargar los sistemas del patch, así que aún no puede sonar. Revisa la conexión.",
-  loadingAll: "Cargando los sistemas…",
-  failedAll: "No se pudieron cargar los sistemas. Revisa la conexión.",
   changeFailed: (name: string) =>
     `No se pudo cargar ${name}, así que el cambio no se hizo. Revisa la conexión y vuelve a intentarlo.`,
 };
