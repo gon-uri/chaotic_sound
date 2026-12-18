@@ -46,6 +46,11 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0030](0030-spanish-and-the-language-mechanism.md) | Spanish, and the language mechanism: typed sibling tables, a pack loaded only for Spanish readers, the choice of language | Proposed |
 | [0031](0031-coupling-faces-and-lessons.md) | The coupling on a voice's face (Drive row, lock meter and lamp, the leader's ghost orbit), Noise and Ring modulator faces, the lessons "Two become one" and "Chaos or noise?" | Proposed |
 | [0032](0032-catalog-off-the-first-load.md) | The catalog off the first load: a small index generated at build time and one chunk per system, downloaded when a patch needs it | Proposed |
+| [0033](0033-route-to-chaos.md) | The route to chaos: a `range` setting on the voice (`chaos` or `route`), loop-time tuning below the chaotic range, a knob map anchored at the doublings, for Rössler, Chua and Sprott's jerk (spec v0.9) | Proposed |
+| [0034](0034-systems-into-a-running-engine.md) | Systems handed to a running engine (`addSystems`) without restarting the voices; Learn more and the Atlas load one system at a time | Proposed |
+| [0035](0035-teachers-page-and-the-curtain.md) | A page for teachers (a plan and a worksheet per lesson, a course view, print layout) and the curtain that hides the wiring | Proposed |
+| [0037](0037-sources-for-the-history.md) | Sources for the history: no open "needs checking" marks, a Sources section per system page, a test that keeps it so | Proposed |
+| [0038](0038-a-bursting-voice.md) | A bursting neuron (Hindmarsh–Rose) as a system of the Chaos box, tuned on the burst period; not a voice | Proposed |
 
 Template:
 

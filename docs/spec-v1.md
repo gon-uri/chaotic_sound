@@ -916,6 +916,11 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     keys belong to the running block: edits that keep the block keep them (every Keyboard
     setting is live), while `reset`, a load and an edit that rebuilds the block forget
     them, so a key still held then sounds again only when it is pressed again.
+  - **More systems** (`EnginePort.addSystems(part)`, with `part` a catalog document that
+    holds only new systems; ADR 0034). An engine may be loaded with part of the catalog and
+    be handed systems later. This changes no sample: only an edit that names a new system
+    rebuilds a box, as any change of system does. A system the engine already has is
+    ignored; a bad part changes nothing.
   - **Offline renders** have no performance state, except that a renderer may place key
     events on exact frames, for tests and fixtures: an event at frame f applies before
     sample f is rendered (the renderer splits its chunks there), events at the same frame

@@ -903,8 +903,10 @@ names it. A tenth system adds 0.1 kB to the first load. Choices to check:
    Retry. I tried both in the browser.
 3. **Using a system for the first time while playing restarts the voices once.** The
    engine takes a catalog only with a full load. *An engine message that adds a system to
-   a running engine would remove this; it is in the batch 4 proposal.*
-4. **Learn more waits for all nine systems** the first time (about 160 kB).
+   a running engine would remove this; it is in the batch 4 proposal.* **Done in batch 4
+   (ADR 0034): the other voices no longer restart.**
+4. **Learn more waits for all nine systems** the first time (about 160 kB). **Done in
+   batch 4 (ADR 0034): it loads the exhibit you open.**
 5. **The offline app still has every system**: the service worker stores all the files,
    and a test checks it.
 6. **A share link that names a system not yet downloaded now waits for it.** Before this
