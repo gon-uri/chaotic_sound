@@ -422,10 +422,10 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "11_amp_envelope",
     title: "Fading Lorenz",
-    description: "A one-shot ramp fades a Lorenz note out over six seconds.",
+    description: "A looping ramp fades a Lorenz note out evenly over six seconds, again and again.",
     tags: ["voice"],
     system: "lorenz",
-    tryThis: "Change the ramp to loop mode.",
+    tryThis: "Set the ramp to once: one fade, then silence.",
   },
   {
     file: "12_filter_sweep",
@@ -446,7 +446,8 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "14_chord_reverb",
     title: "Chord in a Hall",
-    description: "Five systems held for eight seconds, then a long reverb tail.",
+    description:
+      "Five systems held for eight seconds, then eight seconds of reverb tail, and again.",
     tags: ["chord", "effects"],
     system: "rossler",
     tryThis: "Raise the Reverb's decay before you press Play.",

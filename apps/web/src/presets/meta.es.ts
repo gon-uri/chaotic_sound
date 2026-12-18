@@ -253,8 +253,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   },
   "11_amp_envelope": {
     title: "Lorenz que se apaga",
-    description: "Una rampa de una sola vez apaga una nota de Lorenz en seis segundos.",
-    tryThis: "Pon la rampa en modo bucle.",
+    description:
+      "Una rampa en bucle apaga una nota de Lorenz de forma pareja en seis segundos, una y otra vez.",
+    tryThis: "Pon la rampa en Una vez: un solo apagado y luego silencio.",
   },
   "12_filter_sweep": {
     title: "Barrido de filtro",
@@ -270,7 +271,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
   "14_chord_reverb": {
     title: "Acorde en una sala",
     description:
-      "Cinco sistemas sostenidos durante ocho segundos, y luego una cola de reverb larga.",
+      "Cinco sistemas sostenidos durante ocho segundos, luego ocho segundos de cola de reverb, y otra vez.",
     tryThis: "Sube la caída de la Reverb antes de pulsar Tocar.",
   },
   // ADR 0029: one preset per new system, and their voice examples.

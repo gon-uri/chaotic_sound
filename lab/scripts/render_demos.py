@@ -6,6 +6,11 @@ Usage (from ``lab/``)::
 
 Writes the patch files to ``../examples/patches/`` (committed: they double as cross-engine
 test fixtures) and the audio, plots and ``report.md`` to ``outputs/demos/`` (not committed).
+
+The editor's gallery shows these demos beside its presets, so each demo's Output volume puts
+it in the presets' loudness window, −16 LUFS ± 2.5 measured over 30 s (ADR 0036, "Addendum:
+the demos"; `apps/web/test/presetLevels.test.ts` holds them there). A demo that changes
+level must be measured again: `npm run audit -- --only demo/<name>` from the repository root.
 """
 
 from __future__ import annotations
@@ -45,11 +50,16 @@ class Demo:
     build: Callable[[], Patch]
 
 
-def voice(system: str, note: str = "A3") -> Callable[[], Patch]:
+VOICE_VOLUME = 0.63
+"""The Output volume of every ``01_voice_*`` demo: one value, so the voices keep their real
+differences in level; it puts them at −16 LUFS ± 1 (the presets' window, ADR 0036)."""
+
+
+def voice(system: str, note: str = "A3", volume: float = VOICE_VOLUME) -> Callable[[], Patch]:
     def build() -> Patch:
         p = Patch()
         p.add_block("dynamical", "osc", system=system, note=note)
-        p.add_block("output", "out", volume=1.0)
+        p.add_block("output", "out", volume=volume)
         p.connect("osc.out", "out.in")
         return p
 
@@ -64,7 +74,7 @@ def owner_example() -> Patch:
     p.add_block("dynamical", "rossler", system="rossler", note="A3")
     p.add_block("dynamical", "lorenz", system="lorenz", note="E3")
     p.add_block("sum", "mix", gain=0.8)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.67)
     p.connect("lfo_param.out", "rossler.param")
     p.connect("lfo_amp.out", "lorenz.amp")
     p.connect("rossler.out", "mix.in")
@@ -78,7 +88,7 @@ def lorenz_sweep(pitch_lock: bool) -> Callable[[], Patch]:
         p = Patch()
         p.add_block("modulator", "ramp", shape="ramp_up", period_s=20.0, mode="once")
         p.add_block("dynamical", "lorenz", system="lorenz", note="A3", pitch_lock=pitch_lock)
-        p.add_block("output", "out", volume=1.0)
+        p.add_block("output", "out", volume=0.66)
         p.connect("ramp.out", "lorenz.param")
         p.connect("lorenz.out", "out.in")
         return p
@@ -91,7 +101,7 @@ def chua_square() -> Patch:
     p = Patch()
     p.add_block("modulator", "sq", shape="square", period_s=3.0)
     p.add_block("dynamical", "chua", system="chua", note="D3")
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.64)
     p.connect("sq.out", "chua.param")
     p.connect("chua.out", "out.in")
     return p
@@ -101,7 +111,7 @@ def duffing_drive() -> Patch:
     p = Patch()
     p.add_block("modulator", "lfo", shape="sine", period_s=12.0)
     p.add_block("dynamical", "duffing", system="duffing", note="G2")
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.76)
     p.connect("lfo.out", "duffing.param")
     p.connect("duffing.out", "out.in")
     return p
@@ -117,7 +127,7 @@ def chord() -> Patch:
     p.add_block("dynamical", "rikitake", system="rikitake", note="C#4", amp=0.7)
     p.add_block("dynamical", "duffing", system="duffing", note="E4", amp=0.7)
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.68)
     p.connect("lfo.out", "lorenz.param")
     for src in ("rossler", "chua", "lorenz", "rikitake", "duffing"):
         p.connect(f"{src}.out", "mix.in")
@@ -130,7 +140,7 @@ def pitch_glide() -> Patch:
     p = Patch()
     p.add_block("modulator", "glide", shape="triangle", period_s=12.0)
     p.add_block("dynamical", "rikitake", system="rikitake", pitch_min="A1", pitch_max="A5")
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.64)
     p.connect("glide.out", "rikitake.pitch")
     p.connect("rikitake.out", "out.in")
     return p
@@ -143,7 +153,7 @@ def control_sum_vibrato() -> Patch:
     p.add_block("modulator", "fast", shape="triangle", period_s=0.25)
     p.add_block("control_sum", "both", gain=0.6)
     p.add_block("dynamical", "chua", system="chua", note="E3")
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.65)
     p.connect("slow.out", "both.in")
     p.connect("fast.out", "both.in")
     p.connect("both.out", "chua.param")
@@ -152,9 +162,14 @@ def control_sum_vibrato() -> Patch:
 
 
 def amp_envelope() -> Patch:
-    """Perceptual amp curve: a 6 s once ramp-down on Lorenz amp fades evenly to silence."""
+    """Perceptual amp curve: a looping 6 s ramp-down on Lorenz amp fades evenly to silence.
+
+    The ramp loops (it was a one-shot written for a 7 s render; in the gallery it fell
+    silent after 6 s): each fade starts again at full level, so the even fade is heard every
+    6 s (ADR 0036 addendum).
+    """
     p = Patch()
-    p.add_block("modulator", "env", shape="ramp_down", period_s=6.0, mode="once")
+    p.add_block("modulator", "env", shape="ramp_down", period_s=6.0)
     p.add_block("dynamical", "lorenz", system="lorenz", note="D3")
     p.add_block("output", "out", volume=1.0)
     p.connect("env.out", "lorenz.amp")
@@ -168,7 +183,7 @@ def twins() -> Patch:
     p.add_block("dynamical", "twin_a", system="rossler", note="A3")
     p.add_block("dynamical", "twin_b", system="rossler", note="A3")
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.66)
     p.connect("twin_a.out", "mix.in")
     p.connect("twin_b.out", "mix.in")
     p.connect("mix.out", "out.in")
@@ -202,9 +217,14 @@ def ping_pong_echo() -> Patch:
 
 
 def chord_reverb() -> Patch:
-    """Reverb: the chaotic chord plays 4 s into a large hall (T60 12 s), then rings out."""
+    """Reverb: the chaotic chord plays 8 s into a large hall (T60 12 s), then rings out 8 s.
+
+    A 16 s square loop (it was a one-shot, 4 s of chord, written for a 16 s render; in the
+    gallery it fell silent): 8 s of tail fall about 40 dB, so the hall is heard dying away
+    before the chord comes back (ADR 0036 addendum).
+    """
     p = Patch()
-    p.add_block("modulator", "gate", shape="square", period_s=8.0, mode="once")
+    p.add_block("modulator", "gate", shape="square", period_s=16.0)
     p.add_block("dynamical", "rossler", system="rossler", note="A2")
     p.add_block("dynamical", "chua", system="chua", note="E3")
     p.add_block("dynamical", "lorenz", system="lorenz", note="A3")
@@ -212,7 +232,7 @@ def chord_reverb() -> Patch:
     p.add_block("dynamical", "duffing", system="duffing", note="E4")
     p.add_block("sum", "mix", gain=0.4)
     p.add_block("reverb", "hall", size=0.8, decay=0.8, damping=0.3, mix=0.5)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.73)
     for src in ("rossler", "chua", "lorenz", "rikitake", "duffing"):
         p.connect("gate.out", f"{src}.amp")
         p.connect(f"{src}.out", "mix.in")
@@ -248,7 +268,10 @@ def endless_melody() -> Patch:
     p.add_block("chaos", "composer", system="rossler", period_s=0.4, section="y")
     p.add_block("sample_hold", "hold")
     p.add_block("quantizer", "scale", low=1.0, high=0.0, pitch_min="A2", pitch_max="A6")
-    p.add_block("envelope", "env", attack=0.15, decay=0.5, sustain=0.3, release=0.5)
+    # The Envelope's knobs are positions (spec §4.11, T = 0.001·10000^u): 0.544, 0.675 and
+    # 0.675 are 150 ms, 0.5 s and 0.5 s. (They were 0.15, 0.5 and 0.5, the times written as
+    # knobs: 4 ms, 100 ms, 100 ms, and the melody sat at −25 LUFS; ADR 0036 addendum.)
+    p.add_block("envelope", "env", attack=0.544, decay=0.675, sustain=0.3, release=0.675)
     p.add_block("dynamical", "lead", system="rossler", pitch_min="A2", pitch_max="A6",
                 tonality=0.6)  # fmt: skip
     p.add_block("delay", "echo", time=0.62, feedback=0.45, mix=0.3, ping_pong=True)
@@ -311,7 +334,7 @@ def two_become_one() -> Patch:
     p.add_block("dynamical", "leader", system="lorenz", note="A3")
     p.add_block("dynamical", "follower", system="lorenz", note="A3")
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.62)
     p.connect("leader.sync", "follower.drive")
     p.connect("knob.out", "follower.coupling")
     p.connect("leader.out", "mix.in")
@@ -353,7 +376,7 @@ def captured() -> Patch:
     p.add_block("dynamical", "leader", system="rossler", note="A3")
     p.add_block("dynamical", "follower", system="rossler", note="E4")
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.66)
     p.connect("leader.sync", "follower.drive")
     p.connect("rise.out", "follower.coupling")
     p.connect("leader.out", "mix.in")
@@ -380,14 +403,17 @@ def noise_or_chaos() -> Patch:
     # 0.25–0.75 squeezes into three notes.
     p.add_block("quantizer", "low", pitch_min="A1", pitch_max="A3", low=0.0, high=1.0)
     p.add_block("quantizer", "high", pitch_min="A3", pitch_max="A5", low=0.0, high=1.0)
-    p.add_block("envelope", "env", attack=0.0, decay=0.35, sustain=0.0, release=0.35)
-    p.add_block("envelope", "hat", attack=0.0, decay=0.15, sustain=0.0, release=0.15)
+    # The Envelope's knobs are positions (spec §4.11, T = 0.001·10000^u): 0.636 is 0.35 s,
+    # 0.544 is 0.15 s. (They were 0.35 and 0.15, the times written as knobs: 25 ms and 4 ms
+    # ticks, and the chaotic melody was inaudible under the bass; ADR 0036 addendum.)
+    p.add_block("envelope", "env", attack=0.0, decay=0.636, sustain=0.0, release=0.636)
+    p.add_block("envelope", "hat", attack=0.0, decay=0.544, sustain=0.0, release=0.544)
     p.add_block("dynamical", "bass", system="rossler", pitch_min="A1", pitch_max="A3")
     p.add_block("dynamical", "lead", system="duffing", pitch_min="A3", pitch_max="A5",
                 tonality=0.5)  # fmt: skip
     p.add_block("sum", "mix", gain=0.6)
     p.add_block("reverb", "room", size=0.3, mix=0.2)
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out", volume=0.85)
     p.connect("dice.rand", "hold_noise.in")
     p.connect("clock.x", "hold_chaos.in")
     p.connect("clock.gate", "hold_noise.gate")
@@ -438,7 +464,7 @@ def route_to_chaos() -> Patch:
     p = Patch()
     p.add_block("modulator", "ramp", shape="ramp_up", period_s=40.0, mode="once")
     p.add_block("dynamical", "ross", system="rossler", range="route", note="A2", tonality=0.0)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.69)
     p.connect("ramp.out", "ross.param")
     p.connect("ross.out", "out.in")
     return p
@@ -473,7 +499,7 @@ def huygens_clocks() -> Patch:
         "dynamical", "right", system="rossler", range="route", param=0.0, note="A3", cents=15
     )
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.61)
     p.connect("left.sync", "right.drive")
     p.connect("right.sync", "left.drive")
     p.connect("swing.out", "knob.in")
@@ -498,7 +524,7 @@ def who_gives_way() -> Patch:
     p.add_block("dynamical", "pliant", system="rossler", range="route", param=0.0,
                 note="A3", cents=40, coupling=0.4)  # fmt: skip
     p.add_block("sum", "mix", gain=0.6)
-    p.add_block("output", "out", volume=0.9)
+    p.add_block("output", "out", volume=0.55)
     p.connect("stubborn.sync", "pliant.drive")
     p.connect("pliant.sync", "stubborn.drive")
     p.connect("stubborn.out", "mix.in")
@@ -533,13 +559,14 @@ DEMOS: list[Demo] = [
          pitch_glide),
     Demo("10_control_sum", "Control Sum: slow sine + fast triangle on Chua's α", 16.0,
          control_sum_vibrato),
-    Demo("11_amp_envelope", "Perceptual amp: Lorenz fades out evenly over 6 s", 7.0,
+    Demo("11_amp_envelope", "Perceptual amp: Lorenz fades out evenly over 6 s, again and again",
+         13.0,
          amp_envelope),
     Demo("12_filter_sweep", "Filter: a triangle sweeps a resonant low-pass over Chua A2",
          16.0, filter_sweep),
     Demo("13_ping_pong_echo", "Delay: Lorenz plucks echo left and right every 385 ms",
          12.0, ping_pong_echo),
-    Demo("14_chord_reverb", "Reverb: the chaotic chord for 4 s in a 12 s hall", 16.0,
+    Demo("14_chord_reverb", "Reverb: the chaotic chord for 8 s in a 12 s hall, 8 s of tail", 20.0,
          chord_reverb),
     Demo("15_lorenz_drummer", "Chaos: Lorenz's wing flips hit a Chua drum", 16.0,
          lorenz_drummer),
@@ -601,7 +628,7 @@ def timbre_vs_pitch() -> np.ndarray:
     """Rössler at A2, A3, A4 and A5, 3 s each: same shape, different speed."""
     parts = []
     for note in ("A2", "A3", "A4", "A5"):
-        p = voice("rossler", note)()
+        p = voice("rossler", note, volume=1.0)()
         parts.append(p.render(seconds=3.0, sample_rate=FS))
     return np.vstack(parts)
 

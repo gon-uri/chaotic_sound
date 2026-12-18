@@ -30,10 +30,10 @@
       "id": "env",
       "type": "envelope",
       "params": {
-        "attack": 0.15,
-        "decay": 0.5,
+        "attack": 0.544,
+        "decay": 0.675,
         "sustain": 0.3,
-        "release": 0.5
+        "release": 0.675
       }
     },
     {
