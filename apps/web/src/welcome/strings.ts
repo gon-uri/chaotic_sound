@@ -6,10 +6,8 @@ export const ws = {
   sub: "Weather, a circuit, a dynamo, a pendulum: press one and listen.",
   featuredLabel: "Press one to hear it, or to play it",
   play: "Play",
-  playLabel: (title: string) => `Play ${title}`,
   /** On a card whose patch waits for keys: it loads, arms its keyboard and waits. */
   playKeys: "Play it with A S D F…",
-  playKeysLabel: (title: string) => `Load ${title} and play it with your computer keys`,
   how: "How it works",
   steps: [
     {

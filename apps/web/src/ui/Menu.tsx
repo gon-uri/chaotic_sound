@@ -41,11 +41,16 @@ export function MenuButton(props: {
   const close = useCallback(() => setOpen(false), [setOpen]);
   const kind = props.kind ?? "menu";
 
-  // When a menu opens, focus its first item (keyboard users land inside it).
+  // When a menu opens, focus its first item (keyboard users land inside it). A dialog
+  // panel (Help) takes the focus itself.
   useEffect(() => {
-    if (!open || kind !== "menu") return;
+    if (!open) return;
     const id = requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>(".popover [role='menuitem']")?.focus();
+      const target =
+        kind === "menu"
+          ? document.querySelector<HTMLElement>(".popover [role='menuitem']")
+          : document.querySelector<HTMLElement>(".popover[tabindex='0']");
+      target?.focus();
     });
     return () => cancelAnimationFrame(id);
   }, [open, kind]);
@@ -86,6 +91,7 @@ export function MenuButton(props: {
         placement={props.placement}
         className={props.panelClassName}
         label={props.ariaLabel ?? (typeof props.label === "string" ? props.label : undefined)}
+        focusable={kind === "dialog"}
       >
         {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between items */}
         <div role={kind === "menu" ? "menu" : undefined} onKeyDown={onKeyDown}>

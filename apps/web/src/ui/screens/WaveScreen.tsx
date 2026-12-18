@@ -7,6 +7,7 @@
 import { shapeValue } from "@chaotic-sound/engine";
 import { type ReactNode, useRef } from "react";
 import { getProbe, probeFrame } from "../../audio/probes.ts";
+import { tt } from "../../touch/strings.ts";
 import { drawGlass, type Screen, strokeTrace, useScreen } from "./useScreen.ts";
 
 type Shape = Parameters<typeof shapeValue>[0];
@@ -114,6 +115,8 @@ export function WaveScreen(props: {
       ref={canvasRef}
       className="screen"
       style={{ width: props.width, height: props.height }}
+      role="img"
+      aria-label={tt.waveScreen(props.shape, props.periodS, props.once)}
     />
   );
 }

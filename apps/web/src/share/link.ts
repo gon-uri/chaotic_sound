@@ -12,17 +12,20 @@
  * text needs no escaping in an address. A link is untrusted input: its size is bounded before
  * and while it is unpacked, and the patch is validated by the engine before it is loaded.
  *
- * main.tsx calls `loadPatchFromLink()` once at startup; it also listens for later changes of
- * the fragment (`hashchange`: a link pasted into the address bar of an open page).
+ * main.tsx calls `startLinkLoading()` (linkStart.ts): when the address carries a patch, at
+ * startup or later (`hashchange`: a link pasted into the address bar of an open page), it
+ * loads this file and calls `loadPatchFromLink()`.
  */
 
 import { type PatchDocument, withoutDefaults } from "@chaotic-sound/engine";
 import { usePatchStore, validatePatch } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
+/** The fragment's key: `#patch=…`. */
+import { KEY, patchFromHash } from "./linkStart.ts";
 import { ss } from "./strings.ts";
 
-/** The fragment's key: `#patch=…`. */
-const KEY = "patch=";
+// The address checks live in linkStart.ts (loaded on every visit); re-exported here.
+export { hasPatchLink, patchFromHash, STARTED_WITH_LINK } from "./linkStart.ts";
 /** The longest fragment we read (characters). The largest preset needs about 1 000. */
 export const MAX_LINK_CHARS = 64 * 1024;
 /** The largest patch JSON we unpack (bytes): far above any real patch, far below harm. */
@@ -172,22 +175,6 @@ export async function decodePatch(value: string): Promise<PatchDocument> {
   return parsed as PatchDocument;
 }
 
-/** The value after `#patch=` in a fragment ("#patch=1:abc" → "1:abc"), or null. */
-export function patchFromHash(hash: string): string | null {
-  const h = hash.startsWith("#") ? hash.slice(1) : hash;
-  return h.startsWith(KEY) ? h.slice(KEY.length) : null;
-}
-
-export function hasPatchLink(hash: string): boolean {
-  return patchFromHash(hash) !== null;
-}
-
-/**
- * Did the page open with a patch link? Read once, when this module is first imported (before
- * `loadPatchFromLink` clears the fragment), so the welcome can stay away.
- */
-export const STARTED_WITH_LINK: boolean = hasPatchLink(globalThis.location?.hash ?? "");
-
 /** A link to this page that carries `doc`: the address without its query, plus the patch. */
 export async function linkFor(doc: PatchDocument, page: string = location.href): Promise<string> {
   const url = new URL(page);
@@ -198,8 +185,6 @@ export async function linkFor(doc: PatchDocument, page: string = location.href):
 
 // ---------------------------------------------------------------------------------------
 // Loading a link at startup
-
-let listening = false;
 
 /** Remove the fragment from the address bar, without reloading or adding a history entry. */
 function clearHash(): void {
@@ -212,10 +197,6 @@ function clearHash(): void {
  */
 export async function loadPatchFromLink(): Promise<void> {
   if (typeof window === "undefined") return;
-  if (!listening) {
-    listening = true;
-    window.addEventListener("hashchange", () => void loadPatchFromLink());
-  }
   const value = patchFromHash(location.hash);
   if (value === null) return;
   clearHash(); // at once: a reload must not try the same link again

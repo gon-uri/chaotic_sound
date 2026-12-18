@@ -1,0 +1,81 @@
+/**
+ * The dock: a few large buttons at the bottom right of a phone or tablet screen, where the
+ * thumb reaches (ADR 0028). Play/Stop and Add are always there; Delete appears while
+ * something is selected, Cancel while a cable started by a tap waits for its second tap.
+ *
+ * It is drawn on every screen but shown only on compact ones (styles/touch.css): on a
+ * desktop `display: none` also hides it from screen readers, so there is one Play button.
+ */
+
+import type { ReactNode } from "react";
+import { togglePlay, useAudioStore } from "../audio/engineBridge.ts";
+import { usePaletteOpener } from "../Canvas.tsx";
+import { useEditorStore } from "../editor/editorStore.ts";
+import { deleteEdits } from "../editor/fragment.ts";
+import { usePatchStore } from "../store/patchStore.ts";
+import { t } from "../strings.ts";
+import { cancelTap, portName } from "./portActions.ts";
+import { tt } from "./strings.ts";
+
+/** Delete the selected boxes and cables (one undo step), as the Delete key does. */
+function deleteSelection(): void {
+  const editor = useEditorStore.getState();
+  const store = usePatchStore.getState();
+  store.editMany(deleteEdits(store.doc, editor.selection));
+  editor.setSelection([]);
+}
+
+export function TouchDock(): ReactNode {
+  const playing = useAudioStore((s) => s.playing);
+  // Only deletable things count: the Output box cannot be deleted.
+  const selection = useEditorStore((s) => s.selection);
+  const doc = usePatchStore((s) => s.doc);
+  const selected = selection.size > 0 ? deleteEdits(doc, selection).length : 0;
+  const pendingRef = useEditorStore((s) => s.pending?.ref ?? null);
+  const pending = pendingRef !== null;
+  const openPalette = usePaletteOpener();
+
+  const add = (): void => {
+    const r = document.querySelector(".canvas")?.getBoundingClientRect();
+    const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
+    const y = r ? r.top + r.height / 3 : window.innerHeight / 3;
+    openPalette({ x, y });
+  };
+
+  return (
+    <nav className="touch-dock" aria-label={tt.dock}>
+      {pendingRef !== null && (
+        <p className="dock-hint">
+          <b>{portName(pendingRef)}</b> {tt.tapHint}
+        </p>
+      )}
+      {pending && (
+        <button type="button" className="dock-button" onClick={cancelTap}>
+          {tt.cancelShort}
+        </button>
+      )}
+      {selected > 0 && !pending && (
+        <button
+          type="button"
+          className="dock-button"
+          aria-label={tt.deleteSelection}
+          onClick={deleteSelection}
+        >
+          {tt.deleteShort}
+        </button>
+      )}
+      <button type="button" className="dock-button dock-add" aria-label={tt.addBox} onClick={add}>
+        <span aria-hidden="true">＋</span>
+      </button>
+      <button
+        type="button"
+        className={`dock-button dock-play${playing ? " playing" : ""}`}
+        aria-pressed={playing}
+        aria-label={playing ? t.stop : t.play}
+        onClick={togglePlay}
+      >
+        <span aria-hidden="true">{playing ? "■" : "▶"}</span>
+      </button>
+    </nav>
+  );
+}

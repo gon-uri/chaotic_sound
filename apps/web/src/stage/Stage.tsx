@@ -17,6 +17,7 @@ import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { togglePlay } from "../Toolbar.tsx";
+import { useCoarse } from "../touch/layout.ts";
 import { formatElapsed } from "../ui/format.ts";
 import { type Cell, stageLayout } from "./layout.ts";
 import { Scope } from "./Scope.tsx";
@@ -111,6 +112,7 @@ function close(): void {
 }
 
 export function Stage(): ReactNode {
+  const coarse = useCoarse(); // a touch screen: the hints speak of fingers, not keys
   const tokens = useTokens();
   const reduced = useReducedMotion();
   const clean = useStageStore((s) => s.clean);
@@ -211,8 +213,8 @@ export function Stage(): ReactNode {
       ) : (
         !playing && (
           <div className="stage-hint">
-            <p className="stage-hint-title">{ts.hintPlay}</p>
-            <p>{ts.hintKeys}</p>
+            <p className="stage-hint-title">{coarse ? ts.hintPlayTouch : ts.hintPlay}</p>
+            <p>{coarse ? ts.hintTouch : ts.hintKeys}</p>
           </div>
         )
       )}
@@ -227,9 +229,9 @@ export function Stage(): ReactNode {
         >
           {playing ? "■" : "▶"}
         </button>
-        <output className="stage-elapsed" aria-label={ts.elapsed}>
+        <span role="timer" className="stage-elapsed" aria-label={ts.elapsed}>
           {formatElapsed(seconds)}
-        </output>
+        </span>
         <Scope label={ts.scope} />
         {voices.length > 1 && (
           <span className="stage-focus" title={ts.focusHint}>

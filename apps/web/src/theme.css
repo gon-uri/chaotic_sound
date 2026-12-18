@@ -49,7 +49,7 @@
   --panel: #111615;
   --panel-raised: #18201e;
   --line: #25312e;
-  --line-strong: #3d4f4a;
+  --line-strong: #5c6c67; /* 3:1 on the panels (knob tracks, outlines): ADR 0028 */
   --ink: #dfe9e4;
   --muted: #7f8f89;
   --audio: #ffb238;
@@ -73,7 +73,7 @@
   --panel: #110c21;
   --panel-raised: #1a1333;
   --line: #2c2250;
-  --line-strong: #4a3a85;
+  --line-strong: #695b9c; /* 3:1 on the panels: ADR 0028 */
   --ink: #ece8ff;
   --muted: #8d84b8;
   --audio: #ff4fa3;
@@ -96,12 +96,12 @@
   --panel: #f8f4ea;
   --panel-raised: #fffdf6;
   --line: #d6cdb8;
-  --line-strong: #a89f8a;
+  --line-strong: #8a8271; /* 3:1 on the panels: ADR 0028 */
   --ink: #1f1d1a;
-  --muted: #6f6a5e;
-  --audio: #c8461b;
+  --muted: #6a655a; /* 4.5:1 on the page background: ADR 0028 */
+  --audio: #b43f18; /* 4.5:1 as text on paper and screens: ADR 0028 */
   --control: #1f5fbf;
-  --accent: #c8461b;
+  --accent: #b43f18;
   --accent-ink: #fffdf6;
   --warn: #b3261e;
   --screen-bg: #f4eedf;

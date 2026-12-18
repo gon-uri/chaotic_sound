@@ -9,6 +9,7 @@ import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
+import { tt } from "../touch/strings.ts";
 import { Segmented, SelectField, Switch } from "../ui/controls.tsx";
 import { Knob, type KnobTick } from "../ui/Knob.tsx";
 import { linearScale, roundSig } from "../ui/knobMath.ts";
@@ -118,6 +119,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           width={DYNAMICAL_WIDTH - 24}
           height={148}
           label={axesLabel(system)}
+          ariaLabel={tt.orbitScreen(sys.displayName, axesLabel(system))}
         />
       }
     >

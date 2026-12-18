@@ -35,7 +35,7 @@ test("the main journey through the editor", async ({ page }) => {
   // a live screen moves).
   await page.getByRole("button", { name: /^(play|stop)$/i }).click();
   await expect(page.getByText(/\d{4,6} Hz/)).toBeVisible();
-  const elapsed = page.getByRole("status", { name: /elapsed/i });
+  const elapsed = page.getByRole("timer", { name: /elapsed/i });
   const t0 = await elapsed.textContent();
   await expect.poll(() => elapsed.textContent()).not.toBe(t0);
   const screen = page.locator("canvas.screen").first();
@@ -71,7 +71,7 @@ test("the main journey through the editor", async ({ page }) => {
   await page.getByRole("menuitem", { name: /^presets/i }).click();
   const gallery = page.getByRole("dialog");
   await expect(gallery).toBeVisible();
-  await gallery.getByRole("button", { name: "Load Chaotic Chord", exact: true }).click();
+  await gallery.getByRole("button", { name: /^Load Chaotic Chord/ }).click();
   await expect(gallery).toBeHidden();
   await expect.poll(() => boxCount(page)).toBeGreaterThan(4);
 
@@ -108,5 +108,18 @@ test("the main journey through the editor", async ({ page }) => {
   for (const theme of ["Neon", "Paper", "Phosphor"]) {
     await page.getByRole("radio", { name: theme }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.toLowerCase());
+  }
+});
+
+test("the toolbar fits every window width, from a phone to a wide desktop", async ({ page }) => {
+  await openApp(page);
+  for (const width of [1440, 1366, 1280, 1200, 1100, 1024, 900, 801, 800, 600, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const sizes = await page.evaluate(() => ({
+      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
+      page: document.documentElement.scrollWidth,
+    }));
+    expect(sizes.toolbar, `toolbar at ${width} px`).toBeLessThanOrEqual(width);
+    expect(sizes.page, `page at ${width} px`).toBeLessThanOrEqual(width);
   }
 });

@@ -5,7 +5,6 @@
  */
 
 import { type ReactNode, useState } from "react";
-import { exportWav } from "../audio/exportWav.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
@@ -22,7 +21,13 @@ function startExport(seconds: number): void {
   const patch = exportCopy(doc, effectiveMutes(doc, editor.solo));
   const notify = useUiStore.getState().notify;
   editor.setExportProgress(0);
-  exportWav(patch, seconds, `chaotic_sound-${seconds}s.wav`, (p) => editor.setExportProgress(p))
+  // The export code (and its worker) is loaded the first time it is used: a dynamic import.
+  import("../audio/exportWav.ts")
+    .then(({ exportWav }) =>
+      exportWav(patch, seconds, `chaotic_sound-${seconds}s.wav`, (p) =>
+        editor.setExportProgress(p),
+      ),
+    )
     .then((renderS) => notify(t.exportDone(seconds, renderS)))
     .catch((e: unknown) => notify(`${t.error}: ${String(e)}`))
     .finally(() => editor.setExportProgress(null));
@@ -34,10 +39,18 @@ export function ExportButton(): ReactNode {
   const [other, setOther] = useState("");
   if (progress !== null) {
     return (
-      <output className="small-button export-busy" aria-live="polite">
+      // A progress bar, not a live region: its percent is read when asked, not at every step.
+      <div
+        className="small-button export-busy"
+        role="progressbar"
+        aria-label={t.exportWav}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+      >
         <span className="export-bar" style={{ width: `${Math.round(progress * 100)}%` }} />
         <span className="export-text">{t.exportProgress(progress)}</span>
-      </output>
+      </div>
     );
   }
   return (

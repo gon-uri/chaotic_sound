@@ -6,6 +6,7 @@
 import { type ReactNode, useRef } from "react";
 import { getAnalyser } from "../../audio/engineBridge.ts";
 import { getProbe, probeFrame } from "../../audio/probes.ts";
+import { tt } from "../../touch/strings.ts";
 import { drawGlass, type Screen, strokeTrace, useScreen } from "./useScreen.ts";
 
 /** Meter floor in decibels: a peak at this level or below draws nothing. */
@@ -154,6 +155,10 @@ export function MeterScreen(props: {
       ref={canvasRef}
       className="screen meter"
       style={{ width: props.width, height: props.height }}
+      // A text alternative for screen readers: what the picture is, not its live value
+      // (a value read 30 times a second would never stop talking).
+      role="img"
+      aria-label={props.signal === "control" && props.linear ? tt.valueScreen : tt.meterScreen}
     />
   );
 }
@@ -222,6 +227,8 @@ export function ScopeScreen(props: { width: number; height: number; grid?: boole
       ref={canvasRef}
       className="screen scope"
       style={{ width: props.width, height: props.height }}
+      role="img"
+      aria-label={tt.scopeScreen}
     />
   );
 }

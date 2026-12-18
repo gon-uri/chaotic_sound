@@ -15,12 +15,14 @@
 
 import { BLOCK_SPECS, type BlockJson, type BlockType, type PortSpec } from "@chaotic-sound/engine";
 import { Handle, Position } from "@xyflow/react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { canMute, canSolo } from "../editor/mutes.ts";
 import { withShortcut } from "../editor/shortcuts.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { boxName, labelOf, t } from "../strings.ts";
+import { onPortTap } from "../touch/portActions.ts";
+import { tt } from "../touch/strings.ts";
 
 /** What a box component receives from the canvas (Canvas.tsx). */
 export interface BoxData extends Record<string, unknown> {
@@ -33,12 +35,56 @@ export interface BoxData extends Record<string, unknown> {
   muted: boolean;
 }
 
-/** The class that lights a port while a dragged cable could land on it (Canvas.tsx). */
+/**
+ * The class that lights a port while a dragged cable could land on it (Canvas.tsx), or
+ * while a cable started by a tap waits for its second tap (`pending`, touch/connect.ts).
+ */
 function useCandidateClass(ref: string): string {
   // A selector that returns a string: the box re-renders only when this port's answer changes.
-  return useEditorStore((s) =>
-    s.candidates.size === 0 ? "" : s.candidates.has(ref) ? " candidate" : " not-candidate",
-  );
+  return useEditorStore((s) => {
+    if (s.pending?.ref === ref) return " pending";
+    if (s.candidates.size === 0 && s.pending === null) return "";
+    return s.candidates.has(ref) ? " candidate" : " not-candidate";
+  });
+}
+
+/**
+ * What every port (a React Flow <Handle>) gets besides its look, so that it works without a
+ * drag (ADR 0028):
+ * - a tap or a click starts or finishes a cable (tap to connect, touch/connect.ts);
+ * - it is focusable (`tabIndex={0}`), and Enter or Space opens its "Connect to…" menu;
+ * - a screen reader hears its name, its signal and its cables (`aria-label`), and that it
+ *   opens a menu (`aria-haspopup`).
+ */
+function portProps(
+  blockId: string,
+  type: BlockType,
+  port: PortSpec,
+  side: "source" | "target",
+  cables: number,
+) {
+  const ref = `${blockId}.${port.name}`;
+  const start = { ref, side } as const;
+  return {
+    tabIndex: 0,
+    role: "button",
+    "aria-haspopup": "menu" as const,
+    "aria-label": tt.portLabel(
+      side === "source" ? tt.portOutput : tt.portInput,
+      labelOf(port.name),
+      `${boxName(type)} ${blockId}`,
+      port.type,
+      cables,
+    ),
+    "aria-description": tt.portHint,
+    onClick: () => onPortTap(start),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation(); // keep React Flow from treating it as the box's own key
+      useEditorStore.getState().setPortMenu(start);
+    },
+  };
 }
 
 /**
@@ -138,8 +184,9 @@ export function BoxFrame(props: {
           <OutputHandle
             key={`out-${port.name}`}
             blockId={block.id}
+            type={block.type}
             port={port}
-            connected={props.data.outConnected.includes(port.name)}
+            cables={props.data.outConnected.filter((n) => n === port.name).length}
             top={outs.length > 1 ? `${((i + 1) / (outs.length + 1)) * 100}%` : undefined}
           />
         ))}
@@ -151,8 +198,10 @@ export function BoxFrame(props: {
 
 function OutputHandle(props: {
   blockId: string;
+  type: BlockType;
   port: PortSpec;
-  connected: boolean;
+  /** How many cables leave this output. */
+  cables: number;
   top: string | undefined;
 }): ReactNode {
   const { port } = props;
@@ -163,8 +212,9 @@ function OutputHandle(props: {
       type="source"
       position={Position.Right}
       title={portTitle(port)}
-      className={`port port-${port.type}${props.connected ? " connected" : ""}${candidate}`}
+      className={`port port-${port.type}${props.cables > 0 ? " connected" : ""}${candidate}`}
       style={props.top !== undefined ? { top: props.top } : undefined}
+      {...portProps(props.blockId, props.type, port, "source", props.cables)}
     />
   );
 }
@@ -196,6 +246,7 @@ export function Row(props: {
           position={Position.Left}
           title={portTitle(spec)}
           className={`port port-${spec.type}${spec.multi ? " multi" : ""}${cables > 0 ? " connected" : ""}${candidate}`}
+          {...portProps(props.data.block.id, props.data.block.type, spec, "target", cables)}
         />
       )}
       {props.children ??

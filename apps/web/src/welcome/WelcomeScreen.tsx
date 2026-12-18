@@ -16,6 +16,7 @@ import { Miniature } from "../presets/Miniature.tsx";
 import { useModal } from "../presets/modal.ts";
 import { defaultPatch, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { useCoarse } from "../touch/layout.ts";
 import { Backdrop } from "./Backdrop.tsx";
 import { Steps } from "./Steps.tsx";
 import { ws } from "./strings.ts";
@@ -30,6 +31,9 @@ export function WelcomeScreen(): ReactNode {
   const notNow = useCallback(() => close(false), [close]);
   const root = useRef<HTMLDivElement>(null);
   const onKeyDown = useModal("welcome", root, notNow);
+  // A phone has no computer keys: there a card that waits for keys just says Play (its
+  // Keyboard box has an on-screen piano).
+  const coarse = useCoarse();
 
   // The first card has the focus: Enter plays it, Tab goes on to the others.
   useEffect(() => {
@@ -96,8 +100,8 @@ export function WelcomeScreen(): ReactNode {
                 <button
                   type="button"
                   className="wl-card"
-                  aria-label={p.needsKeys ? ws.playKeysLabel(p.title) : ws.playLabel(p.title)}
-                  aria-describedby={`wl-card-${p.id}`}
+                  // No aria-label: the card's name is its visible text (title, line, action),
+                  // so what a voice-control user reads is what they can say (WCAG 2.5.3).
                   onClick={() => playPreset(p)}
                 >
                   <Miniature
@@ -108,11 +112,10 @@ export function WelcomeScreen(): ReactNode {
                     width={1}
                   />
                   <span className="wl-card-title">{p.title}</span>
-                  <span className="wl-card-desc" id={`wl-card-${p.id}`}>
-                    {p.description}
-                  </span>
-                  <span className="wl-card-play" aria-hidden="true">
-                    {p.needsKeys ? `⌨ ${ws.playKeys}` : `▶ ${ws.play}`}
+                  <span className="wl-card-desc">{p.description}</span>
+                  <span className="wl-card-play">
+                    <span aria-hidden="true">{p.needsKeys && !coarse ? "⌨ " : "▶ "}</span>
+                    {p.needsKeys && !coarse ? ws.playKeys : ws.play}
                   </span>
                 </button>
               </li>
