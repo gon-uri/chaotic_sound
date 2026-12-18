@@ -1,0 +1,127 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "gate",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 8.0,
+        "mode": "once"
+      }
+    },
+    {
+      "id": "rossler",
+      "type": "dynamical",
+      "params": {
+        "note": "A2"
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "lorenz",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "rikitake",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "note": "C#4"
+      }
+    },
+    {
+      "id": "duffing",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "E4"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.4
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "size": 0.8,
+        "decay": 0.8,
+        "damping": 0.3,
+        "mix": 0.5
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "gate.out",
+      "to": "rossler.amp"
+    },
+    {
+      "from": "rossler.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "gate.out",
+      "to": "chua.amp"
+    },
+    {
+      "from": "chua.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "gate.out",
+      "to": "lorenz.amp"
+    },
+    {
+      "from": "lorenz.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "gate.out",
+      "to": "rikitake.amp"
+    },
+    {
+      "from": "rikitake.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "gate.out",
+      "to": "duffing.amp"
+    },
+    {
+      "from": "duffing.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
+  ]
+}

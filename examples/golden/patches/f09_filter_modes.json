@@ -1,0 +1,80 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "osc",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler"
+      }
+    },
+    {
+      "id": "lp",
+      "type": "filter",
+      "params": {
+        "cutoff": 0.45,
+        "resonance": 1.0
+      }
+    },
+    {
+      "id": "bp",
+      "type": "filter",
+      "params": {
+        "mode": "bandpass",
+        "cutoff": 0.62,
+        "resonance": 0.6
+      }
+    },
+    {
+      "id": "hp",
+      "type": "filter",
+      "params": {
+        "mode": "highpass",
+        "cutoff": 0.7,
+        "resonance": 0.0
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "osc.out",
+      "to": "lp.in"
+    },
+    {
+      "from": "osc.out",
+      "to": "bp.in"
+    },
+    {
+      "from": "osc.out",
+      "to": "hp.in"
+    },
+    {
+      "from": "lp.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "bp.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "hp.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

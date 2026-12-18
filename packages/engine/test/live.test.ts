@@ -10,6 +10,7 @@
 import { Session } from "node:inspector/promises";
 import { describe, expect, test } from "vitest";
 import { AMP_EXPONENT, type Dynamical } from "../src/core/blocks/dynamical.ts";
+import { createBlock } from "../src/core/blocks/index.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { Engine } from "../src/core/engine.ts";
 import type {
@@ -1295,4 +1296,165 @@ describe("mutation survivors", () => {
     play(fresh, N);
     expect(e.diagnostics()).toEqual(fresh.diagnostics());
   });
+});
+
+// ---------------------------------------------------------------------------------------
+// Effect boxes (spec §4.6–4.9, §6): every setting is live, nothing clicks.
+
+describe("effect boxes change live", () => {
+  /** A Chua voice through filter → delay → reverb, so every effect sees a real sound. */
+  const chain = (): PatchDocument =>
+    patch(
+      [
+        block("osc", "dynamical", { system: "chua", note: "A2" }),
+        block("f", "filter", { cutoff: 0.5, resonance: 0.5 }),
+        block("d", "delay", { time: 0.3, feedback: 0.6, mix: 0.4 }),
+        block("r", "reverb", { size: 0.3, decay: 0.4, mix: 0.3 }),
+        block("out", "output"),
+      ],
+      [
+        ["osc.out", "f.in"],
+        ["f.out", "d.in"],
+        ["d.out", "r.in"],
+        ["r.out", "out.in"],
+      ],
+    );
+
+  /** The largest step between neighbouring samples of `x[from, to)`. */
+  const maxStep = (x: Float64Array, from = 1, to = x.length): number => {
+    let m = 0;
+    for (let i = Math.max(1, from); i < to; i++) m = Math.max(m, Math.abs(x[i]! - x[i - 1]!));
+    return m;
+  };
+
+  test.each([
+    ["f", "cutoff", 0.9],
+    ["f", "resonance", 1],
+    ["f", "mode", "highpass"],
+    ["d", "time", 0.1],
+    ["d", "feedback", 1],
+    ["d", "mix", 1],
+    ["d", "ping_pong", true],
+    ["r", "size", 1],
+    ["r", "decay", 1],
+    ["r", "damping", 1],
+    ["r", "mix", 1],
+  ] as [string, string, ParamValue][])(
+    "%s.%s: the running block keeps its state and does not click",
+    (id, name, value) => {
+      const e = start(chain());
+      const twin = start(chain());
+      const before = e.block(id);
+      const a1 = record(e, N, [id])[id]!;
+      const b1 = record(twin, N, [id])[id]!;
+      expect(firstDiff(a1, b1)).toBe(-1);
+      e.setParam(id, name, value);
+      expect(e.block(id)).toBe(before); // changed inside the running block, not recreated
+      const a2 = record(e, N, [id])[id]!;
+      const b2 = record(twin, N, [id])[id]!;
+      // No click: the first 20 ms after the change step no more than the box does anyway
+      // (before the change, and in the twin over the same time), with 10 % headroom.
+      const window = Math.round(0.02 * FS);
+      const steady = Math.max(maxStep(a1), maxStep(b2));
+      expect(maxStep(a2, 1, window)).toBeLessThan(1.1 * steady + 1e-12);
+    },
+  );
+
+  test("a knob moves through the smoother exactly like a cable that steps", () => {
+    // Spec §4.6: x is the cable if connected, else the knob; both go through the same
+    // one-pole, so a knob change at sample N equals a cable stepping at N.
+    for (const [type, name, port, from, to] of [
+      ["filter", "cutoff", 1, 0.3, 0.8],
+      ["delay", "mix", 2, 0.2, 0.9],
+      ["delay", "time", 1, 0.2, 0.5],
+      ["reverb", "mix", 1, 0.1, 0.7],
+    ] as const) {
+      const ctx = { catalog: new Catalog(catalog), maxFrames: QUANTUM };
+      const x = [new Float64Array(QUANTUM), new Float64Array(QUANTUM)];
+      const knob = createBlock({ id: "k", type, params: { [name]: from } }, ctx);
+      const cable = createBlock({ id: "c", type, params: {} }, ctx);
+      knob.reset(FS);
+      cable.reset(FS);
+      const step = new Float64Array(QUANTUM);
+      const inputs = (c: Float64Array | null): (Float64Array[] | null)[] => {
+        const ins: (Float64Array[] | null)[] = [x, null, null];
+        ins[port] = c === null ? null : [c];
+        return ins.slice(0, knob.spec.inputs.length);
+      };
+      for (let q = 0; q < 40; q++) {
+        for (let i = 0; i < QUANTUM; i++) {
+          const t = q * QUANTUM + i;
+          x[0]![i] = Math.sin(t * 0.05) * 0.5;
+          x[1]![i] = Math.cos(t * 0.031) * 0.5;
+          step[i] = q < 20 ? from : to;
+        }
+        if (q === 20) knob.setParam!(name, to);
+        knob.process(QUANTUM, inputs(null));
+        cable.process(QUANTUM, inputs(step));
+        expect(firstDiff(knob.outputs[0]![0]!, cable.outputs[0]![0]!), `${type}.${name}`).toBe(-1);
+        expect(firstDiff(knob.outputs[0]![1]!, cable.outputs[0]![1]!), `${type}.${name}`).toBe(-1);
+      }
+    }
+  });
+
+  test("filter mode: once the 5 ms cross-fade has snapped, the box is the new mode exactly", () => {
+    // The filter's memories do not depend on the mode (spec §4.7 step 3), only the weights.
+    const lp = start(chain());
+    const hp = start(
+      patch(
+        chain().blocks.map((b) =>
+          b.id === "f"
+            ? block("f", "filter", { cutoff: 0.5, resonance: 0.5, mode: "highpass" })
+            : b,
+        ),
+        [
+          ["osc.out", "f.in"],
+          ["f.out", "d.in"],
+          ["d.out", "r.in"],
+          ["r.out", "out.in"],
+        ],
+      ),
+    );
+    record(lp, N, ["f"]);
+    record(hp, N, ["f"]);
+    lp.setParam("f", "mode", "highpass");
+    const a = record(lp, 3 * N, ["f"]).f!;
+    const b = record(hp, 3 * N, ["f"]).f!;
+    // The weights snap within 1e-9 after about 4 970 samples (ln 1e-9 / ln(1 − α)).
+    expect(firstDiff(a.subarray(5000), b.subarray(5000))).toBe(-1);
+    expect(firstDiff(a.subarray(0, 64), b.subarray(0, 64))).toBe(0); // it glides first
+  });
+
+  test("a setParam to the value already set changes nothing", () => {
+    const e = start(chain());
+    const twin = start(chain());
+    record(e, N, ["out"]);
+    record(twin, N, ["out"]);
+    e.setParam("f", "mode", "lowpass");
+    e.setParam("d", "ping_pong", false);
+    e.setParam("r", "size", 0.3);
+    expectSame(play(e, N), play(twin, N));
+  });
+
+  test("allocation: the effects allocate (almost) nothing, also while every setting moves", async () => {
+    const docs = [
+      chain(),
+      loadPatch("12_filter_sweep.json"),
+      loadPatch("13_ping_pong_echo.json"),
+      loadPatch("14_chord_reverb.json"),
+    ];
+    const moves: [string, string, ParamValue, ParamValue][] = [
+      ["f", "cutoff", 0.2, 0.8],
+      ["f", "mode", "bandpass", "lowpass"],
+      ["d", "time", 0.2, 0.4],
+      ["d", "ping_pong", true, false],
+      ["r", "size", 0.1, 0.6],
+      ["r", "decay", 0.2, 0.7],
+    ];
+    const bytes = await allocationsPerQuantum(docs, (e, i) => {
+      if (i % 50 !== 0 || e.block("f") === undefined) return;
+      for (const [id, name, a, b] of moves) e.setParam(id, name, i % 100 === 0 ? a : b);
+    });
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  }, 60_000);
 });

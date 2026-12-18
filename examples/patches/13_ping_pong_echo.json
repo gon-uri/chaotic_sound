@@ -1,0 +1,52 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "pluck",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_down",
+        "period_s": 2.4
+      }
+    },
+    {
+      "id": "lorenz",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.64,
+        "feedback": 0.6,
+        "mix": 0.45,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "pluck.out",
+      "to": "lorenz.amp"
+    },
+    {
+      "from": "lorenz.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

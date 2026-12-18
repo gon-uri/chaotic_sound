@@ -1,0 +1,59 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "m0",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.02
+      }
+    },
+    {
+      "id": "m1",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.013
+      }
+    },
+    {
+      "id": "osc",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "fx",
+      "type": "filter",
+      "params": {
+        "mode": "lowpass"
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "m0.out",
+      "to": "fx.cutoff"
+    },
+    {
+      "from": "m1.out",
+      "to": "fx.resonance"
+    },
+    {
+      "from": "osc.out",
+      "to": "fx.in"
+    },
+    {
+      "from": "fx.out",
+      "to": "out.in"
+    }
+  ]
+}

@@ -118,6 +118,9 @@ const ID_PREFIX: Readonly<Record<string, string>> = {
   sum: "mix",
   control_sum: "csum",
   output: "out",
+  filter: "flt",
+  delay: "dly",
+  reverb: "rev",
 };
 
 export function freshId(doc: PatchDocument, type: BlockType): string {

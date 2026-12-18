@@ -10,8 +10,9 @@ Sources:
 - the fixtures in :data:`FIXTURES` below. They cover what the demos leave at one value:
   defaults (a patch with only ``system`` and cables), stereo, other sample rates, the linear
   amp curve, cents, an explicit seed, a pitch cable that starts high, a short ``once``
-  envelope and the output soft clip. The script writes their patches to
-  ``../examples/golden/patches/`` so that any engine can load them like any other patch.
+  envelope, the output soft clip, and the effect boxes (static and with moving knobs). The
+  script writes their patches to ``../examples/golden/patches/`` so that any engine can
+  load them like any other patch.
 
 For each source this writes ``../examples/golden/<name>.json`` with:
 
@@ -80,6 +81,24 @@ def patch_doc(blocks: list[Doc], cables: list[tuple[str, str]]) -> Doc:
         "blocks": blocks,
         "cables": [{"from": a, "to": b} for a, b in cables],
     }
+
+
+def through(voice: Doc, effect: Doc, controls: tuple[tuple[Doc, str], ...] = ()) -> Doc:
+    """Dynamical box ``osc`` through the effect box ``fx`` into the output.
+
+    ``controls`` are (modulator params, port of ``fx``) pairs; the modulators are ``m0``,
+    ``m1``, … .
+    """
+    blocks = [
+        {"id": f"m{k}", "type": "modulator", "params": params}
+        for k, (params, _) in enumerate(controls)
+    ]
+    blocks.append({"id": "osc", "type": "dynamical", "params": voice})
+    blocks.append({"id": "fx", **effect})
+    blocks.append({"id": "out", "type": "output"})
+    cables = [(f"m{k}.out", f"fx.{port}") for k, (_, port) in enumerate(controls)]
+    cables += [("osc.out", "fx.in"), ("fx.out", "out.in")]
+    return patch_doc(blocks, cables)
 
 
 def one_voice(params: Doc, *, control: Doc | None = None, port: str = "") -> Doc:
@@ -198,6 +217,101 @@ FIXTURES = [
                 {"id": "out", "type": "output", "params": {"volume": 1.0}},
             ],
             [("a.out", "mix.in"), ("b.out", "mix.in"), ("mix.out", "out.in")],
+        ),
+    ),
+    Fixture(
+        "f09_filter_modes",
+        "Filter (spec §4.7), static: one voice through a low-pass, a band-pass and a "
+        "high-pass in parallel, each with its own cutoff and resonance, summed.",
+        patch_doc(
+            [
+                {"id": "osc", "type": "dynamical", "params": {"system": "rossler"}},
+                {"id": "lp", "type": "filter", "params": {"cutoff": 0.45, "resonance": 1.0}},
+                {
+                    "id": "bp",
+                    "type": "filter",
+                    "params": {"mode": "bandpass", "cutoff": 0.62, "resonance": 0.6},
+                },
+                {
+                    "id": "hp",
+                    "type": "filter",
+                    "params": {"mode": "highpass", "cutoff": 0.7, "resonance": 0.0},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.6}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("osc.out", "lp.in"),
+                ("osc.out", "bp.in"),
+                ("osc.out", "hp.in"),
+                ("lp.out", "mix.in"),
+                ("bp.out", "mix.in"),
+                ("hp.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+    ),
+    Fixture(
+        "f10_filter_sweep_44k1",
+        "Filter with moving coefficients: a fast triangle on cutoff and a square on "
+        "resonance (smoothed jumps), at 44.1 kHz in AudioWorklet quanta.",
+        through(
+            {"system": "chua", "note": "E3"},
+            {"type": "filter", "params": {"mode": "lowpass"}},
+            (
+                ({"shape": "triangle", "period_s": 0.02}, "cutoff"),
+                ({"shape": "square", "period_s": 0.013}, "resonance"),
+            ),
+        ),
+        sample_rate=44_100,
+        block_size=128,
+    ),
+    Fixture(
+        "f11_delay_ping_pong",
+        "Delay (spec §4.8), static: a stereo voice, 13.3 ms (a fractional length), the "
+        "highest feedback, ping-pong: many echoes and crossings within the prefix.",
+        through(
+            {"system": "lorenz", "note": "E3", "observable": "x", "observable_right": "y"},
+            {
+                "type": "delay",
+                "params": {"time": 0.05, "feedback": 1.0, "mix": 0.6, "ping_pong": True},
+            },
+        ),
+    ),
+    Fixture(
+        "f12_delay_time_moves",
+        "Delay with a moving time: a fast sine on time (the tape slew runs at its speed "
+        "limit, so the cubic reads at every fraction) and a triangle on mix.",
+        through(
+            {"system": "rikitake"},
+            {"type": "delay", "params": {"feedback": 0.7}},
+            (
+                ({"shape": "sine", "period_s": 0.021}, "time"),
+                ({"shape": "triangle", "period_s": 0.017}, "mix"),
+            ),
+        ),
+    ),
+    Fixture(
+        "f13_reverb_small_16k",
+        "Reverb (spec §4.9), static, at 16 kHz: size 0 (lines of 320–640 samples), so the "
+        "prefix holds several passes through the Hadamard feedback; damping on.",
+        through(
+            {"system": "duffing", "note": "A2"},
+            {
+                "type": "reverb",
+                "params": {"size": 0.0, "decay": 0.4, "damping": 0.6, "mix": 0.7},
+            },
+        ),
+        sample_rate=16_000,
+        block_size=128,
+    ),
+    Fixture(
+        "f14_reverb_mix_moves",
+        "Reverb with a moving mix (a fast triangle) and a stereo voice, at the defaults.",
+        through(
+            {"system": "rossler", "observable": "x", "observable_right": "y"},
+            {"type": "reverb"},
+            (({"shape": "triangle", "period_s": 0.011}, "mix"),),
         ),
     ),
 ]

@@ -30,7 +30,8 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
 - **Layering** (architecture.md): `systems` and `integrate` know nothing about audio blocks;
   `blocks` know nothing about the patch graph; `analysis` is never imported by `blocks` or
   `patch`.
-- **Hot loops live in numba `@njit` functions** in `integrate.py` or `dsp.py`. No Python
+- **Hot loops live in numba `@njit` functions** in `integrate.py` or `dsp.py` (the effect
+  boxes' kernels are at the end of `dsp.py`; their blocks share `blocks/effect.py`). No Python
   per-sample loops elsewhere. Kernels take preallocated arrays and do not allocate per sample.
 - **float64 everywhere.** Arrays are C-contiguous. Audio has shape `(n, 2)`; control signals
   have shape `(n,)`.

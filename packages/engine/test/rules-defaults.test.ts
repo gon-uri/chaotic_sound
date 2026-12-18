@@ -17,7 +17,7 @@ import {
 import { catalog } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
-/** The "Default" columns of spec §4.1–4.5, copied from the spec (not from the code). */
+/** The "Default" columns of spec §4.1–4.9, copied from the spec (not from the code). */
 const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   modulator: { shape: "sine", period_s: 4, mode: "loop" },
   dynamical: {
@@ -34,6 +34,9 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
   sum: { gain: 1 },
   control_sum: { gain: 1 },
   output: { volume: 0.8 },
+  filter: { mode: "lowpass", cutoff: 0.6, resonance: 0.3 },
+  delay: { time: 0.55, feedback: 0.4, mix: 0.35, ping_pong: false },
+  reverb: { size: 0.5, decay: 0.5, damping: 0.4, mix: 0.3 },
 };
 /** Defaults that depend on context: the catalog (param, observable), mono, the block id. */
 const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
@@ -42,6 +45,9 @@ const CONTEXT_DEFAULTS: Record<BlockType, string[]> = {
   sum: [],
   control_sum: [],
   output: [],
+  filter: [],
+  delay: [],
+  reverb: [],
 };
 const TYPES = Object.keys(SPEC_DEFAULTS) as BlockType[];
 
@@ -62,7 +68,14 @@ describe.each(TYPES)("%s defaults", (type) => {
   test("given values win over defaults", () => {
     const [name] = Object.keys(SPEC_DEFAULTS[type]);
     const given = {
-      [name!]: type === "modulator" ? "square" : type === "dynamical" ? "chua" : 0.3,
+      [name!]:
+        type === "modulator"
+          ? "square"
+          : type === "dynamical"
+            ? "chua"
+            : type === "filter"
+              ? "highpass"
+              : 0.3,
     };
     expect(withDefaults(type, given)).toEqual({ ...SPEC_DEFAULTS[type], ...given });
   });
@@ -80,6 +93,9 @@ test("a patch that omits every optional param renders exactly like one that spel
       { id: "pitched", type: "dynamical" },
       { id: "faded", type: "dynamical" },
       { id: "mix", type: "sum" },
+      { id: "filter", type: "filter" },
+      { id: "delay", type: "delay" },
+      { id: "reverb", type: "reverb" },
       { id: "out", type: "output" },
     ],
     [
@@ -91,7 +107,10 @@ test("a patch that omits every optional param renders exactly like one that spel
       ["swept.out", "mix.in"],
       ["pitched.out", "mix.in"],
       ["faded.out", "mix.in"],
-      ["mix.out", "out.in"],
+      ["mix.out", "filter.in"],
+      ["filter.out", "delay.in"],
+      ["delay.out", "reverb.in"],
+      ["reverb.out", "out.in"],
     ],
   );
   const rossler = catalog.systems.rossler!;
