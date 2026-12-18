@@ -15,6 +15,7 @@ import { create } from "zustand";
 import { catalogDocument } from "../store/catalog.ts";
 import { onEngineMessage, usePatchStore } from "../store/patchStore.ts";
 import { clearProbes, publishProbes } from "./probes.ts";
+import { engineRate } from "./sampleRate.ts";
 
 export interface AudioState {
   playing: boolean;
@@ -65,10 +66,15 @@ let probeLayout: ProbeLayout | null = null;
 /** True while we asked the worklet for frames. */
 let probing = false;
 
+/** A page must stay hidden this long before probing pauses (a brief blip changes nothing). */
+const HIDDEN_PAUSE_MS = 1000;
+/** True once the page has been hidden for HIDDEN_PAUSE_MS. */
+let hiddenForLong = false;
+let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Probe while playing and while the page is visible (a hidden tab draws nothing). */
 function updateProbing(): void {
-  const hidden = typeof document !== "undefined" && document.hidden;
-  const on = node !== null && useAudioStore.getState().playing && !hidden;
+  const on = node !== null && useAudioStore.getState().playing && !hiddenForLong;
   if (on === probing) return;
   probing = on;
   send({ type: "probe", enabled: on, framesPerSecond: DEFAULT_PROBE_FPS });
@@ -76,7 +82,20 @@ function updateProbing(): void {
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", updateProbing);
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(hiddenTimer);
+    if (document.hidden) {
+      // Pausing restarts the trails, so wait: browsers report "hidden" for an instant on
+      // some window operations (and when a tool takes a screenshot).
+      hiddenTimer = setTimeout(() => {
+        hiddenForLong = true;
+        updateProbing();
+      }, HIDDEN_PAUSE_MS);
+    } else {
+      hiddenForLong = false;
+      updateProbing();
+    }
+  });
 }
 
 function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFrame" }>): void {
@@ -91,6 +110,23 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
   // Give the buffer back (transferred, not copied): the worklet reuses it for a later frame.
   const back: ToWorklet = { type: "probeBuffer", frame: m.frame };
   node?.port.postMessage(back, [m.frame.buffer]);
+}
+
+/**
+ * An AudioContext at the engine's rate (sampleRate.ts): the device's rate, divided by a whole
+ * number when the device runs faster than 96 kHz. The browser converts to the device rate.
+ */
+async function createContext(): Promise<AudioContext> {
+  const first = new AudioContext({ latencyHint: "interactive" }); // at the device's rate
+  const rate = engineRate(first.sampleRate);
+  if (rate === first.sampleRate) return first;
+  await first.close();
+  try {
+    return new AudioContext({ latencyHint: "interactive", sampleRate: rate });
+  } catch {
+    // A browser that cannot run at the rate we asked for: use the device's rate after all.
+    return new AudioContext({ latencyHint: "interactive" });
+  }
 }
 
 // Forward every accepted patch change to the worklet (if it is running).
@@ -108,7 +144,7 @@ export async function play(): Promise<void> {
       probing = false;
     }
     if (ctx === null) {
-      ctx = new AudioContext({ latencyHint: "interactive" });
+      ctx = await createContext();
       await ctx.audioWorklet.addModule(processorUrl);
       node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
       // engine → analyser (a pass-through tap) → master gain → speakers

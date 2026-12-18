@@ -75,6 +75,11 @@ function by function.
 
 - The browser calls `process()` with 128 frames at a time. The adapter calls
   `EnginePort.process(128, left, right)`.
+- **Sample rate.** The web app asks for an `AudioContext` at the device's rate divided by a
+  whole number, so that the engine never runs above 96 kHz
+  (`apps/web/src/audio/sampleRate.ts`): 48 kHz stays 48 kHz, 192 kHz becomes 96 kHz and
+  352.8 kHz becomes 88.2 kHz. The cost of a voice grows with the rate, and a fast audio
+  interface would otherwise make every box four to seven times more expensive.
 - Patch edits arrive as messages and are applied between quanta.
 - All buffers, per-block input arrays and kernel arguments are preallocated when a patch is
   loaded or edited, so `process()` allocates (almost) nothing: the allocation probe in

@@ -55,8 +55,9 @@ Constraints:
      buffer back (`probeBuffer`). The worklet keeps up to 4 spare buffers and reuses one of
      the right length; it allocates only at start, after a layout change, or if the UI keeps
      buffers. So per frame the audio thread allocates only the message object.
-6. **Web bridge.** Probing is on while playing and while the page is visible
-   (`document.hidden` pauses it). Stop and a crashed engine clear the probe store.
+6. **Web bridge.** Probing is on while playing and while the page is visible. A page that
+   stays hidden for one second pauses it; a shorter blip changes nothing, because pausing
+   restarts the trails. Stop and a crashed engine clear the probe store.
 7. **Golden checks.** The initial-state and modulator checks in `test/golden.test.ts` now read
    only through `EnginePort` (the trail's first point; the modulator's `out` after each
    sample of a window). This closes the open item of ADR 0016.
