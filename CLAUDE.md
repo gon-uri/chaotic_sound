@@ -9,12 +9,17 @@ musicians curious about math.
 ## Status
 
 - Phase 1 is done: the Python reference engine, analysis and catalog v2 in `lab/`. The spec is
-  v0.5: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
-  0014).
+  v0.6: tonality knob and input (ADR 0015), perceptual Output volume, live-edit rules (ADR
+  0014), and the effect boxes Filter, Delay and Reverb (ADR 0018).
 - Phase 2 is done for the engine: the TypeScript engine in `packages/engine/`, verified
-  against the golden vectors and run live in the browser through `apps/playground/`.
-- Phase 3 has started: the editor MVP in `apps/web/` (React + React Flow + Zustand), and
-  the Learn-more pages (Three.js, KaTeX). Design: `docs/design/web-app.md`.
+  against the golden vectors and run live in the browser through `apps/playground/`. It
+  also reports live probes for the displays (ADR 0017).
+- Phase 3 is under way in `apps/web/` (React + React Flow + Zustand): the instrument UI
+  with live screens on every box and three themes (ADR 0019, `docs/design/web-app.md`,
+  `docs/design/visual-identity.md`), and Learn more as an exhibit with an Atlas of the
+  systems (ADR 0020; Three.js, KaTeX).
+- The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
+  Batch 1 is done on branch `improve/batch-1`; batch 2 is proposed there.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map
@@ -49,7 +54,11 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
 - `npm test`
 - `npm run check` (types and lint)
 - `npm run render -- <patch.json> <out.wav>`
-- `npm run web`: the editor on http://localhost:5174 (launch config `web`)
+- `npm run web`: the editor on http://localhost:5174 (launch config `web`). Address flags
+  for development: `?mute` (the engine runs, the speakers stay silent: use it for every
+  automated check), `?fakeprobes` (simulated live data), `?genericfaces` (every box with the
+  generic face that a new block type gets)
+- `npm run build:web`: the production build of the editor
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
 - The `.claude/launch.json` configs call Node by absolute path, because `~/.local/bin` may not
   be on the app's PATH.

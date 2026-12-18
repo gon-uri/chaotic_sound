@@ -116,14 +116,32 @@ sources are raw voices with no effects and no way to play notes, and a Learn-mor
 | 4.3 | Installable and offline (PWA); a performance budget; an accessibility pass | 2–3 |
 | 4.4 | A WebAssembly core: not needed for speed (`docs/studies/cost.md`); revisit for phones | later |
 
-### Batch 1 (in progress)
+### Batch 1 (done, 2026-12-18; branch `improve/batch-1`)
 
 | Agent | Work | ADR |
 |---|---|---|
 | A | Engine probe, worklet streaming, live-data store | 0017 |
-| D | Filter, delay and reverb boxes in both engines, spec, golden vectors | 0018 |
+| D | Filter, delay and reverb boxes in both engines, spec v0.6, golden vectors | 0018 |
 | B | Instrument UI: themes, knobs, live screens, cables, layout | 0019 |
 | C | Learn-more exhibit and the Atlas | 0020 |
+
+Done: improvements 1.1, 1.2, 1.3, 2.1, 3.1, 3.2 and 4.1, plus faces for the effect boxes,
+an Add menu that finds a free spot, the 96 kHz cap on the engine's rate, and CI on every
+push to `main`. Results and the choices to check: `REVIEW.md` section G.
+
+### Batch 2 (proposed)
+
+Four agents again, one per row. The engine work is one agent, as in batch 1.
+
+| Agent | Work | Improvements |
+|---|---|---|
+| E | **Playing and chaos as composer** in both engines: the gate convention, then the Keyboard, Envelope, Chaos (slow attractor with a Poincaré trigger), Quantizer and Sample & hold boxes (`docs/ideas/playing-and-composing.md`) | 2.2, 2.3 |
+| F | **Editor ergonomics**: quick-add palette (double-click, or a cable dropped on empty space), copy/paste, duplicate, shortcuts, mute and solo, minimap, export length, record a performance | 1.4, 2.6 |
+| G | **First run and sharing**: a welcome with playable presets, a named preset gallery, a patch in a link, an attractor poster export | 1.5, 3.5 |
+| H | **Stage** (a full-screen view of every voice's live orbit in 3D), an end-to-end browser test, installable and offline (PWA) | 3.3, 4.2, 4.3 |
+
+Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
+images; deploying the site stays a manual step.
 
 ### Verdict on the ideas recorded below
 

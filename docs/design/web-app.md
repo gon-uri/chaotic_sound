@@ -73,9 +73,18 @@ the row of the control it drives; output ports sit on the right edge, beside the
 | Modulator | the shape when stopped; a chart-recorder trace of the live output while playing | shape (five icons); period knob (logarithmic, 50 ms to 10 min) with loop / once | |
 | Sum, Control Sum | a segmented meter (level, or the control value) | ● in (square jack: many cables); gain knob | |
 | Output | scope of the master output and a stereo meter | ● in; volume knob; Export WAV | |
+| Filter | its gain against frequency (20 Hz to 20 kHz), sliding with the cutoff; a level meter | ● in; mode (Low, Band, High); ● cutoff knob (in Hz); ● resonance knob (as Q) | |
+| Delay | one click and its echoes against time, left channel up and right down; a level meter | ● in; ● time knob (ms or s); feedback knob; ● mix knob; ping-pong switch | |
+| Reverb | the tail of one click: a dim tail for the lows, a bright one for the highs; a level meter | ● in; decay knob (seconds); size knob; damping knob; ● mix knob | |
 | Any other type | a meter of its first output | generic controls from `BLOCK_SPECS` (knob, select, switch, number or text field) | |
 
 - The system picker is the box's title. "Learn more" sits at the foot of a dynamical box.
+- **The effect screens are pictures of the settings**, drawn with the engine's own formulas
+  (`filterGain`, `delaySeconds`, `reverbSeconds`, …), not measurements of the sound. While
+  playing they follow the live values: the filter's curve slides with a cutoff cable, and
+  the echoes sit at the delay length the tape slew has reached.
+- **Add** puts a new box on the free spot nearest to the middle of the view (`freeSpot` in
+  `store/patchStore.ts`), so it never lands on another box.
 - **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
   double-click resets the default; click the readout to type a value. When a cable drives
   a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.

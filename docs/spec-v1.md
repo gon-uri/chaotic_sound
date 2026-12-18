@@ -54,8 +54,10 @@ oversampling, and languages other than English.
 
 ## 3. Signal conventions and graph rules
 
-- **Sample rate** fs: any positive rate. The browser uses the device rate; offline renders
-  default to 48 000 Hz. Engines reject non-finite or non-positive rates.
+- **Sample rate** fs: any positive rate. The browser uses the device rate divided by the
+  smallest whole number that brings it to 96 000 Hz or less (48 000 → 48 000, 192 000 →
+  96 000, 352 800 → 88 200); offline renders default to 48 000 Hz. Engines reject
+  non-finite or non-positive rates.
 - **Audio** is stereo with a nominal range of [-1, 1]. A dynamical box at amp = 1 has an RMS
   of about 0.25 (spec §4.2 step 7; the tonality mix can move it by about ±1.2 dB).
 - **Control** signals are mono, in [0, 1].

@@ -10,7 +10,9 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     reference), `kernels.ts` (one hand-written, bit-identical kernel per system: a new
     system needs one, and `test/kernels.test.ts` checks them bitwise against `rk4.ts`),
     `filters.ts` (smoothers, DC blocker, soft clip, `Glide` for live knobs), `effects.ts`
-    (the Filter, Delay and Reverb kernels and their state, spec §4.7-4.9), `tonal.ts`
+    (the Filter, Delay and Reverb kernels and their state, spec §4.7-4.9, and their control
+    mappings as functions, e.g. `filterCutoffHz` and `filterGain`, for the editor's readouts
+    and screens), `tonal.ts`
     (the tonality resynthesis), `pitch.ts`, `rng.ts`.
   - `catalog.ts` (catalog model, numpy-compatible `interp`), `patch.ts` (document rules,
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,

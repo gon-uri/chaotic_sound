@@ -54,6 +54,16 @@ as CSS tokens. This ADR records how the editor implements it.
    help and About. Errors become dismissible toasts; the status bar is one line. Space plays
    and stops when the focus is not in a field or on a button.
 
+7. **Effect boxes (added when ADR 0018 was merged).** Filter, Delay and Reverb have custom
+   faces (`nodes/EffectBoxes.tsx`, `ui/screens/effects.tsx`). Their screens are pictures of
+   the settings, computed with the engine's formulas: the filter's gain against frequency;
+   one click and its echoes (left channel up, right down); the tail of a click, dim for the
+   lows and bright for the highs. They follow the probe while playing (a cable on the
+   cutoff slides the curve). Knob readouts are in real units (Hz, Q, ms, s) and a typed
+   value is read in the same unit.
+8. **Add places a box on a free spot**: the one nearest to the middle of the view where the
+   new box covers no other box, preferring spots that are fully on screen.
+
 ## Consequences
 
 - Nothing on screen re-renders React per frame: a 21-box patch ran at the display's full

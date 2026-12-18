@@ -389,6 +389,60 @@ Choices to check:
 2. **Probing pauses only after the page has been hidden for a second**, because pausing
    restarts the trails and browsers report "hidden" for an instant on some window operations.
 
-#### Effects (agent D, ADR 0018)
+#### Effects (agent D, ADR 0018, spec v0.6)
 
-To be added when its branch is merged.
+What changed: three new boxes in both engines, **Filter**, **Delay** and **Reverb**. Each
+has a stereo input and output, knobs in [0, 1], and every setting can change while playing
+without a click. Three new demos show them: `12_filter_sweep`, `13_ping_pong_echo`,
+`14_chord_reverb` (File → Examples).
+
+Checked: every golden file that existed before is byte-identical (no existing box changed).
+Six new fixtures (f09–f14) and the three demos agree between the engines to 5·10⁻¹⁶ (the
+contract is 10⁻⁹). Python: 545 tests pass. TypeScript: 792 engine and 95 web tests pass.
+Cost per box, against one voice: negligible (Filter 4 µs, Delay 6 µs, Reverb 23 µs per
+128 samples; a voice is about 100 µs).
+
+Choices to check (listen to the three demos):
+
+1. **Filter**: a 12 dB/octave state-variable filter (low, band, high). The cutoff knob is
+   20 Hz to 20 kHz on a logarithmic scale; resonance is Q from 0.5 to 12. **The level is
+   compensated**: as the resonance grows the peak stays below +9 dB and the rest drops, as
+   on analog filters. *Listen: a sweep at full resonance should sing without jumping in
+   level.*
+2. **Delay**: 10 ms to 3 s. **Moving the time bends the pitch like a tape** (at most an
+   octave) instead of clicking; the alternative was a cross-fade with no pitch bend.
+   Feedback goes up to 0.9 per echo, and **a soft clip inside the loop** makes long trails
+   saturate gently instead of growing without limit. Each echo is a little darker than the
+   one before. Ping-pong alternates the echoes left and right.
+3. **Reverb**: a network of eight delay lines (not a classic plate or Freeverb; the ADR
+   says why). Decay is the real T60, from 0.3 to 30 s. Damping makes the highs die sooner
+   without shortening the lows. **The wet level is normalized**, so a long decay is not
+   louder than a short one. Size changes while playing by cross-fading over 50 ms (no
+   pitch bend); it has no control input.
+4. **Defaults**: Filter low-pass at 1.26 kHz, Q 1.3; Delay 230 ms, feedback 40 %, mix 35 %;
+   Reverb decay 3 s, size 50 %, damping 40 %, mix 30 %.
+5. **Delay time and Reverb decay are knobs in [0, 1]** in the patch file, not seconds. This
+   breaks the convention "durations are in seconds", because a knob that a control cable can
+   replace must use the same [0, 1] scale as the cable. The editor shows milliseconds and
+   seconds.
+6. **The live size cross-fade exists only in the TypeScript engine**: the Python reference
+   has no live edits. Spec §6 pins it.
+7. Left out on purpose (in the ADR): chorus and distortion, a 24 dB filter, a delay synced
+   to a tempo, a reverb pre-delay.
+
+#### Effect faces and three small things (mine, after merging)
+
+1. **The effect boxes have their own faces** (ADR 0019, point 7). The Filter shows its
+   response curve, the Delay one click and its echoes (left up, right down), the Reverb the
+   tail of a click with the highs dying before the lows. These are pictures of the settings,
+   drawn with the engine's formulas; they are not measurements of the sound. While playing
+   they follow the live values, so a cable on the cutoff slides the curve. Readouts are in
+   Hz, Q, ms and seconds, and you can type a value in the same unit ("1.2k", "230 ms").
+2. **The effect boxes report a probe** (ADR 0017, point 2): their smoothed controls, the
+   delay length the tape slew has reached, and their output level.
+3. **Add puts a new box on a free spot** near the middle of the view, never on top of
+   another box (ADR 0019, point 8).
+4. **Spec §3 now states the browser's sample-rate rule** (the 96 kHz cap above).
+5. Known gaps: the effect screens show nothing of the input sound (a spectrum behind the
+   filter curve would be a nice next step); the Reverb picture shows size only as the start
+   and the grain of the tail.
