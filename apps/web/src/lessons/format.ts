@@ -39,7 +39,15 @@ export type Action =
   /** Open or close the Stage. */
   | { do: "stage"; open: boolean }
   /** Open the box's Learn-more exhibit. */
-  | { do: "exhibit"; box: string };
+  | { do: "exhibit"; box: string }
+  /**
+   * Drop or lift the curtain (teach/curtain.ts, ADR 0035): boxes become lettered covers and
+   * cables disappear, the patch still plays. `labels` fixes some letters ({ voice_a: "A" }),
+   * so the step texts can name the covers; the other boxes get the letters left, mixed.
+   * Back, a jump and a resumed lesson put the curtain as the step expects it; leaving the
+   * lesson lifts it.
+   */
+  | { do: "curtain"; down: boolean; labels?: Readonly<Record<string, string>> };
 
 /** Actions that change the patch (replayed when a lesson resumes or jumps to a step). */
 export function changesPatch(a: Action): boolean {

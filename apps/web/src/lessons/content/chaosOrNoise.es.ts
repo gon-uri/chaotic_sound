@@ -7,7 +7,7 @@ export const chaosOrNoise: LessonText = {
     "El caos puede sonar tan al azar como unos dados, pero cada valor se sigue del anterior: dibuja uno frente al siguiente y los dados dejan una nube donde el caos traza una curva.",
   steps: {
     a: {
-      text: "Un reloj toca dos melodías, A y B, por turnos. Pulsa Tocar y escucha la melodía A.",
+      text: "Un reloj toca dos melodías, A y B, por turnos; un telón oculta el cableado. Pulsa Tocar y escucha la melodía A.",
     },
     b: {
       text: "Ahora la melodía B: la lección silencia A y activa B. Mismo reloj, mismas notas, misma voz.",
@@ -27,7 +27,7 @@ export const chaosOrNoise: LessonText = {
       ],
     },
     maps: {
-      text: "Mira en vez de escuchar. Cada punto es una nota frente a la siguiente, para A y para B.",
+      text: "Mira en vez de escuchar: el telón se levanta. Cada punto es una nota frente a la siguiente, para A y para B.",
       maps: ["A: dados", "B: órbita"],
       after: "Dos imágenes muy distintas de dos sonidos parecidos.",
     },

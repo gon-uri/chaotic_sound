@@ -20,6 +20,7 @@ import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { useStageStore } from "../stage/stageStore.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { TeachMenuItems } from "../teach/TeachSlot.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "../ui/Menu.tsx";
 import { LESSON_LIST } from "./catalog.ts";
 import { useLessonStore } from "./lessonStore.ts";
@@ -143,6 +144,7 @@ export function LessonButton(): ReactNode {
               </MenuItem>
             </>
           )}
+          <TeachMenuItems close={close} />
         </>
       )}
     </MenuButton>

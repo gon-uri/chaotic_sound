@@ -21,6 +21,22 @@ const en = {
   entryTitle: "A guided lesson: hear the butterfly effect with your own hands",
   entryKicker: "Start here",
   loading: "Loading the lesson…",
+
+  // For teachers (teach/, ADR 0035): the menu's section, and the curtain.
+  teachers: "For teachers",
+  teachersTitle: "Lesson plans, worksheets to print and a course: run a class with the app",
+  curtainDrop: "Hide the wiring",
+  curtainLift: "Show the wiring",
+  curtainTitle:
+    "The curtain: boxes become lettered covers and cables disappear, but the patch still plays. For a game of which is which.",
+  curtainBox: (letter: string) => `Hidden box ${letter}`,
+  curtainHidden: "hidden",
+  curtainMute: (letter: string) => `Mute ${letter}`,
+  curtainSolo: (letter: string) => `Solo ${letter}`,
+  curtainBar: "The wiring is hidden: listen, then guess which is which.",
+  curtainLiftButton: "Lift the curtain",
+  curtainDropped: "The curtain is down: the boxes show letters only and the cables are hidden.",
+  curtainLifted: "The curtain is lifted: every box and cable is shown again.",
 };
 
 /** The type of the English table: its translations (strings.*.ts beside it) must match it. */

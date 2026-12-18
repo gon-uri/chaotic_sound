@@ -11,6 +11,7 @@ import {
   orbitDiagramColumn,
   type ParamValue,
   type PatchDocument,
+  welchSpectrum,
 } from "@chaotic-sound/engine";
 import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { describe, expect, test } from "vitest";
@@ -92,6 +93,103 @@ describe("lesson 1: the twins part after about eight seconds", () => {
     const [after] = parting(withParams(patch, "twin_b", { seed }), [0.05]);
     expect(after).toBeLessThan(15);
     expect(Math.abs(after! - before!)).toBeGreaterThan(2);
+  });
+});
+
+describe("the teachers' plan of lesson 1 (teach/content/whatIsChaos.ts)", () => {
+  const patch = LESSONS["what-is-chaos"]!.patch;
+
+  test("with B's new start the twins part later, not only at another moment", {
+    timeout: 30_000,
+  }, () => {
+    const [before] = parting(patch, [0.05], 8000);
+    const [after] = parting(withParams(patch, "twin_b", { seed: 17 }), [0.05], 8000);
+    expect(after!).toBeGreaterThan(before! + 2);
+  });
+
+  test("the extension: at half the Period the twins part in about half the time", {
+    timeout: 30_000,
+  }, () => {
+    const fast = withParams(withParams(patch, "twin_a", { period_s: 0.25 }), "twin_b", {
+      period_s: 0.25,
+    });
+    const [slow] = parting(patch, [0.05], 8000);
+    const [quick] = parting(fast, [0.05], 8000);
+    expect(quick! / slow!).toBeGreaterThan(0.4);
+    expect(quick! / slow!).toBeLessThan(0.6);
+  });
+});
+
+describe("lesson 2: pitch is speed, and pitch lock holds the note", () => {
+  const patch = LESSONS["in-tune"]!.patch;
+  const fs = 48_000;
+
+  /** The voice's output for `seconds` after a settling half second. */
+  function voice(doc: PatchDocument, seconds = 1): Float64Array {
+    const out = new Float64Array(seconds * fs);
+    let k = 0;
+    render(doc, seconds + 0.5, fs, ["voice.out"], (t, [v]) => {
+      if (t >= 0.5 && k < out.length) out[k++] = v!;
+    });
+    return out;
+  }
+
+  /** The repetition period (s): the lag of the highest autocorrelation in 1.5–8 ms. */
+  function period(x: Float64Array): number {
+    let best = 0;
+    let bestLag = 0;
+    for (let lag = Math.round(0.0015 * fs); lag <= Math.round(0.008 * fs); lag++) {
+      let c = 0;
+      for (let i = 0; i + lag < x.length; i++) c += x[i]! * x[i + lag]!;
+      if (c > best) {
+        best = c;
+        bestLag = lag;
+      }
+    }
+    return bestLag / fs;
+  }
+
+  /** Share of the power within 3 % of the note's partials (220 Hz × 1 … 20). */
+  function onPartials(x: Float64Array, f0: number): number {
+    const seg = 8192;
+    const p = welchSpectrum(x, seg);
+    let near = 0;
+    let all = 0;
+    for (let k = 1; k < p.length; k++) {
+      const f = (k * fs) / seg;
+      if (f > 20 * f0 * 1.03) break;
+      all += p[k]!;
+      const h = Math.round(f / f0);
+      if (h >= 1 && Math.abs(f - h * f0) <= 0.03 * h * f0) near += p[k]!;
+    }
+    return near / all;
+  }
+
+  test("A3 repeats every 1/220 s and A4 twice as often (the loop clock's 4.55 ms)", {
+    timeout: 30_000,
+  }, () => {
+    const a3 = period(voice(patch));
+    const a4 = period(voice(withParams(patch, "voice", { note: "A4" })));
+    expect(Math.abs(a3 * 220 - 1)).toBeLessThan(0.03);
+    // At A4 the strongest repetition within 8 ms may be two periods: compare its multiple.
+    const ratio = a3 / a4;
+    expect(Math.min(Math.abs(ratio - 2), Math.abs(ratio - 1))).toBeLessThan(0.06);
+    expect(Math.abs((a4 * 440) / Math.round(a4 * 440) - 1)).toBeLessThan(0.03);
+  });
+
+  test("turning Param far does not move the note (pitch lock)", { timeout: 30_000 }, () => {
+    for (const u of [0.3, 0.75]) {
+      const p = period(voice(withParams(patch, "voice", { param: u })));
+      expect(Math.abs((p * 220) / Math.round(p * 220) - 1), `param ${u}`).toBeLessThan(0.03);
+    }
+  });
+
+  test("Tonality up puts more of the sound on the note's partials than Tonality down", {
+    timeout: 30_000,
+  }, () => {
+    const raw = onPartials(voice(withParams(patch, "voice", { tonality: 0 }), 2), 220);
+    const tone = onPartials(voice(withParams(patch, "voice", { tonality: 1 }), 2), 220);
+    expect(tone).toBeGreaterThan(raw + 0.1);
   });
 });
 

@@ -11,8 +11,10 @@ import { LESSONS } from "../src/lessons/content/index.ts";
 import { type Condition, type Lesson, sentenceCount } from "../src/lessons/format.ts";
 import {
   allDone,
+  arriveActions,
   asks,
   back,
+  curtainAt,
   goTo,
   isClosing,
   markDone,
@@ -415,5 +417,49 @@ describe("levels that must hold, and choices", () => {
     const skipped = next(l, goTo(l, startPlace(), i));
     expect(skipped.done).not.toContain(i);
     expect(l.steps[i]!.choice!.filter((o) => o.correct)).toHaveLength(1);
+  });
+});
+
+describe("the curtain in a lesson (ADR 0035)", () => {
+  const l = LESSONS["chaos-or-noise"]!;
+  const at = (id: string): number => l.steps.findIndex((s) => s.id === id);
+
+  test("lesson 6 hides the wiring until the maps, with the voices lettered A and B", () => {
+    expect(curtainAt(l, at("a"))).toEqual({
+      do: "curtain",
+      down: true,
+      labels: { voice_a: "A", voice_b: "B" },
+    });
+    expect(curtainAt(l, at("guess"))?.down).toBe(true);
+    expect(curtainAt(l, at("maps"))?.down).toBe(false);
+    expect(curtainAt(l, l.steps.length)?.down).toBe(false); // the closing card
+    // A lesson without the curtain leaves it alone.
+    expect(curtainAt(LESSONS["in-tune"]!, 3)).toBeNull();
+  });
+
+  test("going Back over the reveal drops the curtain again; a resume puts it as the step expects", () => {
+    const back = arriveActions(l, at("guess"));
+    expect(back.filter((a) => a.do === "curtain")).toEqual([curtainAt(l, at("guess"))]);
+    expect(setupActions(l, at("b")).at(-1)).toMatchObject({ do: "curtain", down: true });
+    expect(setupActions(l, at("shape")).at(-1)).toMatchObject({ do: "curtain", down: false });
+    // Arriving on a step runs its own curtain action once, not twice.
+    expect(arriveActions(l, at("maps")).filter((a) => a.do === "curtain")).toHaveLength(1);
+  });
+
+  test("the validator: pinned letters on real boxes, once each; no rows under the curtain", () => {
+    const bad = structuredClone(l);
+    bad.steps[0]!.enter = [
+      { do: "load" },
+      { do: "curtain", down: true, labels: { voice_a: "A", ghost: "B" } },
+    ];
+    expect(validateLesson(bad).join()).toMatch(/fails/);
+    bad.steps[0]!.enter = [
+      { do: "load" },
+      { do: "curtain", down: true, labels: { voice_a: "A", voice_b: "A" } },
+    ];
+    expect(validateLesson(bad).join()).toMatch(/fails/);
+    const rows = structuredClone(l);
+    rows.steps[1]!.target = { box: "voice_b", row: "pitch" };
+    expect(validateLesson(rows).join()).toMatch(/only be a whole box/);
   });
 });

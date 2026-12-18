@@ -38,7 +38,13 @@ A step, in short (see `format.ts` for every option):
 
 - `text`: what to do or what to notice.
 - `enter`: actions run when the step opens (`load`, `set`, `mute`, `play`, `stop`, `stage`,
-  `exhibit`). The first step must `load`. Actions are normal edits: undo works.
+  `exhibit`, `curtain`). The first step must `load`. Actions are normal edits: undo works.
+- `{ do: "curtain", down: true, labels: { voice_a: "A" } }` drops **the curtain** (ADR 0035):
+  the patch keeps playing, but every box becomes a lettered cover with no name, face or
+  cables (voices keep Mute and Solo). `labels` pins letters the text names; the others are
+  shuffled but stable. `down: false` lifts it with a short reveal. Back, jumping and resuming
+  put the curtain where the lesson had it at that step; leaving the lesson lifts it. While it
+  is down a `target` can only be a whole box (the validator says so). Lesson 6 uses it.
 - `target`: what the spotlight rings. `{ box }`, `{ box, row }` (a `data-row`: an input
   port's name, or a `<Row name>`), `{ box, css }` (a last resort), or `{ ui: "play" }` (an
   element marked `data-lesson="play"`).
@@ -74,6 +80,8 @@ A step, in short (see `format.ts` for every option):
 4. Add the measurements behind the text to `lessons.experiments.test.ts`.
 5. Open `http://localhost:5174/?mute&nowelcome&lesson=<id>` and go through it in the three
    themes.
+6. Write the teacher's plan and the student's worksheet: [teaching.md](teaching.md). The
+   tests fail until every lesson has both, in English and in Spanish.
 
 ## A full example: "Why is it in tune?"
 

@@ -24,6 +24,7 @@ import { getProbe } from "../audio/probes.ts";
 import { useReducedMotion } from "../learn/look.ts";
 import { usePlayStore } from "../play/performer.ts";
 import { usePatchStore } from "../store/patchStore.ts";
+import { useCurtainStore } from "../teach/curtain.ts";
 import { LESSON_LIST, lessonMeta } from "./catalog.ts";
 import { startWatch, tick, type World } from "./conditions.ts";
 import { LESSONS } from "./content/index.ts";
@@ -32,6 +33,7 @@ import { openLesson } from "./LessonSlot.tsx";
 import { useLessonStore } from "./lessonStore.ts";
 import {
   allDone,
+  arriveActions,
   asks,
   back,
   enterActions,
@@ -185,6 +187,13 @@ export function Rail({ id }: { id: string }): ReactNode {
     fitSoon();
   }, []);
 
+  // The curtain swaps boxes for covers of another size (teach/curtain.ts): fit again.
+  const curtain = useCurtainStore((s) => s.phase === "up");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a change of the curtain only
+  useEffect(() => {
+    if (entry === null) fitSoon();
+  }, [curtain]);
+
   // Watch the current step's condition while the learner works.
   const step: Step | undefined = lesson?.steps[place.index];
   useEffect(() => {
@@ -244,7 +253,7 @@ export function Rail({ id }: { id: string }): ReactNode {
   /** Move to another position, running the actions of the step we arrive on. */
   const move = (to: Place): void => {
     if (to.index === place.index) return;
-    const actions = enterActions(lesson, to.index);
+    const actions = arriveActions(lesson, to.index);
     runActions(lesson, actions);
     save(lesson, to);
     if (actions.some((a) => a.do === "load")) fitSoon();

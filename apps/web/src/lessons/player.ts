@@ -9,6 +9,8 @@
 
 import { type Action, changesPatch, type Lesson } from "./format.ts";
 
+type CurtainAction = Extract<Action, { do: "curtain" }>;
+
 export interface Place {
   /** The position: a step index, or `steps.length` for the closing card. */
   index: number;
@@ -75,6 +77,24 @@ export function enterActions(lesson: Lesson, index: number): readonly Action[] {
   return lesson.steps[index]?.enter ?? [];
 }
 
+/** Does the lesson use the curtain anywhere (teach/curtain.ts)? */
+export function usesCurtain(lesson: Lesson): boolean {
+  return lesson.steps.some((s) => (s.enter ?? []).some((a) => a.do === "curtain"));
+}
+
+/**
+ * The curtain as step `index` expects it: the last curtain action of the steps up to it and
+ * including it; lifted when there is none. Null when the lesson never uses the curtain.
+ */
+export function curtainAt(lesson: Lesson, index: number): CurtainAction | null {
+  if (!usesCurtain(lesson)) return null;
+  let found: CurtainAction = { do: "curtain", down: false };
+  for (let i = 0; i <= Math.min(index, lesson.steps.length - 1); i++) {
+    for (const a of lesson.steps[i]!.enter ?? []) if (a.do === "curtain") found = a;
+  }
+  return found;
+}
+
 /**
  * The actions that rebuild the patch of step `index` from scratch: the lesson's patch, then
  * every patch change of the steps before it and of the step itself, in order. Used when a
@@ -88,5 +108,20 @@ export function setupActions(lesson: Lesson, index: number): Action[] {
       if (changesPatch(a) && a.do !== "load") out.push(a);
     }
   }
+  // The curtain as the step expects it (a view, not a patch change, but the step's text
+  // relies on it).
+  const curtain = curtainAt(lesson, index);
+  if (curtain !== null) out.push(curtain);
   return out;
+}
+
+/**
+ * The actions to run when the learner arrives on step `index` from another position: the
+ * step's own, except the curtain, which is put as the step expects it whatever the way in
+ * (going Back over a step that lifted it drops it again).
+ */
+export function arriveActions(lesson: Lesson, index: number): Action[] {
+  const own = enterActions(lesson, index).filter((a) => a.do !== "curtain");
+  const curtain = curtainAt(lesson, index);
+  return curtain === null ? own : [...own, curtain];
 }

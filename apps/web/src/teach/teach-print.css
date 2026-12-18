@@ -1,0 +1,163 @@
+/*
+ * The teachers' page on paper (ADR 0035). TeachPage.tsx adds this sheet with media="print",
+ * or media="all" for the on-screen preview (`?teach=<id>&print`). Black on white whatever the
+ * theme, no interface, a page break before the worksheet. The sizes fit the narrower and the
+ * shorter of A4 (210 × 297 mm) and US Letter (216 × 279 mm): 182 × 251 mm inside the margins.
+ */
+
+.teach-root {
+  background: #fff;
+  color: #000;
+  font-family: "IBM Plex Sans", Helvetica, Arial, sans-serif;
+}
+.teach-root .no-print {
+  display: none !important;
+}
+.teach-root *,
+.teach-root *::after {
+  color: #000 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: #000 !important;
+}
+.teach-main {
+  padding: 0 !important;
+}
+.teach-doc {
+  max-width: none;
+  margin: 0;
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+.teach-doc p {
+  margin: 0 0 2.2mm;
+}
+.teach-h1 {
+  font-size: 17pt;
+}
+.teach-h2 {
+  margin: 5mm 0 2mm;
+  font-size: 9pt;
+  break-after: avoid;
+}
+.teach-h3 {
+  margin: 3mm 0 1.5mm;
+  font-size: 10.5pt;
+  break-after: avoid;
+}
+.teach-goal {
+  margin: 4mm 0;
+  padding: 2mm 3mm;
+  border-left-width: 2pt;
+}
+.teach-goal-text {
+  font-size: 12pt;
+}
+.teach-moment {
+  margin-bottom: 3mm;
+  padding: 2mm 3mm;
+  border-radius: 0;
+  break-inside: avoid;
+}
+.teach-screen {
+  font-size: 9pt;
+}
+.teach-timebar span {
+  border-color: #000 !important;
+}
+.teach-picture {
+  padding: 0;
+}
+.teach-figure {
+  break-inside: avoid;
+}
+.teach-figure figcaption {
+  font-size: 9pt;
+}
+.teach-figure-wrap {
+  break-inside: avoid;
+}
+.teach-checks li,
+.teach-extension,
+.teach-cut {
+  break-inside: avoid;
+}
+.teach-stop {
+  break-inside: avoid;
+  border-radius: 0;
+}
+
+/* The worksheet: a page of its own. */
+.teach-worksheet {
+  break-before: page;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-size: 11pt;
+}
+.teach-sheet-head {
+  padding-bottom: 2mm;
+  border-bottom: 1pt solid #000;
+  margin-bottom: 3mm;
+}
+.teach-sheet-name {
+  font-size: 10pt;
+}
+.teach-sheet-list li {
+  margin-bottom: 1mm;
+}
+.teach-write {
+  height: 9mm;
+  border-bottom: 0.6pt solid #000;
+}
+.teach-sheet-figure {
+  max-width: 140mm;
+  margin: 1mm auto 2mm;
+}
+
+/* "Print the worksheet only": one page per student. */
+.print-sheet-only .teach-plan {
+  display: none !important;
+}
+.print-sheet-only .teach-worksheet {
+  break-before: auto;
+}
+
+/* The on-screen preview: grey desk, white sheets of the printable width. */
+.teach-print-preview .teach-main {
+  padding: 8mm 0 !important;
+  background: #8a8a8a !important;
+}
+.teach-print-preview .teach-doc {
+  box-sizing: content-box;
+  width: 182mm;
+  margin: 0 auto 8mm;
+  padding: 14mm;
+  background: #fff !important;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body,
+  #root,
+  .app {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body > :not(#root),
+  .app > :not(.teach-root) {
+    display: none !important;
+  }
+  .teach-root {
+    position: static;
+    display: block;
+  }
+  .teach-main {
+    overflow: visible;
+  }
+}
