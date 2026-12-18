@@ -8,7 +8,7 @@ import type { PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { couplingLoop, refusal } from "../src/editor/refusal.ts";
 import { syncPairs } from "../src/stage/links.ts";
-import { blockSize, boxSize, DRIVE_OPEN_HEIGHT } from "../src/store/patchStore.ts";
+import { blockSize, boxSize, DRIVE_OPEN_HEIGHT, STEP_ROW_HEIGHT } from "../src/store/patchStore.ts";
 import { t } from "../src/strings.ts";
 import { driveSource, ghostLeader } from "../src/ui/coupling.ts";
 import {
@@ -236,9 +236,27 @@ describe("who leads whom", () => {
     ]);
   });
 
+  test("two voices that pull each other make one link on the stage (ADR 0041)", () => {
+    const loop = doc(
+      [voice("a"), voice("b"), voice("c")],
+      [
+        ["a.sync", "b.drive"],
+        ["b.sync", "a.drive"],
+        ["b.sync", "c.drive"],
+      ],
+    );
+    expect(syncPairs(loop)).toEqual([
+      { leader: "a", follower: "b", mutual: true },
+      { leader: "b", follower: "c" },
+    ]);
+  });
+
   test("a voice with a drive cable is laid out taller (its Drive row is open)", () => {
     const b = pair.blocks[1]!;
-    expect(blockSize(pair, b).height).toBe(boxSize("dynamical").height + DRIVE_OPEN_HEIGHT);
+    // Driven by a voice's Sync: the Step row too (ADR 0041).
+    expect(blockSize(pair, b).height).toBe(
+      boxSize("dynamical").height + DRIVE_OPEN_HEIGHT + STEP_ROW_HEIGHT,
+    );
     expect(blockSize(pair, pair.blocks[0]!).height).toBe(boxSize("dynamical").height);
   });
 });

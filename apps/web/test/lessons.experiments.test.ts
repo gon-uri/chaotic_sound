@@ -706,7 +706,9 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
     expect(220 * (2 ** (15 / 1200) - 1)).toBeCloseTo(1.9, 1);
   });
 
-  test("left alone pulled keeps step from about 11 %, at right's pitch", { timeout: 60_000 }, () => {
+  test("left alone pulled keeps step from about 11 %, at right's pitch", {
+    timeout: 60_000,
+  }, () => {
     for (const c of [0.03, 0.06, 0.09]) {
       const s = settled(c, 0, 1);
       expect(s.until(pull, 8), `left at ${c}`).toBeNull();
