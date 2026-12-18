@@ -111,7 +111,9 @@ for (const theme of ["phosphor", "neon", "paper"] as const) {
     await expect(page.locator(".quick-add-input")).toBeVisible();
     await check("quick add");
     await page.keyboard.press("Escape");
-    await page.locator('.react-flow__handle.source[data-nodeid="osc1"]').focus();
+    await page
+      .locator('.react-flow__handle.source[data-nodeid="osc1"][data-handleid="out"]')
+      .focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu", { name: /connect/i })).toBeVisible();
     await check("port menu");
