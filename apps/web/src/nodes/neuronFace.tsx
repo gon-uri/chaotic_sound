@@ -34,6 +34,7 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { type BlockProbe, getProbe, probeFrame } from "../audio/probes.ts";
 import { systemName } from "../i18n/strings.ts";
 import { findBursts, otsuSplit, spikeIndices, troughs } from "../learn/neuron.ts";
+import { RUN_PER_PERIOD } from "../learn/rhythm.ts";
 import { ls } from "../learn/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { SystemPending, useSystems } from "../ui/SystemPending.tsx";
@@ -58,7 +59,10 @@ interface Still {
 
 function stillRun(system: string, u: number): Still | null {
   try {
-    const spp = BURST_TRAIL_PER_PERIOD;
+    // Fine steps, as the box takes (learn/rhythm.ts), then every `every`-th point, as the
+    // probe trail has them.
+    const spp = RUN_PER_PERIOD;
+    const every = RUN_PER_PERIOD / BURST_TRAIL_PER_PERIOD;
     const orbit = integrateOrbit(catalog, system, u, {
       count: spp * 40,
       samplesPerPeriod: spp,
@@ -66,14 +70,13 @@ function stillRun(system: string, u: number): Still | null {
     });
     const spikes = spikeIndices(orbit.points, orbit.count, orbit.dim, 0);
     const gapLevel = otsuSplit(troughs(orbit.points, spikes, orbit.dim, 0));
-    const count = Math.min(BURST_TRAIL_CAPACITY, orbit.count);
-    const from = (orbit.count - count) * orbit.dim;
-    return {
-      u,
-      points: orbit.points.slice(from, from + count * orbit.dim),
-      count,
-      gapLevel,
-    };
+    const count = BURST_TRAIL_CAPACITY;
+    const points = new Float64Array(count * 3);
+    const first = orbit.count - count * every;
+    for (let i = 0; i < count; i++) {
+      for (let k = 0; k < 3; k++) points[i * 3 + k] = orbit.points[(first + i * every) * 3 + k]!;
+    }
+    return { u, points, count, gapLevel };
   } catch {
     return null; // the tables are not here yet
   }

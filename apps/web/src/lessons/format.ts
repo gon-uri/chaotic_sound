@@ -139,7 +139,13 @@ export type Widget =
    * The bifurcation diagram of a route box (range "route"), with a cursor at its knob, the
    * stretch in words and the tones under the note (lesson 5, ADR 0040). A drag turns Param.
    */
-  | { kind: "routeDiagram"; box: string };
+  | { kind: "routeDiagram"; box: string }
+  /**
+   * The rhythm of a bursting neuron in a Chaos box at its current knob (ADR 0042): the
+   * histogram of the time between bursts, in seconds, with the box's period marked (a
+   * metronome's one bar), and the histogram of the spikes per burst.
+   */
+  | { kind: "burstRhythm"; box: string };
 
 export interface StepButton {
   label: string;

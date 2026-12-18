@@ -16,9 +16,12 @@ import {
 import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { describe, expect, test } from "vitest";
 import catalogJson from "../../../catalog/systems.json";
+import { findBursts, meanAndCv, onsetIntervals } from "../src/learn/neuron.ts";
+import { rhythmOf } from "../src/learn/rhythm.ts";
 import { startWatch, tick, type World } from "../src/lessons/conditions.ts";
 import { LESSONS } from "../src/lessons/content/index.ts";
 import type { Condition } from "../src/lessons/format.ts";
+import drummerJson from "../src/presets/patches/neuron_drummer.json";
 import { LADDER, levelOf, type Regime, regimeAt, routeMarks } from "../src/route/regime.ts";
 import { type LockState, lockStep, UNLOCKED } from "../src/ui/lock.ts";
 
@@ -654,4 +657,127 @@ describe("lesson 7: the road to chaos", () => {
       }
     },
   );
+});
+
+// ---------------------------------------------------------------------------------------
+// Lesson 8, "A neuron that keeps time" (ADR 0042).
+
+describe("lesson 8: a neuron that keeps time", () => {
+  const lesson = LESSONS.neuron!;
+  const patch = lesson.patch;
+  const FS = 16_000;
+  const SKIP = 5; // seconds of transient before counting
+  const hr = catalog.get("hindmarshrose");
+
+  /** The neuron's bursts (on its x, mapped back to the model's units) and its gate's rises. */
+  function neuronRun(params: Record<string, unknown>, seconds = 120) {
+    const doc = withParams(patch, "neuron", params);
+    const u = (params.param as number | undefined) ?? hr.uDefault;
+    const mean = hr.mean("x", u);
+    const peak = hr.peak("x", u);
+    const n = Math.round((seconds - SKIP) * FS);
+    const x = new Float64Array(n);
+    const rises: number[] = [];
+    const kick: number[] = [];
+    let last = 0;
+    render(doc, seconds, FS, ["neuron.x", "neuron.gate", "kick.out"], (t, [o, g, k]) => {
+      if (t < SKIP) return;
+      const i = Math.round((t - SKIP) * FS);
+      if (i >= n) return;
+      x[i] = mean + peak * (2 * o! - 1); // exact below the clip at 1, which only tops cut
+      if (g! >= 0.5 && last < 0.5) rises.push(i);
+      last = g!;
+      kick.push(k!);
+    });
+    const b = findBursts(x, n);
+    const beats = meanAndCv(onsetIntervals(rises).map((v) => v / FS));
+    return { b, rises, beats, kick };
+  }
+
+  test("on z, at 50 % some bursts give two hits; at 30 % each gives one", {
+    timeout: 60_000,
+  }, () => {
+    const half = neuronRun({ threshold: 0.5 });
+    const perBurst = half.rises.length / half.b.onsets.length;
+    expect(perBurst).toBeGreaterThan(1.08);
+    expect(perBurst).toBeLessThan(1.25);
+    const low = neuronRun({ threshold: 0.3 });
+    const once = low.rises.length / low.b.onsets.length;
+    expect(once).toBeGreaterThan(0.95);
+    expect(once).toBeLessThan(1.02);
+  });
+
+  test("across the knob, at 30 %: about one hit per burst, the pace holds, the spread stays", {
+    timeout: 120_000,
+  }, () => {
+    for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+      const r = neuronRun({ threshold: 0.3, param: u }, 90);
+      // At most one hit per burst, and few bursts missed (0.93–1.00: a short burst may
+      // stop before z reaches the line). The lesson claims "one per burst" only at the default.
+      const once = r.rises.length / r.b.onsets.length;
+      expect(once, `u ${u}`).toBeGreaterThan(0.92);
+      expect(once, `u ${u}`).toBeLessThan(1.02);
+      expect(Math.abs(r.beats.mean / 0.6 - 1), `u ${u}: pace`).toBeLessThan(0.08);
+      expect(r.beats.cv, `u ${u}: spread`).toBeGreaterThan(0.2);
+      expect(r.beats.cv, `u ${u}: spread`).toBeLessThan(0.4);
+      // The length of a burst hardly moves: 4.5 to 5.0 spikes on average (16 kHz, 85 s).
+      const c = r.b.counts;
+      const spb = c.reduce((a, v) => a + v, 0) / c.length;
+      expect(spb, `u ${u}: spikes per burst`).toBeGreaterThan(4.3);
+      expect(spb, `u ${u}: spikes per burst`).toBeLessThan(5.3);
+    }
+  });
+
+  test("on x at 70 %: one hit per spike, from 3 to 11 in a burst, each a separate hit", {
+    timeout: 60_000,
+  }, () => {
+    const r = neuronRun({ section: "x", threshold: 0.7 });
+    expect(r.rises.length / r.b.spikes.length).toBeGreaterThan(0.99);
+    expect(r.rises.length / r.b.spikes.length).toBeLessThan(1.01);
+    expect(Math.min(...r.b.counts)).toBe(3);
+    expect(Math.max(...r.b.counts)).toBe(11);
+    // A roll, not a hum: between two hits the drum's envelope falls below half its peak.
+    let separate = 0;
+    for (let k = 1; k < r.rises.length; k++) {
+      let low = Infinity;
+      for (let i = r.rises[k - 1]!; i < r.rises[k]!; i++) low = Math.min(low, r.kick[i]!);
+      if (low < 0.5) separate++;
+    }
+    expect(separate / (r.rises.length - 1)).toBeGreaterThan(0.95);
+  });
+
+  test("the picture's numbers: about one period between bursts, spread by a quarter", () => {
+    const r = rhythmOf(catalog, "hindmarshrose", hr.uDefault);
+    expect(r.intervals.length).toBeGreaterThan(120);
+    expect(Math.abs(r.mean - 1)).toBeLessThan(0.08);
+    expect(r.cv).toBeGreaterThan(0.2);
+    expect(r.cv).toBeLessThan(0.35);
+  });
+
+  test("the last step turns the lesson's patch into the preset Neuron Drummer", () => {
+    const step = lesson.steps.find((s) => s.id === "drummer")!;
+    const doc = structuredClone(patch);
+    for (const a of step.enter!) {
+      if (a.do === "set") {
+        const b = doc.blocks.find((x) => x.id === a.box)!;
+        b.params = { ...b.params, [a.name]: a.value as never };
+      }
+      if (a.do === "mute") {
+        const b = doc.blocks.find((x) => x.id === a.box)!;
+        b.ui = { ...b.ui, muted: a.muted };
+      }
+    }
+    const drummer = drummerJson as unknown as PatchDocument;
+    const strip = (d: PatchDocument) => ({
+      blocks: d.blocks.map((b) => ({ id: b.id, type: b.type, params: b.params ?? {} })),
+      cables: d.cables,
+      muted: d.blocks.filter((b) => (b.ui as { muted?: boolean } | undefined)?.muted),
+    });
+    const sort = (d: ReturnType<typeof strip>) => ({
+      blocks: [...d.blocks].sort((a, b) => a.id.localeCompare(b.id)),
+      cables: [...d.cables].sort((a, b) => `${a.from}${a.to}`.localeCompare(`${b.from}${b.to}`)),
+      muted: d.muted,
+    });
+    expect(sort(strip(doc))).toEqual(sort(strip(drummer)));
+  });
 });

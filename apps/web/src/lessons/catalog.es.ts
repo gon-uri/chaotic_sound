@@ -31,4 +31,8 @@ export const lessonList: Readonly<Record<string, LessonListText>> = {
     title: "La ruta al caos",
     promise: "Gira una perilla de un tono estable al caos, una duplicación a la vez.",
   },
+  neuron: {
+    title: "Una neurona que lleva el tiempo",
+    promise: "Una célula nerviosa modelo dispara en ráfagas. Hazlas pulso.",
+  },
 };

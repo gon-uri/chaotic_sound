@@ -5,6 +5,7 @@ import type { Lesson } from "../format.ts";
 import { localizeLesson } from "../localize.ts";
 import { chaosOrNoise } from "./chaosOrNoise.ts";
 import { inTune } from "./inTune.ts";
+import { neuron } from "./neuron.ts";
 import { order } from "./order.ts";
 import { roadToChaos } from "./roadToChaos.ts";
 import { section } from "./section.ts";
@@ -20,6 +21,7 @@ export const EN_LESSONS: Readonly<Record<string, Lesson>> = {
   [twoBecomeOne.id]: twoBecomeOne,
   [chaosOrNoise.id]: chaosOrNoise,
   [roadToChaos.id]: roadToChaos,
+  [neuron.id]: neuron,
 };
 
 /** Every lesson in the reader's language (localize.ts; English for a lesson the pack lacks). */

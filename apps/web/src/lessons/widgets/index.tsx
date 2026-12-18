@@ -1,6 +1,6 @@
 /** The live pictures of the lessons, by kind (format.ts `Widget`), and their recorders. */
 
-import { type ReactNode, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import type { Lesson, Widget } from "../format.ts";
 import { LoopClock } from "./LoopClock.tsx";
 import { OrbitStrip } from "./OrbitStrip.tsx";
@@ -9,6 +9,11 @@ import { RouteWidget } from "./RouteWidget.tsx";
 import { startHeld, startSync, startTwins } from "./recorders.ts";
 import { SyncError } from "./SyncError.tsx";
 import { TwinDistance } from "./TwinDistance.tsx";
+
+/** The neuron's rhythm loads on its own (it runs the neuron offline, with its histograms). */
+const BurstRhythm = lazy(() =>
+  import("./BurstRhythm.tsx").then((m) => ({ default: m.BurstRhythm })),
+);
 
 export function WidgetView({ widget }: { widget: Widget }): ReactNode {
   switch (widget.kind) {
@@ -26,6 +31,12 @@ export function WidgetView({ widget }: { widget: Widget }): ReactNode {
       return <OrbitStrip box={widget.box} from={widget.from} to={widget.to} />;
     case "routeDiagram":
       return <RouteWidget box={widget.box} />;
+    case "burstRhythm":
+      return (
+        <Suspense fallback={null}>
+          <BurstRhythm box={widget.box} />
+        </Suspense>
+      );
   }
 }
 
