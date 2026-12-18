@@ -1,0 +1,58 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "m0",
+      "type": "modulator",
+      "params": {
+        "shape": "sine",
+        "period_s": 0.021
+      }
+    },
+    {
+      "id": "m1",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.017
+      }
+    },
+    {
+      "id": "osc",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake"
+      }
+    },
+    {
+      "id": "fx",
+      "type": "delay",
+      "params": {
+        "feedback": 0.7
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "m0.out",
+      "to": "fx.time"
+    },
+    {
+      "from": "m1.out",
+      "to": "fx.mix"
+    },
+    {
+      "from": "osc.out",
+      "to": "fx.in"
+    },
+    {
+      "from": "fx.out",
+      "to": "out.in"
+    }
+  ]
+}

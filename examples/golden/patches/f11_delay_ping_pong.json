@@ -1,0 +1,40 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "osc",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "E3",
+        "observable": "x",
+        "observable_right": "y"
+      }
+    },
+    {
+      "id": "fx",
+      "type": "delay",
+      "params": {
+        "time": 0.05,
+        "feedback": 1.0,
+        "mix": 0.6,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "osc.out",
+      "to": "fx.in"
+    },
+    {
+      "from": "fx.out",
+      "to": "out.in"
+    }
+  ]
+}

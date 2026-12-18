@@ -1,0 +1,38 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "osc",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "A2"
+      }
+    },
+    {
+      "id": "fx",
+      "type": "reverb",
+      "params": {
+        "size": 0.0,
+        "decay": 0.4,
+        "damping": 0.6,
+        "mix": 0.7
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "osc.out",
+      "to": "fx.in"
+    },
+    {
+      "from": "fx.out",
+      "to": "out.in"
+    }
+  ]
+}

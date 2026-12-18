@@ -1,0 +1,50 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "sweep",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 8.0
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "A2"
+      }
+    },
+    {
+      "id": "filter",
+      "type": "filter",
+      "params": {
+        "resonance": 0.7
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "sweep.out",
+      "to": "filter.cutoff"
+    },
+    {
+      "from": "chua.out",
+      "to": "filter.in"
+    },
+    {
+      "from": "filter.out",
+      "to": "out.in"
+    }
+  ]
+}

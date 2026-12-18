@@ -175,6 +175,52 @@ def twins() -> Patch:
     return p
 
 
+def filter_sweep() -> Patch:
+    """Filter: a slow triangle sweeps a resonant low-pass over a Chua voice (20 Hz … 20 kHz)."""
+    p = Patch()
+    p.add_block("modulator", "sweep", shape="triangle", period_s=8.0)
+    p.add_block("dynamical", "chua", system="chua", note="A2")
+    p.add_block("filter", "filter", mode="lowpass", resonance=0.7)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("sweep.out", "filter.cutoff")
+    p.connect("chua.out", "filter.in")
+    p.connect("filter.out", "out.in")
+    return p
+
+
+def ping_pong_echo() -> Patch:
+    """Delay: Lorenz plucks (a falling ramp on amp every 2.4 s) bounce left and right."""
+    p = Patch()
+    p.add_block("modulator", "pluck", shape="ramp_down", period_s=2.4)
+    p.add_block("dynamical", "lorenz", system="lorenz", note="A3")
+    p.add_block("delay", "echo", time=0.64, feedback=0.6, mix=0.45, ping_pong=True)
+    p.add_block("output", "out", volume=1.0)
+    p.connect("pluck.out", "lorenz.amp")
+    p.connect("lorenz.out", "echo.in")
+    p.connect("echo.out", "out.in")
+    return p
+
+
+def chord_reverb() -> Patch:
+    """Reverb: the chaotic chord plays 4 s into a large hall (T60 12 s), then rings out."""
+    p = Patch()
+    p.add_block("modulator", "gate", shape="square", period_s=8.0, mode="once")
+    p.add_block("dynamical", "rossler", system="rossler", note="A2")
+    p.add_block("dynamical", "chua", system="chua", note="E3")
+    p.add_block("dynamical", "lorenz", system="lorenz", note="A3")
+    p.add_block("dynamical", "rikitake", system="rikitake", note="C#4")
+    p.add_block("dynamical", "duffing", system="duffing", note="E4")
+    p.add_block("sum", "mix", gain=0.4)
+    p.add_block("reverb", "hall", size=0.8, decay=0.8, damping=0.3, mix=0.5)
+    p.add_block("output", "out", volume=0.9)
+    for src in ("rossler", "chua", "lorenz", "rikitake", "duffing"):
+        p.connect("gate.out", f"{src}.amp")
+        p.connect(f"{src}.out", "mix.in")
+    p.connect("mix.out", "hall.in")
+    p.connect("hall.out", "out.in")
+    return p
+
+
 DEMOS: list[Demo] = [
     *[
         Demo(f"01_voice_{s}", f"{s} alone at A3, default parameter", 6.0, voice(s))
@@ -198,6 +244,12 @@ DEMOS: list[Demo] = [
          control_sum_vibrato),
     Demo("11_amp_envelope", "Perceptual amp: Lorenz fades out evenly over 6 s", 7.0,
          amp_envelope),
+    Demo("12_filter_sweep", "Filter: a triangle sweeps a resonant low-pass over Chua A2",
+         16.0, filter_sweep),
+    Demo("13_ping_pong_echo", "Delay: Lorenz plucks echo left and right every 385 ms",
+         12.0, ping_pong_echo),
+    Demo("14_chord_reverb", "Reverb: the chaotic chord for 4 s in a 12 s hall", 16.0,
+         chord_reverb),
 ]  # fmt: skip
 
 
