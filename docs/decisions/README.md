@@ -54,6 +54,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0038](0038-a-bursting-voice.md) | A bursting neuron (Hindmarsh–Rose) as a system of the Chaos box, tuned on the burst period; not a voice | Proposed |
 | [0039](0039-mutual-coupling-and-the-phase-probe.md) | Mutual coupling: drive loops between voices integrated as one joint system, and a phase probe (ratio, coherence, phase) that tells free, in step and copying apart | Proposed |
 | [0040](0040-the-face-of-the-route.md) | The face of the route: a chaos/route switch, a live bifurcation diagram that is a slider, the ladder of sub-tones, the lesson "The road to chaos", slimmer system chunks | Proposed |
+| [0042](0042-the-face-of-the-neuron.md) | The face of the neuron: a scrolling spike train in the Chaos box (a denser probe trail for bursters), the lesson "A neuron that keeps time", burst histograms in Learn more | Proposed |
 
 Template:
 

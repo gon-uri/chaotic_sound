@@ -1215,3 +1215,30 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
 60. **Lesson 6's patch was still quiet after my first fix** (−27.8 LUFS, half silent).
     Now: Output 1, decay and release 0.4 s, sustain 0.3 → −18.8 LUFS, no silence. The
     notes are less plucked than before.
+
+**The neuron's face and lesson (ADR 0042).**
+
+61. **A Chaos box that runs the neuron shows a scrolling spike train** instead of an
+    orbit: the voltage x above, the slow current z beneath with the threshold as a dashed
+    line, a tick at each gate, the spike count over each burst and a running list of the
+    last eight. A Spikes/Orbit switch keeps the orbit reachable; the choice is not saved
+    in the patch. The face loads only when a box runs a burster (+0.7 kB on first load).
+62. **The engine keeps a denser probe trail for a burster** (256 points per period, four
+    periods): at the usual 32 points a burst of five spikes is six points. Audio is
+    bit-identical with probes on or off.
+63. **Lesson 8, "A neuron that keeps time"** (id `neuron`), with a widget of two
+    histograms (time between bursts, spikes per burst), a teacher's plan and worksheet,
+    and a fifth class in the course.
+64. **The knob does not lengthen the bursts.** Measured: 4.5 to 5.2 spikes per burst on
+    average across the knob, the time between beats within 5 % of the Period, varying by
+    28–38 %. The system page, its Spanish twin and the Drummer's "try this" said
+    otherwise; I corrected the three. The lesson says the spread of the rhythm stays.
+65. **Still pictures of the neuron use 1024 points per period**: at 256 the offline run
+    falls into a regular orbit at the bottom of the knob that the playing box never has.
+66. **Learn more**: the neuron's "Its rhythm" panel shows the two histograms instead of a
+    spectrum; long titles no longer run into the badge (`.lx-title`).
+67. Left: the neuron box is about 40 px taller than the size the layout assumes; at
+    375 px the wrapped "Más allá de la perilla" label sits over the dots; the teacher's
+    plans say "ordenador", which the glossary forbids (your call on the Spanish).
+68. I gave the slow allocation test of the engine a 30 s timeout: it takes about 5 s
+    alone and failed by timeout, not by allocation, on a loaded machine.
