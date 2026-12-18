@@ -60,11 +60,13 @@ self.addEventListener("fetch", (event) => {
 async function answer(request) {
   if (request.mode === "navigate") {
     const index = new URL("index.html", self.registration.scope).href;
-    const hit = await caches.match(index, { cacheName: CACHE });
+    const hit = await caches.match(index, { cacheName: CACHE, ignoreVary: true });
     if (hit) return hit;
   } else {
-    // Look in every cache of ours: an old page may still ask for its old chunks.
-    const hit = await caches.match(request, { ignoreSearch: true });
+    // Look in every cache of ours: an old page may still ask for its old chunks. Match by
+    // address only: `ignoreVary`, because a server may answer "Vary: Origin" and module
+    // scripts are requested with an Origin header that the stored copy did not have.
+    const hit = await caches.match(request.url, { ignoreSearch: true, ignoreVary: true });
     if (hit) return hit;
   }
   return fetch(request);

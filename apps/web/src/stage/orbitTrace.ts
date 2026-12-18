@@ -27,16 +27,27 @@ const SLOTS = 32;
 /** Most points per trail we keep (the engine sends about 256). */
 const MAX_POINTS = 384;
 const SEGS_PER_SLOT = MAX_POINTS - 1;
-/** Seconds a trail takes to fade out. */
+/** Seconds a trail takes to fade out: the thin core, and the wide glow around the newest. */
 export const AFTERGLOW_S = 1.3;
+const HALO_S = 0.3;
 /** Points in the dust cloud, and how sparsely trails are sampled into it. */
 const DUST = 16_000;
 const DUST_STRIDE = 3;
+/** Trails skipped by the dust when a voice starts (its transient would stay forever). */
+const DUST_SKIP = 30;
 
-/** The GLSL added to LineMaterial: each segment fades with its age (now − birth). */
-function patchShader(shader: THREE.WebGLProgramParametersWithUniforms, clock: Clock): void {
-  shader.uniforms.uNow = clock.now;
-  shader.uniforms.uLife = clock.life;
+/**
+ * The GLSL added to LineMaterial: each segment fades with its age (now − birth), and a
+ * segment that has faded out entirely is moved outside the screen, so the GPU spends no
+ * time filling its pixels (that is what keeps 16 voices at 60 frames per second).
+ */
+function patchShader(
+  shader: THREE.WebGLProgramParametersWithUniforms,
+  now: { value: number },
+  life: { value: number },
+): void {
+  shader.uniforms.uNow = now;
+  shader.uniforms.uLife = life;
   shader.vertexShader = shader.vertexShader.replace(
     "void main() {",
     [
@@ -49,6 +60,10 @@ function patchShader(shader: THREE.WebGLProgramParametersWithUniforms, clock: Cl
       "  vFade = fade * fade;",
     ].join("\n"),
   );
+  shader.vertexShader = shader.vertexShader.replace(
+    "gl_Position = clip;",
+    "gl_Position = vFade > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);",
+  );
   shader.fragmentShader = shader.fragmentShader
     .replace("void main() {", "varying float vFade;\nvoid main() {")
     .replace(
@@ -57,15 +72,13 @@ function patchShader(shader: THREE.WebGLProgramParametersWithUniforms, clock: Cl
     );
 }
 
-/** Uniforms shared by an orbit's line layers (Three.js reads `.value` at draw time). */
-interface Clock {
-  now: { value: number };
-  life: { value: number };
-}
-
-function fadingLineMaterial(clock: Clock): LineMaterial {
+/**
+ * A fat-line material whose segments fade out over `life` seconds. Uniforms are objects
+ * `{ value }` that Three.js reads at draw time, so changing `.value` needs no recompiling.
+ */
+function fadingLineMaterial(now: { value: number }, life: { value: number }): LineMaterial {
   const m = new LineMaterial({ linewidth: 1.5, transparent: true, depthWrite: false });
-  m.onBeforeCompile = (shader) => patchShader(shader, clock);
+  m.onBeforeCompile = (shader) => patchShader(shader, now, life);
   return m;
 }
 
@@ -90,7 +103,8 @@ export class OrbitTrace {
   readonly group = new THREE.Group();
   /** Maps the system's units into [-1, 1]³. */
   private readonly norm = new THREE.Group();
-  private readonly clock: Clock = { now: { value: 0 }, life: { value: AFTERGLOW_S } };
+  private readonly now = { value: 0 };
+  private readonly coreLife = { value: AFTERGLOW_S };
 
   private readonly segments = new Float32Array(SLOTS * SEGS_PER_SLOT * 6);
   private readonly births = new Float32Array(SLOTS * SEGS_PER_SLOT).fill(-1e6);
@@ -101,6 +115,8 @@ export class OrbitTrace {
   private readonly coreMesh: LineSegments2;
   private readonly haloMesh: LineSegments2;
   private slot = 0;
+  /** Slots in use (≤ SLOTS): fewer when many voices share the stage (see setBudget). */
+  private activeSlots = SLOTS;
 
   private readonly dust = new Float32Array(DUST * 3);
   private readonly dustGeometry = new THREE.BufferGeometry();
@@ -112,6 +128,7 @@ export class OrbitTrace {
   });
   private dustNext = 0;
   private dustCount = 0;
+  private pushes = 0;
 
   private portrait: THREE.Line | null = null;
   private readonly portraitMaterial = new THREE.LineBasicMaterial({
@@ -132,8 +149,8 @@ export class OrbitTrace {
     this.birthAttr = new THREE.InstancedBufferAttribute(this.births, 1);
     this.birthAttr.setUsage(THREE.DynamicDrawUsage);
     this.lines.setAttribute("instanceBirth", this.birthAttr);
-    this.core = fadingLineMaterial(this.clock);
-    this.halo = fadingLineMaterial(this.clock);
+    this.core = fadingLineMaterial(this.now, this.coreLife);
+    this.halo = fadingLineMaterial(this.now, { value: HALO_S });
     this.haloMesh = new LineSegments2(this.lines, this.halo);
     this.coreMesh = new LineSegments2(this.lines, this.core);
     for (const m of [this.haloMesh, this.coreMesh]) m.frustumCulled = false;
@@ -220,9 +237,17 @@ export class OrbitTrace {
     this.birthAttr.clearUpdateRanges();
     this.birthAttr.addUpdateRange(base, SEGS_PER_SLOT);
     this.birthAttr.needsUpdate = true;
-    this.slot = (this.slot + 1) % SLOTS;
+    this.slot = (this.slot + 1) % this.activeSlots;
 
-    // A sparse sample of the trail joins the dust.
+    // A sparse sample of the trail joins the dust (after the first second: the start of a
+    // voice may wander far from its attractor, and the dust never forgets).
+    this.pushes++;
+    if (this.pushes > DUST_SKIP) this.addDust(points, n);
+    this.headAt.set(points[3 * (n - 1)]!, points[3 * (n - 1) + 1]!, points[3 * (n - 1) + 2]!);
+    this.hasHead = true;
+  }
+
+  private addDust(points: Float32Array, n: number): void {
     const dustAttr = this.dustGeometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < n; i += DUST_STRIDE) {
       const o = 3 * this.dustNext;
@@ -234,14 +259,25 @@ export class OrbitTrace {
     }
     dustAttr.needsUpdate = true;
     this.dustGeometry.setDrawRange(0, this.dustCount);
+  }
 
-    this.headAt.set(points[3 * (n - 1)]!, points[3 * (n - 1) + 1]!, points[3 * (n - 1) + 2]!);
-    this.hasHead = true;
+  /**
+   * How many trails the afterglow keeps. Many voices on stage share the GPU, so each keeps
+   * fewer (the dust still remembers everything). Older slots are simply no longer drawn.
+   */
+  setBudget(slots: number): void {
+    const next = Math.max(4, Math.min(SLOTS, Math.round(slots)));
+    if (next === this.activeSlots) return;
+    this.activeSlots = next;
+    this.slot %= next;
+    this.lines.instanceCount = next * SEGS_PER_SLOT;
+    // Fade out just before a slot is reused (trails come about 30 times a second).
+    this.coreLife.value = Math.min(AFTERGLOW_S, next / 30);
   }
 
   /** Has this orbit drawn any live trail yet? */
   get hasHistory(): boolean {
-    return this.dustCount > 0;
+    return this.pushes > 0;
   }
 
   /**
@@ -249,7 +285,7 @@ export class OrbitTrace {
    * `brightness` is in [0, 1] (it follows the box's level); `playing` dims everything else.
    */
   update(now: number, bounds: Bounds, brightness: number, playing: boolean): void {
-    this.clock.now.value = now;
+    this.now.value = now;
     const c = bounds.centre;
     const h = bounds.half;
     this.norm.scale.set(1 / h[0]!, 1 / h[1]!, 1 / h[2]!);
@@ -264,7 +300,7 @@ export class OrbitTrace {
     this.halo.linewidth = 6 + 6 * b;
     this.halo.opacity = 0.006 + 0.018 * b;
     const dustLevel = playing ? 0.5 + 0.5 * b : 0.5;
-    this.dustMaterial.opacity = glow ? 0.12 * dustLevel : 0.25 * dustLevel;
+    this.dustMaterial.opacity = glow ? 0.12 * dustLevel : 0.16 * dustLevel;
     // The still portrait: clear while nothing has played, a faint guide afterwards.
     const portraitOpacity = this.hasHistory ? 0.06 : glow ? 0.4 : 0.55;
     this.portraitMaterial.opacity = playing ? Math.min(portraitOpacity, 0.12) : portraitOpacity;

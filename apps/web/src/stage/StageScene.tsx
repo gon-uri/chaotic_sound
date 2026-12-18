@@ -30,6 +30,8 @@ const DRIFT_YAW_S = 53;
 const DRIFT_PITCH = 0.06;
 const DRIFT_PITCH_S = 37;
 const PORTRAIT_POINTS = 2400;
+/** Afterglow trails for the whole stage, shared among the orbits on screen. */
+const SLOT_BUDGET = 192;
 
 /** Which variables a box draws, as on its own screen; Duffing's phase variable stays flat. */
 function axesFor(system: string | null, dim: number): Axes {
@@ -54,6 +56,8 @@ function VoiceOrbit(props: {
   cell: Cell | null;
   tokens: Tokens;
   reduced: boolean;
+  /** How many orbits are on screen now (they share the GPU's time). */
+  shown: number;
   /** Where the orbit registers its group, so the labels can follow it. */
   anchors: Map<string, THREE.Object3D>;
 }): ReactNode {
@@ -106,6 +110,9 @@ function VoiceOrbit(props: {
       // an unknown system or parameter: no portrait, the live trail will do
     }
   }, [trace, voice.system, voice.u]);
+
+  // Share the GPU: a few voices keep 32 trails each, sixteen keep 12 (see setBudget).
+  useEffect(() => trace.setBudget(SLOT_BUDGET / Math.max(1, props.shown)), [trace, props.shown]);
 
   const target = useMemo(() => new THREE.Vector3(), []);
   const placed = useRef(false);
@@ -244,14 +251,17 @@ export function StageScene(props: {
   // Shared between the 3D side and the labels: maps from box id to object and to element.
   const anchors = useMemo(() => new Map<string, THREE.Object3D>(), []);
   const labelEls = useMemo(() => new Map<string, HTMLElement>(), []);
+  const shown = cells.filter((c) => c !== null).length;
   return (
     <>
       <Canvas
         className="stage-canvas"
         dpr={[1, 2]}
         camera={{ position: [0, 1.2, 10], fov: FOV, near: 0.1, far: 200 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       >
+        {/* An opaque background in the theme's glass colour: light adds up on it. */}
+        <color attach="background" args={[tokens.screenBg]} />
         <Drift reduced={reduced}>
           <Floor layout={layout} tokens={tokens} />
           {voices.map((v, i) => (
@@ -262,6 +272,7 @@ export function StageScene(props: {
               cell={cells[i] ?? null}
               tokens={tokens}
               reduced={reduced}
+              shown={shown}
               anchors={anchors}
             />
           ))}
