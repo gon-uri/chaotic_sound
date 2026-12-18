@@ -27,4 +27,8 @@ export const lessonList: Readonly<Record<string, LessonListText>> = {
     title: "¿Caos o ruido?",
     promise: "Dos melodías: una de unos dados, otra de una órbita. ¿Cuál es cuál?",
   },
+  "road-to-chaos": {
+    title: "La ruta al caos",
+    promise: "Gira una perilla de un tono estable al caos, una duplicación a la vez.",
+  },
 };

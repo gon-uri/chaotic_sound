@@ -5,6 +5,7 @@ import type { Lesson, Widget } from "../format.ts";
 import { LoopClock } from "./LoopClock.tsx";
 import { OrbitStrip } from "./OrbitStrip.tsx";
 import { ReturnMap, ReturnMaps } from "./ReturnMap.tsx";
+import { RouteWidget } from "./RouteWidget.tsx";
 import { startHeld, startSync, startTwins } from "./recorders.ts";
 import { SyncError } from "./SyncError.tsx";
 import { TwinDistance } from "./TwinDistance.tsx";
@@ -23,6 +24,8 @@ export function WidgetView({ widget }: { widget: Widget }): ReactNode {
       return <LoopClock box={widget.box} />;
     case "orbitStrip":
       return <OrbitStrip box={widget.box} from={widget.from} to={widget.to} />;
+    case "routeDiagram":
+      return <RouteWidget box={widget.box} />;
   }
 }
 

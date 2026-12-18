@@ -25,6 +25,7 @@ export const chaosOrNoise: Lesson = {
   id: "chaos-or-noise",
   patch: patch as unknown as Lesson["patch"],
   exhibit: "clock",
+  next: "road-to-chaos",
   learned:
     "Chaos can sound as random as dice, yet each value follows from the one before: plot one against the next and the dice leave a cloud where chaos draws a curve.",
   steps: [

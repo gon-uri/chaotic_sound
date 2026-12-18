@@ -1,0 +1,139 @@
+/*
+ * The route to chaos (ADR 0040): its diagram, words and ladder, on a voice's face, in the
+ * lesson rail and in the exhibit. Loads with route/RouteDiagram.tsx (a lazy chunk).
+ */
+
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.route-plot {
+  position: relative;
+  width: 100%;
+  background: var(--screen-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  touch-action: none; /* a drag on the picture moves the knob, never the page */
+}
+.route-plot.interactive {
+  cursor: ew-resize;
+}
+.route-plot:focus-visible {
+  outline: 2px solid var(--audio);
+  outline-offset: 2px;
+}
+.route-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.route-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 13px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: var(--glow-audio);
+  pointer-events: none;
+}
+.route-computing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.route-under {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+.route-words {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink);
+  min-height: 2.6em; /* two lines: the box does not jump when the words change */
+}
+.route.wide .route-words {
+  font-size: 13px;
+  min-height: 1.4em;
+}
+
+/* The ladder: the note and the tones under it, as four little bars (low to high). */
+.route-ladder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: none;
+}
+.route-ladder-title {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rungs {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+}
+.rung {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 13px;
+  height: 100%;
+}
+.rung-bar {
+  width: 6px;
+  border-radius: 1px;
+  background: var(--audio);
+  transition:
+    height 160ms ease,
+    opacity 160ms ease;
+}
+.rung.on .rung-bar {
+  height: 18px;
+  opacity: 1;
+  box-shadow: var(--glow-audio);
+}
+.rung.faint .rung-bar {
+  height: 9px;
+  opacity: 0.55;
+}
+.rung.off .rung-bar {
+  height: 2px;
+  opacity: 0.35;
+  background: var(--muted);
+}
+.rung.smear .rung-bar {
+  height: 10px;
+  width: 12px;
+  opacity: 0.45;
+  filter: blur(1.5px);
+}
+.rung-mark {
+  font-size: 9px;
+  line-height: 11px;
+  color: var(--muted);
+}
+.rung.on .rung-mark {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rung-bar {
+    transition: none;
+  }
+}

@@ -147,6 +147,13 @@ const en = {
   pitchRangeHint: "The notes the pitch input sweeps between (0 → low, 1 → high)",
   pitchFromCable: "from cable",
   classic: "Classic value",
+  // The route to chaos (ADR 0033, ADR 0040): the switch on a voice whose system has one.
+  range: "Range",
+  rangeTitle:
+    "Chaos: the knob moves within the system's chaotic range. Route: the knob walks from one loop through period doubling into chaos, the note held.",
+  rangeChaos: "Chaos",
+  rangeRoute: "Route",
+  routeTicks: ["first doubling", "second doubling", "third doubling", "chaos begins"],
   about: "About",
   aboutTagline:
     "A modular synthesizer whose voices are chaotic dynamical systems, tuned to musical notes.",
