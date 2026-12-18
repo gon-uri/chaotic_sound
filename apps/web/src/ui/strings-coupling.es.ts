@@ -7,7 +7,7 @@ export const coupling: Shape<CouplingStrings> = {
   coupling: "Acoplamiento",
   couplingTitle:
     "Con qué fuerza el líder arrastra a esta voz: κ tirones por vuelta (20 × Acoplamiento²). Casi todos los pares se enganchan desde un 30 %.",
-  pulls: (k: string) => `${k} tirones/vuelta`,
+  pulls: (k: string) => `${k}/vuelta`,
   variable: "Variable",
   variableTitle: "La variable de la que tira el líder (el catálogo elige y)",
   lock: "Enganche",
@@ -16,7 +16,7 @@ export const coupling: Shape<CouplingStrings> = {
   lockTitle:
     "Qué tan lejos está esta voz de la órbita del líder, en escala logarítmica: se enciende cuando copia al líder (error por debajo del 3 %)",
   lockLabel: (state: string, error: string) => `Medidor de enganche: ${state}, error ${error}`,
-  noSignal: "en silencio",
+  noSignal: "silencio",
   announceLocked: (id: string) => `${id} se enganchó a su líder`,
   announceFree: (id: string) => `${id} se soltó de su líder`,
   hintTitle: "Medido con el Param por defecto, nota A3 (docs/studies/coupling.md)",

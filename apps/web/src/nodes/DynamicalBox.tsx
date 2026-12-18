@@ -5,7 +5,6 @@ import type { NodeProps } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
-import { deferred } from "../i18n/index.ts";
 import { systemName } from "../i18n/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -67,11 +66,8 @@ export const PARAM_SYMBOLS: Readonly<Record<string, string>> = {
   gamma: "γ",
 };
 
-const SYSTEM_OPTIONS = deferred(
-  SYSTEMS.map((s) => ({ value: s.name, label: s.displayName })),
-  () => SYSTEMS.map((s) => ({ value: s.name, label: systemName(s) })),
-  "system names",
-);
+/** The systems, named in the reader's language (built at render time, after the pack loaded). */
+const systemOptions = () => SYSTEMS.map((s) => ({ value: s.name, label: systemName(s) }));
 
 const two = (v: number): string => v.toFixed(2);
 const percent = (v: number): string => `${Math.round(v * 100)} %`;
@@ -154,7 +150,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           className="title-select"
           title={systemName(sys)}
           value={system}
-          options={SYSTEM_OPTIONS}
+          options={systemOptions()}
           onChange={(v) => set("system", v)}
         />
       }

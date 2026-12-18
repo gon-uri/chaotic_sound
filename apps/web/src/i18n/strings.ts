@@ -29,6 +29,28 @@ const en = {
   oneOutput: "A patch has exactly one Output box.",
   audioStopped: "The audio engine stopped. Press Play to restart it.",
   tags: "Tags",
+  /**
+   * React Flow's own words for screen readers (the canvas, its zoom buttons, cables). The
+   * English is React Flow's default, so English readers hear what they heard before.
+   */
+  flow: {
+    nodeHelp:
+      "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
+    nodeHelpKeys:
+      "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
+    nodeMoved: (direction: string, x: number, y: number) =>
+      `Moved selected node ${direction}. New position, x: ${x}, y: ${y}`,
+    edgeHelp:
+      "Press enter or space to select an edge. You can then press delete to remove it or escape to cancel.",
+    edge: (source: string, target: string) => `Edge from ${source} to ${target}`,
+    controls: "Control Panel",
+    zoomIn: "Zoom In",
+    zoomOut: "Zoom Out",
+    fitView: "Fit View",
+    interactive: "Toggle Interactivity",
+    minimap: "Mini Map",
+    handle: "Handle",
+  },
   /** Key names on a keyboard that is not a Mac's (the Mac shows symbols). */
   keyNames: { Space: "Space", Shift: "Shift", Delete: "Delete", Esc: "Esc" } as Readonly<
     Record<string, string>

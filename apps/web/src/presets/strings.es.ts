@@ -20,7 +20,7 @@ export const presetUi: Shape<PresetStrings> = {
   close: "Cerrar",
   count: (n: number) => (n === 1 ? "1 preset" : `${n} presets`),
   loaded: (title: string, hint: string) =>
-    hint ? `${title} cargado. Prueba esto: ${hint}` : `${title} cargado.`,
+    hint ? `Cargado: ${title}. Prueba esto: ${hint}` : `Cargado: ${title}.`,
   voices: (n: number) => (n === 1 ? "1 voz" : `${n} voces`),
   miniature: (system: string) => `El atractor de ${system}`,
 };

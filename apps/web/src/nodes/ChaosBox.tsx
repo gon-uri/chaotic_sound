@@ -14,7 +14,6 @@ import { defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
-import { deferred } from "../i18n/index.ts";
 import { shortSystemName, systemName } from "../i18n/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
@@ -47,11 +46,7 @@ type Section = (typeof SECTIONS)[number];
  * first word of their name ("Duffing (forced)" → "Duffing"): the title strip is short.
  */
 const XYZ_SYSTEMS = SYSTEMS.filter((s) => s.variables.join() === "x,y,z");
-const SYSTEM_OPTIONS = deferred(
-  XYZ_SYSTEMS.map((s) => ({ value: s.name, label: s.name })),
-  () => XYZ_SYSTEMS.map((s) => ({ value: s.name, label: shortSystemName(s) })),
-  "system names",
-);
+const systemOptions = () => XYZ_SYSTEMS.map((s) => ({ value: s.name, label: shortSystemName(s) }));
 
 /** "Lorenz · x: an irregular trigger, about one rise every 4 loops (0.40 s)". */
 function sectionHint(system: string, section: Section, periodS: number): string | null {
@@ -118,7 +113,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
             className="title-select"
             title={t.chaosSystemTitle}
             value={system}
-            options={SYSTEM_OPTIONS}
+            options={systemOptions()}
             onChange={(v) => set("system", v)}
           />
         </span>

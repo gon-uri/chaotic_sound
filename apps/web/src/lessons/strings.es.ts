@@ -14,7 +14,7 @@ export const lessonMenu: Shape<LessonMenuStrings> = {
   restore: "Recuperar el patch de antes de la lección",
   replaceNote: "Una lección reemplaza el patch; este menú puede recuperar el tuyo.",
 
-  entry: "¿Nuevo en el caos? Haz el recorrido de tres minutos",
+  entry: "¿Primera vez con el caos? Haz el recorrido de tres minutos",
   entryTitle: "Una lección guiada: oye el efecto mariposa con tus propias manos",
   entryKicker: "Empieza aquí",
   loading: "Cargando la lección…",
