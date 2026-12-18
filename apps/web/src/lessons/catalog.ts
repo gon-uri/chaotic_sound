@@ -57,6 +57,13 @@ const EN_LIST: readonly LessonMeta[] = [
     promise: "Turn one knob from a steady tone into chaos, one doubling at a time.",
     minutes: 4,
   },
+  // ADR 0041: mutual coupling.
+  {
+    id: "huygens-clocks",
+    title: "Huygens' clocks",
+    promise: "Two clocks that pull each other stop beating and agree on one pitch.",
+    minutes: 4,
+  },
 ];
 
 /** The list in the reader's language (the pack's words by id; English for an id it lacks). */

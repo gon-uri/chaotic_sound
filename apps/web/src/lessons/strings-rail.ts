@@ -72,6 +72,18 @@ const en = {
   stripLabel: (symbol: string, value: string) =>
     `Peaks of the orbit for each position of Param; the knob is at ${symbol} = ${value}`,
   stripComputing: "Computing…",
+  // The tongue (ADR 0041).
+  tongueTitle: "Where two clocks keep step",
+  tongueLabel: (system: string) =>
+    `${system}: how far apart two voices are against how hard they pull each other; the shaded tongue is where they keep step`,
+  tongueAxisX: "cents apart",
+  tongueAxisY: "coupling",
+  tongueInside: "in step",
+  tongueSilent: "both stop",
+  tongueNow: (cents: number, percent: number, state: string) =>
+    `Now ${cents} ¢ apart, pulling at ${percent} %: ${state}.`,
+  tongueWaiting: "Press Play: the dot shows your pair.",
+  tongueNone: "No table for this system yet.",
 };
 
 /** The type of the English table: its translations (strings.*.ts beside it) must match it. */

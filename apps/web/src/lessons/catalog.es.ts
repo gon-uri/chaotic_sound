@@ -31,4 +31,9 @@ export const lessonList: Readonly<Record<string, LessonListText>> = {
     title: "La ruta al caos",
     promise: "Gira una perilla de un tono estable al caos, una duplicación a la vez.",
   },
+  // ADR 0041: mutual coupling.
+  "huygens-clocks": {
+    title: "Los relojes de Huygens",
+    promise: "Dos relojes que tiran uno del otro dejan de batir y acuerdan una nota.",
+  },
 };

@@ -139,7 +139,13 @@ export type Widget =
    * The bifurcation diagram of a route box (range "route"), with a cursor at its knob, the
    * stretch in words and the tones under the note (lesson 5, ADR 0040). A drag turns Param.
    */
-  | { kind: "routeDiagram"; box: string };
+  | { kind: "routeDiagram"; box: string }
+  /**
+   * Where two voices that pull each other keep step (ADR 0041): detuning against coupling,
+   * the locked region of their system from MUTUAL_TONGUES, and a dot at the pair's live
+   * detuning and mean coupling, filled while `a` keeps step with `b`.
+   */
+  | { kind: "tongue"; a: string; b: string };
 
 export interface StepButton {
   label: string;

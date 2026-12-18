@@ -16,9 +16,33 @@ export const coupling: Shape<CouplingStrings> = {
   lockTitle:
     "Qué tan lejos está esta voz de la órbita del líder, en escala logarítmica: se enciende cuando copia al líder (error por debajo del 3 %)",
   lockLabel: (state: string, error: string) => `Medidor de enganche: ${state}, error ${error}`,
-  noSignal: "silencio",
+  noSignal: "–",
   announceLocked: (id: string) => `${id} se enganchó a su líder`,
   announceFree: (id: string) => `${id} se soltó de su líder`,
+  inStep: "a compás",
+  copying: "COPIA",
+  silent: "en silencio",
+  stepRow: "Compás",
+  stepTitle:
+    "¿Esta voz lleva el compás de la voz que la guía? Libre: las vueltas se deslizan una sobre otra y se oye el batido. A compás: mantienen un ángulo fijo y el batido se detiene. Copia: la misma órbita, no solo el mismo ritmo. Los péndulos son las dos vueltas, más lentas.",
+  stepLabel: (state: string, detail: string) => `Compás: ${state}. ${detail}`,
+  announceStep: (id: string, state: string) => `${id}: ${state}`,
+  beats: (cents: number, partner: string) =>
+    `batido: ${Math.abs(cents)} ¢ ${cents >= 0 ? "por encima de" : "por debajo de"} ${partner}`,
+  nearFraction: (fraction: string, cents: number) => `cerca de ${fraction}, a ${Math.abs(cents)} ¢`,
+  stepAt: (fraction: string, partner: string) => `${fraction} con ${partner}`,
+  bothOn: (partner: string, note: string) => `1:1 con ${partner} · las dos en ${note}`,
+  stoppedPair: "las dos voces se detuvieron: el tirón las sujeta (muerte de amplitud)",
+  stoppedOne: "detenida: el tirón sujeta a esta voz (muerte de amplitud)",
+  waiting: (partner: string) => `con ${partner}: pulsa Tocar para comparar`,
+  hintMore: (p: number) => `más acoplamiento: a compás desde un ${p} %`,
+  hintTooFar: "demasiado lejos para llevar el compás: acerca las notas",
+  hintDeathFirst: (p: number) =>
+    `demasiado lejos: desde un ${p} % las dos se detienen antes de llevar el compás`,
+  hintLessForSound: (p: number) => `por debajo de un ${p} % vuelven a sonar`,
+  stepHintTitle:
+    "De la tabla de lenguas: dos voces de este sistema que tiran una de la otra en A3 (docs/studies/mutual-coupling.md)",
+  ghostPartner: "┄ pareja",
   hintTitle: "Medido con el Param por defecto, nota A3 (docs/studies/coupling.md)",
   hint: {
     locksFrom: (p: number) => `se engancha desde un ${p} %`,

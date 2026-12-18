@@ -8,14 +8,23 @@
  */
 
 import { getProbe, probeFrame } from "../../audio/probes.ts";
+import { usePatchStore } from "../../store/patchStore.ts";
 import { t } from "../../strings.ts";
+import { cs } from "../strings-coupling.ts";
 import type { OverlayContext, PhaseOverlay } from "./PhaseScreen.tsx";
 
 /** A jump wider than this fraction of the screen is a wrap (a phase going 2π → 0). */
 const WRAP = 0.5;
 
-/** The overlay that draws `leader`'s live trail. */
-export function ghostOverlay(leader: string): PhaseOverlay {
+/**
+ * The overlay that draws `leader`'s live trail on `follower`'s screen. When the two pull each
+ * other (a drive loop, ADR 0039) the legend says "partner": neither leads.
+ */
+export function ghostOverlay(leader: string, follower = ""): PhaseOverlay {
+  const mutual = (): boolean =>
+    usePatchStore
+      .getState()
+      .doc.cables.some((c) => c.from === `${follower}.sync` && c.to === `${leader}.drive`);
   let buf = new Float32Array(0);
   return {
     key: () => `${leader}|${probeFrame()}`,
@@ -54,7 +63,7 @@ export function ghostOverlay(leader: string): PhaseOverlay {
       ctx.fillStyle = pal.muted;
       ctx.textAlign = "right";
       ctx.textBaseline = "top";
-      ctx.fillText(t.ghostLegend, w - 6, 4);
+      ctx.fillText(mutual() ? cs.ghostPartner : t.ghostLegend, w - 6, 4);
       ctx.textAlign = "left";
       ctx.globalAlpha = 1;
     },

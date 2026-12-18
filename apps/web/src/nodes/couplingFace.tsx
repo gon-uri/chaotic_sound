@@ -6,39 +6,28 @@
  * - **Coupling**: the knob, with its pull in "pulls per loop" (κ = 20·c²).
  * - **Variable**: which variable the leader pulls (x, y or z), with one line from the study
  *   that says what it does for this system.
- * - **Lock meter**: the probe `sync_error` on a logarithmic bar, and a lamp that says
- *   LOCKED when this voice copies its leader (rules in ui/lock.ts).
+ * - **Lock** and **Step** (stepFace.tsx, ADR 0041): the copy error on a log bar, a lamp
+ *   and a word for free / in step / copying / silent, and two pendulums that show the
+ *   two voices' loops drifting or holding step, with the interval and a hint.
  *
  * The ghost (the leader's orbit on this voice's screen) is drawn by ui/screens/ghost.ts.
  */
 
 import { getSystem } from "@chaotic-sound/engine";
-import { type ReactNode, useEffect, useRef } from "react";
-import { getProbe, probeFrame } from "../audio/probes.ts";
+import type { ReactNode } from "react";
 import { shortSystemName } from "../i18n/strings.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
-import { announce } from "../touch/announce.tsx";
 import { Segmented } from "../ui/controls.tsx";
-import { onFrame } from "../ui/frameLoop.ts";
 import { Knob, type KnobLive } from "../ui/Knob.tsx";
 import { linearScale } from "../ui/knobMath.ts";
-import {
-  coupleHint,
-  formatError,
-  LOCK_ON,
-  type LockState,
-  lockStep,
-  meterPosition,
-  pullsText,
-  UNLOCKED,
-} from "../ui/lock.ts";
+import { coupleHint, pullsText } from "../ui/lock.ts";
+import { type Partner, partnerOf } from "../ui/mutual.ts";
 import { cs } from "../ui/strings-coupling.ts";
 import { type BoxData, driven, Row } from "./BoxFrame.tsx";
+import { LockAndStep } from "./stepFace.tsx";
 
 const UNIT = linearScale(0, 1);
-/** Where the lamp lights on the bar (percent from the left). */
-const MARK = (100 * (1 - meterPosition(LOCK_ON))).toFixed(1);
 
 const formatCoupling = (c: number): string =>
   `${Math.round(100 * c)} % · ${cs.pulls(pullsText(c))}`;
@@ -72,6 +61,9 @@ export function CouplingRows(props: {
     // an unknown system: keep its id
   }
   const hint = coupleHint(system, name, props.couple, props.recommended, cs.hint);
+  // The voice this one keeps step with (a string, so the row re-renders only on a change).
+  const partnerJson = usePatchStore((s) => JSON.stringify(partnerOf(s.doc, id)));
+  const partner = JSON.parse(partnerJson) as Partner | null;
   return (
     <div className="coupling-rows">
       <Row data={data} port="coupling">
@@ -105,67 +97,7 @@ export function CouplingRows(props: {
           {hint}
         </p>
       )}
-      <Row data={data} name="lock" className="lock-row">
-        <LockMeter id={id} />
-      </Row>
+      <LockAndStep id={id} data={data} partner={partner} />
     </div>
-  );
-}
-
-/**
- * The lock meter: a bar on a log scale from 0.1 % (left, a perfect copy) to 100 % (right),
- * a tick where the lamp lights, the lamp and a word. Drawn by the animation loop, not by
- * React, so it follows the probes without re-rendering the box.
- */
-export function LockMeter({ id }: { id: string }): ReactNode {
-  const bar = useRef<HTMLSpanElement>(null);
-  const lamp = useRef<HTMLSpanElement>(null);
-  const word = useRef<HTMLSpanElement>(null);
-  const box = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    let state: LockState = UNLOCKED;
-    let lastFrame = -1;
-    let lastTime = performance.now();
-    let shown = "";
-    return onFrame((now) => {
-      const frame = probeFrame();
-      if (frame === lastFrame) return;
-      lastFrame = frame;
-      const error = getProbe(id)?.values.sync_error;
-      const was = state.locked;
-      state = lockStep(state, error, now - lastTime);
-      lastTime = now;
-      // The lamp's hysteresis keeps this to one sentence per real change (never per frame).
-      if (state.locked !== was && error !== undefined) {
-        announce(state.locked ? cs.announceLocked(id) : cs.announceFree(id));
-      }
-      bar.current?.style.setProperty("--v", (1 - meterPosition(error)).toFixed(3));
-      const text = error === undefined ? cs.noSignal : state.locked ? cs.locked : cs.free;
-      const key = `${text}|${formatError(error)}`;
-      if (key === shown) return;
-      shown = key;
-      if (lamp.current) lamp.current.dataset.on = state.locked ? "on" : "off";
-      if (word.current) word.current.textContent = text;
-      box.current?.setAttribute("aria-label", cs.lockLabel(text, formatError(error)));
-    });
-  }, [id]);
-  return (
-    <span
-      ref={box}
-      className="lock-meter"
-      role="img"
-      aria-label={cs.lockLabel(cs.noSignal, "–")}
-      title={cs.lockTitle}
-    >
-      <span className="row-label label">{cs.lock}</span>
-      <span className="lock-bar" aria-hidden="true">
-        <span ref={bar} className="lock-bar-fill" />
-        <span className="lock-bar-mark" style={{ left: `${MARK}%` }} />
-      </span>
-      <span ref={lamp} className="lamp lock-lamp" data-on="off" aria-hidden="true" />
-      <span ref={word} className="lock-word" aria-hidden="true">
-        {cs.noSignal}
-      </span>
-    </span>
   );
 }

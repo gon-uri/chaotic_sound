@@ -2,6 +2,7 @@
 
 import type { LessonText } from "../../i18n/pack.ts";
 import { chaosOrNoise } from "./chaosOrNoise.es.ts";
+import { huygensClocks } from "./huygensClocks.es.ts";
 import { inTune } from "./inTune.es.ts";
 import { order } from "./order.es.ts";
 import { roadToChaos } from "./roadToChaos.es.ts";
@@ -17,4 +18,6 @@ export const lessons: Readonly<Record<string, LessonText>> = {
   "two-become-one": twoBecomeOne,
   "chaos-or-noise": chaosOrNoise,
   "road-to-chaos": roadToChaos,
+  // ADR 0041: mutual coupling.
+  "huygens-clocks": huygensClocks,
 };

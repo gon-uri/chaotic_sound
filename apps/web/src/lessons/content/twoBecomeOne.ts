@@ -60,7 +60,7 @@ export const twoBecomeOne: Lesson = {
       until: { when: "probe", box: "follower", name: "sync_error", below: 0.03, for: 1 },
       widget: { kind: "syncError", box: "follower" },
       after:
-        "LOCKED: the error fell a hundredfold and the beating stopped. Two chaotic voices, one orbit.",
+        "COPYING: the error fell a hundredfold and the beating stopped. Two chaotic voices, one orbit.",
     },
     {
       id: "part",

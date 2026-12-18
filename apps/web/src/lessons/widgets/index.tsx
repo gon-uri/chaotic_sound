@@ -8,6 +8,7 @@ import { ReturnMap, ReturnMaps } from "./ReturnMap.tsx";
 import { RouteWidget } from "./RouteWidget.tsx";
 import { startHeld, startSync, startTwins } from "./recorders.ts";
 import { SyncError } from "./SyncError.tsx";
+import { TongueWidget } from "./Tongue.tsx";
 import { TwinDistance } from "./TwinDistance.tsx";
 
 export function WidgetView({ widget }: { widget: Widget }): ReactNode {
@@ -26,6 +27,8 @@ export function WidgetView({ widget }: { widget: Widget }): ReactNode {
       return <OrbitStrip box={widget.box} from={widget.from} to={widget.to} />;
     case "routeDiagram":
       return <RouteWidget box={widget.box} />;
+    case "tongue":
+      return <TongueWidget a={widget.a} b={widget.b} />;
   }
 }
 

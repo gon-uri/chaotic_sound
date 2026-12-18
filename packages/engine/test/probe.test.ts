@@ -332,7 +332,7 @@ describe("values match the real signals", () => {
 
 describe("loop_hz (ADR 0041)", () => {
   /** Run `seconds` in quanta and return the last frame's values of `id`. */
-  function after(e: Engine, id: string, seconds: number): Record<string, number> {
+  function runFor(e: Engine, id: string, seconds: number): Record<string, number> {
     const l = new Float64Array(QUANTUM);
     const r = new Float64Array(QUANTUM);
     for (let n = 0; n < seconds * FS; n += QUANTUM) e.process(QUANTUM, l, r);
@@ -350,7 +350,7 @@ describe("loop_hz (ADR 0041)", () => {
       ),
     );
     expect(values(free, "v").loop_hz).toBeNaN(); // nothing rendered yet
-    const hz = after(free, "v", 1).loop_hz!;
+    const hz = runFor(free, "v", 1).loop_hz!;
     expect(Math.abs(1200 * Math.log2(hz / noteToHz("A3")))).toBeLessThan(2);
     // Two route cycles 20 cents apart, pulling each other at c = 0.3: one common pitch,
     // between the two notes (docs/studies/mutual-coupling.md b).
@@ -372,7 +372,7 @@ describe("loop_hz (ADR 0041)", () => {
         ],
       ),
     );
-    const a = after(pair, "a", 2).loop_hz!;
+    const a = runFor(pair, "a", 2).loop_hz!;
     const b = values(pair, "b").loop_hz;
     expect(Math.abs(1200 * Math.log2(a / b!))).toBeLessThan(1);
     const cents = 1200 * Math.log2(a / noteToHz("A3"));

@@ -34,6 +34,7 @@ export const roadToChaos: Lesson = {
   id: "road-to-chaos",
   patch: patch as unknown as Lesson["patch"],
   exhibit: "voice",
+  next: "huygens-clocks",
   learned:
     "One knob can carry a steady cycle through doublings, each adding a tone an octave lower, into chaos; and inside the chaos, order comes back in windows.",
   steps: [

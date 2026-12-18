@@ -21,6 +21,7 @@ import { LESSONS } from "../src/lessons/content/index.ts";
 import type { Condition } from "../src/lessons/format.ts";
 import { LADDER, levelOf, type Regime, regimeAt, routeMarks } from "../src/route/regime.ts";
 import { type LockState, lockStep, UNLOCKED } from "../src/ui/lock.ts";
+import { NO_STEP, stepUpdate } from "../src/ui/mutual.ts";
 
 const catalog = new Catalog(catalogJson as unknown as CatalogDocument);
 
@@ -654,4 +655,148 @@ describe("lesson 7: the road to chaos", () => {
       }
     },
   );
+});
+
+describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 0041)", () => {
+  const lesson = LESSONS["huygens-clocks"]!;
+  const pull = stepCondition("huygens-clocks", "pull");
+  const tug = stepCondition("huygens-clocks", "tug");
+  const both = stepCondition("huygens-clocks", "both") as { above: number };
+  /** Cents above A3 (220 Hz). */
+  const cents = (hz: number | undefined): number => 1200 * Math.log2((hz ?? Number.NaN) / 220);
+
+  /** The mix's loudness (RMS per 10 ms) over the last 3 s of 6: how far it swings, ±. */
+  function beating(params: Record<string, Record<string, number>>): number {
+    let doc = lesson.patch;
+    for (const [box, p] of Object.entries(params)) doc = withParams(doc, box, p);
+    const env: number[] = [];
+    let acc = 0;
+    let n = 0;
+    render(doc, 6, 48_000, ["mix.out"], (t, [v]) => {
+      if (t < 3) return;
+      acc += v! * v!;
+      if (++n === 480) {
+        env.push(Math.sqrt(acc / n));
+        acc = 0;
+        n = 0;
+      }
+    });
+    const hi = Math.max(...env);
+    const lo = Math.min(...env);
+    return (hi - lo) / (hi + lo);
+  }
+
+  /** A session after `seconds` with the knobs set from the start. */
+  function settled(left: number, right: number, seconds = 3): ProbeSession {
+    const s = new ProbeSession(lesson.patch);
+    s.set("left", "coupling", left);
+    s.set("right", "coupling", right);
+    s.until({ when: "played", seconds: 1e9 }, seconds);
+    return s;
+  }
+
+  test("free, the mix swells and fades about twice a second; in step it is steady", {
+    timeout: 60_000,
+  }, () => {
+    // Measured: ±82 % free; ±4 % in step (left alone at 15 %, or both at 15 %).
+    expect(beating({})).toBeGreaterThan(0.6);
+    expect(beating({ left: { coupling: 0.15 } })).toBeLessThan(0.1);
+    expect(beating({ left: { coupling: 0.15 }, right: { coupling: 0.15 } })).toBeLessThan(0.1);
+    // "About twice a second": 15 cents at 220 Hz beat at 1.9 Hz.
+    expect(220 * (2 ** (15 / 1200) - 1)).toBeCloseTo(1.9, 1);
+  });
+
+  test("left alone pulled keeps step from about 11 %, at right's pitch", { timeout: 60_000 }, () => {
+    for (const c of [0.03, 0.06, 0.09]) {
+      const s = settled(c, 0, 1);
+      expect(s.until(pull, 8), `left at ${c}`).toBeNull();
+    }
+    for (const c of [0.12, 0.15, 0.2, 0.3]) {
+      const s = settled(c, 0, 0);
+      const t = s.until(pull, 5);
+      expect(t, `left at ${c}`).not.toBeNull();
+      s.until({ when: "played", seconds: 1e9 }, 1);
+      let l: Record<string, number> = {};
+      let r: Record<string, number> = {};
+      s.until({ when: "played", seconds: 1e9 }, 0.1, (probe) => {
+        l = { hz: probe("left", "loop_hz")! };
+        r = { hz: probe("right", "loop_hz")! };
+      });
+      // The choice's reply: left moved all 15 cents; right kept its own.
+      expect(Math.abs(cents(l.hz) - 15), `left's pitch at ${c}`).toBeLessThan(1);
+      expect(Math.abs(cents(r.hz) - 15), `right's pitch at ${c}`).toBeLessThan(1);
+    }
+  });
+
+  test("both pulling, they meet between their notes", { timeout: 60_000 }, () => {
+    for (const [l, r] of [
+      [0.12, both.above],
+      [0.15, 0.15],
+      [0.2, 0.15],
+      [0.15, 0.2],
+    ] as const) {
+      const s = settled(l, r);
+      expect(s.until(pull, 3), `${l}/${r} in step`).not.toBeNull();
+      let a = 0;
+      let b = 0;
+      s.until({ when: "played", seconds: 1e9 }, 0.1, (probe) => {
+        a = cents(probe("left", "loop_hz"));
+        b = cents(probe("right", "loop_hz"));
+      });
+      expect(Math.abs(a - b)).toBeLessThan(0.5);
+      // Measured: 7.0 cents at 15/15.
+      expect(a, `${l}/${r}`).toBeGreaterThan(2);
+      expect(a, `${l}/${r}`).toBeLessThan(13);
+    }
+  });
+
+  test("the clock pulled less keeps its pitch: left below 3 %, right gives way", {
+    timeout: 60_000,
+  }, () => {
+    for (const r of [both.above, 0.15, 0.2]) {
+      const s = settled(0.15, r, 1);
+      s.set("left", "coupling", 0.02);
+      expect(s.until(tug, 3), `right at ${r}`).not.toBeNull();
+      expect(s.until(pull, 3), `still in step, right at ${r}`).not.toBeNull();
+      let a = 0;
+      let b = 0;
+      s.until({ when: "played", seconds: 1e9 }, 0.1, (probe) => {
+        a = cents(probe("left", "loop_hz"));
+        b = cents(probe("right", "loop_hz"));
+      });
+      expect(Math.abs(a), `left's pitch, right at ${r}`).toBeLessThan(1);
+      expect(Math.abs(b), `right's pitch, right at ${r}`).toBeLessThan(1);
+    }
+  });
+
+  test("the faces' states on the lesson's pair: free, then in step; never silent", {
+    timeout: 60_000,
+  }, () => {
+    const states = (l: number, r: number): Set<string> => {
+      const s = new ProbeSession(lesson.patch);
+      s.set("left", "coupling", l);
+      s.set("right", "coupling", r);
+      let m = NO_STEP;
+      const seen = new Set<string>();
+      s.until({ when: "played", seconds: 1e9 }, 4, (probe) => {
+        m = stepUpdate(
+          m,
+          {
+            ratio: probe("left", "ratio"),
+            coherence: probe("left", "coherence"),
+            syncError: probe("left", "sync_error"),
+            loopHz: probe("left", "loop_hz"),
+          },
+          1000 / 30,
+        );
+        if (s.t > 1) seen.add(m.state);
+        expect(probe("left", "level")!).toBeGreaterThan(0.2);
+      });
+      return seen;
+    };
+    expect([...states(0, 0)]).toEqual(["free"]);
+    expect([...states(0.15, 0)]).toEqual(["inStep"]);
+    expect([...states(0.15, 0.15)]).toEqual(["inStep"]);
+    expect([...states(0.02, 0.15)]).toEqual(["inStep"]);
+  });
 });

@@ -21,7 +21,7 @@ export const twoBecomeOne: LessonText = {
     lock: {
       text: "Sigue girando, despacio. Pasado un tercio del recorrido, la órbita punteada y la brillante se funden en una sola curva.",
       after:
-        "ENGANCHE: el error se dividió por cien y el batido paró. Dos voces caóticas, una sola órbita.",
+        "COPIA: el error se dividió por cien y el batido paró. Dos voces caóticas, una sola órbita.",
     },
     part: {
       text: "Ahora baja el Acoplamiento, por debajo del 20 %.",

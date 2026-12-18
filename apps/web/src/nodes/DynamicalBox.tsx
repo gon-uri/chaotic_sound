@@ -50,18 +50,18 @@ const RouteRow = lazy(() => import("./routeFace.tsx").then((m) => ({ default: m.
  * The overlay that draws `leader`'s orbit as a ghost (ui/screens/ghost.ts, in the same
  * chunk), or undefined. One overlay per leader: it keeps a buffer between frames.
  */
-function useGhost(leader: string | null): PhaseOverlay | undefined {
+function useGhost(leader: string | null, follower: string): PhaseOverlay | undefined {
   const [ghost, setGhost] = useState<{ leader: string; overlay: PhaseOverlay } | null>(null);
   useEffect(() => {
     if (leader === null) return;
     let live = true;
     void loadCouplingFace().then((m) => {
-      if (live) setGhost({ leader, overlay: m.ghostOverlay(leader) });
+      if (live) setGhost({ leader, overlay: m.ghostOverlay(leader, follower) });
     });
     return () => {
       live = false;
     };
-  }, [leader]);
+  }, [leader, follower]);
   return ghost !== null && ghost.leader === leader ? ghost.overlay : undefined;
 }
 
@@ -146,7 +146,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
     paramOf<number>(b, "coupling") ?? (defaultParam("dynamical", "coupling") as number);
   const couple = paramOf<string>(b, "couple") ?? entry.defaultCoupling;
   // The leader's orbit as a ghost on the screen.
-  const ghost = useGhost(leader);
+  const ghost = useGhost(leader, id);
 
   // The parameter's real value (through the route's table on a route: its knob map is not a
   // line), and as ticks the classic value from the literature, or the route's landmarks.
