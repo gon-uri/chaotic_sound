@@ -1,7 +1,7 @@
 # Design sketch: the web app (Phase 3)
 
-- Status: **design sketch** (2026-10-26). Nothing is implemented beyond the developer
-  playground (`apps/playground`).
+- Status: **design sketch** (2026-10-26), partly built. The editor MVP is in `apps/web`;
+  §4 describes the box UI as built in batch 1 (2026-12-18, ADR 0019).
 - Decisions it relies on: ADR 0001 (static site), ADR 0011 (hexagonal: the UI is a driving
   adapter of the engine), spec v0.3.
 
@@ -63,24 +63,42 @@ flowchart LR
 
 ## 4. Box UI (per spec §4)
 
-| Box | Face | Ports (colour = type) |
-|---|---|---|
-| Modulator | shape picker (icons), period in seconds, loop/once toggle, a tiny live scope | out ● control |
-| Dynamical | system picker, note + cents, knobs `param` and `amp`, pitch-lock and amp-curve toggles, observable picker, "Learn more" button, a small live 2D phase portrait | in: param, amp, pitch ● control; out ● audio |
-| Sum | gain knob | in ● audio (many); out ● audio |
-| Control Sum | gain knob | in ● control (many); out ● control |
-| Output | volume knob, Play/Stop, Export WAV, level meter | in ● audio |
+Built in batch 1 (ADR 0019, `docs/design/visual-identity.md`). Every box is a rack module:
+a title strip, a **screen**, then **control rows**. Each input port sits on the left edge of
+the row of the control it drives; output ports sit on the right edge, beside the screen.
 
-- **Knobs are 0 → 1** everywhere, except notes and seconds (ADR 0005). A dynamical box's
-  `param` knob shows the real parameter value as a subtitle, for example "ρ = 48.0".
+| Box | Screen | Rows (port ● on the left) | Folded under "More" |
+|---|---|---|---|
+| Dynamical | the attractor as a phase portrait: still at the knob's value when stopped, the live trail with an afterglow while playing | ● pitch: note picker with Hz (live Hz and the pitch range when a cable drives it); ● param knob (`ρ = 48.03`, a tick at the classic value); ● amp knob; ● tonality knob | cents, heard variable left and right ("Same" = mono), pitch lock, amp curve, pitch range |
+| Modulator | the shape when stopped; a chart-recorder trace of the live output while playing | shape (five icons); period knob (logarithmic, 50 ms to 10 min) with loop / once | |
+| Sum, Control Sum | a segmented meter (level, or the control value) | ● in (square jack: many cables); gain knob | |
+| Output | scope of the master output and a stereo meter | ● in; volume knob; Export WAV | |
+| Any other type | a meter of its first output | generic controls from `BLOCK_SPECS` (knob, select, switch, number or text field) | |
+
+- The system picker is the box's title. "Learn more" sits at the foot of a dynamical box.
+- **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
+  double-click resets the default; click the readout to type a value. When a cable drives
+  a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.
+- **Cables** sag like real ones, glow softly, and are dashed for control. While playing,
+  light flows along audio cables and control dashes march.
 - **Cables are only drawable between compatible ports.** React Flow's `isValidConnection`
-  uses the engine's own port specs (`BLOCK_SPECS`). A second cable into a control input
-  shows the "use a Control Sum box" hint from the engine's error.
+  uses the engine's own rules. A rejected edit (for example a second cable into a control
+  input) shows the engine's message as a toast.
+- **Header**: mark and wordmark, Add and File menus (with the examples), Undo/Redo, the
+  transport (Play/Stop, elapsed time, master scope and meter), Atlas, the theme switch
+  (Phosphor, Neon, Paper), help and About. Space plays and stops.
+- **Development flags** in the address: `?mute` (silent speakers), `?fakeprobes` (simulated
+  live data for the screens; `=always` without Play, `=slow` for slow trails),
+  `?genericfaces` (every box with the generic face).
 
 ## 5. Open questions for the owner
 
-1. Visual style: a hardware-synth look (knobs, panels) or a clean diagram look?
+1. ~~Visual style~~: answered by the owner (early electronic or cyberpunk); see
+   `visual-identity.md` and ADR 0019. Open: which theme should be the default, Phosphor or
+   Neon?
 2. The order of the Learn-more pages: equations first, or history first?
 3. Should the default patch on first visit be a single Rössler box, or the owner's
    two-modulator example?
 4. Mobile: is a read-only view (play the examples, read the pages) enough for v1?
+5. The Output box no longer has its own Play button (the header's transport and the space
+   bar replace it). Keep it that way?

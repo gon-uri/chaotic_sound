@@ -277,12 +277,14 @@ export function boxSize(type: BlockType): { width: number; height: number } {
 /** Horizontal and vertical gaps between automatically placed boxes. */
 const GAP_X = 90;
 const GAP_Y = 40;
+/** A column of boxes taller than this wraps into a second column (two dynamical boxes fit). */
+const MAX_COLUMN = 1000;
 
 /**
  * Positions for every block: its saved `ui` position, or an automatic left-to-right layout
  * by signal flow (column = longest path from a source block), for patches without positions.
- * Boxes in a column are stacked by their real heights (`boxSize`), and a column is as wide
- * as its widest box, so tall boxes never overlap.
+ * Boxes in a column are stacked by their real heights (`boxSize`), a column is as wide as
+ * its widest box, and a column that gets too tall wraps, so boxes never overlap.
  */
 export function layout(doc: PatchDocument): Map<string, Position> {
   const depth = new Map<string, number>();
@@ -302,7 +304,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     return d;
   };
   const out = new Map<string, Position>();
-  // Pass 1: the column of every block that needs a position, and each column's width.
+  // Pass 1: the column (depth in the signal flow) of every block that needs a position.
   const columns = new Map<number, BlockJson[]>();
   for (const b of doc.blocks) {
     const ui = b.ui as Partial<Position> | undefined;
@@ -313,23 +315,38 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     const col = visit(b.id, new Set());
     columns.set(col, [...(columns.get(col) ?? []), b]);
   }
+  // Pass 2: a column taller than MAX_COLUMN is split into side-by-side sub-columns, so a
+  // chord of many voices becomes a grid instead of a tower. Boxes of one column never feed
+  // each other (they have the same depth), so the signal still flows left to right.
   const nCols = Math.max(-1, ...columns.keys()) + 1;
-  const widths = Array.from({ length: nCols }, (_, c) =>
-    Math.max(0, ...(columns.get(c) ?? []).map((b) => boxSize(b.type).width)),
-  );
-  // Pass 2: stack each column; columns are vertically centred on the tallest one.
-  const heights = Array.from({ length: nCols }, (_, c) =>
-    (columns.get(c) ?? []).reduce((h, b) => h + boxSize(b.type).height + GAP_Y, -GAP_Y),
-  );
-  const tallest = Math.max(0, ...heights);
-  let x = 40;
+  const stacks: BlockJson[][] = [];
   for (let c = 0; c < nCols; c++) {
-    let y = 40 + Math.max(0, (tallest - heights[c]!) / 2);
+    let current: BlockJson[] = [];
+    let h = 0;
     for (const b of columns.get(c) ?? []) {
+      const bh = boxSize(b.type).height;
+      if (current.length > 0 && h + GAP_Y + bh > MAX_COLUMN) {
+        stacks.push(current);
+        current = [];
+        h = 0;
+      }
+      h += (current.length > 0 ? GAP_Y : 0) + bh;
+      current.push(b);
+    }
+    if (current.length > 0) stacks.push(current);
+  }
+  const heightOf = (stack: BlockJson[]): number =>
+    stack.reduce((h, b) => h + boxSize(b.type).height + GAP_Y, -GAP_Y);
+  const tallest = Math.max(0, ...stacks.map(heightOf));
+  // Pass 3: place the stacks left to right, each centred vertically on the tallest.
+  let x = 40;
+  for (const stack of stacks) {
+    let y = 40 + Math.max(0, (tallest - heightOf(stack)) / 2);
+    for (const b of stack) {
       out.set(b.id, { x, y: Math.round(y) });
       y += boxSize(b.type).height + GAP_Y;
     }
-    x += widths[c]! + GAP_X;
+    x += Math.max(...stack.map((b) => boxSize(b.type).width)) + GAP_X;
   }
   return out;
 }

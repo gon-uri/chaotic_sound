@@ -178,13 +178,13 @@ export function PhaseScreen(props: {
         // A smooth curve through the samples: quadratic segments that pass through the
         // midpoints and bend at the samples (32 points per oscillation would look polygonal).
         lc.beginPath();
-        const X = (i: number): number => w / 2 + tp[2 * i]! * sx;
-        const Y = (i: number): number => h / 2 - tp[2 * i + 1]! * sy;
-        lc.moveTo(X(i0), Y(i0));
+        const px = (i: number): number => w / 2 + tp[2 * i]! * sx;
+        const py = (i: number): number => h / 2 - tp[2 * i + 1]! * sy;
+        lc.moveTo(px(i0), py(i0));
         for (let i = i0 + 1; i < i1; i++) {
-          lc.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2);
+          lc.quadraticCurveTo(px(i), py(i), (px(i) + px(i + 1)) / 2, (py(i) + py(i + 1)) / 2);
         }
-        lc.lineTo(X(i1), Y(i1));
+        lc.lineTo(px(i1), py(i1));
         const age = (c + 1) / chunks; // 1 = newest
         strokeTrace(s, pal.audio, 1.4, 0.25 + 0.75 * age * age, lc);
       }

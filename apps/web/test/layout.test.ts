@@ -47,7 +47,7 @@ describe("automatic layout", () => {
     expectNoOverlap(strip(doc));
   });
 
-  test("a tall column of dynamical boxes stacks by real height", () => {
+  test("many voices: stacked by real height, wrapped into a grid", () => {
     const blocks = Array.from({ length: 5 }, (_, i) => ({
       id: `osc${i + 1}`,
       type: "dynamical" as const,
@@ -60,10 +60,11 @@ describe("automatic layout", () => {
       cables: blocks.map((b) => ({ from: `${b.id}.out`, to: "mix.in" })),
     };
     expectNoOverlap(doc);
-    const ys = blocks.map((b) => layout(doc).get(b.id)!.y);
-    for (let i = 1; i < ys.length; i++) {
-      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(boxSize("dynamical").height);
-    }
+    const pos = layout(doc);
+    const xs = new Set(blocks.map((b) => pos.get(b.id)!.x));
+    expect(xs.size).toBe(3); // 2 + 2 + 1
+    const ys = blocks.map((b) => pos.get(b.id)!.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(2 * boxSize("dynamical").height);
   });
 
   test("signal flows left to right: a box sits right of everything feeding it", () => {

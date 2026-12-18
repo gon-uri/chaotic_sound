@@ -92,13 +92,6 @@
   gap: 2px;
   min-width: 0;
 }
-/* Mathematical symbols keep their case inside upper-case labels (c is not C). */
-.symbol,
-.segmented.vars button {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: var(--text-sm);
-}
 .knob-value {
   font-family: var(--font-ui);
   font-size: var(--text-md);
@@ -283,6 +276,12 @@ button.knob-value:hover {
   padding: 4px 0;
   line-height: 0;
 }
+/* Variable names (x, y, z) keep their case. */
+.segmented.vars button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--text-sm);
+}
 .segmented.vertical {
   flex-direction: column;
   margin-left: auto;
@@ -369,4 +368,11 @@ button.knob-value:hover {
 }
 .live-text {
   font-variant-numeric: tabular-nums;
+}
+
+/* Mathematical symbols keep their case inside upper-case labels (c is not C). */
+.symbol {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--text-sm);
 }
