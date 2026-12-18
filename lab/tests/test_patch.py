@@ -296,7 +296,7 @@ def test_cycles_are_rejected(catalog: Catalog) -> None:
 def test_unknown_things_are_errors(catalog: Catalog) -> None:
     p = Patch(catalog=catalog)
     with pytest.raises(PatchError, match="unknown block type"):
-        p.add_block("reverb", "r")
+        p.add_block("chorus", "c")
     with pytest.raises(ValueError, match="unknown parameter"):
         p.add_block("sum", "s", volume=1.0)
     p.add_block("sum", "s")

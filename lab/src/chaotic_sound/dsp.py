@@ -207,3 +207,376 @@ def tonal(r, f_a, tau, fs, scalars, coef, filt, bands, q1, q2, mix_exp, floor, o
                 w = 0.0 if w < 0.0 else (1.0 if w > 1.0 else w)
                 acc += w * 2.0 * sp * (vr * wr - vi * wi) / den
         out[i] = scalars[5] * x + scalars[6] * acc
+
+
+# -- Effects: Filter, Delay, Reverb (spec §4.6–4.9, ADR 0018) ----------------------------
+
+SQRT2 = math.sqrt(2.0)
+"""√2 (the nearest float64), used by the filter's level compensation."""
+HALF_PI = 0.5 * math.pi
+"""π/2 of the equal-power dry/wet law."""
+
+FILTER_MODES = ("lowpass", "bandpass", "highpass")
+FILTER_F_MIN = 20.0
+"""Cut-off at knob 0 (Hz); the knob spans three decades: f = 20·1000^u."""
+FILTER_F_SPAN = 1000.0
+FILTER_NYQUIST_FRACTION = 0.45
+"""The cut-off is limited to 0.45·fs (spec §4.7)."""
+FILTER_Q_MIN = 0.5
+FILTER_Q_SPAN = 24.0
+"""Q = 0.5·24^r: from 0.5 (no peak) to 12 (+21.6 dB peak before compensation)."""
+
+DELAY_T_MIN = 0.01
+DELAY_T_SPAN = 300.0
+"""Delay time T = 0.01·300^u seconds: 10 ms … 3 s."""
+DELAY_MAX_S = 3.0
+DELAY_MIN_SAMPLES = 3.0
+"""Shortest delay in samples (the cubic read needs two samples after the read point)."""
+DELAY_SLEW_S = 0.1
+"""Time constant of the tape-like slew of the delay length (spec §4.8)."""
+DELAY_MAX_RATE = 0.5
+"""Largest change of the delay length per sample: the read head plays between ×0.5 and ×1.5."""
+DELAY_FEEDBACK_MAX = 0.9
+DELAY_DAMP_HZ = 4000.0
+"""Cut-off of the one-pole low-pass in the feedback path: each echo is darker."""
+
+REVERB_LINES = 8
+REVERB_BASE_S = 0.040
+"""FDN line i is 0.040·2^(i/7)·S seconds long, S = 2^(2·size − 1) (spec §4.9)."""
+REVERB_T_MIN = 0.3
+REVERB_T_SPAN = 100.0
+"""Reverberation time T60 = 0.3·100^u seconds: 0.3 … 30 s."""
+REVERB_DAMP_SPAN = 10.0
+"""Damping ρ = 10^(−damping): at Nyquist the reverberation time is ρ·T60 (1 … 0.1 of it)."""
+REVERB_DIFFUSER_S = (0.0048, 0.0036, 0.0127, 0.0093)
+REVERB_DIFFUSER_G = (0.75, 0.75, 0.625, 0.625)
+"""Input diffusion: four Schroeder all-passes per channel (lengths and gains after Dattorro)."""
+REVERB_INPUT_SIGNS = (1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0)
+"""Signs σ_i of the input into line i (even lines take the left channel, odd lines the right)."""
+REVERB_LEFT_SIGNS = (1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0)
+REVERB_RIGHT_SIGNS = (1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0)
+"""Output taps: rows 1 and 2 of the 8×8 Hadamard matrix (orthogonal: decorrelated outputs)."""
+REVERB_SIZE_FADE_S = 0.05
+"""A live size change cross-fades the read taps over 50 ms (spec §6)."""
+
+
+def round_half_up(x: float) -> int:
+    """floor(x + 0.5): the rounding the effect boxes use to turn seconds into samples."""
+    return math.floor(x + 0.5)
+
+
+def mix_gains(m: float) -> tuple[float, float]:
+    """Equal-power dry/wet gains (sin(π/2·(1 − m)), sin(π/2·m)); exact 1 and 0 at the ends."""
+    return math.sin(HALF_PI * (1.0 - m)), math.sin(HALF_PI * m)
+
+
+def delay_buffer_length(fs: float) -> int:
+    """Return the samples per delay line: enough for 3 s plus the cubic read (spec §4.8)."""
+    return math.floor(DELAY_MAX_S * fs) + 8
+
+
+def reverb_lengths(size: float, fs: float) -> list[int]:
+    """FDN line lengths in samples, mutually prime (spec §4.9).
+
+    n_i = max(1, floor(d_i·fs + 0.5)) with d_i = S·0.040·2^(i/7) s and S = 2^(2·size − 1);
+    then, line by line, n_i is increased by 1 until gcd(n_i, n_j) = 1 for every j < i.
+    """
+    scale = 2.0 ** (2.0 * size - 1.0)
+    out: list[int] = []
+    for i in range(REVERB_LINES):
+        d = scale * (REVERB_BASE_S * 2.0 ** (i / 7.0))
+        n = max(1, round_half_up(d * fs))
+        while any(math.gcd(n, m) != 1 for m in out):
+            n += 1
+        out.append(n)
+    return out
+
+
+def reverb_buffer_length(fs: float) -> int:
+    """Return the samples per FDN line: the longest line at size 1, plus headroom for any size."""
+    return max(reverb_lengths(1.0, fs)) + 64
+
+
+def diffuser_lengths(fs: float) -> list[int]:
+    """All-pass lengths M_j = max(1, floor(t_j·fs + 0.5)) samples."""
+    return [max(1, round_half_up(t * fs)) for t in REVERB_DIFFUSER_S]
+
+
+@njit(cache=True)
+def _soft_clip(x):  # type: ignore[no-untyped-def]
+    """Scalar soft clip of spec §4.4 (knee 0.9)."""
+    ax = abs(x)
+    if ax <= SOFT_CLIP_KNEE:
+        return x
+    width = 1.0 - SOFT_CLIP_KNEE
+    s = 1.0 if x > 0.0 else -1.0
+    return s * (SOFT_CLIP_KNEE + width * math.tanh((ax - SOFT_CLIP_KNEE) / width))
+
+
+@njit(cache=True)
+def svf_filter(x, u, r, w_lp, w_bp, w_hp, fs, coef, state, out):  # type: ignore[no-untyped-def]
+    """State-variable filter (TPT), stereo, spec §4.7.
+
+    ``x`` (n, 2) input; ``u``, ``r`` (n,) smoothed cutoff and resonance knobs; ``w_*`` (n,)
+    mode weights. ``coef`` = [u_last, r_last, a1, a2, a3, κ, c] (NaN forces the first
+    computation); ``state`` = [s1 L, s2 L, s1 R, s2 R]. Writes ``out`` (n, 2).
+    """
+    for i in range(x.shape[0]):
+        uu = u[i]
+        rr = r[i]
+        if uu != coef[0] or rr != coef[1]:
+            fc = FILTER_F_MIN * FILTER_F_SPAN**uu
+            top = FILTER_NYQUIST_FRACTION * fs
+            if fc > top:
+                fc = top
+            g = math.tan(math.pi * fc / fs)
+            q = FILTER_Q_MIN * FILTER_Q_SPAN**rr
+            kappa = 1.0 / q
+            a1 = 1.0 / (1.0 + g * (g + kappa))
+            a2 = g * a1
+            coef[2] = a1
+            coef[3] = a2
+            coef[4] = g * a2
+            coef[5] = kappa
+            coef[6] = 1.0 / math.sqrt(max(1.0, SQRT2 * q))
+            coef[0] = uu
+            coef[1] = rr
+        a1 = coef[2]
+        a2 = coef[3]
+        a3 = coef[4]
+        kappa = coef[5]
+        c = coef[6]
+        wl = w_lp[i]
+        wb = w_bp[i]
+        wh = w_hp[i]
+        for ch in range(2):
+            v0 = x[i, ch]
+            if not math.isfinite(v0):
+                v0 = 0.0
+            s1 = state[2 * ch]
+            s2 = state[2 * ch + 1]
+            v3 = v0 - s2
+            v1 = a1 * s1 + a2 * v3
+            v2 = s2 + a2 * s1 + a3 * v3
+            s1 = 2.0 * v1 - s1
+            s2 = 2.0 * v2 - s2
+            if abs(s1) < FLUSH_TO_ZERO:
+                s1 = 0.0
+            if abs(s2) < FLUSH_TO_ZERO:
+                s2 = 0.0
+            state[2 * ch] = s1
+            state[2 * ch + 1] = s2
+            hp = v0 - kappa * v1 - v2
+            out[i, ch] = c * (wl * v2 + wb * v1 + wh * hp)
+
+
+@njit(cache=True)
+def delay_echo(x, u, fb, mix, pp, fs, scal, buf, damp, out):  # type: ignore[no-untyped-def]
+    """Stereo echo with feedback, spec §4.8. Returns 1 if a non-finite value was written.
+
+    ``x`` (n, 2) input; ``u`` (n,) raw time knob (the slew below is its smoother); ``fb``,
+    ``mix`` (n,) smoothed feedback and mix knobs; ``pp`` (n,) ping-pong blend (0 or 1).
+    ``scal`` = [u_last, D_target, D, β, a_damp, m_last, g_dry, g_wet, w]; ``buf`` (2, N)
+    the lines; ``damp`` = [f L, f R] the feedback low-pass states. Writes ``out`` (n, 2).
+    """
+    nbuf = buf.shape[1]
+    bad = 0.0
+    beta = scal[3]
+    ad = scal[4]
+    w = int(scal[8])
+    for i in range(x.shape[0]):
+        uu = u[i]
+        if uu != scal[0]:
+            dt = DELAY_T_MIN * DELAY_T_SPAN**uu * fs
+            if dt < DELAY_MIN_SAMPLES:
+                dt = DELAY_MIN_SAMPLES
+            scal[1] = dt
+            scal[0] = uu
+        d = scal[2]
+        if math.isnan(d):  # D[−1] is the first target: no initial glide
+            d = scal[1]
+        step = beta * (scal[1] - d)
+        if step > DELAY_MAX_RATE:
+            step = DELAY_MAX_RATE
+        elif step < -DELAY_MAX_RATE:
+            step = -DELAY_MAX_RATE
+        d = d + step
+        scal[2] = d
+        m = mix[i]
+        if m != scal[5]:
+            scal[6] = math.sin(HALF_PI * (1.0 - m))
+            scal[7] = math.sin(HALF_PI * m)
+            scal[5] = m
+        # Read point D samples ago: between the samples written `base` and `base − 1`
+        # samples ago, at t from the older one (computed from D alone, so exact).
+        kd = math.floor(d)
+        phi = d - kd
+        if phi == 0.0:
+            base = int(kd)
+            t = 0.0
+        else:
+            base = int(kd) + 1
+            t = 1.0 - phi
+        i0 = w - base
+        jm1 = (i0 - 1) % nbuf
+        j0 = i0 % nbuf
+        j1 = (i0 + 1) % nbuf
+        j2 = (i0 + 2) % nbuf
+        xl = x[i, 0]
+        if not math.isfinite(xl):
+            xl = 0.0
+        xr = x[i, 1]
+        if not math.isfinite(xr):
+            xr = 0.0
+        wet_l = 0.0
+        wet_r = 0.0
+        for ch in range(2):
+            ym1 = buf[ch, jm1]
+            y0 = buf[ch, j0]
+            y1 = buf[ch, j1]
+            y2 = buf[ch, j2]
+            c1 = 0.5 * (y1 - ym1)
+            c2 = ym1 - 2.5 * y0 + 2.0 * y1 - 0.5 * y2
+            c3 = 0.5 * (y2 - ym1) + 1.5 * (y0 - y1)
+            v = ((c3 * t + c2) * t + c1) * t + y0
+            f = damp[ch] + ad * (v - damp[ch])
+            if abs(f) < FLUSH_TO_ZERO:
+                f = 0.0
+            damp[ch] = f
+            if ch == 0:
+                wet_l = v
+            else:
+                wet_r = v
+        g = DELAY_FEEDBACK_MAX * fb[i]
+        p = pp[i]
+        q = 1.0 - p
+        in_l = q * xl + p * (0.5 * (xl + xr)) + g * (q * damp[0] + p * damp[1])
+        in_r = q * xr + g * (q * damp[1] + p * damp[0])
+        v_l = _soft_clip(in_l)
+        v_r = _soft_clip(in_r)
+        if abs(v_l) < FLUSH_TO_ZERO:
+            v_l = 0.0
+        if abs(v_r) < FLUSH_TO_ZERO:
+            v_r = 0.0
+        bad += v_l * 0.0 + v_r * 0.0
+        buf[0, w] = v_l
+        buf[1, w] = v_r
+        out[i, 0] = scal[6] * xl + scal[7] * wet_l
+        out[i, 1] = scal[6] * xr + scal[7] * wet_r
+        w += 1
+        if w == nbuf:
+            w = 0
+    scal[8] = w
+    return 0 if bad == 0.0 else 1
+
+
+@njit(cache=True)
+def reverb_fdn(  # type: ignore[no-untyped-def]
+    x, decay, damping, mix, fs, scal, lengths, coef, ap_buf, ap_len, ap_idx, ap_g,
+    lines, lp, sig, tl, tr, out,
+):  # fmt: skip
+    """Feedback delay network reverb, stereo, spec §4.9.
+
+    Returns 1 if a non-finite value was written into a line, else 0.
+
+    ``x`` (n, 2) input; ``decay``, ``damping``, ``mix`` (n,) smoothed knobs. ``scal`` =
+    [decay_last, damping_last, m_last, c_in, unused, g_dry, g_wet, w]; ``lengths`` (8,) the
+    line lengths n_i (float64 holding integers); ``coef`` (16,) the absorbent one-pole of
+    each line, [c_0, b_0, c_1, b_1, …];
+    ``ap_buf`` (2, 4, M) the all-pass memories with lengths ``ap_len`` (4,), indices
+    ``ap_idx`` (4,) and gains ``ap_g``; ``lines`` (8, B); ``lp`` (8,) the one-pole states;
+    ``sig``, ``tl``, ``tr`` (8,) the input and output signs. Writes ``out`` (n, 2).
+    """
+    nb = lines.shape[1]
+    kappa = 1.0 / math.sqrt(8.0)
+    s = np.empty(8)
+    rd = np.empty(8)
+    diff = np.empty(2)
+    bad = 0.0
+    w = int(scal[7])
+    for i in range(x.shape[0]):
+        ud = decay[i]
+        um = damping[i]
+        if ud != scal[0] or um != scal[1]:
+            t60 = REVERB_T_MIN * REVERB_T_SPAN**ud
+            rho = REVERB_DAMP_SPAN ** (-um)
+            for j in range(8):
+                e = -3.0 * lengths[j] / (fs * t60)
+                g0 = 10.0**e
+                gn = 10.0 ** (e / rho)
+                b = (g0 - gn) / (g0 + gn)
+                coef[2 * j] = (1.0 - b) * g0
+                coef[2 * j + 1] = b
+            nbar = 0.0
+            for j in range(8):
+                nbar += lengths[j]
+            gb = 10.0 ** (-3.0 * (nbar / 8.0) / (fs * t60))
+            scal[3] = math.sqrt(1.0 - gb * gb)
+            scal[0] = ud
+            scal[1] = um
+        m = mix[i]
+        if m != scal[2]:
+            scal[5] = math.sin(HALF_PI * (1.0 - m))
+            scal[6] = math.sin(HALF_PI * m)
+            scal[2] = m
+        cin = scal[3]
+        xl = x[i, 0]
+        if not math.isfinite(xl):
+            xl = 0.0
+        xr = x[i, 1]
+        if not math.isfinite(xr):
+            xr = 0.0
+        # Input diffusion: four Schroeder all-passes per channel.
+        for ch in range(2):
+            a = xl if ch == 0 else xr
+            for j in range(4):
+                k = int(ap_idx[j])
+                dd = ap_buf[ch, j, k]
+                v = a + ap_g[j] * dd
+                if abs(v) < FLUSH_TO_ZERO:
+                    v = 0.0
+                ap_buf[ch, j, k] = v
+                a = dd - ap_g[j] * v
+            diff[ch] = a
+        for j in range(4):
+            k = int(ap_idx[j]) + 1
+            ap_idx[j] = 0 if k == int(ap_len[j]) else k
+        # Read each line through its absorbent one-pole (decay gain and damping).
+        for j in range(8):
+            r = lines[j, (w - int(lengths[j])) % nb]
+            rd[j] = r
+            h = coef[2 * j] * r + coef[2 * j + 1] * lp[j]
+            if abs(h) < FLUSH_TO_ZERO:
+                h = 0.0
+            lp[j] = h
+            s[j] = h
+        out_l = 0.0
+        out_r = 0.0
+        for j in range(8):
+            out_l += tl[j] * rd[j]
+            out_r += tr[j] * rd[j]
+        out_l = kappa * out_l
+        out_r = kappa * out_r
+        # Hadamard mixing (fast Walsh-Hadamard transform, then 1/√8).
+        h2 = 1
+        while h2 < 8:
+            for start in range(0, 8, 2 * h2):
+                for j in range(start, start + h2):
+                    a = s[j]
+                    b = s[j + h2]
+                    s[j] = a + b
+                    s[j + h2] = a - b
+            h2 *= 2
+        for j in range(8):
+            v = kappa * s[j] + cin * sig[j] * diff[j % 2]
+            if abs(v) < FLUSH_TO_ZERO:
+                v = 0.0
+            bad += v * 0.0
+            lines[j, w] = v
+        out[i, 0] = scal[5] * xl + scal[6] * out_l
+        out[i, 1] = scal[5] * xr + scal[6] * out_r
+        w += 1
+        if w == nb:
+            w = 0
+    scal[7] = w
+    return 0 if bad == 0.0 else 1
