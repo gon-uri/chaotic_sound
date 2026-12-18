@@ -5,6 +5,10 @@
 - Decisions it relies on: ADR 0001 (static site), ADR 0011 (hexagonal: the UI is a driving
   adapter of the engine), spec v0.3.
 
+Companion documents: `lessons.md` (the guided lessons and their format),
+`touch-and-accessibility.md` (phones, touch and the accessibility checklist),
+`visual-identity.md` (themes and tokens) and `spanish-glossary.md` (the Spanish words).
+
 ## 1. Goals for the MVP
 
 1. **A patch editor.** Add, move and delete boxes (Modulator, Dynamical, Sum, Control Sum,

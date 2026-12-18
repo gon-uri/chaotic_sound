@@ -45,6 +45,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0029](0029-four-more-systems.md) | Four more systems: Moore–Spiegel, Aizawa, Rucklidge, Sprott's jerk; the candidates that were dropped and why | Proposed |
 | [0030](0030-spanish-and-the-language-mechanism.md) | Spanish, and the language mechanism: typed sibling tables, a pack loaded only for Spanish readers, the choice of language | Proposed |
 | [0031](0031-coupling-faces-and-lessons.md) | The coupling on a voice's face (Drive row, lock meter and lamp, the leader's ghost orbit), Noise and Ring modulator faces, the lessons "Two become one" and "Chaos or noise?" | Proposed |
+| [0032](0032-catalog-off-the-first-load.md) | The catalog off the first load: a small index generated at build time and one chunk per system, downloaded when a patch needs it | Proposed |
 
 Template:
 

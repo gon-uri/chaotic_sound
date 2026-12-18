@@ -154,34 +154,47 @@ playable first card on the welcome. That completes 2.2.
 Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
 images; deploying the site stays a manual step.
 
-### Batch 3 (in progress, 2026-12-18; branch `improve/batch-3`)
+### Batch 3 (done, 2026-12-18; branch `improve/batch-3`)
 
-The instrument can now be played and can compose for itself. What is missing is the
-teaching that ties sound to idea, the one phenomenon of chaos nobody has heard here yet
-(synchronization), and phones. Contracts that went in first: the designs
-(`docs/ideas/coupling-and-synchronization.md`, `docs/ideas/guided-lessons.md`), a slot for
-the lessons, and a `data-row` name on every control row so a lesson can point at it.
-
-**Phase 1**, three agents in parallel:
+The instrument could be played and could compose for itself. What was missing was the
+teaching that ties sound to idea, the one phenomenon of chaos nobody had heard here
+(synchronization), phones, more systems and a second language.
 
 | Agent | Work | Improvements | ADR |
 |---|---|---|---|
-| J | **Coupling** in both engines (spec v0.8): a `drive` input and a `sync` output on the Dynamical box, one-way diffusive coupling with a strength knob, so two voices can be heard and seen to lock; the study of when they lock; a Noise box and a Ring modulator | 2.4, 2.5 | 0026 |
+| J | **Coupling** in both engines (spec v0.8): a `drive` input and a `sync` output on the Dynamical box, one-way diffusive coupling with a strength knob; the study of when voices lock; a Noise box and a Ring modulator | 2.4, 2.5 | 0026 |
 | K | **Guided lessons** that drive the patch, as data: "What is chaos?", "Why is it in tune?", "A section you can hear", "Order inside chaos" | 3.6 | 0027 |
-| L | **Touch and phones**: a layout for narrow screens, touch gestures, larger hit areas; the accessibility pass; a lighter first load | 1.6, 4.3 | 0028 |
-
-**Phase 2**, after J is merged (the engine is one agent at a time):
-
-| Agent | Work | Improvements | ADR |
-|---|---|---|---|
-| M | **More systems** with the `add-dynamical-system` skill (Halvorsen, Moore–Spiegel, Rucklidge, Sprott), each with its catalog entry, exhibit, Atlas card and a preset | 3.7 | 0029 |
-| N | The **faces** of coupling (a lock meter), Noise and Ring modulator; presets; the lessons "Two become one" and "Chaos or noise?" | 2.4, 3.6 | 0026 |
-| O | **Spanish** for the whole interface, after K, L and N (it touches every text) | 3.7 | 0030 |
+| L | **Touch and phones**: a layout for narrow screens, tap-to-connect, larger hit areas; the accessibility pass | 1.6, 4.3 | 0028 |
+| M | **Four more systems**: Moore–Spiegel, Aizawa, Rucklidge, Sprott's jerk, each with its catalog entry, kernel, exhibit, Atlas card and preset | 3.7 | 0029 |
+| N | The **faces** of coupling (a lock meter and lamp, the leader's ghost orbit), Noise and Ring modulator; presets; the lessons "Two become one" and "Chaos or noise?" | 2.4, 3.6 | 0031 |
+| O | **Spanish** for the whole interface, the lessons, the nine exhibits and the Atlas, with a typed mechanism for more languages | 3.7 | 0030 |
+| P | **The catalog off the first load**: a small generated index and one chunk per system, loaded on demand (first load 376 → 206 kB gzip) | 4.3 | 0032 |
 
 Not in this batch: mutual coupling and feedback cables (they need a box that integrates
 both systems in one kernel), and the lesson "The route to chaos" (it needs parameter values
 below the chaotic range and a study of the tuning there). Still waiting for the owner:
-historical photographs (3.4).
+historical photographs (3.4), a listening pass, and the review of the Spanish and of the
+history on the four new system pages.
+
+### Batch 4 (proposed)
+
+What the first three batches left open, by what they would give a visitor:
+
+1. **Listening and tuning by ear** (owner, with help): no preset, lesson or new system of
+   batches 2 and 3 has been listened to. A pass with notes, then fixes.
+2. **The route to chaos** (3.6): a study of the tuning below the chaotic range (lock to the
+   mean loop time), then knob ranges that cross a period-doubling cascade, then the lesson.
+   It is the most-asked idea in the subject and the last big teaching piece.
+3. **A bursting voice**: Hindmarsh–Rose failed the catalog's checks because its pitch is
+   in the bursts, not the spikes. A tuning method for two time scales would bring the
+   neuron, and rhythm from a voice.
+4. **Mutual coupling and feedback**: two systems in one kernel (Huygens' clocks), and a
+   phase-lock probe so the face can tell a copy from a phase lock.
+5. **Add systems to a running engine** without restarting the voices (a worklet message),
+   and load Learn more per exhibit.
+6. **A teacher's page**: the six lessons as a printable plan for a class, in both
+   languages; a "hide the wiring" mode for the guessing lesson.
+7. **Sources for the history**: check every "needs checking" mark against the papers.
 
 ### Verdict on the ideas recorded below
 
@@ -214,8 +227,6 @@ historical photographs (3.4).
 - **Oversampling** for notes above about F#6 (`docs/studies/aliasing.md`).
 - **Per-system resolution** (128 steps per period for most systems saves 33–50% CPU;
   `docs/studies/resolution.md`).
-- **Moore–Spiegel** (1966, astrophysics) as a sixth system, after fixing the f_min issue in
-  the analysis (screening study).
 - **Modulator properties**: duty cycle, min/max, phase, retrigger, tempo sync.
 - **More boxes**: noise generators (white, pink, brown, …), filters, classic effects (delay,
   reverb, distortion), multiply / ring modulation.

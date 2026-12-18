@@ -13,7 +13,8 @@ musicians curious about math.
   0014), the effect boxes Filter, Delay and Reverb (ADR 0018), and the playing boxes
   Keyboard, Envelope, Chaos, Sample & hold and Quantizer with gates and key events (ADR
   0021). Spec v0.8 adds one-way coupling between voices (synchronization) and the Noise and
-  Ring modulator boxes (ADR 0026).
+  Ring modulator boxes (ADR 0026). The catalog has nine systems: Lorenz, Rössler, Chua,
+  Rikitake, Duffing, and Moore–Spiegel, Aizawa, Rucklidge and Sprott's jerk (ADR 0029).
 - Phase 2 is done for the engine: the TypeScript engine in `packages/engine/`, verified
   against the golden vectors and run live in the browser through `apps/playground/`. It
   also reports live probes for the displays (ADR 0017) and takes performance state that is
@@ -25,8 +26,17 @@ musicians curious about math.
   recording (ADR 0022), a welcome, a preset gallery, share links and a poster (ADR 0023),
   the Stage, end-to-end tests and an offline, installable build (ADR 0024), and the faces
   of the playing boxes with computer keys and MIDI (ADR 0025), guided lessons (ADR 0027,
-  `docs/design/lessons.md`), and touch, phones and accessibility (ADR 0028,
-  `docs/design/touch-and-accessibility.md`).
+  `docs/design/lessons.md`), touch, phones and accessibility (ADR 0028,
+  `docs/design/touch-and-accessibility.md`), the faces of coupling with a lock meter (ADR
+  0031), Spanish (ADR 0030, `docs/design/spanish-glossary.md`), and a catalog that loads
+  one system at a time (ADR 0032).
+- **Every text a visitor reads has a Spanish twin** in a `*.es.ts` file beside the English
+  one (system pages: `docs/systems/es/`). A new string, preset, lesson or system page
+  without Spanish fails `npm run check` or `npm test`. Never read a strings table (`t.x`)
+  in a module-level constant.
+- **The web app does not hold the whole catalog.** `apps/web/src/store/catalog.ts` has a
+  small index of every system (`systemFacts`) and downloads a system's tables when a patch
+  names it. Code that needs the tables must wait for them (see ADR 0032).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
   batch 1), batch 3 on `improve/batch-3` (which contains both). None is merged into `main`.
@@ -74,6 +84,9 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
 - `npm run e2e`: end-to-end browser tests (Playwright driving the installed Chrome against
   the production build; not part of `npm test`). More address flags: `?nowelcome` (skip the
   welcome), `?nosw` (no offline service worker), `?lesson=<id>` (open a guided lesson)
+  Others: `?lang=es` / `?lang=en` (the language), and in development only
+  `?slowcatalog=<ms>` and `?failcatalog` (a slow or failing download of the systems).
+  `E2E_PORT=<n> npm run e2e` runs the tests on another port (for parallel worktrees).
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)
 - The `.claude/launch.json` configs call Node by absolute path, because `~/.local/bin` may not
   be on the app's PATH.

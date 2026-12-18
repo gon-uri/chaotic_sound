@@ -888,3 +888,57 @@ Choices to check, as the native speaker:
     lists real eigenvalues beside a "saddle-focus" bullet; Chua's reference 15 has pages
     "253–382"; Sprott's "from 0.25 up (κ ≈ 0.9)" and Duffing's "hops … 0.45 to 0.8 per
     cycle" are ambiguous; Rucklidge's "each is a saddle-focus" can be misread.
+
+##### Catalog off the first load (agent P, ADR 0032)
+
+The first load is **206 kB** of JavaScript (it was 294 before the new systems and 376
+with them). The budget is back at 300. The app now holds a small index of every system
+(names, ranges, defaults) and downloads a system's tables (about 21 kB each) when a patch
+names it. A tenth system adds 0.1 kB to the first load. Choices to check:
+
+1. **One file per system**, not one file for the catalog. A visitor who plays the seed
+   patch downloads Rössler only.
+2. **A box whose system has not arrived shows "Loading Rössler…"** on its screen, at the
+   same size, with its knobs already there. If the download fails it says so and offers
+   Retry. I tried both in the browser.
+3. **Using a system for the first time while playing restarts the voices once.** The
+   engine takes a catalog only with a full load. *An engine message that adds a system to
+   a running engine would remove this; it is in the batch 4 proposal.*
+4. **Learn more waits for all nine systems** the first time (about 160 kB).
+5. **The offline app still has every system**: the service worker stores all the files,
+   and a test checks it.
+6. **A share link that names a system not yet downloaded now waits for it.** Before this
+   fix (found by the agent) such a link would have been refused.
+
+##### Things I found while merging batch 3
+
+- After the lessons and touch merges the CSS went over its budget: most of the Stage's
+  CSS moved to the Stage's own file, and the CSS budget went from 14 to 16 kB.
+- The toolbar did not fit at several widths once it had a Lessons button, and again with
+  the language button: the break points moved, and a test now checks 21 widths in both
+  languages.
+- The lesson rail covered the whole screen on a phone: it is a sheet across the top
+  there.
+- An end-to-end test picked "the first System menu" and failed when the boxes reached
+  the page in another order: it names its box now.
+- The systems agent raised the first-load budget to pass the build. I sent the catalog
+  work instead (above).
+
+##### Verification of the whole batch (2026-12-18, branch `improve/batch-3`)
+
+`npm run check` clean. Engine 1094 tests, web 533, Python 818 (ruff and mypy clean),
+end-to-end 39. First load 206.4 kB JS and 14.3 kB CSS after gzip. The five old catalog
+entries and every old golden file are identical (demo 22 excepted: its bug was fixed).
+Seen in the browser by me, muted: the lesson "What is chaos?", the phone layout, a locked
+pair with its lamp, a Moore–Spiegel preset playing, the editor and the Atlas in Spanish,
+a failed download and its Retry. **Nothing was listened to. No real phone, screen reader
+or MIDI device was used.**
+
+##### What waits for you after batch 3
+
+1. A listening pass over the presets, lessons and new systems of batches 2 and 3.
+2. The Spanish: the register, the glossary, the six lessons, the nine system pages.
+3. The history on the four new system pages (about twenty "needs checking" marks).
+4. Sprott's jerk: keep it with its warning, or drop it.
+5. Historical photographs: still on hold until you say yes.
+6. Merging `improve/batch-3` into `main`, and the deploy.
