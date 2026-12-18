@@ -21,6 +21,8 @@ export interface Preset {
   u: number | null;
   tryThis: string;
   featured: number | null;
+  /** Silent until someone plays its Keyboard box (meta.ts). */
+  needsKeys: boolean;
   patch: PatchDocument;
 }
 
@@ -76,6 +78,7 @@ export function buildCatalog(
       u: knobOf(patch, system),
       tryThis: m.tryThis,
       featured: m.featured ?? null,
+      needsKeys: m.needsKeys ?? false,
       patch,
     });
   }
@@ -92,6 +95,7 @@ export function buildCatalog(
       u: voice.u,
       tryThis: "",
       featured: null,
+      needsKeys: false,
       patch: p.patch,
     });
   }

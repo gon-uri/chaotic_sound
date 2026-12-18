@@ -1,0 +1,139 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "melody",
+      "type": "chaos",
+      "params": {
+        "system": "chua",
+        "period_s": 0.3,
+        "section": "y"
+      }
+    },
+    {
+      "id": "hold",
+      "type": "sample_hold",
+      "params": {}
+    },
+    {
+      "id": "scale",
+      "type": "quantizer",
+      "params": {
+        "scale": "dorian",
+        "root": "D",
+        "low": 0.2,
+        "high": 0.8
+      }
+    },
+    {
+      "id": "pluck",
+      "type": "envelope",
+      "params": {
+        "attack": 0.1,
+        "decay": 0.55,
+        "sustain": 0.35,
+        "release": 0.5
+      }
+    },
+    {
+      "id": "weather",
+      "type": "chaos",
+      "params": {
+        "system": "lorenz",
+        "period_s": 20.0
+      }
+    },
+    {
+      "id": "lead",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "tonality": 0.6
+      }
+    },
+    {
+      "id": "tone",
+      "type": "filter",
+      "params": {
+        "resonance": 0.4
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.6,
+        "feedback": 0.4,
+        "mix": 0.3,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "size": 0.6,
+        "decay": 0.55,
+        "mix": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "melody.x",
+      "to": "hold.in"
+    },
+    {
+      "from": "melody.gate",
+      "to": "hold.gate"
+    },
+    {
+      "from": "hold.out",
+      "to": "scale.in"
+    },
+    {
+      "from": "scale.out",
+      "to": "lead.pitch"
+    },
+    {
+      "from": "melody.gate",
+      "to": "pluck.gate"
+    },
+    {
+      "from": "lead.out",
+      "to": "tone.in"
+    },
+    {
+      "from": "tone.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    },
+    {
+      "from": "pluck.out",
+      "to": "lead.amp"
+    },
+    {
+      "from": "weather.z",
+      "to": "tone.cutoff"
+    },
+    {
+      "from": "weather.x",
+      "to": "lead.tonality"
+    }
+  ]
+}

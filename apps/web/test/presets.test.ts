@@ -7,7 +7,7 @@
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
-import { renderOffline } from "@chaotic-sound/engine/offline";
+import { type KeyEvent, renderOffline } from "@chaotic-sound/engine/offline";
 import { describe, expect, test } from "vitest";
 import { OWN_PRESETS } from "../src/examples.ts";
 import {
@@ -32,8 +32,34 @@ interface Level {
   resets: number;
 }
 
-function level(patch: PatchDocument): Level {
-  const r = renderOffline(validatePatch(patch), catalogDocument, { seconds: SECONDS });
+/**
+ * A scripted phrase for every Keyboard box of a patch: eight notes around A3, each held for
+ * half a second, and the last one held to the end (the level is measured on the last two
+ * seconds). Offline renders have no performance state except such scripted key events
+ * (spec §6), so a patch that waits for keys is played this way, honestly marked in meta.ts.
+ */
+function phrase(patch: PatchDocument, fs = 48_000): KeyEvent[] {
+  const events: KeyEvent[] = [];
+  const tune = [57, 60, 64, 62, 60, 67, 65, 64];
+  for (const b of patch.blocks.filter((x) => x.type === "keyboard")) {
+    tune.forEach((note, i) => {
+      events.push({
+        frame: Math.round((0.1 + 0.45 * i) * fs),
+        type: "noteOn",
+        blockId: b.id,
+        note,
+      });
+      if (i < tune.length - 1) {
+        const off = Math.round((0.5 + 0.45 * i) * fs);
+        events.push({ frame: off, type: "noteOff", blockId: b.id, note });
+      }
+    });
+  }
+  return events;
+}
+
+function level(patch: PatchDocument, events: readonly KeyEvent[] = []): Level {
+  const r = renderOffline(validatePatch(patch), catalogDocument, { seconds: SECONDS, events });
   let peak = 0;
   let nan = 0;
   let sum = 0;
@@ -56,8 +82,10 @@ function level(patch: PatchDocument): Level {
 }
 
 describe("every preset sounds, below clipping", () => {
-  test.each(PRESETS.map((p) => [p.id, p.patch] as const))("%s", (id, patch) => {
-    const l = level(patch);
+  test.each(PRESETS.map((p) => [p.id, p] as const))("%s", (id, preset) => {
+    const patch = preset.patch;
+    // A patch that waits for keys is played a phrase (and must be silent without one).
+    const l = level(patch, preset.needsKeys ? phrase(patch) : []);
     console.log(
       `${id.padEnd(26)} peak ${l.peak.toFixed(3)}  rms ${l.rms.toFixed(3)} (${(20 * Math.log10(l.rms)).toFixed(1)} dBFS)  resets ${l.resets}`,
     );
@@ -68,8 +96,22 @@ describe("every preset sounds, below clipping", () => {
     expect(l.rms).toBeGreaterThan(0.01);
   });
 
+  test("a preset is marked 'needs keys' exactly when it is silent without them", () => {
+    for (const p of PRESETS) {
+      const hasKeys = p.patch.blocks.some((b) => b.type === "keyboard");
+      if (!hasKeys) {
+        expect(p.needsKeys, p.id).toBe(false);
+        continue;
+      }
+      const silent = level(p.patch).peak === 0;
+      expect(p.needsKeys, `${p.id}: silent without keys = ${silent}`).toBe(silent);
+    }
+  });
+
   test("the gallery's own presets never need a safety reset", () => {
-    for (const p of OWN_PRESETS) expect(level(p.patch).resets, p.name).toBe(0);
+    for (const p of PRESETS.filter((x) => OWN_PRESETS.some((o) => o.name === x.id))) {
+      expect(level(p.patch, p.needsKeys ? phrase(p.patch) : []).resets, p.id).toBe(0);
+    }
   });
 });
 
@@ -91,16 +133,23 @@ describe("the catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("four featured presets, in order", () => {
+  test("four featured presets, in order: the first one is played, another composes", () => {
     const f = featured();
     expect(f.map((p) => p.featured)).toEqual([1, 2, 3, 4]);
+    expect(f[0]!.needsKeys).toBe(true);
+    expect(f.some((p) => p.patch.blocks.some((b) => b.type === "chaos") && !p.needsKeys)).toBe(
+      true,
+    );
   });
 
-  test("the featured system is played by the patch", () => {
+  test("the featured system is played by the patch (a voice or a Chaos box)", () => {
     for (const p of PRESETS) {
       const systems = p.patch.blocks
-        .filter((b) => b.type === "dynamical")
-        .map((b) => (b.params?.system as string | undefined) ?? "rossler");
+        .filter((b) => b.type === "dynamical" || b.type === "chaos")
+        .map(
+          (b) =>
+            (b.params?.system as string | undefined) ?? (b.type === "chaos" ? "lorenz" : "rossler"),
+        );
       expect(systems, p.id).toContain(p.system);
     }
   });

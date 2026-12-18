@@ -1,0 +1,120 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "clock",
+      "type": "chaos",
+      "params": {
+        "system": "duffing",
+        "period_s": 0.25,
+        "section": "z"
+      }
+    },
+    {
+      "id": "tick",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.35,
+        "sustain": 0.0,
+        "release": 0.35
+      }
+    },
+    {
+      "id": "hat",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "A5",
+        "tonality": 0.0
+      }
+    },
+    {
+      "id": "trigger",
+      "type": "chaos",
+      "params": {
+        "system": "lorenz",
+        "period_s": 0.12
+      }
+    },
+    {
+      "id": "thump",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.55,
+        "sustain": 0.0,
+        "release": 0.5
+      }
+    },
+    {
+      "id": "kick",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "A1",
+        "tonality": 0.2
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {}
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.2,
+        "decay": 0.25,
+        "mix": 0.2
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "clock.gate",
+      "to": "tick.gate"
+    },
+    {
+      "from": "tick.out",
+      "to": "hat.amp"
+    },
+    {
+      "from": "clock.x",
+      "to": "hat.param"
+    },
+    {
+      "from": "trigger.gate",
+      "to": "thump.gate"
+    },
+    {
+      "from": "thump.out",
+      "to": "kick.amp"
+    },
+    {
+      "from": "hat.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "kick.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

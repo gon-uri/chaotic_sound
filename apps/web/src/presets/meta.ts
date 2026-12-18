@@ -10,6 +10,8 @@
 /** The tags, in the order the gallery's filter shows them. */
 export const TAGS = [
   "start here",
+  "playable",
+  "generative",
   "voice",
   "chord",
   "drone",
@@ -34,10 +36,27 @@ export interface PresetMeta {
   tryThis: string;
   /** Shown on the welcome and directly in the File menu (in this order). */
   featured?: number;
+  /**
+   * The patch waits for keys (a Keyboard box and nothing else that plays): silent until
+   * someone plays it. Loading it arms its Keyboard box; the welcome card says which keys to
+   * press; the preset test plays it a scripted phrase (test/presets.test.ts).
+   */
+  needsKeys?: boolean;
 }
 
 export const PRESET_META: readonly PresetMeta[] = [
-  // Featured: the welcome's big cards.
+  // Featured: the welcome's big cards (one to play, one chord, one that composes, one lesson).
+  {
+    file: "play_me",
+    title: "Play Me",
+    description: "A Rössler lead with glide, a filter that opens with each note, and echoes.",
+    tags: ["start here", "playable", "voice", "effects"],
+    system: "rossler",
+    tryThis:
+      "Play with A S D F G H J K (W E T Y U for the sharps); Z and X change the octave. Hold one key and press another to hear the glide.",
+    featured: 1,
+    needsKeys: true,
+  },
   {
     file: "strange_attractor_choir",
     title: "Strange Attractor Choir",
@@ -45,7 +64,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["start here", "chord", "drone", "effects"],
     system: "rikitake",
     tryThis: "Turn one voice's Tonality down to 0: its smooth tone turns back into raw chaos.",
-    featured: 1,
+    featured: 2,
   },
   {
     file: "butterfly_wings",
@@ -55,7 +74,6 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["start here", "stereo", "movement"],
     system: "lorenz",
     tryThis: "Set the right channel to z: one ear hears the wings flip, the other their height.",
-    featured: 2,
   },
   {
     file: "double_scroll_echoes",
@@ -64,7 +82,6 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["rhythm", "stereo", "effects"],
     system: "chua",
     tryThis: "Turn the Delay's feedback up slowly: the echoes pile into a cloud.",
-    featured: 3,
   },
   {
     file: "07_twins",
@@ -76,7 +93,79 @@ export const PRESET_META: readonly PresetMeta[] = [
       "They start as one voice and part within a fraction of a second: the butterfly effect. Press Stop, then Play, to hear the start again.",
     featured: 4,
   },
-  // New presets.
+  {
+    file: "16_endless_melody",
+    title: "Endless Melody",
+    description: "A slow Rössler orbit writes a tune: x, sampled once a loop, snapped to a scale.",
+    tags: ["start here", "generative", "science"],
+    system: "rossler",
+    tryThis:
+      "Change the Quantizer's scale while it plays, or set the Chaos box's section to x: every note becomes the same (the plane always cuts x at the same value).",
+    featured: 3,
+  },
+  // Playing and composing (batch 2).
+  {
+    file: "melody_and_weather",
+    title: "Melody and Weather",
+    description:
+      "Two orbits: a fast Chua writes the notes, a slow Lorenz the brightness and the timbre.",
+    tags: ["generative", "effects"],
+    system: "chua",
+    tryThis: "Change the slow Chaos box's period from 20 s to 2 s: the weather turns stormy.",
+  },
+  {
+    file: "dynamo_drummer",
+    title: "Dynamo Drummer",
+    description:
+      "Rikitake's dynamo drums at each reversal of its field: bursts, then long silences.",
+    tags: ["rhythm", "generative", "science"],
+    system: "rikitake",
+    tryThis: "Switch the Chaos box's section to z: the reversals give way to a steady beat.",
+  },
+  {
+    file: "clock_and_trigger",
+    title: "Clock and Trigger",
+    description:
+      "A Duffing clock ticks four times a second against a Lorenz kick that never repeats.",
+    tags: ["rhythm", "generative"],
+    system: "duffing",
+    tryThis: "Raise the Lorenz box's threshold to 70 %: the kick gets busier and more irregular.",
+  },
+  {
+    file: "weather_pad",
+    title: "Weather Pad",
+    description:
+      "A chord whose filter, echo time and timbre follow x, y and z of one slow Chua orbit.",
+    tags: ["drone", "chord", "movement", "effects"],
+    system: "chua",
+    tryThis: "Shorten the Chaos box's period to 1 s: the slow weather becomes a wobble.",
+  },
+  {
+    file: "18_keyboard_voice",
+    title: "Keyboard Voice",
+    description: "The smallest playable patch: keys, an envelope, a Duffing voice, a room.",
+    tags: ["playable", "voice"],
+    system: "duffing",
+    tryThis: "Raise the Keyboard's glide and play two keys at once, legato.",
+    needsKeys: true,
+  },
+  {
+    file: "15_lorenz_drummer",
+    title: "Lorenz Drummer",
+    description: "Lorenz's x crosses its mean at each change of wing: a drum hit, never in time.",
+    tags: ["rhythm", "generative", "science"],
+    system: "lorenz",
+    tryThis: "Set the Chaos box's section to z: the drummer finds a (wobbly) beat.",
+  },
+  {
+    file: "17_one_orbit_three_hands",
+    title: "One Orbit, Three Hands",
+    description: "One slow Lorenz orbit moves a filter, an echo and a voice's parameter at once.",
+    tags: ["movement", "effects"],
+    system: "lorenz",
+    tryThis: "Halve the Chaos box's period and listen to all three hands speed up together.",
+  },
+  // Earlier presets.
   {
     file: "dynamo_reversals",
     title: "Dynamo Reversals",
