@@ -37,7 +37,7 @@ function orbitOf(system: string): FlatOrbit {
 /** Where the drawing goes: right of the title on wide screens, across the top on narrow. */
 export function backdropRect(w: number, h: number): Rect {
   if (w >= 900) return { x: w * 0.34, y: h * 0.04, w: w * 0.62, h: h * 0.62 };
-  return { x: w * 0.04, y: h * 0.02, w: w * 0.92, h: h * 0.42 };
+  return { x: w * 0.06, y: h * 0.03, w: w * 0.88, h: h * 0.24 };
 }
 
 export function Backdrop(props: { tokens: Tokens; reduced: boolean }): ReactNode {

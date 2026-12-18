@@ -250,6 +250,9 @@
   .pg-grid {
     grid-template-columns: 1fr;
   }
+  .pg-load .pg-screen {
+    aspect-ratio: 5 / 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

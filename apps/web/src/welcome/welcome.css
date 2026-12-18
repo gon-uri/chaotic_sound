@@ -296,9 +296,23 @@
 @media (max-width: 520px) {
   .wl-cards {
     grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  /* Small screens: the picture beside the words, so all four cards fit on one screen. */
+  .wl-card {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--space-3);
   }
   .wl-card-screen {
-    aspect-ratio: 16 / 9;
+    grid-row: 1 / 4;
+    aspect-ratio: 1;
+    margin: 0;
+  }
+  .wl-card-play {
+    justify-self: start;
+    margin-top: var(--space-1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
