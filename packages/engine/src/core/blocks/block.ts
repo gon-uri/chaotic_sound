@@ -41,6 +41,13 @@ export interface BlockRuntime {
    */
   setParam?(name: string, value: ParamValue | undefined): boolean;
 
+  // Performance events (spec §6, ADR 0021). Optional: only blocks with keys (the Keyboard)
+  // have them; the engine ignores key events for other blocks. Called between chunks.
+  /** A key is pressed (`note`: a MIDI number; invalid numbers are ignored). */
+  noteOn?(note: number): void;
+  /** A key is released. */
+  noteOff?(note: number): void;
+
   // Live probe (ADR 0017). Optional: a block without `probeInfo` is left out of probe frames.
   // A block that has `probeInfo` also has `setProbing` and `readProbe`.
   /** Names of the block's scalar values and the shape of its trail (fixed for its lifetime). */

@@ -66,6 +66,12 @@ class ChaoticSoundProcessor extends AudioWorkletProcessor {
         case "mute":
           this.engine.setMuted(msg.blockId, msg.muted);
           break;
+        case "noteOn":
+          this.engine.noteOn(msg.blockId, msg.note);
+          break;
+        case "noteOff":
+          this.engine.noteOff(msg.blockId, msg.note);
+          break;
         case "probe":
           this.probes.configure(msg.enabled, msg.framesPerSecond);
           break;

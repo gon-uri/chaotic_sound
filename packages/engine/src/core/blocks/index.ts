@@ -2,20 +2,30 @@
 
 import type { BlockJson, ParamValue } from "../patch.ts";
 import type { BlockContext, BlockRuntime } from "./block.ts";
+import { Chaos } from "./chaos.ts";
 import { Delay } from "./delay.ts";
 import { Dynamical } from "./dynamical.ts";
+import { Envelope } from "./envelope.ts";
 import { Filter } from "./filter.ts";
+import { Keyboard } from "./keyboard.ts";
 import { ControlSum, Output, Sum } from "./mixers.ts";
 import { Modulator } from "./modulator.ts";
+import { Quantizer } from "./quantizer.ts";
 import { Reverb } from "./reverb.ts";
+import { SampleHold } from "./sample-hold.ts";
 
 export type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
+export { CHAOS_VARIABLES, Chaos } from "./chaos.ts";
 export { Delay } from "./delay.ts";
-export { Dynamical } from "./dynamical.ts";
+export { Dynamical, seededInitialState } from "./dynamical.ts";
+export { Envelope } from "./envelope.ts";
 export { Filter } from "./filter.ts";
+export { Keyboard } from "./keyboard.ts";
 export { ControlSum, Output, Sum } from "./mixers.ts";
 export { Modulator, shapeValue } from "./modulator.ts";
+export { Quantizer } from "./quantizer.ts";
 export { Reverb } from "./reverb.ts";
+export { SampleHold } from "./sample-hold.ts";
 
 /** Create the runtime block for a (validated) block entry. */
 export function createBlock(b: BlockJson, ctx: BlockContext): BlockRuntime {
@@ -37,5 +47,15 @@ export function createBlock(b: BlockJson, ctx: BlockContext): BlockRuntime {
       return new Delay(b.id, params, ctx);
     case "reverb":
       return new Reverb(b.id, params, ctx);
+    case "keyboard":
+      return new Keyboard(b.id, params, ctx);
+    case "envelope":
+      return new Envelope(b.id, params, ctx);
+    case "chaos":
+      return new Chaos(b.id, params, ctx);
+    case "sample_hold":
+      return new SampleHold(b.id, params, ctx);
+    case "quantizer":
+      return new Quantizer(b.id, params, ctx);
   }
 }

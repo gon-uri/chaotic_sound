@@ -4,6 +4,8 @@
  * dataclasses.
  */
 
+import { NOTE_NAMES, SCALE_NAMES } from "./dsp/playing.ts";
+
 export const PATCH_FORMAT = "chaotic-sound-patch";
 export const PATCH_VERSION = 0;
 
@@ -15,7 +17,12 @@ export type BlockType =
   | "output"
   | "filter"
   | "delay"
-  | "reverb";
+  | "reverb"
+  | "keyboard"
+  | "envelope"
+  | "chaos"
+  | "sample_hold"
+  | "quantizer";
 export type SignalType = "audio" | "control";
 export type ParamValue = number | string | boolean;
 
@@ -180,12 +187,76 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
       mix: unit(0.3),
     },
   },
+  // Playing boxes (spec §4.10–4.14, ADR 0021): control signals only; gates are controls
+  // read as high at ≥ 0.5 (spec §3).
+  keyboard: {
+    inputs: [],
+    outputs: [
+      { name: "pitch", type: "control", multi: false },
+      { name: "gate", type: "control", multi: false },
+    ],
+    params: {
+      note: { kind: "string", default: "A3" }, // the pitch before any key is pressed
+      pitch_min: { kind: "string", default: "A1" },
+      pitch_max: { kind: "string", default: "A5" },
+      glide: unit(0), // 0 = none, else T_g = 0.002·500^u s
+      retrigger: { kind: "boolean", default: true },
+    },
+  },
+  envelope: {
+    inputs: [{ name: "gate", type: "control", multi: false }],
+    outputs: [{ name: "out", type: "control", multi: false }],
+    params: {
+      attack: unit(0.25), // T = 0.001·10000^u s: 10 ms
+      decay: unit(0.6), // 251 ms to fall by 60 dB toward the sustain
+      sustain: unit(0.6),
+      release: unit(0.65), // 398 ms to fall by 60 dB
+    },
+  },
+  chaos: {
+    inputs: [{ name: "param", type: "control", multi: false }],
+    outputs: [
+      { name: "x", type: "control", multi: false },
+      { name: "y", type: "control", multi: false },
+      { name: "z", type: "control", multi: false },
+      { name: "gate", type: "control", multi: false },
+    ],
+    params: {
+      system: { kind: "string", default: "lorenz" },
+      period_s: { kind: "number", min: 0.01, max: 600, default: 1 }, // seconds per loop
+      param: unit(), // default: the catalog's u_default
+      section: { kind: "enum", values: ["x", "y", "z"], default: "x" },
+      threshold: unit(0.5), // the Poincaré section at the variable's mean
+      seed: { kind: "integer", min: 0, max: 2 ** 31 - 1 },
+    },
+  },
+  sample_hold: {
+    inputs: [
+      { name: "in", type: "control", multi: false },
+      { name: "gate", type: "control", multi: false },
+    ],
+    outputs: [{ name: "out", type: "control", multi: false }],
+    params: {},
+  },
+  quantizer: {
+    inputs: [{ name: "in", type: "control", multi: false }],
+    outputs: [{ name: "out", type: "control", multi: false }],
+    params: {
+      scale: { kind: "enum", values: SCALE_NAMES, default: "pentatonic_minor" },
+      root: { kind: "enum", values: NOTE_NAMES, default: "A" },
+      low: unit(0.25), // with high 0.75: A2 … A4 over the default range
+      high: unit(0.75),
+      pitch_min: { kind: "string", default: "A1" },
+      pitch_max: { kind: "string", default: "A5" },
+    },
+  },
 };
 
 /**
  * The documented default of a parameter (spec §4), or `undefined` when the default depends
  * on context: `param` (the catalog's default knob position), `observable` (the catalog's
- * default variable), `observable_right` (mono) and `seed` (derived from the block id).
+ * default variable), `observable_right` (mono) and `seed` (derived from the block id); the
+ * same for the Chaos box's `param` and `seed`.
  */
 export function defaultParam(type: BlockType, name: string): ParamValue | undefined {
   return BLOCK_SPECS[type].params[name]?.default;
