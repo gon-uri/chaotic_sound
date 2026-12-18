@@ -9,7 +9,8 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
   - `dsp/`: C-style kernels: `systems.ts`, `rk4.ts` (the generic RK4 renderer, the
     reference), `kernels.ts` (one hand-written, bit-identical kernel per system: a new
     system needs one, and `test/kernels.test.ts` checks them bitwise against `rk4.ts`),
-    `filters.ts` (smoothers, DC blocker, soft clip, `Glide` for live knobs), `tonal.ts`
+    `filters.ts` (smoothers, DC blocker, soft clip, `Glide` for live knobs), `effects.ts`
+    (the Filter, Delay and Reverb kernels and their state, spec §4.7-4.9), `tonal.ts`
     (the tonality resynthesis), `pitch.ts`, `rng.ts`.
   - `catalog.ts` (catalog model, numpy-compatible `interp`), `patch.ts` (document rules,
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,
@@ -24,11 +25,12 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
   - `architecture.test.ts`: the purity of the core.
   - `live.test.ts`: live edits, atomicity, glides, engine state, and the allocation probe
     (V8's sampling heap profiler; budget 32 bytes per quantum).
-  - `rules-*.test.ts`: one spec rule each.
+  - `rules-*.test.ts`: one spec rule each (`rules-effects.test.ts`: the effect boxes).
   - `documents.test.ts`: the shared document rules.
   - `kernels.test.ts`, `tonality.test.ts`, `diff.test.ts`, `engine.test.ts`, `dsp.test.ts`,
     `patch.test.ts`.
-- `bench/kernels.ts`: integrator and box timings (`node packages/engine/bench/kernels.ts`).
+- `bench/kernels.ts`: integrator and box timings (`node packages/engine/bench/kernels.ts`);
+  `bench/effects.ts`: the effect boxes.
 
 ## Commands (from the repository root)
 

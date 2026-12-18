@@ -77,7 +77,7 @@ dry/wet law; non-finite states are cleared and counted as `safety_resets`.
 - The graph stays acyclic: all feedback is inside the Delay and Reverb boxes.
 - The golden contract grows by six fixtures (f09–f14) and three demos. Existing golden
   files are byte-identical: no existing box changed.
-- `documents.json` has 24 new cases (11 accepted, 13 rejected).
+- `documents.json` has 24 new cases (9 accepted, 15 rejected).
 - Cost is small next to a voice (numbers in the report of the work item and in
   `packages/engine/bench/kernels.ts`).
 - Delay `time` and Reverb `decay` are knobs in [0, 1] mapped to seconds, against the
