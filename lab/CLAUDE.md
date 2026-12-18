@@ -32,7 +32,11 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
   `patch`.
 - **Hot loops live in numba `@njit` functions** in `integrate.py` or `dsp.py` (the effect
   boxes' kernels are at the end of `dsp.py`; their blocks share `blocks/effect.py`; the
-  playing boxes' kernels and mappings follow them, spec §4.10–4.14, ADR 0021). No Python
+  playing boxes' kernels and mappings follow them, spec §4.10–4.14, ADR 0021; then the
+  Noise and Ring modulator kernels, §4.15–4.16, ADR 0026). Coupling (§4.2 step 6) has its
+  own integrator, `render_coupled` / `rk4_step_coupled` in `integrate.py`: keep it
+  operation-for-operation equal to `render_tuned` when ε = 0, and keep the uncoupled path
+  on `render_tuned` (the skip rule) so that v0.7 renders stay bit-identical. No Python
   per-sample loops elsewhere. Kernels take preallocated arrays and do not allocate per sample.
 - **Key events** are not part of a patch: `Patch.render(events=…)` plays scripted
   `KeyEvent`s on exact frames (it splits its chunks there), and `taps=…` keeps the whole
@@ -56,6 +60,9 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
 - Mark tests longer than about 2 s with `@pytest.mark.slow`.
 - `tests/test_systems.py` checks each RHS against dysts at random points. Every new system must
   be added there.
+- `tests/test_coupling.py` covers coupling, Noise and the Ring modulator. A new system needs a
+  `default_coupling` (`SystemDef`; rerun `scripts/studies/coupling.py` parts `a` and `a3`
+  to choose it: the variable with the lowest conditional-Lyapunov threshold and no escapes).
 
 ## Outputs
 
