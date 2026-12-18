@@ -1,0 +1,41 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "ramp",
+      "type": "modulator",
+      "params": {
+        "shape": "ramp_up",
+        "period_s": 40.0,
+        "mode": "once"
+      }
+    },
+    {
+      "id": "ross",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "note": "A2",
+        "tonality": 0.0
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "ramp.out",
+      "to": "ross.param"
+    },
+    {
+      "from": "ross.out",
+      "to": "out.in"
+    }
+  ]
+}

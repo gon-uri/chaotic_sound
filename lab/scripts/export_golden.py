@@ -900,6 +900,99 @@ FIXTURES = [
         sample_rate=32_000,
         block_size=256,
     ),
+    Fixture(
+        "f28_route",
+        "The route to chaos (spec v0.9, ADR 0033): a Rössler route leader swept across the "
+        "whole knob (x, and z on the right), a chaos-range follower pulled by its sync, Chua "
+        "in period 4 and Sprott's jerk past its period-3 window with pitch lock off (the "
+        "route's u_default), and Rikitake, which has no route (it plays its chaotic range).",
+        patch_doc(
+            [
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.05},
+                },
+                {
+                    "id": "lead",
+                    "type": "dynamical",
+                    "params": {"range": "route", "observable_right": "z", "tonality": 0.0},
+                },
+                {"id": "fol", "type": "dynamical", "params": {"coupling": 0.8}},
+                {
+                    "id": "chua",
+                    "type": "dynamical",
+                    "params": {"system": "chua", "range": "route", "param": 0.5625, "note": "A2"},
+                },
+                {
+                    "id": "sj",
+                    "type": "dynamical",
+                    "params": {
+                        "system": "sprottjerk",
+                        "range": "route",
+                        "param": 0.95,
+                        "pitch_lock": False,
+                        "note": "E2",
+                    },
+                },
+                {
+                    "id": "rik",
+                    "type": "dynamical",
+                    "params": {"system": "rikitake", "range": "route", "note": "A3"},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.3}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("tri.out", "lead.param"),
+                ("lead.sync", "fol.drive"),
+                ("lead.out", "mix.in"),
+                ("fol.out", "mix.in"),
+                ("chua.out", "mix.in"),
+                ("sj.out", "mix.in"),
+                ("rik.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+    ),
+    Fixture(
+        "f29_route_follower_44k1",
+        "A route follower (spec v0.9) at 44.1 kHz with blocks of 100: a Rössler chaos-range "
+        "leader pulls a Rössler route box in chaos through y; a Chua route voice rides a "
+        "ramp from period 1 across its first doublings.",
+        patch_doc(
+            [
+                {
+                    "id": "ramp",
+                    "type": "modulator",
+                    "params": {"shape": "ramp_up", "period_s": 0.04, "mode": "once"},
+                },
+                {"id": "lead", "type": "dynamical", "params": {"param": 0.6}},
+                {
+                    "id": "fol",
+                    "type": "dynamical",
+                    "params": {"range": "route", "param": 0.95, "coupling": 0.7},
+                },
+                {
+                    "id": "chua",
+                    "type": "dynamical",
+                    "params": {"system": "chua", "range": "route", "note": "E3"},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.4}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("ramp.out", "chua.param"),
+                ("lead.sync", "fol.drive"),
+                ("lead.out", "mix.in"),
+                ("fol.out", "mix.in"),
+                ("chua.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        sample_rate=44_100,
+        block_size=100,
+    ),
 ]
 
 
