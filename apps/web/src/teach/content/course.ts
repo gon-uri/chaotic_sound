@@ -32,7 +32,7 @@ export interface Course {
 export const course = {
   title: "The course",
   intro:
-    "Seven short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
+    "Eight short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
   pathTitle: "The path",
   cuts: [
     {
@@ -53,8 +53,8 @@ export const course = {
       ],
     },
     {
-      title: "Four classes",
-      note: "The whole path, two lessons per class and the last one with time to play, and time to discuss.",
+      title: "Five classes",
+      note: "The whole path, two lessons per class and the last two with time to play, and time to discuss.",
       classes: [
         {
           title: "Class 1: sensitive and tuned",
@@ -94,6 +94,21 @@ export const course = {
             },
           ],
         },
+        // ADR 0042: the bursting neuron.
+        {
+          title: "Class 5: a neuron that keeps time",
+          parts: [
+            { lesson: "neuron" },
+            {
+              minutes: 12,
+              what: "In pairs: build a rhythm from two neurons at different currents or periods, and play it to the class.",
+            },
+            {
+              minutes: 8,
+              what: "Discussion: a real nerve cell is not a metronome. Is its irregular rhythm a fault, or information?",
+            },
+          ],
+        },
       ],
     },
   ],
@@ -107,6 +122,7 @@ export const course = {
         "Falling into step: two players who listen to each other, and the pull it takes (lesson 5).",
         "The limits of the ear: two melodies that sound alike yet are made very differently (lesson 6).",
         "A held note with tones appearing an octave, two octaves, and an octave and a fifth below it (lesson 7).",
+        "A rhythm with a grammar: one beat per burst, a roll of a changing length inside it (lesson 8).",
       ],
     },
     {
@@ -119,6 +135,7 @@ export const course = {
         "Synchronization: a threshold, and a symmetry that blocks it (lesson 5).",
         "Determinism against randomness: predictable one step ahead, unpredictable far ahead (lesson 6).",
         "Bifurcation diagrams and the period-doubling road into chaos, with order returning in windows (lesson 7).",
+        "Two time scales: fast spikes and a slow variable that switches them on and off; a section that counts bursts (lesson 8).",
       ],
     },
   ],

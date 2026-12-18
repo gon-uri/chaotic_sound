@@ -764,7 +764,7 @@ describe("lesson 8: a neuron that keeps time", () => {
       }
       if (a.do === "mute") {
         const b = doc.blocks.find((x) => x.id === a.box)!;
-        b.ui = { ...b.ui, muted: a.muted };
+        b.ui = { ...(b.ui as Record<string, unknown> | undefined), muted: a.muted };
       }
     }
     const drummer = drummerJson as unknown as PatchDocument;

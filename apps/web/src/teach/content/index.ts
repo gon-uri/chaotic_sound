@@ -6,6 +6,7 @@
 import type { TeachPlan } from "../format.ts";
 import { plan as chaosOrNoise } from "./chaosOrNoise.ts";
 import { plan as inTune } from "./inTune.ts";
+import { plan as neuron } from "./neuron.ts";
 import { plan as order } from "./order.ts";
 import { plan as roadToChaos } from "./roadToChaos.ts";
 import { plan as section } from "./section.ts";
@@ -23,4 +24,5 @@ export const EN_PLANS: Readonly<Record<string, TeachPlan>> = {
   [twoBecomeOne.lesson]: twoBecomeOne,
   [chaosOrNoise.lesson]: chaosOrNoise,
   [roadToChaos.lesson]: roadToChaos,
+  [neuron.lesson]: neuron,
 };
