@@ -60,7 +60,7 @@
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 0.85
+        "volume": 1
       }
     }
   ],
