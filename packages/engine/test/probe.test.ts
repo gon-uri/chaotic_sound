@@ -11,7 +11,11 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { ProbeSender } from "../src/adapters/worklet/probe-sender.ts";
 import { decodeProbeFrame, type FromWorklet } from "../src/adapters/worklet/protocol.ts";
-import type { Chaos } from "../src/core/blocks/chaos.ts";
+import {
+  BURST_TRAIL_CAPACITY,
+  BURST_TRAIL_PER_PERIOD,
+  type Chaos,
+} from "../src/core/blocks/chaos.ts";
 import type { Dynamical } from "../src/core/blocks/dynamical.ts";
 import { Catalog } from "../src/core/catalog.ts";
 import { noteToHz } from "../src/core/dsp/pitch.ts";
@@ -769,5 +773,85 @@ describe("playing boxes (ADR 0021)", () => {
     a.process(4800, la, new Float64Array(4800));
     b.process(4800, lb, new Float64Array(4800));
     expect(la).toEqual(lb);
+  });
+});
+
+describe("the bursting neuron's dense trail (ADR 0042)", () => {
+  function neuron(): PatchDocument {
+    return doc(
+      [
+        {
+          id: "n",
+          type: "chaos",
+          params: { system: "hindmarshrose", period_s: 0.05, section: "z", threshold: 0.3 },
+        },
+        { id: "env", type: "envelope", params: { attack: 0, decay: 0.01 } },
+        { id: "v", type: "dynamical" },
+        { id: "out", type: "output" },
+      ],
+      [
+        ["n.gate", "env.gate"],
+        ["env.out", "v.amp"],
+        ["n.x", "v.param"],
+        ["v.out", "out.in"],
+      ],
+    );
+  }
+
+  test("1024 points, 256 per period_s: about 30 per spike, every spike seen", () => {
+    const e = start(neuron());
+    const layout = e.probeLayout();
+    expect([slot(layout, "n").trailDim, slot(layout, "n").trailCapacity]).toEqual([
+      3,
+      BURST_TRAIL_CAPACITY,
+    ]);
+    expect(BURST_TRAIL_CAPACITY).toBe(1024);
+    const stride = trailStride(FS, BURST_TRAIL_PER_PERIOD / 32 / 0.05); // 9 samples
+    expect(stride).toBe(9);
+    const l = new Float64Array(QUANTUM);
+    // About 2 periods (4736 samples): the initial state, then one point every stride.
+    for (let k = 0; k < 37; k++) e.process(QUANTUM, l, new Float64Array(QUANTUM));
+    const frame = readFrame(e);
+    expect(frame[slot(layout, "n").trailOffset]).toBe(1 + Math.floor((4736 - stride) / stride) + 1);
+    // Later, the trail is full: four periods.
+    for (let k = 0; k < 150; k++) e.process(QUANTUM, l, new Float64Array(QUANTUM));
+    const trail = trailOf(layout, readFrame(e), "n");
+    expect(trail.length).toBe(BURST_TRAIL_CAPACITY);
+    // Every spike reaches above x = 1 on the trail (the true peaks are 1.6–1.8), so the
+    // face can count them by their rise through x = 0.
+    let spikes = 0;
+    let peak = -Infinity;
+    let low = Infinity;
+    for (let i = 1; i < trail.length; i++) {
+      const [a, b] = [trail[i - 1]![0]!, trail[i]![0]!];
+      if (a < 0 && b >= 0) {
+        if (spikes > 0) low = Math.min(low, peak);
+        spikes++;
+        peak = b;
+      }
+      if (b > peak) peak = b;
+    }
+    expect(spikes).toBeGreaterThan(10); // about 5 per burst, 4 bursts
+    expect(low).toBeGreaterThan(1);
+  });
+
+  test("the other systems keep the sparse trail", () => {
+    const d = neuron();
+    d.blocks[0]!.params = { system: "lorenz", period_s: 0.05 };
+    expect(slot(start(d).probeLayout(), "n").trailCapacity).toBe(TRAIL_CAPACITY);
+  });
+
+  test("probes never change a sample", () => {
+    const a = start(neuron(), true);
+    const b = start(neuron(), false);
+    const la = new Float64Array(QUANTUM);
+    const lb = new Float64Array(QUANTUM);
+    const frame = new Float64Array(a.probeLayout().length);
+    for (let k = 0; k < 400; k++) {
+      a.process(QUANTUM, la, new Float64Array(QUANTUM));
+      b.process(QUANTUM, lb, new Float64Array(QUANTUM));
+      if (k % 12 === 0) a.readProbes(frame);
+      expect(la).toEqual(lb);
+    }
   });
 });
