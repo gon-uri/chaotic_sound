@@ -344,8 +344,7 @@ export const app: Shape<AppStrings> = {
   ghostLegend: "┄ líder",
   ghostScreen: (system: string, axes: string, leader: string): string =>
     `La órbita de ${system}, ${axes}, con la órbita de su líder ${leader} tenue detrás`,
-  couplingLoopSelf:
-    "Una voz no puede guiarse a sí misma: el acoplamiento va de una voz a otra.",
+  couplingLoopSelf: "Una voz no puede guiarse a sí misma: el acoplamiento va de una voz a otra.",
   couplingLoopFeedback:
     "Las voces solo pueden tirar una de la otra directamente, de sync a drive: este cable devolvería el propio sonido de una voz a través de otras cajas.",
   armedStatusTitle:
