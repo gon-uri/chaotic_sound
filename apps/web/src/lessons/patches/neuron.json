@@ -17,13 +17,13 @@
     {
       "id": "kick",
       "type": "envelope",
-      "params": { "attack": 0.0, "decay": 0.45, "sustain": 0.0, "release": 0.4 },
+      "params": { "attack": 0.0, "decay": 0.75, "sustain": 0.0, "release": 0.55 },
       "ui": { "x": 410, "y": 40 }
     },
     {
       "id": "drum",
       "type": "dynamical",
-      "params": { "system": "duffing", "note": "A1", "tonality": 0.2 },
+      "params": { "system": "duffing", "note": "A3", "tonality": 0.6 },
       "ui": { "x": 736, "y": 40 }
     },
     {

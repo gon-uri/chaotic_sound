@@ -8,90 +8,6 @@
   },
   "rows": [
     {
-      "key": "lesson/neuron",
-      "group": "lesson",
-      "name": "neuron",
-      "file": "apps/web/src/lessons/patches/neuron.json",
-      "title": "Neuron",
-      "waitsForKeys": false,
-      "trouble": 8,
-      "flags": [
-        {
-          "code": "quiet",
-          "weight": 8,
-          "text": "Very quiet: -40.6 LUFS, 24.6 LU under the presets' target."
-        }
-      ],
-      "note": null,
-      "figure": "lesson__neuron.svg",
-      "deterministic": true,
-      "safetyResets": 0,
-      "realtime": 0.05744218333333314,
-      "m": {
-        "seconds": 30,
-        "peak": 0.1759,
-        "overKnee": 0,
-        "overFull": 0,
-        "nonFinite": 0,
-        "lufs": -40.57,
-        "lra": 3.687,
-        "dc": 0.000001219,
-        "firstSound": 0,
-        "silentShare": 0.17,
-        "longestSilence": 0.45,
-        "clicks": 0,
-        "clickTimes": [],
-        "balanceDb": -0.06991,
-        "correlation": 0.9099,
-        "centroidHz": 54.67,
-        "above16k": 3.992e-12,
-        "trendLu": 0.7186,
-        "pitch": null
-      }
-    },
-    {
-      "key": "lesson/section",
-      "group": "lesson",
-      "name": "section",
-      "file": "apps/web/src/lessons/patches/section.json",
-      "title": "Section",
-      "waitsForKeys": false,
-      "trouble": 5.373588724957896,
-      "flags": [
-        {
-          "code": "quiet",
-          "weight": 5.373588724957896,
-          "text": "Very quiet: -29.5 LUFS, 13.5 LU under the presets' target."
-        }
-      ],
-      "note": "One note a second (period_s 1) with a 100 ms decay to sustain 0.3: sparse by design, so quiet in LUFS. Its Output volume is 1.0 already.",
-      "figure": "lesson__section.svg",
-      "deterministic": true,
-      "safetyResets": 0,
-      "realtime": 0.024691581933333265,
-      "m": {
-        "seconds": 30,
-        "peak": 0.3139,
-        "overKnee": 0,
-        "overFull": 0,
-        "nonFinite": 0,
-        "lufs": -29.49,
-        "lra": 0.8914,
-        "dc": 3.338e-13,
-        "firstSound": 0,
-        "silentShare": 0.4467,
-        "longestSilence": 0.5,
-        "clicks": 0,
-        "clickTimes": [],
-        "balanceDb": 0,
-        "correlation": 1,
-        "centroidHz": 58.11,
-        "above16k": 1.917e-16,
-        "trendLu": 0.2933,
-        "pitch": null
-      }
-    },
-    {
       "key": "demo/15_lorenz_drummer",
       "group": "demo",
       "name": "15_lorenz_drummer",
@@ -110,7 +26,7 @@
       "figure": "demo__15_lorenz_drummer.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02610383196666662,
+      "realtime": 0.025523506933333315,
       "m": {
         "seconds": 30,
         "peak": 0.3108,
@@ -158,7 +74,7 @@
       "figure": "demo__04_chua_square.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.018951776399999894,
+      "realtime": 0.018461262499999916,
       "m": {
         "seconds": 30,
         "peak": 0.2941,
@@ -206,7 +122,7 @@
       "figure": "preset__tidal_drone.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.08593040000000036,
+      "realtime": 0.08516715969999981,
       "m": {
         "seconds": 30,
         "peak": 0.6196,
@@ -248,7 +164,7 @@
       "figure": "preset__simplest_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.06625940279999995,
+      "realtime": 0.06535447223333346,
       "m": {
         "seconds": 30,
         "peak": 0.3864,
@@ -290,7 +206,7 @@
       "figure": "preset__weather_pad.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.07915389443333308,
+      "realtime": 0.0788280389000002,
       "m": {
         "seconds": 30,
         "peak": 0.6689,
@@ -332,7 +248,7 @@
       "figure": "demo__14_chord_reverb.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.10483355280000058,
+      "realtime": 0.10383464166666671,
       "m": {
         "seconds": 30,
         "peak": 0.5291,
@@ -356,6 +272,78 @@
       }
     },
     {
+      "key": "lesson/section",
+      "group": "lesson",
+      "name": "section",
+      "file": "apps/web/src/lessons/patches/section.json",
+      "title": "Section",
+      "waitsForKeys": false,
+      "trouble": 0,
+      "flags": [],
+      "note": "Reworked (it was −29.5 LUFS, half silent): decay 0.63 s, sustain 0.5, release 0.4 s. Still one note a second with rests between, so it stays under the window by design.",
+      "figure": "lesson__section.svg",
+      "deterministic": true,
+      "safetyResets": 0,
+      "realtime": 0.024496680566667053,
+      "m": {
+        "seconds": 30,
+        "peak": 0.5148,
+        "overKnee": 0,
+        "overFull": 0,
+        "nonFinite": 0,
+        "lufs": -21.17,
+        "lra": 0.5208,
+        "dc": 8.817e-12,
+        "firstSound": 0,
+        "silentShare": 0.33,
+        "longestSilence": 0.35,
+        "clicks": 0,
+        "clickTimes": [],
+        "balanceDb": 0,
+        "correlation": 1,
+        "centroidHz": 58,
+        "above16k": 5.354e-17,
+        "trendLu": 0.1794,
+        "pitch": null
+      }
+    },
+    {
+      "key": "lesson/neuron",
+      "group": "lesson",
+      "name": "neuron",
+      "file": "apps/web/src/lessons/patches/neuron.json",
+      "title": "Neuron",
+      "waitsForKeys": false,
+      "trouble": 0,
+      "flags": [],
+      "note": "Reworked (it was −40.6 LUFS: 63 ms hits at A1, 55 Hz): the drum plays A3 with Tonality 0.6 and a 1 s decay until the last step, which loads the Neuron Drummer. Listen: is one beat per burst clear, and is the roll on x still a roll?",
+      "figure": "lesson__neuron.svg",
+      "deterministic": true,
+      "safetyResets": 0,
+      "realtime": 0.06133650136666644,
+      "m": {
+        "seconds": 30,
+        "peak": 0.42,
+        "overKnee": 0,
+        "overFull": 0,
+        "nonFinite": 0,
+        "lufs": -20.88,
+        "lra": 1.406,
+        "dc": 0.000001326,
+        "firstSound": 0,
+        "silentShare": 0,
+        "longestSilence": 0,
+        "clicks": 0,
+        "clickTimes": [],
+        "balanceDb": 0.03166,
+        "correlation": 0.8616,
+        "centroidHz": 215,
+        "above16k": 1.711e-12,
+        "trendLu": -0.2495,
+        "pitch": null
+      }
+    },
+    {
       "key": "lesson/huygens_clocks",
       "group": "lesson",
       "name": "huygens_clocks",
@@ -368,7 +356,7 @@
       "figure": "lesson__huygens_clocks.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.056890327766666214,
+      "realtime": 0.056556356933333635,
       "m": {
         "seconds": 30,
         "peak": 0.4576,
@@ -404,7 +392,7 @@
       "figure": "lesson__chaos_or_noise.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04969789446666643,
+      "realtime": 0.05031310833333313,
       "m": {
         "seconds": 30,
         "peak": 0.4743,
@@ -440,7 +428,7 @@
       "figure": "preset__ring_of_three.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.10169451530000005,
+      "realtime": 0.10271995553333327,
       "m": {
         "seconds": 30,
         "peak": 0.4638,
@@ -476,7 +464,7 @@
       "figure": "preset__held_unison.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05538543609999991,
+      "realtime": 0.05501387916666669,
       "m": {
         "seconds": 30,
         "peak": 0.6302,
@@ -512,7 +500,7 @@
       "figure": "preset__windows_of_order.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.008959961100000267,
+      "realtime": 0.008859644433333112,
       "m": {
         "seconds": 30,
         "peak": 0.4031,
@@ -554,7 +542,7 @@
       "figure": "preset__dynamo_drummer.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03865390696666667,
+      "realtime": 0.03871309583333326,
       "m": {
         "seconds": 30,
         "peak": 0.4962,
@@ -596,7 +584,7 @@
       "figure": "preset__pulsating_star.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05232810276666666,
+      "realtime": 0.05193832219999992,
       "m": {
         "seconds": 30,
         "peak": 0.4133,
@@ -632,7 +620,7 @@
       "figure": "preset__clock_and_trigger.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.07213244583333331,
+      "realtime": 0.07074437776666667,
       "m": {
         "seconds": 30,
         "peak": 0.697,
@@ -668,7 +656,7 @@
       "figure": "preset__strange_attractor_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.10899436666666686,
+      "realtime": 0.10804725280000033,
       "m": {
         "seconds": 30,
         "peak": 0.6463,
@@ -704,7 +692,7 @@
       "figure": "lesson__two_become_one.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03788269443333362,
+      "realtime": 0.03789831666666675,
       "m": {
         "seconds": 30,
         "peak": 0.4754,
@@ -740,7 +728,7 @@
       "figure": "lesson__what_is_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05269335276666679,
+      "realtime": 0.05217935973333321,
       "m": {
         "seconds": 30,
         "peak": 0.3617,
@@ -776,7 +764,7 @@
       "figure": "demo__18_keyboard_voice.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03337802363333273,
+      "realtime": 0.03366049166666732,
       "m": {
         "seconds": 30,
         "peak": 0.5316,
@@ -812,7 +800,7 @@
       "figure": "preset__captured_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.08894373750000001,
+      "realtime": 0.08708691666666667,
       "m": {
         "seconds": 30,
         "peak": 0.6339,
@@ -848,7 +836,7 @@
       "figure": "lesson__road_to_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.011336279166666888,
+      "realtime": 0.011441054166666192,
       "m": {
         "seconds": 30,
         "peak": 0.1654,
@@ -890,7 +878,7 @@
       "figure": "demo__01_voice_duffing.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02186347360000024,
+      "realtime": 0.021747472199999902,
       "m": {
         "seconds": 30,
         "peak": 0.3326,
@@ -932,7 +920,7 @@
       "figure": "demo__23_ring_of_two.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03822690136666642,
+      "realtime": 0.03877723056666728,
       "m": {
         "seconds": 30,
         "peak": 0.7966,
@@ -968,7 +956,7 @@
       "figure": "demo__20_leader_and_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.08756165833333314,
+      "realtime": 0.08700705136666656,
       "m": {
         "seconds": 30,
         "peak": 0.6494,
@@ -1004,7 +992,7 @@
       "figure": "demo__11_amp_envelope.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.017652480566666538,
+      "realtime": 0.017514305566666492,
       "m": {
         "seconds": 30,
         "peak": 0.6234,
@@ -1046,7 +1034,7 @@
       "figure": "preset__spindle_clock.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0308536513999997,
+      "realtime": 0.030390284733333103,
       "m": {
         "seconds": 30,
         "peak": 0.5518,
@@ -1088,7 +1076,7 @@
       "figure": "preset__tug_of_war.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.06023471250000002,
+      "realtime": 0.06018872916666684,
       "m": {
         "seconds": 30,
         "peak": 0.2422,
@@ -1124,7 +1112,7 @@
       "figure": "demo__12_filter_sweep.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.022597461100000268,
+      "realtime": 0.022571345833332937,
       "m": {
         "seconds": 30,
         "peak": 0.8215,
@@ -1166,7 +1154,7 @@
       "figure": "demo__01_voice_sprottjerk.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01913449723333324,
+      "realtime": 0.019084286100000222,
       "m": {
         "seconds": 30,
         "peak": 0.289,
@@ -1208,7 +1196,7 @@
       "figure": "preset__clockwork_polyrhythm.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.06678302220000006,
+      "realtime": 0.06544493610000003,
       "m": {
         "seconds": 30,
         "peak": 0.7438,
@@ -1244,7 +1232,7 @@
       "figure": "preset__pendulum_swing.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.025133629166666654,
+      "realtime": 0.02494026803333351,
       "m": {
         "seconds": 30,
         "peak": 0.6817,
@@ -1286,7 +1274,7 @@
       "figure": "preset__play_me.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.027829701400000097,
+      "realtime": 0.029215479166666534,
       "m": {
         "seconds": 30,
         "peak": 0.4682,
@@ -1322,7 +1310,7 @@
       "figure": "demo__17_one_orbit_three_hands.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.032863691666667,
+      "realtime": 0.03221515139999974,
       "m": {
         "seconds": 30,
         "peak": 0.7329,
@@ -1364,7 +1352,7 @@
       "figure": "demo__01_voice_lorenz.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019425644466666562,
+      "realtime": 0.019326768066666652,
       "m": {
         "seconds": 30,
         "peak": 0.3159,
@@ -1406,7 +1394,7 @@
       "figure": "preset__double_scroll_echoes.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.024171826366666576,
+      "realtime": 0.02406958613333324,
       "m": {
         "seconds": 30,
         "peak": 0.5061,
@@ -1448,7 +1436,7 @@
       "figure": "demo__01_voice_rossler.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01914656946666655,
+      "realtime": 0.019098241666667067,
       "m": {
         "seconds": 30,
         "peak": 0.2959,
@@ -1490,7 +1478,7 @@
       "figure": "demo__01_voice_moorespiegel.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02102069443333312,
+      "realtime": 0.020972672200000188,
       "m": {
         "seconds": 30,
         "peak": 0.258,
@@ -1532,7 +1520,7 @@
       "figure": "demo__13_ping_pong_echo.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02162121666666741,
+      "realtime": 0.022866679166666775,
       "m": {
         "seconds": 30,
         "peak": 0.6546,
@@ -1574,7 +1562,7 @@
       "figure": "lesson__in_tune.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019457547200000164,
+      "realtime": 0.019909943066666404,
       "m": {
         "seconds": 30,
         "peak": 0.389,
@@ -1616,7 +1604,7 @@
       "figure": "preset__melody_and_weather.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.053588233333333485,
+      "realtime": 0.053218244466666516,
       "m": {
         "seconds": 30,
         "peak": 0.5889,
@@ -1652,7 +1640,7 @@
       "figure": "preset__butterfly_sings.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04229710416666667,
+      "realtime": 0.04169698193333335,
       "m": {
         "seconds": 30,
         "peak": 0.5798,
@@ -1688,7 +1676,7 @@
       "figure": "demo__01_voice_rucklidge.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019479391666666682,
+      "realtime": 0.019590500000000368,
       "m": {
         "seconds": 30,
         "peak": 0.3318,
@@ -1730,7 +1718,7 @@
       "figure": "preset__rocking_rolls.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05206808610000007,
+      "realtime": 0.051307358333333344,
       "m": {
         "seconds": 30,
         "peak": 0.4743,
@@ -1766,7 +1754,7 @@
       "figure": "demo__16_endless_melody.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03863895693333373,
+      "realtime": 0.0384949722,
       "m": {
         "seconds": 30,
         "peak": 0.5868,
@@ -1802,7 +1790,7 @@
       "figure": "preset__dynamo_reversals.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.031234854166666628,
+      "realtime": 0.030916209700000037,
       "m": {
         "seconds": 30,
         "peak": 0.5751,
@@ -1844,7 +1832,7 @@
       "figure": "lesson__order.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.008927604166666665,
+      "realtime": 0.009181674999999813,
       "m": {
         "seconds": 30,
         "peak": 0.285,
@@ -1886,7 +1874,7 @@
       "figure": "demo__21_captured.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04015969026666717,
+      "realtime": 0.040096701400000406,
       "m": {
         "seconds": 30,
         "peak": 0.3649,
@@ -1922,7 +1910,7 @@
       "figure": "demo__01_voice_chua.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.021182325000000127,
+      "realtime": 0.02106644166666665,
       "m": {
         "seconds": 30,
         "peak": 0.2662,
@@ -1964,7 +1952,7 @@
       "figure": "demo__01_voice_aizawa.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02322889026666671,
+      "realtime": 0.0231686639000002,
       "m": {
         "seconds": 30,
         "peak": 0.3289,
@@ -2006,7 +1994,7 @@
       "figure": "preset__doubling_staircase.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.020778218066666642,
+      "realtime": 0.020755361100000057,
       "m": {
         "seconds": 30,
         "peak": 0.2261,
@@ -2048,7 +2036,7 @@
       "figure": "demo__01_voice_rikitake.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019554197233333737,
+      "realtime": 0.019546988899999996,
       "m": {
         "seconds": 30,
         "peak": 0.3298,
@@ -2090,7 +2078,7 @@
       "figure": "demo__26_who_gives_way.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05722008193333362,
+      "realtime": 0.05617025556666582,
       "m": {
         "seconds": 30,
         "peak": 0.1935,
@@ -2126,7 +2114,7 @@
       "figure": "preset__butterfly_wings.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.033790651400000024,
+      "realtime": 0.03337045696666664,
       "m": {
         "seconds": 30,
         "peak": 0.6279,
@@ -2168,7 +2156,7 @@
       "figure": "demo__25_huygens_clocks.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05786493469999987,
+      "realtime": 0.05689649723333326,
       "m": {
         "seconds": 30,
         "peak": 0.2398,
@@ -2204,7 +2192,7 @@
       "figure": "demo__05_duffing_drive.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.02062535416666651,
+      "realtime": 0.02034476803333285,
       "m": {
         "seconds": 30,
         "peak": 0.4432,
@@ -2246,7 +2234,7 @@
       "figure": "demo__19_two_become_one.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04084594863333332,
+      "realtime": 0.040849029166666634,
       "m": {
         "seconds": 30,
         "peak": 0.4164,
@@ -2282,7 +2270,7 @@
       "figure": "demo__03_lorenz_sweep_locked.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01983420136666682,
+      "realtime": 0.0195472013999999,
       "m": {
         "seconds": 30,
         "peak": 0.4363,
@@ -2324,7 +2312,7 @@
       "figure": "demo__10_control_sum.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.021158433333333233,
+      "realtime": 0.02080895136666659,
       "m": {
         "seconds": 30,
         "peak": 0.3041,
@@ -2366,7 +2354,7 @@
       "figure": "demo__09_pitch_glide.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.022034258333332644,
+      "realtime": 0.021879584699999153,
       "m": {
         "seconds": 30,
         "peak": 0.3509,
@@ -2402,7 +2390,7 @@
       "figure": "demo__02_owner_example.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03933011109999983,
+      "realtime": 0.03891563196666636,
       "m": {
         "seconds": 30,
         "peak": 0.4519,
@@ -2438,7 +2426,7 @@
       "figure": "preset__neuron_drummer.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05734136943333336,
+      "realtime": 0.056810824999999995,
       "m": {
         "seconds": 30,
         "peak": 0.8063,
@@ -2474,7 +2462,7 @@
       "figure": "demo__06_chaotic_chord.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.09495725416666634,
+      "realtime": 0.09500593056666645,
       "m": {
         "seconds": 30,
         "peak": 0.4777,
@@ -2510,7 +2498,7 @@
       "figure": "demo__03_lorenz_sweep_free.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.020218544433332864,
+      "realtime": 0.019949645833333005,
       "m": {
         "seconds": 30,
         "peak": 0.4237,
@@ -2552,7 +2540,7 @@
       "figure": "demo__22_noise_or_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.062274686099999234,
+      "realtime": 0.06222996666666683,
       "m": {
         "seconds": 30,
         "peak": 0.604,
@@ -2588,7 +2576,7 @@
       "figure": "demo__24_route_to_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.009594605566666966,
+      "realtime": 0.009578345833333637,
       "m": {
         "seconds": 30,
         "peak": 0.2618,
@@ -2630,7 +2618,7 @@
       "figure": "demo__07_twins.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03736743193333387,
+      "realtime": 0.037018754166666376,
       "m": {
         "seconds": 30,
         "peak": 0.3786,
@@ -2666,7 +2654,7 @@
       "figure": "preset__road_on_the_keys.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.015148204166666497,
+      "realtime": 0.015094624999999844,
       "m": {
         "seconds": 30,
         "peak": 0.4236,
@@ -2702,7 +2690,7 @@
       "figure": "preset__chord_on_the_route.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.038600440266666675,
+      "realtime": 0.0378488514,
       "m": {
         "seconds": 30,
         "peak": 0.4483,

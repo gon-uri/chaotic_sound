@@ -10,8 +10,12 @@ export const NOTES: Readonly<Record<string, string>> = {
     "decay and release 0.4 s and a sustain floor of 0.3: no silent stretches. Listen for " +
     "whether the two melodies are still easy to compare now that the notes are less plucked.",
   "lesson/section":
-    "One note a second (period_s 1) with a 100 ms decay to sustain 0.3: sparse by design, " +
-    "so quiet in LUFS. Its Output volume is 1.0 already.",
+    "Reworked (it was −29.5 LUFS, half silent): decay 0.63 s, sustain 0.5, release 0.4 s. " +
+    "Still one note a second with rests between, so it stays under the window by design.",
+  "lesson/neuron":
+    "Reworked (it was −40.6 LUFS: 63 ms hits at A1, 55 Hz): the drum plays A3 with " +
+    "Tonality 0.6 and a 1 s decay until the last step, which loads the Neuron Drummer. " +
+    "Listen: is one beat per burst clear, and is the roll on x still a roll?",
   "lesson/in_tune":
     "Not flagged (under 25 cents): its Lorenz voice reads about +10 cents. It is the " +
     "tonality mix, not the tuning table nor the estimator: Lorenz at A3 reads +0.7 cents " +

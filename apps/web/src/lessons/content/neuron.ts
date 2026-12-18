@@ -87,6 +87,8 @@ export const neuron: Lesson = {
       enter: [
         { do: "load" },
         { do: "set", box: "neuron", name: "threshold", value: 0.3 },
+        { do: "set", box: "drum", name: "note", value: "A1" },
+        { do: "set", box: "drum", name: "tonality", value: 0.2 },
         { do: "set", box: "kick", name: "decay", value: 0.85 },
         { do: "set", box: "kick", name: "sustain", value: 0.4 },
         { do: "set", box: "kick", name: "release", value: 0.75 },

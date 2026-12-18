@@ -1319,3 +1319,40 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     shows the note before the move.
 87. "All five systems sing" on Strange Attractor Choir became "Five systems" (there are
     nine voices now).
+88. **The final audit flagged two lesson patches as nearly inaudible**, and I fixed both.
+    The neuron lesson played 63 ms hits at A1 (55 Hz): −40.6 LUFS. Its drum now plays A3
+    with Tonality 0.6 and a 1 s decay (−20.9); the last step still loads the Neuron
+    Drummer as it is. "A section you can hear" (−29.5, half silent) got a longer decay and
+    more sustain (−21.2). Both stay under the presets' window: lessons are sparse by
+    design and are not held to it.
+
+#### Verification of the whole batch (2026-12-18, on the merged branch)
+
+- `npm run check`: clean (one lint info in an older test).
+- Engine tests: 1222 passed, 1 skipped. Web tests: 757 passed.
+- Python: 875 passed; ruff and mypy clean.
+- End-to-end: 66 passed (an earlier run, made while a dev server and agents shared the
+  machine, had one failure in the route's Range-switch test; alone it passes 3 of 3).
+- First load: 214.5 kB JS gzip (budget 300; 206.4 at the start of the batch), 14.4 kB CSS
+  (budget 16).
+- Audit: 69 patches, each rendered for 30 s. Every preset and every gallery demo sits in
+  the loudness window except the demo `15_lorenz_drummer` (excused by name).
+- Seen by me in the browser, muted: the route's face and lesson 7, the curtain, the
+  teacher's page, the booth, the neuron's exhibit, face and lesson 9, the faces of mutual
+  coupling going from "beating" to "in step" in lesson 8, Butterfly Sings playing and
+  answering the keys.
+- **Not verified**: nothing was listened to, by anyone. No real phone, MIDI keyboard,
+  screen reader or printer. A ring of three voices drawn by hand, cable by cable.
+
+#### What waits for you after batch 4
+
+1. **Listen** (`npm run web`, then `http://localhost:5174/?booth`): the booth lists the
+   69 patches, the most suspect first, with what to listen for; X exports your notes.
+   Most in need of an ear: Butterfly Sings, Clock and Trigger, Dynamo Drummer, Melody and
+   Weather, Play Me, the demos Endless Melody and Noise or Chaos, lessons 6, 7 and 9.
+2. **Words**: LOCKED became COPYING; two welcome cards are called "Butterfly …"; the
+   Spanish of the new lessons and plans.
+3. **Decisions** in this section marked *your call*, and the ADRs 0033 to 0043 (all
+   Proposed).
+4. **Then**: I act on your notes, and we merge batches 1 to 4 into `main`; the deploy is
+   your step. Batch 5 is proposed in `docs/roadmap.md`.
