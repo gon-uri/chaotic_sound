@@ -9,8 +9,9 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
 - `uv run pytest -q -m "not slow"` (fast loop) and `uv run pytest -q` (everything)
 - `uv run ruff check . && uv run ruff format --check .` and `uv run mypy`
 - `caffeinate -is uv run python scripts/build_catalog.py`: writes `../catalog/systems.json`
-  and plots to `outputs/catalog/` (about 2 minutes). Copy updated figures to
-  `../docs/figures/` when they change the conclusions.
+  and plots to `outputs/catalog/` (about 5 minutes with the routes). Copy updated figures to
+  `../docs/figures/` when they change the conclusions. `--route-only` rebuilds only the
+  routes to chaos (spec v0.9, ADR 0033) and keeps every other field.
 - `uv run python scripts/render_demos.py`: writes WAVs, spectrograms and `report.md` to
   `outputs/demos/`, and the demo patches to `../examples/patches/` (committed).
 - `uv run python scripts/export_golden.py`: writes the cross-engine vectors and the
@@ -38,6 +39,13 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
   operation-for-operation equal to `render_tuned` when ε = 0, and keep the uncoupled path
   on `render_tuned` (the skip rule) so that v0.7 renders stay bit-identical. No Python
   per-sample loops elsewhere. Kernels take preallocated arrays and do not allocate per sample.
+- **Routes to chaos** (spec v0.9 §4.2 "Range", ADR 0033). A system declares one with
+  `SystemDef.route_interval`; `analysis/route.py` finds the landmarks (section values,
+  distinct counts, bisection) and `catalog_builder.build_route` makes the `route` object
+  (`RouteTables`). The Dynamical block plays `entry.for_range(range)`, a view of the entry
+  with the route's tables and its knob table (`param_table`): never read `entry.route`
+  in the audio path. With `range = "chaos"` every render must stay bit-identical, and
+  `tests/test_catalog.py` checks that the v0.8 fields of every entry did not change.
 - **Key events** are not part of a patch: `Patch.render(events=…)` plays scripted
   `KeyEvent`s on exact frames (it splits its chunks there), and `taps=…` keeps the whole
   signal of chosen output ports in `last_taps`. `export_golden.py` stores both in the

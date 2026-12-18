@@ -24,6 +24,8 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,
     `engine.ts` (`Engine` implements `EnginePort`; atomic loads and edits, one live-edit
     path), `numeric.ts` (round half to even), `trajectory.ts` (attractor points for the UI),
+    `bifurcation.ts` (`bifurcationDiagram`: the section values per knob column, for the
+    route-to-chaos face and lessons, ADR 0033),
     `probe.ts` (live probes, ADR 0017: `Trail`, `PeakMeter`, the frame layout of a block).
 - `src/ports.ts`: `EnginePort`, the driving port (the core needs no driven ports: the catalog
   arrives as data in `load()`), and the probe layout types (`ProbeLayout`, `ProbeSlot`).
@@ -39,7 +41,8 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     audio with probes on or off, load/edit/reset, the worklet frame protocol).
   - `rules-*.test.ts`: one spec rule each (`rules-effects.test.ts`: the effect boxes;
     `rules-playing.test.ts`: Keyboard, Envelope, Chaos, Sample & hold, Quantizer and key
-    events; `rules-coupling.test.ts`: coupling, Noise and the Ring modulator).
+    events; `rules-coupling.test.ts`: coupling, Noise and the Ring modulator;
+    `rules-route.test.ts`: the `range` setting, the route view and `bifurcationDiagram`).
   - `documents.test.ts`: the shared document rules.
   - `kernels.test.ts`, `tonality.test.ts`, `diff.test.ts`, `engine.test.ts`, `dsp.test.ts`,
     `patch.test.ts`.
@@ -96,6 +99,11 @@ parameter properties.
 - **Coupling** (ADR 0026): a Dynamical box without a drive cable must stay bit-identical to
   v0.7 (the skip rule sets `couple[0]` to −1). The engine's mute skips the `sync` port: a
   muted leader keeps driving its followers.
+- **Routes to chaos** (spec v0.9, ADR 0033): the Dynamical block plays
+  `entry.forRange(range)`, a view of the catalog entry with the route's tables and a knob
+  table (`paramTable`, read with `interpInto` per chunk). Without a route, or with
+  `range = "chaos"`, `forRange` returns the entry itself and nothing in the audio path
+  changes. `range` is a setting that recreates the block (`setParam` returns `false`).
 - **Live probes** (ADR 0017) only read signals: never let them change a sample. A block
   reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
   without them is simply left out of the frames. Keep probe work behind one

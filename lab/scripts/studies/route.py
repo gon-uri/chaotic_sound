@@ -128,10 +128,16 @@ def periods() -> None:
                      "peak_centroid": "peak centroid",
                      "return_time": "return time between maxima"}[m]  # fmt: skip
             ax.plot(r.u_grid, 1200 * np.log2(v / v[0]), ".-", ms=2, lw=0.7, label=label)
+        # The orbit's true period (n loops) where it is periodic with n = 1, 2 or 4: tuning
+        # on it would drop the note by an octave at every doubling.
+        n = np.asarray(r.info["section_counts"], dtype=float)
+        true = np.where(np.isin(n, (1, 2, 4)), n * r.period_table, np.nan)
+        ax.plot(r.u_grid, 1200 * np.log2(true / r.period_table[0]), "k--", lw=0.8,
+                label="orbit period (n loops)")  # fmt: skip
         for mark in r.landmarks.values():
             for u in np.atleast_1d(mark["u"]):
                 ax.axvline(float(u), color="0.6", lw=0.5, ls=":")
-        ax.set_ylim(-300, 1500)
+        ax.set_ylim(-300, 2700)
         ax.set_title(get_system(name).display_name, fontsize=9)
         ax.set_xlabel("knob u (route)")
         ax.set_ylabel("period vs knob 0 (cents)")
@@ -294,7 +300,7 @@ def attractor_strip() -> None:
     s = get_system("rossler")
     fig, axes = plt.subplots(1, 4, figsize=(12, 3))
     for ax, (u, label) in zip(axes, ((0.125, "period 1"), (0.375, "period 2"),
-                                     (0.5625, "period 4"), (0.9, "chaos")), strict=True):  # fmt: skip
+                                     (0.5625, "period 4"), (0.97, "chaos")), strict=True):  # fmt: skip
         p = s.params_array(c=float(v.param_value(u)))
         loop = float(v.period(u))
         tr, x = trajectory(s, p, v.initial_condition, dt=loop / 64, n_samples=64 * 200,

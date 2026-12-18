@@ -968,9 +968,10 @@ orbit's period first doubles, doubles again and again, where chaos sets in (the 
 cascade), and the period-3 window past it; the face and the lessons label the route with
 them. Engines read only `u_grid`, `p`, `u_default`, `period`, `observables`, `h_max`,
 `bounds` and `initial_condition` (§4.2 "Range"). How the route is found:
-`math/tuning.md` §9. Engines read
-them from there and never hard-code them. The current catalog (details in `math/tuning.md` §4,
-ADR 0012):
+`math/tuning.md` §9.
+
+Engines read all these values from the catalog and never hard-code them. The current
+catalog (details in `math/tuning.md` §4, ADR 0012):
 
 | System | State | Modulated parameter | Knob range | Default (dysts value) | Heard by default | Tuned by | Coupled by default |
 |---|---|---|---|---|---|---|---|
@@ -989,9 +990,9 @@ parameter at the landmarks.
 
 | System | Route (knob 0 → 1) | 1st doubling (u 0.25) | 2nd (u 0.5) | 3rd (u 0.625) | Chaos (u 0.75) | Period-3 window |
 |---|---|---|---|---|---|---|
-| Rössler | c: 2.5 → 5.7 | 2.8328 | 3.8378 | 4.1251 | 4.2060 | 5.1851–5.3797 |
-| Chua | α: 12.6 → 14.05 | 13.141 | 13.579 | 13.669 | 13.709 | 13.9168–13.9201 |
-| Sprott's jerk | μ: 2.16 → 2.0265 (downward) | 2.1259 | 2.0713 | 2.0606 | 2.0574 | 2.03005–2.02909 |
+| Rössler | c: 2.5 → 5.7 | 2.8328 | 3.8383 | 4.1281 | 4.2058 | 5.1850–5.3797 (u 0.851–0.899) |
+| Chua | α: 12.6 → 14.05 | 13.1415 | 13.5789 | 13.6695 | 13.7159 | 13.9168–13.9201 (u 0.851–0.899) |
+| Sprott's jerk | μ: 2.16 → 2.0265 (downward) | 2.1259 | 2.0713 | 2.0606 | 2.0574 | 2.03005–2.02909 (u 0.851–0.899) |
 
 The others have no route: Lorenz's cascade at ρ ≈ 214–314 starts with a symmetry-breaking
 bifurcation and has mirror twins, Duffing's lies in one of two mirror wells, and Rikitake,
