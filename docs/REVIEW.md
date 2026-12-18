@@ -1,6 +1,7 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-10-26, after the owner's third round of answers (section A3).
+- Last updated: 2026-12-18: section G, the improvement push (batch 1 in progress).
+- Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
   strike freely.
@@ -250,3 +251,36 @@ from.
 - Thomas's page is archived in `docs/systems/archive/`.
 - Each page's remaining doubts are in the agents' reports, summarized here when final.
   Everything needs your review before publishing.
+
+## G. Improvement push (2026-12-18)
+
+The owner asked for a push on design, content, functionality and technique, working
+independently and boldly. The evaluation and the ordered plan are in `roadmap.md`
+("Improvement plan"). Work happens on the branch `improve/batch-1`.
+
+### G1. Foundation (done; choices to check)
+
+1. **Visual identity** (`docs/design/visual-identity.md`): a laboratory instrument from the
+   years chaos was discovered. Only signals glow; colour means signal type (audio warm,
+   control cool). Three themes to judge in use: **Phosphor** (default, "early electronic"),
+   **Neon** ("cyberpunk") and **Paper** (light, a chart recorder). *To decide: the default
+   theme, and whether to keep all three.*
+2. **Typefaces**, bundled with the app so no font service is called: Michroma (panel
+   lettering), IBM Plex Mono (labels and numbers), IBM Plex Sans (reading). All under the
+   SIL Open Font License.
+3. **Live-data contract** (`apps/web/src/audio/probes.ts`): the engine publishes what each
+   box is doing about 30 times a second; displays read it while drawing, outside React.
+4. **A master analyser and a `?mute` flag** in the audio bridge. `?mute` in the address
+   keeps the engine running but silences the speakers, for tests and unattended checks.
+5. **Ideas judged** (roadmap, "Verdict on the ideas recorded below"): two dropped for now
+   (per-system resolution, tuning by unstable periodic orbits), two parked (the Harmonizer
+   box, one symbolic source for the systems). *Say so if you disagree.*
+
+### G2. Batch 1 (four agents; results will be added here when merged)
+
+| Agent | Work | ADR |
+|---|---|---|
+| A | Engine probe, worklet streaming, live-data store | 0017 |
+| D | Filter, delay and reverb boxes in both engines | 0018 |
+| B | Instrument UI: knobs, live screens, cables, themes | 0019 |
+| C | Learn-more exhibit and the Atlas | 0020 |
