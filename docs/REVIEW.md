@@ -942,3 +942,29 @@ or MIDI device was used.**
 4. Sprott's jerk: keep it with its warning, or drop it.
 5. Historical photographs: still on hold until you say yes.
 6. Merging `improve/batch-3` into `main`, and the deploy.
+
+### G5. Batch 4 (in progress; branch `improve/batch-4`, which contains batches 1 to 3)
+
+The cut into agents is in `docs/roadmap.md` ("Batch 4"). Decisions I took before sending
+the agents (each is easy to undo while the batch is open):
+
+1. **The route to chaos is a setting of the voice, not a wider knob.** A Dynamical box
+   gets a `range` setting: `chaos` (today's range, the default) or `route` (from a simple
+   loop, through period doubling, into chaos). Reason: widening the knob would change the
+   sound of every existing patch. Old patches must render bit-identically (ADR 0033).
+2. **Only systems with a clean cascade get a route.** Rössler must; the others are decided
+   by a study. On a system without one, `route` should behave as `chaos`, so that changing
+   a box's system never makes a patch invalid.
+3. **The listening pass stays yours, but an agent prepares it**: every preset, lesson and
+   demo is rendered and measured (level, clipping, silence, pitch, clicks), levels are
+   evened out, and a developer page (`?booth`) lets you go through all of them with a
+   verdict and a note each (ADR 0036).
+4. **The neuron starts as a study only.** It joins the catalog in this batch only if the
+   study finds a tuning method for two time scales (ADR 0038).
+5. **Mutual coupling comes after the route**, because both change the Dynamical box and
+   the golden vectors: one engine agent at a time.
+6. **History gets sources**: an agent checks every historical statement on the nine system
+   pages against the literature, and a page may no longer carry a "needs checking" mark
+   (ADR 0037). It may only cite what it opened.
+7. **A teacher's page and a curtain** ("hide the wiring": the boxes become A, B, C… while
+   the patch plays) for the guessing lesson and for classes (ADR 0035).
