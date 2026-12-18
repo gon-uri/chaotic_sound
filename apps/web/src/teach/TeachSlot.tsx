@@ -18,8 +18,7 @@ import { create } from "zustand";
 import { lessonMeta } from "../lessons/catalog.ts";
 import { ls } from "../lessons/strings.ts";
 import { MenuItem, MenuSeparator } from "../ui/Menu.tsx";
-import { useCurtainStore } from "./curtain.ts";
-import "./curtain.css";
+import { curtainView, useCurtainStore } from "./curtain.ts";
 
 interface TeachState {
   open: boolean;
@@ -64,7 +63,7 @@ export function TeachSlot(): ReactNode {
       {open && (
         <Suspense
           fallback={
-            <div className="teach-loading" role="status">
+            <div className="lesson-loading" role="status">
               {ls.loading}
             </div>
           }
@@ -76,25 +75,11 @@ export function TeachSlot(): ReactNode {
   );
 }
 
-/** While the curtain is down: what it means, and the button that lifts it (the reveal). */
+/** While the curtain is down: its bar (from the covers' chunk, once it has arrived). */
 function CurtainBar(): ReactNode {
-  const phase = useCurtainStore((s) => s.phase);
-  if (phase !== "down") return null;
-  return (
-    <div className="curtain-bar">
-      <span className="curtain-bar-mark" aria-hidden="true">
-        ▤
-      </span>
-      <span className="curtain-bar-text">{ls.curtainBar}</span>
-      <button
-        type="button"
-        className="curtain-bar-lift"
-        onClick={() => useCurtainStore.getState().lift()}
-      >
-        {ls.curtainLiftButton}
-      </button>
-    </div>
-  );
+  const shown = useCurtainStore((s) => s.phase === "down" && s.ready);
+  const View = curtainView;
+  return shown && View ? <View.CurtainBar /> : null;
 }
 
 /**

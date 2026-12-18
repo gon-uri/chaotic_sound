@@ -25,7 +25,7 @@ import { linearScale, logScale } from "../ui/knobMath.ts";
 import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
 import { WaveScreen } from "../ui/screens/WaveScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
-import { CurtainNode } from "./CurtainCover.tsx";
+import { CurtainNode } from "./CurtainNode.tsx";
 import { DynamicalBox } from "./DynamicalBox.tsx";
 import { DelayBox, FilterBox, ReverbBox } from "./EffectBoxes.tsx";
 

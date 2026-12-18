@@ -4,8 +4,10 @@
  * letter (A, B, C…) and no cable is drawn. A class can then play "which is which?" by ear.
  *
  * This file is part of the editor's first load (the canvas reads it), so it stays small: a
- * tiny Zustand store and one pure function. The covers are drawn by nodes/CurtainCover.tsx,
- * the bar that lifts the curtain by teach/TeachSlot.tsx.
+ * tiny Zustand store and one pure function. The covers, the bar that lifts the curtain and
+ * their styles are in teach/CurtainView.tsx, a lazy chunk fetched the first time the curtain
+ * drops. Dropping does not wait for it: the phase changes at once (so a lesson never shows
+ * its real boxes, not even for a moment), and the covers stay blank until it arrives.
  *
  * The curtain is a view, not an edit: it is not saved with the patch and not an undo step.
  * It stays down when another patch is loaded (a teacher can pick a preset behind it), lifts
@@ -31,6 +33,8 @@ export interface CurtainState {
   pins: Readonly<Record<string, string>>;
   /** What a screen reader was last told ("The curtain is down…"); read by a live region. */
   said: "" | "dropped" | "lifted";
+  /** Has the covers' chunk (CurtainView.tsx) arrived? */
+  ready: boolean;
   drop: (pins?: Readonly<Record<string, string>>) => void;
   /** Lift it; `animate` false (reduced motion, leaving a lesson) shows the boxes at once. */
   lift: (animate?: boolean) => void;
@@ -38,12 +42,25 @@ export interface CurtainState {
 
 let liftTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** The covers' module, once fetched (`typeof import(...)`: the type of that module). */
+export let curtainView: typeof import("./CurtainView.tsx") | null = null;
+
+function loadView(): void {
+  if (curtainView !== null) return;
+  void import("./CurtainView.tsx").then((m) => {
+    curtainView = m;
+    useCurtainStore.setState({ ready: true });
+  });
+}
+
 export const useCurtainStore = create<CurtainState>((set, get) => ({
   phase: "up",
   pins: {},
   said: "",
+  ready: false,
   drop: (pins = {}) => {
     clearTimeout(liftTimer);
+    loadView();
     set({ phase: "down", pins, said: "dropped" });
   },
   lift: (animate = true) => {
