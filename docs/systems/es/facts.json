@@ -1,0 +1,347 @@
+{
+  "about": "Palabras en español para docs/systems/facts.json (ADR 0030); las listas van por posición; los números, las referencias y los ajustes salen del archivo inglés.",
+  "systems": {
+    "lorenz": {
+      "who": "Edward N. Lorenz",
+      "field": "Meteorología",
+      "summary": "Tres ecuaciones breves para una capa de fluido calentada. Con calor suficiente, el rollo de convección nunca se asienta: cambia de sentido en momentos imprevisibles. Lorenz mostró que cambios ínfimos en el inicio crecen hasta arruinar un pronóstico.",
+      "numbers": [
+        {
+          "label": "mayor exponente de Lyapunov en ρ = 28, por unidad de tiempo"
+        },
+        {
+          "label": "dimensión de Kaplan–Yorke: algo más que una superficie"
+        },
+        {
+          "label": "ρ por encima del cual el caos es el único atractor (Hopf subcrítica)"
+        },
+        {
+          "label": "los volúmenes se reducen cerca de un millón de veces por unidad de tiempo"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "El ρ = 28 de Lorenz",
+          "text": "Salta al valor del artículo de 1963, cerca del extremo inferior de la perilla (hacia 0.07). El atractor es más pequeño: los centros de las alas están en z = ρ − 1."
+        },
+        {
+          "label": "Detente en una ventana periódica",
+          "text": "En ρ ≈ 58.70 el movimiento se asienta en un lazo que se repite exactamente tras varias vueltas. La ventana mide solo 0.02 de ancho (58.69–58.71, comprobaciones puntuales para esta página; Hao y sus colaboradores dan 58.700–58.715). Tonalidad baja a 0 para que oigas la variable en bruto.",
+          "prediction": "el sonido salta a un tono estable con subarmónicos por debajo de la nota."
+        },
+        {
+          "label": "Desactiva Nota fija y barre",
+          "text": "Con Nota fija desactivada, la escala de tiempo se queda en el período del valor predeterminado. Un barrido de ρ de abajo arriba sube entonces la altura unos 11 semitonos, desde 7.2 por debajo hasta 3.6 por encima."
+        },
+        {
+          "label": "Escucha x",
+          "text": "x lleva los saltos al azar entre las alas. Su pico espectral es débil (prominencia 0.01–0.09, frente a 0.30–0.52 de z).",
+          "prediction": "una textura retumbante, de altura apenas definida, cuya polaridad se invierte en momentos al azar."
+        }
+      ]
+    },
+    "rossler": {
+      "who": "Otto E. Rössler",
+      "field": "Química (modelo abstracto)",
+      "summary": "Una receta mínima para el caos, con un solo término no lineal: lenta espiral hacia fuera, subida brusca, caída al centro. Cada vuelta dura casi lo mismo: es el sistema de altura más definida de la app.",
+      "numbers": [
+        {
+          "label": "mayor exponente de Lyapunov en c = 5.7, por unidad de tiempo"
+        },
+        {
+          "label": "dimensión de Kaplan–Yorke: casi una superficie"
+        },
+        {
+          "label": "cuánto cambia la duración de una vuelta a lo largo de toda la perilla"
+        },
+        {
+          "label": "c de la primera duplicación de período (demostración asistida por computadora)"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "El c = 5.7 de Rössler",
+          "text": "Salta al valor de la carta de 1976, hacia 0.32 en la perilla."
+        },
+        {
+          "label": "La ventana de período 3",
+          "text": "Para c ≈ 5.20–5.49 el movimiento se repite cada 3 vueltas (y se duplica a 6 y 12 hacia la parte alta de la ventana). Tonalidad baja a 0.",
+          "prediction": "la respiración irregular cesa y se suma una línea débil una quinta por debajo de la nota (2f₀/3)."
+        },
+        {
+          "label": "La ventana de período 4",
+          "text": "Justo por encima del valor predeterminado, c ≈ 6.67–6.78, el movimiento se repite cada 4 vueltas. La línea nueva más fuerte, 3f₀/4, lleva cerca de un cuarto de la potencia de la nota. Tonalidad baja a 0.",
+          "prediction": "un tono estable con una línea una cuarta por debajo de la nota."
+        },
+        {
+          "label": "Desactiva Nota fija y barre",
+          "text": "Sin Nota fija, la nota deriva como mucho desde unos 16 cents por debajo hasta 43 cents por encima a lo largo de toda la perilla.",
+          "prediction": "la perilla cambia el color y la aspereza del sonido, apenas su altura."
+        }
+      ]
+    },
+    "chua": {
+      "who": "Leon O. Chua",
+      "field": "Electrónica",
+      "summary": "Cinco componentes electrónicos, esbozados en servilletas una noche de 1983 para que un circuito se comportara de forma caótica. Su atractor de doble espiral se vio luego en simulación, en una placa de pruebas y en una demostración matemática.",
+      "numbers": [
+        {
+          "label": "mayor exponente de Lyapunov en el valor predeterminado, por unidad de tiempo"
+        },
+        {
+          "label": "dimensión de Kaplan–Yorke (en α = 15.6)"
+        },
+        {
+          "label": "α en el que dos espirales simples se funden en la doble espiral"
+        },
+        {
+          "label": "α por encima del cual las órbitas se escapan al infinito en este modelo de tres segmentos"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Una sola espiral",
+          "text": "Por debajo de α ≈ 14.43 los saltos cesan: la órbita gira en torno a una de dos espirales simples, cada una imagen especular de la otra.",
+          "prediction": "un zumbido más estable y más tonal."
+        },
+        {
+          "label": "La ventana periódica más ancha",
+          "text": "En α ≈ 16.83–16.93, cerca del 2% del recorrido de la perilla, el movimiento se repite exactamente. Tonalidad baja a 0.",
+          "prediction": "el zumbido se aclara en un tono armónico estable."
+        },
+        {
+          "label": "Escucha x",
+          "text": "x salta entre cerca de +1.5 y −1.5 en cada salto entre las espirales. Su pico espectral es débil (prominencia cercana a 0.2 en el valor predeterminado).",
+          "prediction": "un gruñido: un zumbido más saltos al azar, como de onda cuadrada."
+        }
+      ]
+    },
+    "rikitake": {
+      "who": "Tsuneji Rikitake",
+      "field": "Geofísica",
+      "summary": "Dos discos de cobre que giran, cada uno alimentando el imán del otro: una caricatura de mesa del núcleo terrestre. Las corrientes oscilan en torno a una polaridad y pasan a la otra en momentos prácticamente impredecibles.",
+      "numbers": [
+        {
+          "label": "oscilaciones durante las que el campo mantiene su signo, en promedio, en el valor predeterminado"
+        },
+        {
+          "label": "mayor exponente de Lyapunov en el valor predeterminado, por unidad de tiempo"
+        },
+        {
+          "label": "años desde la última inversión de la Tierra (fecha habitual)"
+        },
+        {
+          "label": "z en los equilibrios para μ = 1: la razón áurea"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Oye cómo se invierte el campo",
+          "text": "x es una corriente: su signo es la polaridad del campo. En el valor predeterminado mantiene su signo 2.5 oscilaciones en promedio; el tramo más largo en cuatro corridas largas fue de 37.",
+          "prediction": "una textura de altura apenas definida que invierte su polaridad cada pocas oscilaciones."
+        },
+        {
+          "label": "Una inversión por oscilación",
+          "text": "Cerca del extremo inferior de la perilla, x se invierte en casi cada oscilación, así que se repite con el doble del período de z.",
+          "prediction": "x adquiere una altura definida, una octava por debajo de la nota."
+        },
+        {
+          "label": "El caos más fuerte",
+          "text": "Hacia μ ≈ 0.7–0.8 el exponente de Lyapunov alcanza 0.14–0.15 por unidad de tiempo, en una meseta amplia. Suelta allí los gemelos."
+        },
+        {
+          "label": "Desactiva Nota fija y barre",
+          "text": "Sin Nota fija, la altura queda 6.4 semitonos por encima en el extremo inferior de la perilla y 4.3 por debajo en el superior."
+        }
+      ]
+    },
+    "duffing": {
+      "who": "Georg Duffing",
+      "field": "Ingeniería mecánica",
+      "summary": "Un resorte con dos posiciones de reposo, sacudido a pulso constante: no pierde el pulso, pero sus saltos entre ambas nunca se repiten. Duffing estudió resortes no lineales en 1918; Holmes popularizó esta forma de dos pozos en 1979.",
+      "numbers": [
+        {
+          "label": "período del forzamiento 2π/ω: exacto, así que este módulo se afina con exactitud"
+        },
+        {
+          "label": "mayor exponente de Lyapunov en el valor predeterminado, por unidad de tiempo"
+        },
+        {
+          "label": "estimación de Melnikov del forzamiento en el que empieza la maraña"
+        },
+        {
+          "label": "área que se conserva en cada ciclo del forzamiento (disipación)"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Una ventana de período 5",
+          "text": "En γ ≈ 0.4641–0.4648 el movimiento se repite cada 5 ciclos del forzamiento. La nota sigue siendo la línea más fuerte de y, seguida de 3f₀/5 y f₀/5. Tonalidad baja a 0.",
+          "prediction": "el siseo se aclara en un tono estable y zumbón, con subarmónicos bajo la nota."
+        },
+        {
+          "label": "La ventana de período 3",
+          "text": "En γ ≈ 0.5000–0.5002 más de la mitad de la potencia de y pasa a f₀/3. La órbita solo se alcanza tras un transitorio caótico que puede durar miles de ciclos del forzamiento. Tonalidad baja a 0.",
+          "prediction": "la altura parece bajar una octava y una quinta, al cabo de un rato."
+        },
+        {
+          "label": "Escucha x",
+          "text": "x es el desplazamiento: salta entre los dos pozos, y los subarmónicos dominan su espectro.",
+          "prediction": "un subgrave irregular y a tirones, con una altura apenas perceptible."
+        }
+      ]
+    },
+    "moorespiegel": {
+      "who": "Derek W. Moore y Edward A. Spiegel",
+      "field": "Astrofísica",
+      "summary": "Una parcela de gas caliente en una estrella sube y baja, ganando y perdiendo calor a su paso. Una de las primeras ecuaciones de las que se supo que oscilan para siempre sin repetirse.",
+      "numbers": [
+        {
+          "label": "año en que Moore y Spiegel publicaron el oscilador"
+        },
+        {
+          "label": "cents que se movería la altura a lo largo de la perilla sin Nota fija"
+        },
+        {
+          "label": "mayor exponente de Lyapunov en el valor predeterminado, por oscilación"
+        },
+        {
+          "label": "pasos de integración por muestra en A4, el máximo del catálogo"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Escucha la elevación de la parcela",
+          "text": "x es la elevación de la parcela. Su oscilación tiene una altura bien definida; el caos se nota como un vaivén lento de la forma y del volumen.",
+          "prediction": "un tono estable y de altura definida que varía un poco de una oscilación a otra."
+        },
+        {
+          "label": "Ve al valor de dysts",
+          "text": "a = 10 es el valor que usa dysts. Aquí la oscilación es más lenta: la nota baja unos 3.2 semitonos si Nota fija está desactivada."
+        },
+        {
+          "label": "El caos más fuerte",
+          "text": "Cerca de a ≈ 18.3 el exponente de Lyapunov es máximo, 0.28 por unidad de tiempo. Suelta allí los gemelos."
+        },
+        {
+          "label": "Desactiva Nota fija y barre",
+          "text": "Sin Nota fija, la nota queda unos 6 semitonos por debajo en el extremo inferior de la perilla y 2.7 por encima en el superior."
+        }
+      ]
+    },
+    "aizawa": {
+      "who": "Yoji Aizawa; William F. Langford",
+      "field": "Teoría de bifurcaciones",
+      "summary": "Un punto gira alrededor de un eje vertical a un ritmo perfectamente constante mientras su radio y su elevación crecen y se desploman caóticamente: una altura exacta con un volumen que respira sin control.",
+      "numbers": [
+        {
+          "label": "el período en cualquier posición de la perilla: exactamente 1.7952"
+        },
+        {
+          "label": "cents de error de afinación, el sistema más preciso del catálogo"
+        },
+        {
+          "label": "dispersión de los picos de x respecto a su media: crecidas fuertes"
+        },
+        {
+          "label": "Ruelle y Takens: unas pocas frecuencias suelen desembocar en caos"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Oye las crecidas",
+          "text": "x es la sombra del punto que gira. Su altura no puede moverse, pero su volumen sube y se desploma de forma irregular.",
+          "prediction": "una altura fija con crecidas de volumen fuertes e irregulares."
+        },
+        {
+          "label": "Escucha la elevación",
+          "text": "z es la elevación del punto, la parte caótica. Se mueve más despacio y con más aspereza que x."
+        },
+        {
+          "label": "Encuentra la ventana ancha",
+          "text": "Entre e ≈ 0.221 y 0.240 la elevación se repite: las crecidas se vuelven un patrón regular."
+        },
+        {
+          "label": "Barre sin Nota fija",
+          "text": "El período no depende de e, así que incluso sin Nota fija la nota nunca se mueve."
+        }
+      ]
+    },
+    "rucklidge": {
+      "who": "Alastair M. Rucklidge",
+      "field": "Dinámica de fluidos",
+      "summary": "Una convección que se disputan dos efectos: el calor impulsa los rollos y un campo magnético o la sal se resisten. Los rollos se balancean e invierten su sentido de giro al azar.",
+      "numbers": [
+        {
+          "label": "valor de b en el que los rollos estacionarios empiezan a oscilar (una bifurcación de Hopf)"
+        },
+        {
+          "label": "de la perilla es caótico: no hay ventanas periódicas"
+        },
+        {
+          "label": "mayor exponente de Lyapunov por balanceo en el valor predeterminado"
+        },
+        {
+          "label": "balanceos durante los que los rollos siguen girando en el mismo sentido, en promedio"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "Oye cómo se invierten los rollos",
+          "text": "y es la intensidad y el sentido del vuelco. Su signo se invierte cada uno o dos balanceos, al azar.",
+          "prediction": "un sonido áspero, de altura apenas definida, que no deja de invertirse."
+        },
+        {
+          "label": "El pulso regular",
+          "text": "z sube y baja una vez por balanceo sea cual sea el sentido de giro de los rollos: la voz afinada del sistema."
+        },
+        {
+          "label": "Ve al valor de dysts",
+          "text": "b = 6.7 es el valor que usa dysts, un poco por encima del predeterminado."
+        },
+        {
+          "label": "Desactiva Nota fija y barre",
+          "text": "Sin Nota fija, la nota queda 4.8 semitonos por debajo en el extremo inferior de la perilla y 2.5 por encima en el superior."
+        }
+      ]
+    },
+    "sprottjerk": {
+      "who": "J. C. Sprott",
+      "field": "Búsqueda por computadora",
+      "summary": "La respuesta a un acertijo: la ecuación jerk caótica más sencilla, con cinco términos y uno solo al cuadrado. Es caótica solo en una franja estrechísima de su único parámetro.",
+      "numbers": [
+        {
+          "label": "términos de la ecuación, uno de ellos no lineal"
+        },
+        {
+          "label": "ancho de la franja caótica que abarca la perilla"
+        },
+        {
+          "label": "prominencia de x: la voz de altura más definida del catálogo"
+        },
+        {
+          "label": "valor de μ por debajo del cual las órbitas se escapan al infinito"
+        }
+      ],
+      "experiments": [
+        {
+          "label": "El tono más puro",
+          "text": "x, la posición, tiene el pico espectral más nítido de todas las voces del catálogo: el caos se nota solo como un vaivén lento y suave.",
+          "prediction": "un tono casi puro y estable."
+        },
+        {
+          "label": "Oye la aceleración",
+          "text": "z es la aceleración, la más brusca de las tres: la misma altura, más filo."
+        },
+        {
+          "label": "Cerca del borde",
+          "text": "En el extremo inferior de la perilla el sistema está cerca de la crisis en la que desaparece el atractor. Suelta allí los gemelos."
+        },
+        {
+          "label": "Una ventana periódica",
+          "text": "Hacia μ ≈ 2.029 el movimiento se repite: el vaivén se detiene."
+        }
+      ]
+    }
+  }
+}
