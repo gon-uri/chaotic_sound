@@ -5,7 +5,7 @@
 
 import { BLOCK_SPECS, type BlockType, type ParamSpec } from "@chaotic-sound/engine";
 import type { NodeProps, NodeTypes } from "@xyflow/react";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { ExportButton } from "../editor/ExportButton.tsx";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { labelOf, t } from "../strings.ts";
@@ -299,6 +299,34 @@ export function GenericBox({ id, data, selected }: BoxProps): ReactNode {
 /** Dev only: `?genericfaces` in the address shows every box with the generic face. */
 const GENERIC_ONLY = new URLSearchParams(globalThis.location?.search ?? "").has("genericfaces");
 
+/**
+ * The playing boxes' faces load in their own chunk (nodes/playingFaces.tsx). `lazy` is
+ * React's way to render a component whose code arrives later; until it does, `Suspense`
+ * shows the generic face in its place (a few milliseconds, once). The chunk is fetched as
+ * soon as the browser is idle, so it is usually there before anyone adds such a box.
+ */
+const loadPlayingFaces = () => import("./playingFaces.tsx");
+type PlayingFace = keyof Awaited<ReturnType<typeof loadPlayingFaces>>;
+
+// Called once per box type when this module loads (never during a render), so each face
+// keeps one identity and React never remounts it: the lint rule's worry does not apply.
+function lazyFace(name: PlayingFace): (p: BoxProps) => ReactNode {
+  const Face = lazy(() => loadPlayingFaces().then((m) => ({ default: m[name] })));
+  // biome-ignore lint/correctness/noComponentHookFactories: called only at module load
+  return function LazyFace(p: BoxProps): ReactNode {
+    return (
+      <Suspense fallback={<GenericBox {...p} />}>
+        <Face {...p} />
+      </Suspense>
+    );
+  };
+}
+
+if (typeof window !== "undefined") {
+  const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 200));
+  idle(() => void loadPlayingFaces());
+}
+
 const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   dynamical: DynamicalBox,
   modulator: ModulatorBox,
@@ -308,6 +336,11 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   filter: FilterBox,
   delay: DelayBox,
   reverb: ReverbBox,
+  keyboard: lazyFace("KeyboardBox"),
+  envelope: lazyFace("EnvelopeBox"),
+  chaos: lazyFace("ChaosBox"),
+  sample_hold: lazyFace("SampleHoldBox"),
+  quantizer: lazyFace("QuantizerBox"),
 };
 
 /**

@@ -24,7 +24,7 @@ const UNIT = linearScale(0, 1);
 const CENTS = linearScale(-100, 100, 1);
 
 /** Greek letters for the parameter each system's knob moves. */
-const PARAM_SYMBOLS: Readonly<Record<string, string>> = {
+export const PARAM_SYMBOLS: Readonly<Record<string, string>> = {
   rho: "ρ",
   c: "c",
   alpha: "α",

@@ -12,9 +12,12 @@
 .knob[data-signal="audio"] {
   --live: var(--audio);
 }
-.knob-focus {
+.knob-dialbox {
   position: relative;
   flex: none;
+  line-height: 0;
+}
+.knob-focus {
   line-height: 0;
   border-radius: 50%;
 }

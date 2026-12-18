@@ -188,43 +188,47 @@ export function Knob(props: KnobProps): ReactNode {
       className={`knob nodrag nowheel${driven ? " driven" : ""}`}
       data-signal={live?.signal}
     >
-      {/* role="slider" + aria-value* make the knob a slider for screen readers. */}
-      <div
-        className="knob-focus"
-        role="slider"
-        tabIndex={0}
-        aria-labelledby={labelId}
-        aria-valuemin={scale.min}
-        aria-valuemax={scale.max}
-        aria-valuenow={value}
-        aria-valuetext={valueText}
-        onKeyDown={onKeyDown}
-      >
-        <svg
-          className="knob-dial"
-          viewBox="0 0 44 44"
-          width={size}
-          height={size}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onDoubleClick={() => props.onReset()}
-          aria-hidden="true"
+      {/* The dial and its ticks. The ticks are buttons of their own, so they sit beside the
+          slider element, not inside it (a button inside a slider confuses screen readers). */}
+      <div className="knob-dialbox">
+        {/* role="slider" + aria-value* make the knob a slider for screen readers. */}
+        <div
+          className="knob-focus"
+          role="slider"
+          tabIndex={0}
+          aria-labelledby={labelId}
+          aria-valuemin={scale.min}
+          aria-valuemax={scale.max}
+          aria-valuenow={value}
+          aria-valuetext={valueText}
+          onKeyDown={onKeyDown}
         >
-          <path className="knob-track" d={arcPath(c, c, R_ARC, 0, 1)} />
-          <path className="knob-arc" d={arcPath(c, c, R_ARC, props.bipolar ? 0.5 : 0, n)} />
-          <path ref={liveGlowRef} className="knob-live-glow" d="" />
-          <path ref={liveArcRef} className="knob-live" d="" />
-          <circle className="knob-body" cx={c} cy={c} r={R_BODY} />
-          <line
-            className="knob-pointer"
-            x1={pointerIn[0]}
-            y1={pointerIn[1]}
-            x2={pointer[0]}
-            y2={pointer[1]}
-          />
-        </svg>
+          <svg
+            className="knob-dial"
+            viewBox="0 0 44 44"
+            width={size}
+            height={size}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onDoubleClick={() => props.onReset()}
+            aria-hidden="true"
+          >
+            <path className="knob-track" d={arcPath(c, c, R_ARC, 0, 1)} />
+            <path className="knob-arc" d={arcPath(c, c, R_ARC, props.bipolar ? 0.5 : 0, n)} />
+            <path ref={liveGlowRef} className="knob-live-glow" d="" />
+            <path ref={liveArcRef} className="knob-live" d="" />
+            <circle className="knob-body" cx={c} cy={c} r={R_BODY} />
+            <line
+              className="knob-pointer"
+              x1={pointerIn[0]}
+              y1={pointerIn[1]}
+              x2={pointer[0]}
+              y2={pointer[1]}
+            />
+          </svg>
+        </div>
         {props.ticks?.map((tick) => {
           const tn = scale.toNorm(tick.value);
           if (tn <= 0 || tn >= 1) return null;

@@ -50,7 +50,7 @@ import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
-import { t } from "./strings.ts";
+import { boxName, t } from "./strings.ts";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
 function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
@@ -127,6 +127,8 @@ export function Canvas(): ReactNode {
       return {
         id: block.id,
         type: `box_${block.type}`, // prefixed: React Flow has built-in 'input'/'output' types
+        // React Flow wraps each box in a focusable group: name it ("Chaos box chaos1").
+        ariaLabel: t.boxLabel(boxName(block.type), block.id),
         position: positions.get(block.id)!,
         data: entry.data,
         selected: selected.has(block.id),

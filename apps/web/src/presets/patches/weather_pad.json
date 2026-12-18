@@ -1,0 +1,122 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "orbit",
+      "type": "chaos",
+      "params": {
+        "system": "chua",
+        "period_s": 10.0
+      }
+    },
+    {
+      "id": "low",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "A2",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "fifth",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "E3",
+        "cents": 6,
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "top",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A3",
+        "amp": 0.6,
+        "tonality": 0.6
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.55
+      }
+    },
+    {
+      "id": "tone",
+      "type": "filter",
+      "params": {
+        "resonance": 0.5
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "feedback": 0.55,
+        "mix": 0.35
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "decay": 0.65,
+        "mix": 0.4
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.75
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "orbit.x",
+      "to": "tone.cutoff"
+    },
+    {
+      "from": "orbit.y",
+      "to": "echo.time"
+    },
+    {
+      "from": "orbit.z",
+      "to": "low.param"
+    },
+    {
+      "from": "low.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "fifth.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "top.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "tone.in"
+    },
+    {
+      "from": "tone.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
  * the focus inside, and the focus returns to where it was when the overlay closes.
  */
 
+import { defaultParam } from "@chaotic-sound/engine";
 import "katex/dist/katex.min.css";
 import "./learn.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -27,7 +28,13 @@ export function LearnMore(): ReactNode {
   const atlasOpen = useUiStore((s) => s.atlasOpen);
   const blockSystem = usePatchStore((s) => {
     const b = blockId ? s.doc.blocks.find((x) => x.id === blockId) : undefined;
-    return b ? ((b.params?.system as string | undefined) ?? "rossler") : null;
+    // A box without a `system` param plays its type's default (Rössler for a Dynamical box,
+    // Lorenz for a Chaos box).
+    return b
+      ? ((b.params?.system as string | undefined) ??
+          (defaultParam(b.type, "system") as string | undefined) ??
+          "rossler")
+      : null;
   });
   const tokens = useTokens();
   const reduced = useReducedMotion();

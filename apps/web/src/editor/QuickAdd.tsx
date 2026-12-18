@@ -55,7 +55,11 @@ function PalettePanel(): ReactNode {
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const [pos, setPos] = useState({ left: palette.screen.x, top: palette.screen.y });
+  // Either `top` (the panel hangs below the point) or `bottom` (it stands on the point).
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number }>({
+    left: palette.screen.x,
+    top: palette.screen.y,
+  });
 
   // Every box type the engine knows (minus a second Output), with the port a cable would use.
   const entries: Entry[] = useMemo(() => {
@@ -72,13 +76,16 @@ function PalettePanel(): ReactNode {
   const shown = useMemo(() => searchBoxes(entries, query), [entries, query]);
   const current = Math.min(active, Math.max(0, shown.length - 1));
 
-  // Keep the panel inside the window (measured before the first paint).
+  // Keep the panel inside the window (measured before the first paint). When it does not fit
+  // below the point, it stands on the point instead (CSS `bottom`), so its bottom edge stays
+  // there while typing shortens the list: it never floats away above the click.
   useLayoutEffect(() => {
     const r = panel.current?.getBoundingClientRect();
     if (!r) return;
     const left = Math.max(8, Math.min(palette.screen.x, window.innerWidth - r.width - 8));
-    const top = Math.max(8, Math.min(palette.screen.y, window.innerHeight - r.height - 8));
-    setPos({ left, top });
+    const y = palette.screen.y;
+    if (y + r.height + 8 <= window.innerHeight) setPos({ left, top: y });
+    else setPos({ left, bottom: Math.max(8, window.innerHeight - Math.max(y, r.height + 8)) });
   }, [palette.screen]);
 
   useEffect(() => input.current?.focus(), []);
@@ -129,7 +136,7 @@ function PalettePanel(): ReactNode {
       className="quick-add popover"
       role="dialog"
       aria-label={t.paletteLabel}
-      style={{ left: pos.left, top: pos.top, width: WIDTH, maxHeight: MAX_HEIGHT }}
+      style={{ ...pos, width: WIDTH, maxHeight: MAX_HEIGHT }}
     >
       <input
         ref={input}

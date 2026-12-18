@@ -1,0 +1,86 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "keys",
+      "type": "keyboard",
+      "params": {
+        "glide": 0.3
+      }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": {
+        "attack": 0.2,
+        "decay": 0.55,
+        "sustain": 0.55,
+        "release": 0.6
+      }
+    },
+    {
+      "id": "lead",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "tonality": 0.7
+      }
+    },
+    {
+      "id": "tone",
+      "type": "filter",
+      "params": {
+        "cutoff": 0.75,
+        "resonance": 0.45
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "time": 0.55,
+        "feedback": 0.35,
+        "mix": 0.25,
+        "ping_pong": true
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "keys.pitch",
+      "to": "lead.pitch"
+    },
+    {
+      "from": "keys.gate",
+      "to": "env.gate"
+    },
+    {
+      "from": "env.out",
+      "to": "lead.amp"
+    },
+    {
+      "from": "env.out",
+      "to": "tone.cutoff"
+    },
+    {
+      "from": "lead.out",
+      "to": "tone.in"
+    },
+    {
+      "from": "tone.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

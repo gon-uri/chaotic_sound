@@ -63,7 +63,8 @@ flowchart LR
 
 ## 4. Box UI (per spec §4)
 
-Built in batch 1 (ADR 0019, `docs/design/visual-identity.md`). Every box is a rack module:
+Built in batch 1 (ADR 0019, `docs/design/visual-identity.md`); the playing boxes in batch 2
+(ADR 0025). Every box is a rack module:
 a title strip, a **screen**, then **control rows**. Each input port sits on the left edge of
 the row of the control it drives; output ports sit on the right edge, beside the screen.
 
@@ -76,6 +77,11 @@ the row of the control it drives; output ports sit on the right edge, beside the
 | Filter | its gain against frequency (20 Hz to 20 kHz), sliding with the cutoff; a level meter | ● in; mode (Low, Band, High); ● cutoff knob (in Hz); ● resonance knob (as Q) | |
 | Delay | one click and its echoes against time, left channel up and right down; a level meter | ● in; ● time knob (ms or s); feedback knob; ● mix knob; ping-pong switch | |
 | Reverb | the tail of one click: a dim tail for the lows, a bright one for the highs; a level meter | ● in; decay knob (seconds); size knob; damping knob; ● mix knob | |
+| Keyboard | the note (name and Hz) beside the outputs pitch (mini meter) and gate (lamp) | a two-octave piano (mouse, touch, slide; octave buttons); Keys (arm) and MIDI buttons; glide knob (off, ms, s); retrigger switch; start note | pitch range |
+| Envelope | the ADSR shape on a piecewise time axis, a dot riding at the live level | ● gate (lamp); attack, decay, sustain (%), release knobs in pairs | |
+| Chaos | the live phase portrait in the cool colour, the section plane at the threshold with a dot per crossing, a flash per rise; outputs x, y, z (mini meters) and gate (lamp) | ● param knob (classic tick, live value); period knob (10 ms to 10 min); section (x, y, z) with a one-line hint; threshold knob | |
+| Sample & hold | input (thin line), held output (staircase), a tick at each rise | ● in; ● gate (lamp) | |
+| Quantizer | one octave with the scale lit and the played note bright; the note | ● in; scale and root pickers; low and high knobs shown as notes | pitch range |
 | Any other type | a meter of its first output | generic controls from `BLOCK_SPECS` (knob, select, switch, number or text field) | |
 
 - The system picker is the box's title. "Learn more" sits at the foot of a dynamical box.
@@ -96,6 +102,11 @@ the row of the control it drives; output ports sit on the right edge, beside the
 - **Header**: mark and wordmark, Add and File menus (with the examples), Undo/Redo, the
   transport (Play/Stop, elapsed time, master scope and meter), Atlas, the theme switch
   (Phosphor, Neon, Paper), help and About. Space plays and stops.
+- **Playing (ADR 0025).** One Keyboard box at a time is *armed*: computer keys (A W S E D
+  F T G Y H U J K…, Z/X octave) and MIDI play it, and the status bar says so. While armed,
+  plain letters play instead of running the single-letter shortcuts; Esc disarms. Held
+  notes stop on Stop, blur, a hidden tab, a load, or when the box is removed.
+- The playing faces load in their own chunk after the first paint (generic face meanwhile).
 - **Development flags** in the address: `?mute` (silent speakers), `?fakeprobes` (simulated
   live data for the screens; `=always` without Play, `=slow` for slow trails),
   `?genericfaces` (every box with the generic face).

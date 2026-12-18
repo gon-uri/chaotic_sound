@@ -1,0 +1,335 @@
+/*
+ * The playing boxes (Keyboard, Envelope, Chaos, Sample & hold, Quantizer) and the armed-keys
+ * indicator. Control signals are cool (--control); only signals glow (visual-identity.md).
+ */
+
+/* A screen with the output names and meters in a column on its right, beside the jacks. */
+.screen-with-ports {
+  position: relative;
+  display: flex;
+  gap: 4px;
+}
+.port-column {
+  position: absolute;
+  top: calc(-1 * var(--space-3));
+  bottom: calc(-1 * var(--space-2));
+  right: 0;
+  width: 40px;
+  pointer-events: none;
+}
+.port-label {
+  position: absolute;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.port-label-name {
+  min-width: 10px;
+  text-align: right;
+}
+
+/* A tiny bar meter of a control value. */
+.mini-meter {
+  position: relative;
+  width: 18px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mini-meter-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--control);
+  transform-origin: left;
+  transform: scaleX(var(--v, 0));
+}
+
+/* A gate lamp: dark when low, lit when high, a brief flash at each rise. */
+.lamp {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--screen-bg);
+}
+.lamp[data-on="on"] {
+  border-color: var(--control);
+  background: var(--control);
+  box-shadow: var(--glow-control);
+}
+.lamp.flash {
+  animation: lamp-flash 260ms var(--ease);
+}
+@keyframes lamp-flash {
+  from {
+    transform: scale(1.7);
+    box-shadow: 0 0 calc(var(--glow) * 16px + 2px) var(--control);
+  }
+}
+
+/* Keyboard: the display, the piano, and the ways to play. */
+.key-display {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  padding: 0 var(--space-3);
+}
+.key-note {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1;
+  color: var(--control);
+  text-shadow: var(--glow-control);
+}
+.key-note[data-live="off"] {
+  color: var(--muted);
+  text-shadow: none;
+}
+.key-hz {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.piano-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 2px var(--space-3) var(--space-2) var(--space-3);
+}
+.octave-shift {
+  flex: none;
+  padding: 0 3px;
+  font-size: 8px;
+}
+.piano-keys {
+  position: relative;
+  flex: 1;
+  display: flex;
+  height: 64px;
+  touch-action: none; /* a finger plays, it does not scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pk {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+.pk.white {
+  position: relative;
+  flex: 1;
+  border-right-width: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--panel-raised);
+}
+.pk.white:last-of-type {
+  border-right-width: 1px;
+}
+.pk.black {
+  position: absolute;
+  top: 0;
+  width: 4.4%;
+  height: 60%;
+  transform: translateX(-50%);
+  z-index: 1;
+  border-radius: 0 0 2px 2px;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.pk.on {
+  background: var(--control);
+  border-color: var(--control);
+  box-shadow: var(--glow-control);
+}
+.pk-name {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  font-size: 7px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.pk.on .pk-name {
+  color: var(--accent-ink);
+}
+.play-sources {
+  justify-content: flex-start;
+}
+.arm-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.arm-button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.arm-button.on {
+  border-color: var(--control);
+  color: var(--control);
+}
+.arm-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.arm-button.on .arm-led {
+  background: var(--control);
+  box-shadow: var(--glow-control);
+}
+.midi-count {
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* An armed Keyboard box wears a cool outline: the letters play it. */
+.box.armed {
+  box-shadow:
+    0 0 0 1px var(--control),
+    var(--glow-control),
+    var(--shadow);
+}
+
+/* Rows with two knobs side by side (Envelope, Quantizer). */
+.row.pair {
+  gap: var(--space-2);
+}
+.row.pair .knob {
+  gap: var(--space-2);
+}
+.knob-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.gate-row {
+  gap: var(--space-2);
+  min-height: 36px;
+}
+
+/* Chaos: the title pair, the section and its hint. */
+.title-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.title-kind {
+  color: var(--muted);
+}
+.box-chaos .select.title-select {
+  color: var(--control);
+}
+.section-block {
+  border-top: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
+  padding-bottom: 4px;
+}
+.section-hint {
+  margin: -2px var(--space-3) 0 18px;
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* Quantizer: one octave with the scale lit, and the note being played. */
+.quantizer-screen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 52px;
+  padding: 6px var(--space-3);
+}
+.scale-keys {
+  position: relative;
+  display: flex;
+  flex: 1;
+  height: 100%;
+}
+.sk.white {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-right-width: 0;
+  border-radius: 0 0 2px 2px;
+  background: color-mix(in oklab, var(--screen-bg) 80%, var(--ink));
+}
+.sk.white:nth-child(7) {
+  border-right-width: 1px;
+}
+.sk.black {
+  position: absolute;
+  top: 0;
+  width: 9%;
+  height: 58%;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: 0 0 2px 2px;
+  background: var(--screen-bg);
+}
+.sk.lit {
+  background: var(--control-soft);
+  border-color: var(--control);
+}
+.sk.root {
+  box-shadow: inset 0 -3px 0 var(--control);
+}
+.sk.playing {
+  background: var(--control);
+  box-shadow: var(--glow-control);
+}
+.quantizer-note {
+  min-width: 3.2em;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--control);
+  text-shadow: var(--glow-control);
+  text-align: right;
+}
+.quantizer-note[data-live="off"] {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+/* The status bar's indicator while a Keyboard box is armed. */
+.armed-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--control);
+  font-size: var(--text-xs);
+}
+.armed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--control);
+  box-shadow: var(--glow-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp.flash {
+    animation: none;
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "dynamo",
+      "type": "chaos",
+      "params": {
+        "system": "rikitake",
+        "period_s": 0.07
+      }
+    },
+    {
+      "id": "hit",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.6,
+        "sustain": 0.0,
+        "release": 0.55
+      }
+    },
+    {
+      "id": "drum",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "D2",
+        "tonality": 0.2
+      }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.25,
+        "decay": 0.3,
+        "mix": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "dynamo.gate",
+      "to": "hit.gate"
+    },
+    {
+      "from": "hit.out",
+      "to": "drum.amp"
+    },
+    {
+      "from": "dynamo.z",
+      "to": "drum.param"
+    },
+    {
+      "from": "drum.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

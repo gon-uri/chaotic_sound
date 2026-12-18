@@ -72,7 +72,7 @@ function RecordButton(): ReactNode {
 /** The cheat sheet: every shortcut, from the same table the keyboard handler reads. */
 function CheatSheet(): ReactNode {
   const mac = isMac();
-  const groups = ["play", "edit", "view"] as const;
+  const groups = ["play", "keys", "edit", "view"] as const;
   return (
     <div className="cheat-sheet">
       <h2>{t.shortcutsTitle}</h2>

@@ -6,6 +6,7 @@
 @import "./styles/boxes.css"; /* box anatomy, ports, screens */
 @import "./styles/controls.css"; /* knob, note picker, segmented, switch, fields */
 @import "./styles/flow.css"; /* React Flow canvas and cables */
+@import "./styles/playing.css"; /* the playing boxes and the armed keys */
 
 :root {
   font-family: var(--font-ui);
