@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "Ninguno para la idea. La lección 5 (Dos se vuelven una) ayuda: allí una voz sigue a otra; aquí tiran las dos.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: el batido es fuerte y lento, y toda la sala oye cuándo se detiene.",
+      "Una computadora, altavoces y un proyector: el batido es fuerte y lento, y toda la sala oye cuándo se detiene.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja busca dónde se detiene el batido y luego la clase compara.",
   },

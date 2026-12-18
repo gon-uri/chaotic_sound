@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "La lección 1, o la idea de que el caos nunca se repite. Para la ampliación: la duplicación de período.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector, con el grupo atento al momento en que el zumbido se vuelve tono. Sube el volumen: el cambio está en el color.",
+      "Una computadora, altavoces y un proyector, con el grupo atento al momento en que el zumbido se vuelve tono. Sube el volumen: el cambio está en el color.",
     pairs:
       "Un dispositivo por pareja con auriculares: encontrar la ventana de oído, con las flechas del teclado, es el juego.",
   },

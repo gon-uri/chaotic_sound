@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "El mapa de retorno de la lección 3 ayuda, pero no hace falta. Que los dados son independientes: una tirada no dice nada de la siguiente.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: toda la sala vota A o B a mano alzada antes de la revelación.",
+      "Una computadora, altavoces y un proyector: toda la sala vota A o B a mano alzada antes de la revelación.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja escribe su voto y su motivo antes de que se levante el telón.",
   },

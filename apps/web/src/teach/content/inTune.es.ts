@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "Que la altura de una nota es una frecuencia (A3 son 220 Hz, A4 son 440 Hz) y que subir una octava la duplica.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: la pantalla del módulo y el reloj de la vuelta se leen bien desde el fondo.",
+      "Una computadora, altavoces y un proyector: la pantalla del módulo y el reloj de la vuelta se leen bien desde el fondo.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja elige sus notas y gira las perillas.",
   },

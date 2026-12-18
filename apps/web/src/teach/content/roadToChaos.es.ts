@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "La lección 2 (la altura es velocidad: la nota se mantiene mientras la forma cambia). La lección 4 ayuda con la ventana, pero no hace falta.",
   room: {
     projector:
-      "Un ordenador, un proyector y buenos altavoces: el tono una octava abajo es suave, así que sube el volumen y pide silencio.",
+      "Una computadora, un proyector y buenos altavoces: el tono una octava abajo es suave, así que sube el volumen y pide silencio.",
     pairs:
       "Un dispositivo por pareja con auriculares: girar la perilla por los hitos y anunciar cada cambio es el juego.",
   },

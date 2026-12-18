@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "La lección 3 (la sección) ayuda. Que las células nerviosas envían disparos eléctricos; la idea de umbral.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: el tren de disparos del módulo y la lámpara tienen que verse desde el fondo.",
+      "Una computadora, altavoces y un proyector: el tren de disparos del módulo y la lámpara tienen que verse desde el fondo.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja mueve su propio umbral y su corriente, y compara las cuentas bajo la pantalla.",
   },

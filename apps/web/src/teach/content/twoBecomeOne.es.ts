@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "La lección 1 (dos órbitas cercanas se separan). Para la física: una fuerza que tira hacia un objetivo, como un muelle.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: el batido se detiene en el enganche, y lo oye toda la sala.",
+      "Una computadora, altavoces y un proyector: el batido se detiene en el enganche, y lo oye toda la sala.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja encuentra su umbral y luego lo compara con el de las demás.",
   },

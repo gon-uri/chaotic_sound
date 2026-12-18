@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "Nada sobre el caos. Leer una gráfica frente al tiempo; para la escala logarítmica, saber que 10⁻³ es una milésima.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: el grupo escucha a la vez y ve crecer la línea en la pantalla.",
+      "Una computadora, altavoces y un proyector: el grupo escucha a la vez y ve crecer la línea en la pantalla.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja reinicia a los gemelos y prueba el nuevo comienzo de B a su ritmo.",
   },
@@ -53,8 +53,8 @@ export const plan: Words<typeof en> = {
       ask: "¿Por qué esto hace imposible el pronóstico del tiempo para el mes que viene, aun con ecuaciones perfectas?",
       expect:
         "Nunca conocemos el tiempo de hoy hasta la última millonésima, y cualquier error crece exponencialmente hasta que el pronóstico falla.",
-      wrong: "Algún día ordenadores mejores pronosticarán el tiempo con un año de antelación.",
-      meet: "Un ordenador mejor ayuda poco: cada vez que el comienzo se conoce diez veces mejor, el pronóstico gana el mismo tramo corto.",
+      wrong: "Algún día computadoras mejores pronosticarán el tiempo con un año de antelación.",
+      meet: "Una computadora mejor ayuda poco: cada vez que el comienzo se conoce diez veces mejor, el pronóstico gana el mismo tramo corto.",
     },
   ],
   extension:

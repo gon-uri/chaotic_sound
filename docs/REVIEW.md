@@ -1239,7 +1239,7 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     spectrum; long titles no longer run into the badge (`.lx-title`).
 67. Left: the neuron box is about 40 px taller than the size the layout assumes; at
     375 px the wrapped "Más allá de la perilla" label sits over the dots; the teacher's
-    plans say "ordenador", which the glossary forbids (your call on the Spanish).
+    plans said "ordenador": **you chose "computadora"** (done; the glossary says so).
 68. I gave the slow allocation test of the engine a 30 s timeout: it takes about 5 s
     alone and failed by timeout, not by allocation, on a loaded machine.
 

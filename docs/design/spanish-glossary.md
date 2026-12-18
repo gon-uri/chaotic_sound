@@ -7,8 +7,9 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 ## Register
 
 - Neutral international Spanish: words understood the same way in Spain and in Latin
-  America. Avoid regional words (no "ordenador" or "computadora": say "el teclado"; no
-  "darse vuelta": say "invertirse").
+  America. Avoid regional words (no "darse vuelta": say "invertirse"). One exception,
+  decided by the owner (2026-12-18): the machine is "la computadora", never "el
+  ordenador". Where the keys are meant, "el teclado" is still the better word.
 - The reader is "tú", in the imperative: *Pulsa*, *Gira*, *Arrastra*, *Escucha*. Not "vos",
   not "usted".
 - Short sentences, as in English. Avoid gendered forms that need a guess about the reader

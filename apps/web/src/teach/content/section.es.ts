@@ -11,7 +11,7 @@ export const plan: Words<typeof en> = {
     "La lección 1 ayuda. Dibujar puntos (x, y) a mano; la idea de función, una entrada que da una salida.",
   room: {
     projector:
-      "Un ordenador, altavoces y un proyector: la lámpara, el cable y el mapa de retorno tienen que verse desde el fondo.",
+      "Una computadora, altavoces y un proyector: la lámpara, el cable y el mapa de retorno tienen que verse desde el fondo.",
     pairs:
       "Un dispositivo por pareja con auriculares: cada pareja arrastra su propio cable, que es el corazón de la lección.",
   },
