@@ -72,7 +72,9 @@ export const useLessonStore = create<LessonState>((set, get) => ({
     const resume = from === "saved" && inProgress(saved) && saved !== undefined;
     set({
       active: id,
-      place: resume ? { index: saved.index, done: saved.done, reached: saved.reached } : { index: 0, done: saved?.done ?? [], reached: 0 },
+      place: resume
+        ? { index: saved.index, done: saved.done, reached: saved.reached }
+        : { index: 0, done: saved?.done ?? [], reached: 0 },
       entry: resume ? "resume" : "fresh",
     });
   },

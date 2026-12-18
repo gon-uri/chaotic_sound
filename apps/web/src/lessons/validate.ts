@@ -18,8 +18,8 @@ import { hasCable, paramMet, paramValue } from "./conditions.ts";
 import {
   type Action,
   type Condition,
-  LIMITS,
   type Lesson,
+  LIMITS,
   sentenceCount,
   type Target,
   UI_TARGETS,
@@ -143,7 +143,11 @@ function checkCondition(
       if (paramMet(c, start, start)) problems.push(`${where}: already met when the step begins`);
       const v = satisfying(c, start);
       if (v !== undefined) {
-        const after = tryEdit(doc, { op: "setParams", id: c.box, params: { [c.name]: v as never } });
+        const after = tryEdit(doc, {
+          op: "setParams",
+          id: c.box,
+          params: { [c.name]: v as never },
+        });
         if (after === null) problems.push(`${where}: the engine rejects ${c.name} = ${String(v)}`);
         else if (!paramMet(c, paramValue(after, c.box, c.name), start)) {
           problems.push(`${where}: ${c.name} = ${String(v)} does not meet the condition`);
@@ -159,7 +163,8 @@ function checkCondition(
         problems.push(`${where}: a box of the cable is missing`);
       } else {
         const after = tryEdit(doc, { op: "connect", from: c.from, to: c.to });
-        if (after === null) problems.push(`${where}: the engine rejects the cable ${c.from} → ${c.to}`);
+        if (after === null)
+          problems.push(`${where}: the engine rejects the cable ${c.from} → ${c.to}`);
         else return after;
       }
       return doc;
@@ -222,7 +227,8 @@ export function validateLesson(lesson: Lesson): string[] {
       else doc = next;
     }
     checkText(where, step.text, LIMITS.textChars, problems);
-    if (step.after !== undefined) checkText(`${where} after`, step.after, LIMITS.afterChars, problems);
+    if (step.after !== undefined)
+      checkText(`${where} after`, step.after, LIMITS.afterChars, problems);
     if (step.target) checkTarget(where, step.target, doc, problems);
     if (step.widget) checkWidget(where, step.widget, doc, problems);
     const before = doc;

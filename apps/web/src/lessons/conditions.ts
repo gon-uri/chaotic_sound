@@ -5,7 +5,12 @@
  * drive these functions with made-up worlds, with no browser and no sound.
  */
 
-import { type BlockJson, defaultParam, type ParamValue, type PatchDocument } from "@chaotic-sound/engine";
+import {
+  type BlockJson,
+  defaultParam,
+  type ParamValue,
+  type PatchDocument,
+} from "@chaotic-sound/engine";
 import { catalog } from "../store/catalog.ts";
 import type { Condition } from "./format.ts";
 
@@ -17,6 +22,11 @@ export interface World {
   probe: (box: string, name: string) => number | undefined;
   /** Notes played on Keyboard boxes since the page loaded (a running count). */
   keys: number;
+  /**
+   * Times the sound was started since the page loaded (a running count). Counted when it
+   * happens, so a quick Stop and Play between two checks is not missed.
+   */
+  starts: number;
   /** A clock in milliseconds (performance.now in the app). */
   now: number;
 }
@@ -29,9 +39,7 @@ export interface Watch {
   playing: boolean;
   /** Milliseconds of sound since the step began. */
   playedMs: number;
-  /** The sound stopped at some point since the step began. */
-  sawStop: boolean;
-  restarted: boolean;
+  startsAtStart: number;
   keysAtStart: number;
   /** For `probe`: was the value above the level at the last tick, and how often it rose. */
   above: boolean;
@@ -73,8 +81,7 @@ export function startWatch(cond: Condition | undefined, world: World): Watch {
     last: world.now,
     playing: world.playing,
     playedMs: 0,
-    sawStop: !world.playing,
-    restarted: false,
+    startsAtStart: world.starts,
     keysAtStart: world.keys,
     // A value already above the level when the step begins does not count as a rise.
     above: cond?.when === "probe" && level !== undefined && level > cond.above,
@@ -117,8 +124,6 @@ export function tick(
     playing: world.playing,
     // Count the time since the last tick only if the sound was playing all along.
     playedMs: watch.playedMs + (world.playing && watch.playing ? dt : 0),
-    sawStop: watch.sawStop || !world.playing,
-    restarted: watch.restarted || (watch.sawStop && world.playing),
   };
   if (cond?.when === "probe") {
     const v = world.probe(cond.box, cond.name);
@@ -151,7 +156,8 @@ function met(cond: Condition, w: Watch, world: World): boolean {
     case "playing":
       return world.playing;
     case "restarted":
-      return w.restarted && world.playing;
+      // Started since the step began: after a Stop, or from silence.
+      return world.starts > w.startsAtStart && world.playing;
     case "played":
       return w.playedMs >= cond.seconds * 1000;
     case "param":
@@ -165,7 +171,10 @@ function met(cond: Condition, w: Watch, world: World): boolean {
     case "distance": {
       const d = probeDistance(world, cond.a, cond.b, cond.names);
       if (d === undefined) return false;
-      return (cond.above === undefined || d >= cond.above) && (cond.below === undefined || d <= cond.below);
+      return (
+        (cond.above === undefined || d >= cond.above) &&
+        (cond.below === undefined || d <= cond.below)
+      );
     }
     case "muted": {
       const block = world.doc.blocks.find((b) => b.id === cond.box);

@@ -53,7 +53,7 @@ export function changesPatch(a: Action): boolean {
 export type Condition =
   /** The sound is playing. */
   | { when: "playing" }
-  /** The sound was stopped and started again since the step began. */
+  /** The sound was started (again) since the step began: after a Stop, or from silence. */
   | { when: "restarted" }
   /** This many seconds of sound since the step began. */
   | { when: "played"; seconds: number }

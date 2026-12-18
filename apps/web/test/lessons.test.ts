@@ -152,6 +152,7 @@ function world(over: Partial<World> = {}): World {
     playing: false,
     probe: () => undefined,
     keys: 0,
+    starts: 0,
     now: 0,
     ...over,
   };
@@ -178,31 +179,52 @@ describe("conditions", () => {
     expect(run({ when: "playing" }, [world(), world({ playing: true })])).toEqual([false, true]);
   });
 
-  test("restarted: a stop, then a start", () => {
+  test("restarted: a start since the step began, even between two checks", () => {
     const c: Condition = { when: "restarted" };
-    const on = world({ playing: true });
-    const off = world({ playing: false });
-    expect(run(c, [on, on, off, on])).toEqual([false, false, false, true]);
+    const on = (starts: number): World => world({ playing: true, starts });
+    const off = (starts: number): World => world({ playing: false, starts });
+    expect(run(c, [on(1), on(1), off(1), on(2)])).toEqual([false, false, false, true]);
+    // A Stop and a Play faster than the checks: the count still moved.
+    expect(run(c, [on(1), on(2)])).toEqual([false, true]);
     // Arriving while stopped, a start counts.
-    expect(run(c, [off, on])).toEqual([false, true]);
+    expect(run(c, [off(3), on(4)])).toEqual([false, true]);
   });
 
   test("played: seconds of sound, not of waiting", () => {
     const c: Condition = { when: "played", seconds: 2 };
     const at = (now: number, playing: boolean): World => world({ now, playing });
-    expect(run(c, [at(0, true), at(1000, true), at(5000, false), at(5100, true), at(6200, true)]))
-      .toEqual([false, false, false, false, true]);
+    expect(
+      run(c, [at(0, true), at(1000, true), at(5000, false), at(5100, true), at(6200, true)]),
+    ).toEqual([false, false, false, false, true]);
   });
 
   test("param: above, below, between, is, changed", () => {
     const tone = (v: number): World => world({ doc: withParam("tonality", v) });
-    expect(run({ when: "param", box: "voice", name: "tonality", above: 0.9 }, [tone(0.5), tone(0.95)])).toEqual([false, true]);
-    expect(run({ when: "param", box: "voice", name: "tonality", below: 0.05 }, [tone(0.5), tone(0)])).toEqual([false, true]);
-    const between: Condition = { when: "param", box: "voice", name: "tonality", above: 0.2, below: 0.3 };
+    expect(
+      run({ when: "param", box: "voice", name: "tonality", above: 0.9 }, [tone(0.5), tone(0.95)]),
+    ).toEqual([false, true]);
+    expect(
+      run({ when: "param", box: "voice", name: "tonality", below: 0.05 }, [tone(0.5), tone(0)]),
+    ).toEqual([false, true]);
+    const between: Condition = {
+      when: "param",
+      box: "voice",
+      name: "tonality",
+      above: 0.2,
+      below: 0.3,
+    };
     expect(run(between, [tone(0.1), tone(0.25), tone(0.4)])).toEqual([false, true, false]);
     const note = (n: string): World => world({ doc: withParam("note", n) });
-    expect(run({ when: "param", box: "voice", name: "note", changed: true }, [note("A3"), note("A3"), note("C4")])).toEqual([false, false, true]);
-    expect(run({ when: "param", box: "voice", name: "note", is: "C4" }, [note("A3"), note("C4")])).toEqual([false, true]);
+    expect(
+      run({ when: "param", box: "voice", name: "note", changed: true }, [
+        note("A3"),
+        note("A3"),
+        note("C4"),
+      ]),
+    ).toEqual([false, false, true]);
+    expect(
+      run({ when: "param", box: "voice", name: "note", is: "C4" }, [note("A3"), note("C4")]),
+    ).toEqual([false, true]);
     const by: Condition = { when: "param", box: "voice", name: "tonality", changed: true, by: 0.1 };
     expect(run(by, [tone(0.5), tone(0.55), tone(0.38)])).toEqual([false, false, true]);
   });
@@ -224,7 +246,11 @@ describe("conditions", () => {
 
   test("key: notes played since the step began", () => {
     const c: Condition = { when: "key", count: 2 };
-    expect(run(c, [world({ keys: 5 }), world({ keys: 6 }), world({ keys: 7 })])).toEqual([false, false, true]);
+    expect(run(c, [world({ keys: 5 }), world({ keys: 6 }), world({ keys: 7 })])).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   test("probe: a value rising past a level, counted", () => {
@@ -232,7 +258,13 @@ describe("conditions", () => {
     const g = (v: number | undefined): World => world({ probe: () => v });
     // Already high when the step begins: that is not a rise.
     expect(run(c, [g(1), g(1), g(0), g(1), g(0), g(undefined), g(1)])).toEqual([
-      false, false, false, false, false, false, true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
     ]);
   });
 
@@ -240,7 +272,11 @@ describe("conditions", () => {
     const at = (a: number, b: number | undefined): World =>
       world({ probe: (box, name) => (box === "a" ? a : name === "x" ? b : a) });
     const apart: Condition = { when: "distance", a: "a", b: "b", above: 0.1 };
-    expect(run(apart, [at(0.5, undefined), at(0.5, 0.55), at(0.5, 0.7)])).toEqual([false, false, true]);
+    expect(run(apart, [at(0.5, undefined), at(0.5, 0.55), at(0.5, 0.7)])).toEqual([
+      false,
+      false,
+      true,
+    ]);
     const together: Condition = { when: "distance", a: "a", b: "b", names: ["x"], below: 0.01 };
     expect(run(together, [at(0.5, 0.7), at(0.5, 0.505)])).toEqual([false, true]);
   });
@@ -261,7 +297,9 @@ describe("saved progress", () => {
     expect(parseProgress(null)).toEqual({});
     expect(parseProgress("not json")).toEqual({});
     expect(parseProgress("[1,2]")).toEqual({});
-    expect(parseProgress('{"a": {"index": -3, "done": [1, "x", 2.5, 4], "finished": "yes"}}')).toEqual({
+    expect(
+      parseProgress('{"a": {"index": -3, "done": [1, "x", 2.5, 4], "finished": "yes"}}'),
+    ).toEqual({
       a: { index: 0, done: [1, 4], reached: 0, finished: false },
     });
   });

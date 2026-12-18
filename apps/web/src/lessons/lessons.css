@@ -1,0 +1,315 @@
+/*
+ * The lesson rail (ADR 0027): a panel on the right of the canvas, below the toolbar and above
+ * the status bar. It covers part of the canvas; the rail fits the view into what is left.
+ * Tokens only (theme.css), so it follows the three themes. Only the live traces glow.
+ */
+
+.lesson-rail {
+  --rail-w: 340px;
+  position: fixed;
+  z-index: 15; /* above the canvas, below Learn-more (20), toasts (30) and the Stage (50) */
+  top: 64px;
+  right: var(--space-2);
+  bottom: 34px;
+  width: var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  font-family: var(--font-ui);
+}
+
+.lesson-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.lesson-kicker,
+.lesson-count,
+.lesson-widget-title {
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lesson-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lesson-leave {
+  flex: none;
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+.lesson-leave:hover {
+  border-color: var(--line-strong);
+}
+
+/* The progress line: dots on a thin rule, the closing card a diamond. */
+.lesson-progress ol {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+.lesson-progress li {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+.lesson-progress li:first-child {
+  justify-content: flex-start;
+}
+.lesson-progress li:last-child {
+  justify-content: flex-end;
+}
+.lesson-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.lesson-dot:disabled {
+  opacity: 0.5;
+}
+.lesson-dot.done {
+  background: var(--control);
+  border-color: var(--control);
+}
+.lesson-dot.current {
+  border: 2px solid var(--ink);
+}
+.lesson-dot.last {
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.85);
+}
+
+.lesson-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lesson-count {
+  margin: 0;
+}
+.lesson-text {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.lesson-learned {
+  font-size: var(--text-lg);
+}
+.lesson-status:empty {
+  display: none;
+}
+.lesson-waiting {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.lesson-waiting::before {
+  content: "◌ ";
+  color: var(--control);
+}
+
+/* The done moment: a check in the control colour, and a short flash when it arrives. */
+.lesson-done {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--control);
+  background: color-mix(in oklab, var(--control) 10%, transparent);
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  color: var(--ink);
+}
+.lesson-done-mark {
+  color: var(--control);
+  font-weight: bold;
+}
+.lesson-done.fresh {
+  animation: lesson-done-in 700ms var(--ease);
+}
+@keyframes lesson-done-in {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+    background: color-mix(in oklab, var(--control) 35%, transparent);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lesson-action {
+  align-self: flex-start;
+  padding: 6px var(--space-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--control) 8%, var(--panel-raised));
+  font-size: var(--text-sm);
+}
+.lesson-action:hover {
+  background: color-mix(in oklab, var(--control) 18%, var(--panel-raised));
+}
+.lesson-action.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.lesson-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.lesson-ways .lesson-action {
+  align-self: stretch;
+  text-align: left;
+}
+
+/* Live pictures: a small screen, like the boxes' screens. */
+.lesson-widget {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lesson-widget-title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.lesson-widget-legend {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.lesson-plot {
+  width: 100%;
+  height: 150px;
+  background: var(--screen-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.lesson-plot.short {
+  height: 110px;
+}
+.lesson-plot.square {
+  height: 200px;
+}
+.lesson-readout {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lesson-readout.lesson-big {
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+
+.lesson-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.lesson-nav {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-raised);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+.lesson-nav:disabled {
+  opacity: 0.4;
+}
+.lesson-nav.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The spotlight: a ring around the target, in the control colour (it points, it does not glow). */
+.lesson-spotlight {
+  position: fixed;
+  z-index: 14;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border: 2px solid var(--control);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--control) 18%, transparent);
+  animation: lesson-ring 1.6s var(--ease) infinite;
+}
+.lesson-spotlight.done {
+  animation: none;
+  border-style: dashed;
+  box-shadow: none;
+}
+@keyframes lesson-ring {
+  50% {
+    box-shadow: 0 0 0 9px color-mix(in oklab, var(--control) 6%, transparent);
+  }
+}
+
+@media (max-height: 820px) {
+  .lesson-rail {
+    gap: var(--space-2);
+  }
+  .lesson-plot {
+    height: 120px;
+  }
+  .lesson-plot.square {
+    height: 170px;
+  }
+}
+@media (max-width: 1120px) {
+  .lesson-rail {
+    --rail-w: 300px;
+  }
+  .lesson-text {
+    font-size: var(--text-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-spotlight,
+  .lesson-done.fresh {
+    animation: none;
+  }
+}

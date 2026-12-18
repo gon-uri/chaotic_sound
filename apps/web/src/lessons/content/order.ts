@@ -13,7 +13,7 @@ import patch from "../patches/order.json";
 
 export const order: Lesson = {
   id: "order",
-  patch: patch as Lesson["patch"],
+  patch: patch as unknown as Lesson["patch"],
   exhibit: "voice",
   learned:
     "Inside the chaotic range there are windows where the motion repeats exactly, and you can hear each one as a steady tone.",

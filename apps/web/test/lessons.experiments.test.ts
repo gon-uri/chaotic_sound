@@ -41,10 +41,14 @@ function render(
   }
 }
 
-function withParams(patch: PatchDocument, box: string, params: Record<string, unknown>): PatchDocument {
+function withParams(
+  patch: PatchDocument,
+  box: string,
+  params: Record<string, unknown>,
+): PatchDocument {
   const doc = structuredClone(patch);
   const b = doc.blocks.find((x) => x.id === box)!;
-  b.params = { ...b.params, ...(params as never) };
+  b.params = { ...b.params, ...(params as Record<string, never>) };
   return doc;
 }
 
@@ -72,7 +76,9 @@ describe("lesson 1: the twins part after about eight seconds", () => {
     expect(far).toBeLessThan(12);
   });
 
-  test("another seed for twin B (the step's button) parts them at another moment", { timeout: 30_000 }, () => {
+  test("another seed for twin B (the step's button) parts them at another moment", {
+    timeout: 30_000,
+  }, () => {
     const step = LESSONS["what-is-chaos"]!.steps.find((s) => s.id === "another")!;
     const set = step.button!.actions.find((a) => a.do === "set")!;
     expect(set).toMatchObject({ box: "twin_b", name: "seed" });
@@ -126,7 +132,9 @@ describe("lesson 3: a section you can hear", () => {
     expect(Math.max(...held) - Math.min(...held)).toBeLessThan(0.01);
   });
 
-  test("x sampled at the y section varies, and each value decides the next", { timeout: 30_000 }, () => {
+  test("x sampled at the y section varies, and each value decides the next", {
+    timeout: 30_000,
+  }, () => {
     const { held } = gates(wired({ threshold: 0.5, section: "y" }), 300);
     expect(Math.max(...held) - Math.min(...held)).toBeGreaterThan(0.25);
     // A thin curve: neighbours in x_n have neighbours in x_{n+1}. Sort the pairs by x_n and

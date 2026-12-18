@@ -11,7 +11,7 @@ import patch from "../patches/in_tune.json";
 
 export const inTune: Lesson = {
   id: "in-tune",
-  patch: patch as Lesson["patch"],
+  patch: patch as unknown as Lesson["patch"],
   exhibit: "voice",
   next: "section",
   learned:
@@ -49,7 +49,8 @@ export const inTune: Lesson = {
       target: { box: "voice", row: "param" },
       until: { when: "param", box: "voice", name: "param", changed: true, by: 0.1 },
       widget: { kind: "loopClock", box: "voice" },
-      after: "That is pitch lock: the box follows the loop's new length, so the note does not move.",
+      after:
+        "That is pitch lock: the box follows the loop's new length, so the note does not move.",
     },
     {
       id: "raw",
@@ -62,7 +63,8 @@ export const inTune: Lesson = {
       text: "Now turn it all the way up. The same harmonics become a steady tone.",
       target: { box: "voice", row: "tonality" },
       until: { when: "param", box: "voice", name: "tonality", above: 0.95 },
-      after: "Tonality moves each harmonic band of the orbit onto a clean partial, keeping their balance.",
+      after:
+        "Tonality moves each harmonic band of the orbit onto a clean partial, keeping their balance.",
     },
   ],
 };

@@ -19,7 +19,7 @@ import patch from "../patches/section.json";
 
 export const section: Lesson = {
   id: "section",
-  patch: patch as Lesson["patch"],
+  patch: patch as unknown as Lesson["patch"],
   exhibit: "composer",
   next: "order",
   learned:

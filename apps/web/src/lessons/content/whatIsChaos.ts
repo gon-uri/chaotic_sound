@@ -17,7 +17,7 @@ import patch from "../patches/what_is_chaos.json";
 
 export const whatIsChaos: Lesson = {
   id: "what-is-chaos",
-  patch: patch as Lesson["patch"],
+  patch: patch as unknown as Lesson["patch"],
   exhibit: "twin_a",
   next: "in-tune",
   learned:
@@ -67,7 +67,11 @@ export const whatIsChaos: Lesson = {
       target: { box: "twin_b" },
       button: {
         label: "New start for B",
-        actions: [{ do: "set", box: "twin_b", name: "seed", value: 17 }, { do: "stop" }, { do: "play" }],
+        actions: [
+          { do: "set", box: "twin_b", name: "seed", value: 17 },
+          { do: "stop" },
+          { do: "play" },
+        ],
       },
       widget: { kind: "twinDistance", a: "twin_a", b: "twin_b" },
       until: { when: "param", box: "twin_b", name: "seed", is: 17 },
