@@ -13,11 +13,11 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "./theme.css";
 import "./styles.css";
 import { registerPwa } from "./pwa/register.ts";
-import { loadPatchFromLink } from "./share/link.ts";
+import { startLinkLoading } from "./share/linkStart.ts";
 import { applyTheme, savedTheme } from "./theme.ts";
 
 applyTheme(savedTheme()); // before the first paint, so the page never flashes another theme
-void loadPatchFromLink(); // a patch in the page address replaces the saved one
+startLinkLoading(); // a patch in the page address replaces the saved one
 registerPwa();
 
 createRoot(document.getElementById("root")!).render(

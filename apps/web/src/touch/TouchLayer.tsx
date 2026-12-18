@@ -3,14 +3,17 @@
  * and tablets), the ports' "Connect to…" menu, and the live region for screen readers.
  */
 
-import { type ReactNode, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { Announcer } from "./announce.tsx";
-import { PortMenu } from "./PortMenu.tsx";
 import { cancelTap } from "./portActions.ts";
 import { TouchDock } from "./TouchDock.tsx";
 
+// The Connect-to menu loads the first time a port is activated from the keyboard.
+const PortMenu = lazy(() => import("./PortMenu.tsx").then((m) => ({ default: m.PortMenu })));
+
 export function TouchLayer(): ReactNode {
+  const portMenu = useEditorStore((s) => s.portMenu !== null);
   // Esc gives up a cable started by a tap (before the editor's own Esc, which deselects).
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -24,7 +27,11 @@ export function TouchLayer(): ReactNode {
   return (
     <>
       <TouchDock />
-      <PortMenu />
+      {portMenu && (
+        <Suspense fallback={null}>
+          <PortMenu />
+        </Suspense>
+      )}
       <Announcer />
     </>
   );

@@ -1,10 +1,9 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
-import { About } from "./About.tsx";
 import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
-import { QuickAdd } from "./editor/QuickAdd.tsx";
+import { useEditorStore } from "./editor/editorStore.ts";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
 import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
@@ -19,6 +18,30 @@ import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
+
+// Parts that are not needed for the first paint load when first opened (ADR 0028): the
+// quick-add palette and the About dialog. `lazy` + a dynamic `import()` put each in a file
+// of its own; <Suspense> shows nothing until it arrives (a few milliseconds).
+const QuickAdd = lazy(() => import("./editor/QuickAdd.tsx").then((m) => ({ default: m.QuickAdd })));
+const About = lazy(() => import("./About.tsx").then((m) => ({ default: m.About })));
+
+function QuickAddSlot(): ReactNode {
+  const open = useEditorStore((s) => s.palette !== null);
+  return open ? (
+    <Suspense fallback={null}>
+      <QuickAdd />
+    </Suspense>
+  ) : null;
+}
+
+function AboutSlot(): ReactNode {
+  const open = useUiStore((s) => s.aboutOpen);
+  return open ? (
+    <Suspense fallback={null}>
+      <About />
+    </Suspense>
+  ) : null;
+}
 
 // The Learn-more page pulls in Three.js, KaTeX and Markdown: load it only when opened.
 const LearnMore = lazy(() =>
@@ -127,9 +150,9 @@ export function App(): ReactNode {
         <StatusBar />
         <Toasts />
         <TouchLayer />
-        <QuickAdd />
+        <QuickAddSlot />
         <LearnMoreSlot />
-        <About />
+        <AboutSlot />
         <StageSlot />
         <LessonSlot />
         <WelcomeSlot />

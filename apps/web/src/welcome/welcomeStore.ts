@@ -9,7 +9,7 @@
  */
 
 import { create } from "zustand";
-import { STARTED_WITH_LINK } from "../share/link.ts";
+import { STARTED_WITH_LINK } from "../share/linkStart.ts";
 
 const DONE_KEY = "chaotic-sound:welcome-done";
 

@@ -5,7 +5,6 @@
  */
 
 import { type ReactNode, useState } from "react";
-import { exportWav } from "../audio/exportWav.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
@@ -22,7 +21,13 @@ function startExport(seconds: number): void {
   const patch = exportCopy(doc, effectiveMutes(doc, editor.solo));
   const notify = useUiStore.getState().notify;
   editor.setExportProgress(0);
-  exportWav(patch, seconds, `chaotic_sound-${seconds}s.wav`, (p) => editor.setExportProgress(p))
+  // The export code (and its worker) is loaded the first time it is used: a dynamic import.
+  import("../audio/exportWav.ts")
+    .then(({ exportWav }) =>
+      exportWav(patch, seconds, `chaotic_sound-${seconds}s.wav`, (p) =>
+        editor.setExportProgress(p),
+      ),
+    )
     .then((renderS) => notify(t.exportDone(seconds, renderS)))
     .catch((e: unknown) => notify(`${t.error}: ${String(e)}`))
     .finally(() => editor.setExportProgress(null));

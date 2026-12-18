@@ -10,7 +10,6 @@ import { type ReactNode, useRef, useState } from "react";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { Popover } from "../ui/Popover.tsx";
-import { linkFor } from "./link.ts";
 import { ss } from "./strings.ts";
 
 /** Copy text to the clipboard; false when the browser says no. */
@@ -34,6 +33,8 @@ export function ShareTools(): ReactNode {
       setLink(null); // a second press closes the panel
       return;
     }
+    // The link code is loaded the first time Share is pressed (a dynamic import).
+    const { linkFor } = await import("./link.ts");
     const url = await linkFor(usePatchStore.getState().doc);
     setLink(url);
     notify((await copyText(url)) ? ss.copied : ss.copyBlocked);

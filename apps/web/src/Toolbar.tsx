@@ -11,7 +11,16 @@ import {
   withoutDefaults,
 } from "@chaotic-sound/engine";
 import { useReactFlow } from "@xyflow/react";
-import { Fragment, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  lazy,
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { togglePlay, useAudioStore } from "./audio/engineBridge.ts";
 import { toggleRecording, useRecorderStore } from "./audio/recorder.ts";
 import { RECORD_CAP_S } from "./audio/recording.ts";
@@ -19,7 +28,6 @@ import { useEditorStore } from "./editor/editorStore.ts";
 import { boxTypeOrder } from "./editor/palette.ts";
 import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
 import { LessonButton } from "./lessons/LessonSlot.tsx";
-import { PresetMenuItems } from "./presets/PresetMenu.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
 import { boxSize, defaultPatch, freeSpot, usePatchStore } from "./store/patchStore.ts";
@@ -33,6 +41,11 @@ import { prefersReducedMotion } from "./ui/frameLoop.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
+
+// The presets of the File menu (their list and pictures) load when the menu first opens.
+const PresetMenuItems = lazy(() =>
+  import("./presets/PresetMenu.tsx").then((m) => ({ default: m.PresetMenuItems })),
+);
 
 // Play or stop: kept here too, so code that imports it from the toolbar keeps working.
 export { togglePlay };
@@ -334,7 +347,9 @@ export function Toolbar(): ReactNode {
                 {t.save}
               </MenuItem>
               <MenuSeparator />
-              <PresetMenuItems close={close} />
+              <Suspense fallback={null}>
+                <PresetMenuItems close={close} />
+              </Suspense>
             </>
           )}
         </MenuButton>
