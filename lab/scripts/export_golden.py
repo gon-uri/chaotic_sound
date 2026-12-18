@@ -993,6 +993,57 @@ FIXTURES = [
         sample_rate=44_100,
         block_size=100,
     ),
+    # Hindmarsh–Rose (spec v0.9, ADR 0038): the bursting neuron runs only in a Chaos box.
+    # Its refusal by a Dynamical box is a document rule (examples/documents.json, "neuron_*").
+    Fixture(
+        "f38_neuron_chaos",
+        "The bursting neuron (ADR 0038) in two Chaos boxes: one bursting every 10 ms, its knob "
+        "moved by a sine, gating on z at threshold 0.3 (once per burst) into an envelope on a "
+        "voice's amp; one at the bottom of the knob gating on x (once per spike), its x and y "
+        "on the voice's param and tonality.",
+        patch_doc(
+            [
+                {"id": "lfo", "type": "modulator", "params": {"period_s": 0.03}},
+                {
+                    "id": "burst",
+                    "type": "chaos",
+                    "params": {
+                        "system": "hindmarshrose",
+                        "period_s": 0.01,
+                        "section": "z",
+                        "threshold": 0.3,
+                    },
+                },
+                {
+                    "id": "spike",
+                    "type": "chaos",
+                    "params": {
+                        "system": "hindmarshrose",
+                        "period_s": 0.02,
+                        "section": "x",
+                        "threshold": 0.6,
+                        "param": 0.0,
+                        "seed": 5,
+                    },
+                },
+                {
+                    "id": "env",
+                    "type": "envelope",
+                    "params": {"attack": 0.0005, "decay": 0.004, "sustain": 0.4, "release": 0.002},
+                },
+                {"id": "v", "type": "dynamical", "params": {"note": "A3"}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("lfo.out", "burst.param"),
+                ("burst.gate", "env.gate"),
+                ("env.out", "v.amp"),
+                ("spike.x", "v.param"),
+                ("spike.y", "v.tonality"),
+                ("v.out", "out.in"),
+            ],
+        ),
+    ),
 ]
 
 
