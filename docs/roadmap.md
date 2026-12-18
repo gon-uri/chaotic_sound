@@ -176,7 +176,7 @@ below the chaotic range and a study of the tuning there). Still waiting for the 
 historical photographs (3.4), a listening pass, and the review of the Spanish and of the
 history on the four new system pages.
 
-### Batch 4 (proposed)
+### Batch 4 (in progress, started 2026-12-18; branch `improve/batch-4`)
 
 What the first three batches left open, by what they would give a visitor:
 
@@ -195,6 +195,22 @@ What the first three batches left open, by what they would give a visitor:
 6. **A teacher's page**: the six lessons as a printable plan for a class, in both
    languages; a "hide the wiring" mode for the guessing lesson.
 7. **Sources for the history**: check every "needs checking" mark against the papers.
+
+How the batch is cut (one agent per row; the engine chain goes one agent at a time):
+
+| Agent | Piece | ADR | Phase |
+|---|---|---|---|
+| R `route` | The route to chaos in both engines: a study of the tuning below the chaotic range, a `route` range per system that has a clean cascade, spec v0.9, golden vectors | 0033 | 1 |
+| V `live` | Add a system to a running engine without restarting the voices; Learn more loads one exhibit at a time | 0034 | 1 |
+| T `teach` | A teacher's page (a printable class plan and a worksheet per lesson, both languages) and a "hide the wiring" mode | 0035 | 1 |
+| A `audit` | An ear by numbers: every preset and lesson patch rendered and measured (level, clipping, silence, pitch, clicks), a report with pictures, a guard test, fixes | 0036 | 1 |
+| S `sources` | Sources for the history: every "needs checking" mark checked against the literature, a Sources section per system page | 0037 | 1 |
+| H `burst` | A bursting voice: a study of tuning with two time scales (Hindmarsh–Rose); the system joins the catalog only if the study gives a method | 0038 | 1 (study), 2 |
+| U `mutual` | Mutual coupling (a drive loop between two voices) and a phase-lock probe, spec, both engines | 0039 | 2, after R and V |
+| F `routefaces` | The face of the route (a live bifurcation diagram) and the lesson "The road to chaos" | 0040 | 2, after R |
+| G `mutualfaces` | The faces of mutual coupling and the lesson "Huygens' clocks" | 0041 | 3, after U |
+
+Item 1 (listening) stays with the owner; agent A prepares it with measurements.
 
 ### Verdict on the ideas recorded below
 
