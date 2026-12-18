@@ -110,3 +110,16 @@ test("the main journey through the editor", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.toLowerCase());
   }
 });
+
+test("the toolbar fits every window width, from a phone to a wide desktop", async ({ page }) => {
+  await openApp(page);
+  for (const width of [1440, 1366, 1280, 1200, 1100, 1024, 900, 801, 800, 600, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const sizes = await page.evaluate(() => ({
+      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
+      page: document.documentElement.scrollWidth,
+    }));
+    expect(sizes.toolbar, `toolbar at ${width} px`).toBeLessThanOrEqual(width);
+    expect(sizes.page, `page at ${width} px`).toBeLessThanOrEqual(width);
+  }
+});

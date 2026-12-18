@@ -6,7 +6,7 @@ desktop, in all three themes.
 
 ## Where things are
 
-- `apps/web/src/touch/layout.ts`: the break points (compact = at most 720 px wide, or a
+- `apps/web/src/touch/layout.ts`: the break points (compact = at most 800 px wide, or a
   touch screen at most 1024 px wide) and the hooks `useCompact()` and `useCoarse()`.
 - `apps/web/src/styles/touch.css`: every rule for fingers (`@media (pointer: coarse)`),
   compact screens, `prefers-contrast` and `prefers-reduced-motion`.

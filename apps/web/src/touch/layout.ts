@@ -2,7 +2,7 @@
  * The break points of the layout (ADR 0028, docs/design/touch-and-accessibility.md).
  *
  * A *media query* is a question the browser answers about the screen: "is the window at
- * most 720 px wide?", "is the main pointer a finger (coarse) or a mouse (fine)?". CSS uses
+ * most 800 px wide?", "is the main pointer a finger (coarse) or a mouse (fine)?". CSS uses
  * them in `@media (...) { ... }` blocks; JavaScript asks the same question with
  * `window.matchMedia(query)`. The numbers live here, and test/touch.test.ts checks that the
  * CSS files use the same ones.
@@ -16,7 +16,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Below this width every window is compact (a phone in portrait or landscape). */
-export const COMPACT_MAX_WIDTH = 720;
+export const COMPACT_MAX_WIDTH = 800;
 /** A finger on a window up to this width is compact too (a tablet, a phone in landscape). */
 export const COMPACT_TOUCH_MAX_WIDTH = 1024;
 /** The smallest comfortable target for a finger, in CSS pixels (WCAG 2.5.5, Apple, Google). */

@@ -78,6 +78,7 @@ export function StageButton(): ReactNode {
       type="button"
       className="tool stage-button"
       title={ts.buttonTitle}
+      aria-label={ts.button} // the word may be hidden on a narrow window: the name stays
       aria-keyshortcuts="S"
       onClick={() => useStageStore.getState().setOpen(true)}
     >
