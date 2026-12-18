@@ -24,6 +24,8 @@ worker processes; about 15 minutes in all):
 - ``alternatives`` (Q7, 8 min) Chay's excitable cell (dysts ``ExcitableCell``; stiff, so slow)
   and dysts' own Hindmarsh–Rose, by the same measurements.
 - ``figures`` (7 s)          The figures of the study, into ``../docs/figures/bursting-*.png``.
+- ``tonality`` (phase 2)     The committed catalog entry played by a Dynamical block with the
+  ``boxes`` rule lifted for this script only: harmonicity and level wobble against tonality.
 
 Every part prints Markdown and stores its numbers in ``outputs/studies/bursting/<part>.json``
 (later parts read earlier ones: ``sound``, ``tuning``, ``chaosbox`` and ``coupling`` need
@@ -1363,6 +1365,95 @@ def part_figures() -> None:
     print("figures written:", ", ".join(sorted(p.name for p in FIGURES.glob("bursting-*.png"))))
 
 
+# --------------------------------------------------------------------------------------
+# Phase 2 (ADR 0038): the catalog entry played as a voice, bypassing the `boxes` rule
+
+
+def _voice_render(note: str, tau: float, seed: int, seconds: float) -> NDArray[np.float64]:
+    """The neuron in a real Dynamical block (spec §4.2) from the committed catalog entry.
+
+    A Dynamical box refuses ``hindmarshrose`` (spec v0.9 §7 ``boxes``); this study lifts the
+    rule for itself only: a copy of the system and of its catalog entry with ``boxes`` unset.
+    """
+    from dataclasses import replace as dc_replace
+
+    from chaotic_sound.blocks import BlockContext, Dynamical
+    from chaotic_sound.catalog import Catalog, load_default_catalog
+    from chaotic_sound.systems import SYSTEMS
+
+    real = SYSTEMS["hindmarshrose"]
+    cat = load_default_catalog()
+    entries = dict(cat.entries)
+    entries["hindmarshrose"] = dc_replace(cat["hindmarshrose"], boxes=None)
+    SYSTEMS["hindmarshrose"] = dc_replace(real, boxes=None)
+    try:
+        block = Dynamical(
+            "voice",
+            context=BlockContext(catalog=Catalog(entries=entries, metadata=cat.metadata)),
+            system="hindmarshrose",
+            note=note,
+            tonality=tau,
+            seed=seed,
+        )
+        block.reset(FS_VOICE)
+        n = round(seconds * FS_VOICE)
+        out = np.concatenate([block.process(min(8192, n - k), {})["out"][:, 0]
+                              for k in range(0, n, 8192)])  # fmt: skip
+    finally:
+        SYSTEMS["hindmarshrose"] = real
+    return out
+
+
+FS_VOICE = 48_000
+
+
+def _voice_measures(y: NDArray[np.float64], f0: float) -> dict[str, float]:
+    """Harmonicity (power within ±1 % of k·f0, as tests/test_tonality.py), the strongest
+    partial (its harmonic number and its distance from that harmonic in cents), the level
+    wobble (std/mean of the RMS in 50 ms windows) and the spectral flatness."""
+    f, pw = welch(y, fs=FS_VOICE, nperseg=2**15)
+    band = np.zeros_like(f, dtype=bool)
+    for k in range(1, int(0.45 * FS_VOICE // f0) + 1):
+        band |= np.abs(f - k * f0) <= 0.01 * k * f0
+    valid = f > 0.5 * f0
+    top = float(f[valid][np.argmax(pw[valid])])
+    k_top = max(1, round(top / f0))
+    seg = y[: y.size // 2400 * 2400].reshape(-1, 2400)
+    rms = np.sqrt(np.mean(seg**2, axis=1))
+    ps = pw[valid] + 1e-30
+    return {
+        "harmonicity": float(pw[band & valid].sum() / pw[valid].sum()),
+        "peak_harmonic": float(k_top),
+        "peak_cents": float(1200 * math.log2(top / (k_top * f0))),
+        "wobble": float(rms.std() / rms.mean()),
+        "flatness": float(np.exp(np.mean(np.log(ps))) / np.mean(ps)),
+        "rms": float(np.sqrt(np.mean(y**2))),
+    }
+
+
+def part_tonality() -> None:
+    """Phase 2: the catalog entry as a voice at A1 and A3, tonality 0 to 1, three seeds."""
+    print("## Tonality: the neuron as a voice (phase 2, lab only)\n")
+    print("A Dynamical box (spec §4.2) playing the catalog entry with the `boxes` rule lifted; "
+          "3 s at 48 kHz, the first second dropped, three seeds averaged. Harmonicity: "
+          "share of the power within ±1 % of the harmonics of f0 (tests/test_tonality.py "
+          "asks ≥ 0.85 of every voice at τ = 1). Wobble: std/mean of the level in 50 ms "
+          "windows.\n")
+    rows = []
+    print("| note | τ | harmonicity | strongest partial | its offset (cents) | wobble | flatness |")
+    print("|---|---|---|---|---|---|---|")
+    for note, f0 in (("A1", 55.0), ("A3", 220.0)):
+        for tau in (0.0, 0.3, 0.5, 0.7, 1.0):
+            ms = [_voice_measures(_voice_render(note, tau, seed, 3.0)[FS_VOICE:], f0)
+                  for seed in range(3)]  # fmt: skip
+            m = {k: float(np.mean([x[k] for x in ms])) for k in ms[0]}
+            rows.append({"note": note, "tau": tau, **m})
+            print(f"| {note} | {tau} | {m['harmonicity']:.2f} | {m['peak_harmonic']:.1f} | "
+                  f"{m['peak_cents']:+.0f} | {m['wobble']:.2f} | {m['flatness']:.3f} |")
+    save("tonality", rows)
+    print()
+
+
 PARTS: dict[str, Callable[[], None]] = {
     "reject": part_reject,
     "map": part_map,
@@ -1374,6 +1465,7 @@ PARTS: dict[str, Callable[[], None]] = {
     "coupling": part_coupling,
     "alternatives": part_alternatives,
     "figures": part_figures,
+    "tonality": part_tonality,
 }
 
 
