@@ -1,0 +1,102 @@
+/**
+ * UI text of the Learn-more exhibit and the Atlas, in one place (the app-wide strings live
+ * in ../strings.ts). Plain, short sentences. Functions build the sentences that carry numbers.
+ */
+
+const fmt = (v: number, digits = 3): string => {
+  if (!Number.isFinite(v)) return "–";
+  const a = Math.abs(v);
+  if (a >= 1000) return Math.round(v).toLocaleString("en");
+  return Number(v.toPrecision(digits)).toString();
+};
+
+export const ls = {
+  fmt,
+  close: "Close",
+  draft: "Draft, under review",
+  draftTitle: "The facts on these pages are being checked before publication.",
+  atlasTitle: "Atlas of attractors",
+  atlasLead:
+    "Every voice of this synth is a chaotic system from the history of science. Pick one to explore it.",
+  openAtlas: "Atlas",
+  backToAtlas: "All systems",
+  previous: "Previous system",
+  next: "Next system",
+  addToPatch: "Add to patch",
+  boundTo: (id: string) => `Playing in box ${id}`,
+  notBound: "Not in your patch: the knob here is local.",
+  live: "Live from the box",
+  // Hero
+  heroLabel: (name: string) =>
+    `A 3D view of the ${name} attractor. Drag to turn it, scroll to zoom. A bright tracer runs along the orbit.`,
+  heroHint: "Drag to turn · scroll to zoom",
+  // Twins
+  twinsTitle: "The butterfly effect",
+  twinsLead: "Two tracers start one millionth apart. Watch how long they stay together.",
+  release: "Release twins",
+  replay: "Replay",
+  releasing: "Flying…",
+  twinsPlotLabel:
+    "The distance between the twins against time, on a log scale. A straight rise means exponential growth.",
+  twinsResult: (efold: number, loops: number) =>
+    `They drift apart by a factor e every ${fmt(efold, 2)} time units, about ${fmt(loops, 2)} loops.`,
+  twinsCatalog: (lambda: number) =>
+    `This is one pair. The lab's long-run average here is λ ≈ ${fmt(lambda, 2)} per time unit.`,
+  twinsSeparated: (loops: number) =>
+    `From one millionth to the size of the attractor in about ${Math.round(loops)} loops.`,
+  twinsNotYet: "Not apart yet: the chaos here is slow. Replay to watch longer.",
+  distance: "distance",
+  time: "time",
+  loops: "loops",
+  // Scrubber
+  scrubTitle: "What the knob does",
+  scrubLead: (param: string) =>
+    `Each column shows the peaks of the heard variable for one value of ${param}. One dot per column means a simple repeating orbit; a smear of dots means chaos.`,
+  scrubLabel: (param: string) => `Knob: ${param}`,
+  diagramLabel: (param: string, lo: string, hi: string) =>
+    `Orbit diagram: the local maxima of the heard variable for ${param} from ${lo} to ${hi}. Bands of scattered dots are chaotic; thin lines are periodic orbits.`,
+  computing: (pct: number) => `Computing ${Math.round(pct)}%`,
+  beyond: "Beyond the knob",
+  defaultMark: "default",
+  jumpTo: (label: string, v: string) => `Jump to ${label} (${v})`,
+  referenceOff: (label: string, v: string) => `${label} (${v}) is outside the knob's range.`,
+  chaosStrip: "Chaos (λ·P from the catalog)",
+  cableDriven: "A cable drives this knob: the box follows the cable, the marker shows where it is.",
+  // Sound
+  soundTitle: "What you hear",
+  waveTitle: (v: string) => `Waveform of ${v}, 4 periods`,
+  specTitle: "Spectrum",
+  waveLabel: (v: string) => `The waveform of the heard variable ${v} over four periods.`,
+  specLabel:
+    "The power spectrum of the heard variable on a log scale, with ticks at the harmonics of 1/P.",
+  soundNote: (k: string, f0: string, note: string) =>
+    `The note is set by rescaling time: the box runs the equations at k = ${k} time units per second, so the peak at 1/P lands on ${f0} Hz (${note}).`,
+  soundNoteUnlocked: (cents: string) =>
+    `Pitch lock is off, so the time scale stays at the default's period and the peak sits ${cents} cents from the note.`,
+  soundRaw: (tonality: string) =>
+    `This is the raw variable. The tonality knob (now ${tonality}) blends a harmonic version of it into what you hear.`,
+  heardVar: "heard variable",
+  // Fact card
+  who: "Who",
+  year: "Year",
+  field: "Field",
+  tryIt: "Try it",
+  prediction: "Prediction",
+  predictionTitle: "Not yet checked by listening: the page lists it as a hypothesis.",
+  needsBox: "Add the system to your patch to hear this.",
+  sweeping: "Sweeping…",
+  undoHint: "Every change is in the undo history (Ctrl+Z).",
+  source: (s: string) => `section “${s}”`,
+  // Tabs
+  tabs: {
+    story: "Story",
+    equations: "Equations",
+    synth: "In the synth",
+    deep: "Deep dive",
+    sound: "Sound notes",
+    references: "References",
+  },
+  noPage: "No page yet for this system.",
+  plainWords: "In plain words",
+  history: "History",
+};

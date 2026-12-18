@@ -31,6 +31,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0015](0015-tonality-harmonic-resynthesis.md) | Tonality knob and input: phase-tracked harmonic resynthesis, default 0.3 (spec v0.5) | Accepted |
 | [0016](0016-conformance-kernels-and-document-rules.md) | Golden contract, per-system kernels, shared document rules, real-time budget | Proposed |
 | [0019](0019-visual-identity-and-instrument-ui.md) | Visual identity and the instrument UI: rack-module boxes, rotary knobs, live screens, cables | Proposed |
+| [0020](0020-learn-more-exhibit.md) | Learn more as an exhibit: hero attractor, twins, orbit-diagram scrubber, fact cards | Proposed |
 
 Template:
 
