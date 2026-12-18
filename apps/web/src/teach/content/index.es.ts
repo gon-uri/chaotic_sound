@@ -8,6 +8,7 @@ import { plan as chaosOrNoise } from "./chaosOrNoise.es.ts";
 import { course } from "./course.es.ts";
 import { plan as inTune } from "./inTune.es.ts";
 import { plan as order } from "./order.es.ts";
+import { plan as roadToChaos } from "./roadToChaos.es.ts";
 import { plan as section } from "./section.es.ts";
 import { plan as twoBecomeOne } from "./twoBecomeOne.es.ts";
 import { plan as whatIsChaos } from "./whatIsChaos.es.ts";
@@ -20,6 +21,7 @@ export const plans = {
   order,
   "two-become-one": twoBecomeOne,
   "chaos-or-noise": chaosOrNoise,
+  "road-to-chaos": roadToChaos,
 };
 
 export { course, strings };

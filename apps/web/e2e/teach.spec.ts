@@ -76,7 +76,7 @@ test("the course, from the lessons menu", async ({ page }) => {
   await page.getByRole("menuitem", { name: /for teachers/i }).click();
   const dialog = page.getByRole("dialog", { name: /for teachers/i });
   await expect(dialog.getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(dialog.getByText(/three classes/i).first()).toBeVisible();
+  await expect(dialog.getByText(/four classes/i).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

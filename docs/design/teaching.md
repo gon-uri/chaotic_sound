@@ -28,7 +28,7 @@ draw on, and the questions, never the answers, on one printed page.
 | `teach/content/<lesson>.ts` | The plan, in English: `export const plan = {…} as const satisfies TeachPlan`. |
 | `teach/content/<lesson>.es.ts` | Its Spanish words: `export const plan: Words<typeof en> = {…}`. |
 | `teach/content/index.ts`, `index.es.ts` | The maps from lesson id to plan. |
-| `teach/content/course.ts`, `course.es.ts` | The path, the cuts (one class, three classes) and what to stress in a music or a science class. |
+| `teach/content/course.ts`, `course.es.ts` | The path, the cuts (one class, four classes) and what to stress in a music or a science class. |
 | `teach/pictures.ts` | The key picture of each lesson, computed from the engine's pure core. |
 | `teach/strings.ts`, `strings.es.ts` | The page's own words. |
 | `teach/teach.css`, `teach-print.css` | The page on screen; on paper (black on white, A4 and Letter). |
