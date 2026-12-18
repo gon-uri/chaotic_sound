@@ -1,0 +1,524 @@
+{
+ "about": "Two voices of one system, A3 and A3 + \u0394 cents, both with coupling knob c (lab/scripts/studies/mutual.py part a; ADR 0039; docs/studies/mutual-coupling.md). lock_from_c: the lowest c > 0 of the grid at which they lock (phase coherence \u2265 0.9 over 1.5 s and loop rates within 2 cents; null: no c \u2264 1). step_from_c: the lowest c from which every larger c of the grid keeps phase coherence \u2265 0.9 (null: none; the steadier reading for Lorenz, Chua and Rucklidge, whose loop counts are noisy). silent_from_c: the lowest c at which the loops stop (amplitude death: both voices fall to a steady state and go silent). safety_resets: total over the grid.",
+ "coupling_grid": [
+  0,
+  0.025,
+  0.05,
+  0.075,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.4,
+  0.5,
+  0.7,
+  1.0
+ ],
+ "detune_cents": [
+  0,
+  5,
+  10,
+  20,
+  35,
+  50,
+  100,
+  200,
+  400,
+  700
+ ],
+ "systems": {
+  "lorenz": {
+   "system": "lorenz",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.25,
+    "5": 0.3,
+    "10": 0.25,
+    "20": 0.25,
+    "35": 0.25,
+    "50": 0.25,
+    "100": 0.7,
+    "200": 0.3,
+    "400": null,
+    "700": null
+   },
+   "step_from_c": {
+    "0": 0.25,
+    "5": 0.25,
+    "10": 0.25,
+    "20": 0.25,
+    "35": 0.25,
+    "50": 0.25,
+    "100": 0.25,
+    "200": 0.3,
+    "400": 0.5,
+    "700": 1.0
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": 0.2,
+    "700": 0.2
+   },
+   "safety_resets": 0
+  },
+  "rossler": {
+   "system": "rossler",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.075,
+    "5": 0.075,
+    "10": 0.075,
+    "20": 0.075,
+    "35": 0.075,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.3,
+    "700": 0.4
+   },
+   "step_from_c": {
+    "0": 0.075,
+    "5": 0.075,
+    "10": 0.075,
+    "20": 0.075,
+    "35": 0.075,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.3,
+    "700": 0.4
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": 0.25,
+    "700": 0.25
+   },
+   "safety_resets": 0
+  },
+  "chua": {
+   "system": "chua",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.15,
+    "5": 0.15,
+    "10": 0.15,
+    "20": 0.15,
+    "35": 0.25,
+    "50": 0.15,
+    "100": 0.25,
+    "200": 1.0,
+    "400": 0.7,
+    "700": 0.7
+   },
+   "step_from_c": {
+    "0": 0.15,
+    "5": 0.15,
+    "10": 0.15,
+    "20": 0.25,
+    "35": 0.25,
+    "50": 0.15,
+    "100": 0.25,
+    "200": 0.3,
+    "400": 0.4,
+    "700": 0.7
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": 0.3,
+    "700": 0.25
+   },
+   "safety_resets": 0
+  },
+  "rikitake": {
+   "system": "rikitake",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.1,
+    "5": 0.2,
+    "10": 0.1,
+    "20": 0.4,
+    "35": 0.5,
+    "50": 0.7,
+    "100": 1.0,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "step_from_c": {
+    "0": 0.2,
+    "5": 0.15,
+    "10": 0.1,
+    "20": 0.4,
+    "35": 0.5,
+    "50": 0.7,
+    "100": 1.0,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": 0.1,
+    "10": null,
+    "20": 0.1,
+    "35": 0.075,
+    "50": 0.1,
+    "100": 0.075,
+    "200": 0.1,
+    "400": 0.1,
+    "700": 0.075
+   },
+   "safety_resets": 0
+  },
+  "duffing": {
+   "system": "duffing",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.25,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": 1.0,
+    "400": null,
+    "700": null
+   },
+   "step_from_c": {
+    "0": 0.25,
+    "5": 0.7,
+    "10": 0.7,
+    "20": 0.7,
+    "35": 0.7,
+    "50": 0.7,
+    "100": 0.7,
+    "200": 0.7,
+    "400": 1.0,
+    "700": null
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "safety_resets": 0
+  },
+  "moorespiegel": {
+   "system": "moorespiegel",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.2,
+    "5": 0.15,
+    "10": 0.15,
+    "20": 0.2,
+    "35": 0.15,
+    "50": 0.15,
+    "100": 0.25,
+    "200": 0.25,
+    "400": 0.4,
+    "700": 0.5
+   },
+   "step_from_c": {
+    "0": 0.2,
+    "5": 0.5,
+    "10": 0.7,
+    "20": 0.2,
+    "35": 0.15,
+    "50": 1.0,
+    "100": 0.25,
+    "200": 0.25,
+    "400": 0.4,
+    "700": 0.5
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "safety_resets": 0
+  },
+  "aizawa": {
+   "system": "aizawa",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.05,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "step_from_c": {
+    "0": 0.05,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": null
+   },
+   "safety_resets": 0
+  },
+  "rucklidge": {
+   "system": "rucklidge",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.25,
+    "5": 0.25,
+    "10": 0.7,
+    "20": 0.5,
+    "35": null,
+    "50": 1.0,
+    "100": null,
+    "200": 0.3,
+    "400": 0.5,
+    "700": 0.5
+   },
+   "step_from_c": {
+    "0": 0.25,
+    "5": 0.25,
+    "10": 0.25,
+    "20": 0.25,
+    "35": 0.25,
+    "50": 0.25,
+    "100": 0.25,
+    "200": 0.3,
+    "400": 0.4,
+    "700": 0.5
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": 0.4
+   },
+   "safety_resets": 0
+  },
+  "sprottjerk": {
+   "system": "sprottjerk",
+   "range": "chaos",
+   "lock_from_c": {
+    "0": 0.05,
+    "5": 0.05,
+    "10": 0.075,
+    "20": 0.1,
+    "35": 0.15,
+    "50": 0.15,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.5,
+    "700": 1.0
+   },
+   "step_from_c": {
+    "0": 0.05,
+    "5": 1.0,
+    "10": 0.075,
+    "20": 0.1,
+    "35": 1.0,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": 1.0
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": 0.4
+   },
+   "safety_resets": 29524
+  },
+  "rossler (route, cycle)": {
+   "system": "rossler",
+   "range": "route",
+   "lock_from_c": {
+    "0": 0.025,
+    "5": 0.025,
+    "10": 0.05,
+    "20": 0.075,
+    "35": 0.075,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.3,
+    "700": 0.5
+   },
+   "step_from_c": {
+    "0": 0.025,
+    "5": 0.025,
+    "10": 0.05,
+    "20": 0.075,
+    "35": 0.075,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.3,
+    "700": 0.5
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": 0.25,
+    "700": 0.25
+   },
+   "safety_resets": 0
+  },
+  "chua (route, cycle)": {
+   "system": "chua",
+   "range": "route",
+   "lock_from_c": {
+    "0": 0.025,
+    "5": 0.05,
+    "10": 0.05,
+    "20": 0.075,
+    "35": 0.1,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.4,
+    "700": 0.7
+   },
+   "step_from_c": {
+    "0": 0.025,
+    "5": 0.05,
+    "10": 0.05,
+    "20": 0.075,
+    "35": 0.1,
+    "50": 0.1,
+    "100": 0.15,
+    "200": 0.2,
+    "400": 0.4,
+    "700": 0.7
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": 0.2,
+    "700": 0.2
+   },
+   "safety_resets": 0
+  },
+  "sprottjerk (route, cycle)": {
+   "system": "sprottjerk",
+   "range": "route",
+   "lock_from_c": {
+    "0": 0.05,
+    "5": 0.025,
+    "10": 0.05,
+    "20": 0.05,
+    "35": 0.075,
+    "50": 0.075,
+    "100": 0.1,
+    "200": 0.2,
+    "400": 0.4,
+    "700": 0.5
+   },
+   "step_from_c": {
+    "0": 0.05,
+    "5": 0.025,
+    "10": 0.4,
+    "20": 0.05,
+    "35": 0.15,
+    "50": 0.075,
+    "100": 0.25,
+    "200": 0.4,
+    "400": 0.4,
+    "700": 0.5
+   },
+   "silent_from_c": {
+    "0": null,
+    "5": null,
+    "10": null,
+    "20": null,
+    "35": null,
+    "50": null,
+    "100": null,
+    "200": null,
+    "400": null,
+    "700": 0.4
+   },
+   "safety_resets": 21462
+  }
+ }
+}
