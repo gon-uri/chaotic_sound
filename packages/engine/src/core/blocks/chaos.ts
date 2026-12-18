@@ -16,12 +16,30 @@ import { makeRk4Scratch, type TunedRenderArgs, TWO_PI } from "../dsp/rk4.ts";
 import { stableSeed } from "../dsp/rng.ts";
 import { getSystem, type SystemDef, servesBox } from "../dsp/systems.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
-import { type ProbeBuffer, type ProbeInfo, TRAIL_CAPACITY, Trail, trailStride } from "../probe.ts";
+import {
+  type ProbeBuffer,
+  type ProbeInfo,
+  TRAIL_CAPACITY,
+  TRAIL_POINTS_PER_PERIOD,
+  Trail,
+  trailStride,
+} from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 import { seededInitialState } from "./dynamical.ts";
 
 /** The Chaos box's outputs, one per state variable (every v1 system has x, y and z). */
 export const CHAOS_VARIABLES = ["x", "y", "z"] as const;
+
+/**
+ * A bursting system (catalog `period_method` "burst", ADR 0038) has two time scales: its
+ * period is a whole burst of several fast spikes. Its probe trail (ADR 0042) is therefore
+ * `BURST_TRAIL_DETAIL` times denser (256 points per `period_s`, about 30 per spike) and
+ * `BURST_TRAIL_CAPACITY` long (4 bursts), so the editor can draw the spike train.
+ */
+export const BURST_TRAIL_DETAIL = 8;
+/** Trail points per `period_s` of a bursting system (256). */
+export const BURST_TRAIL_PER_PERIOD = BURST_TRAIL_DETAIL * TRAIL_POINTS_PER_PERIOD;
+export const BURST_TRAIL_CAPACITY = 4 * BURST_TRAIL_PER_PERIOD;
 
 function blockError(id: string, msg: string): PatchError {
   return new PatchError(`chaos '${id}': ${msg}`);
@@ -70,12 +88,14 @@ export class Chaos implements BlockRuntime {
   /**
    * Probe (ADR 0017), at the end of the latest chunk: `x`, `y`, `z`, `gate`, `param` (the
    * smoothed knob or cable in use) and `threshold`; then a trail of the ODE states (about
-   * 32 points per `period_s`, starting at the initial state).
+   * 32 points per `period_s`, 256 for a bursting system, starting at the initial state).
    */
   readonly probeInfo: ProbeInfo;
   private probing = false;
   private lastN = 0;
   private readonly trail: Trail;
+  /** Trail points per `period_s` divided by 32: 1, or `BURST_TRAIL_DETAIL` for a burster. */
+  private readonly trailDetail: number;
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -142,11 +162,14 @@ export class Chaos implements BlockRuntime {
       scratch: makeRk4Scratch(dim),
     };
     this.integrate = tunedRenderer(system);
-    this.trail = new Trail(dim, TRAIL_CAPACITY);
+    const burst = entry.periodMethod === "burst";
+    this.trailDetail = burst ? BURST_TRAIL_DETAIL : 1;
+    const capacity = burst ? BURST_TRAIL_CAPACITY : TRAIL_CAPACITY;
+    this.trail = new Trail(dim, capacity);
     this.probeInfo = {
       names: ["x", "y", "z", "gate", "param", "threshold"],
       trailDim: dim,
-      trailCapacity: TRAIL_CAPACITY,
+      trailCapacity: capacity,
     };
   }
 
@@ -172,7 +195,7 @@ export class Chaos implements BlockRuntime {
   /** At t = 0 the trail starts at the initial state; the next point comes one stride later. */
   private startTrail(): void {
     this.trail.push(this.x, 0);
-    this.trail.waitFor(trailStride(this.sampleRate, 1 / this.periodS) - 1);
+    this.trail.waitFor(trailStride(this.sampleRate, this.trailDetail / this.periodS) - 1);
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -231,7 +254,7 @@ export class Chaos implements BlockRuntime {
     // 5. Gate: the Poincaré section with hysteresis.
     schmittGate(this.outs[this.sectionIndex]!, this.threshold[0]!, this.gateState, this.gate, n);
     this.lastN = n;
-    if (this.probing) this.trail.capture(this.traj, n, trailStride(fs, 1 / period));
+    if (this.probing) this.trail.capture(this.traj, n, trailStride(fs, this.trailDetail / period));
   }
 
   setProbing(on: boolean): void {

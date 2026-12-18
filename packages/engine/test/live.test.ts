@@ -1160,8 +1160,16 @@ describe("real-time safety: no allocation in process()", () => {
   }, 30_000);
 
   test("the bursting neuron in Chaos boxes (ADR 0038) allocates (almost) nothing", async () => {
-    const bytes = await allocationsPerQuantum([loadPatch("golden/patches/f38_neuron_chaos.json")]);
-    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+    // With probes on too: its trail is 4 times longer and 8 times denser (ADR 0042).
+    for (const probing of [false, true]) {
+      const bytes = await allocationsPerQuantum(
+        [loadPatch("golden/patches/f38_neuron_chaos.json")],
+        undefined,
+        probing,
+      );
+      for (const [where, b] of bytes)
+        expect(b, `${where} (probes ${probing})`).toBeLessThan(ALLOCATION_BUDGET);
+    }
   }, 30_000);
 
   test("drive loops (ADR 0039) allocate (almost) nothing, with probes off and on", async () => {

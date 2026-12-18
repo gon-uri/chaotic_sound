@@ -57,6 +57,13 @@ const EN_LIST: readonly LessonMeta[] = [
     promise: "Turn one knob from a steady tone into chaos, one doubling at a time.",
     minutes: 4,
   },
+  // ADR 0042: the bursting neuron.
+  {
+    id: "neuron",
+    title: "A neuron that keeps time",
+    promise: "A model nerve cell fires in bursts. Turn them into a beat.",
+    minutes: 4,
+  },
 ];
 
 /** The list in the reader's language (the pack's words by id; English for an id it lacks). */

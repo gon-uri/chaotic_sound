@@ -3,6 +3,7 @@
 import type { LessonText } from "../../i18n/pack.ts";
 import { chaosOrNoise } from "./chaosOrNoise.es.ts";
 import { inTune } from "./inTune.es.ts";
+import { neuron } from "./neuron.es.ts";
 import { order } from "./order.es.ts";
 import { roadToChaos } from "./roadToChaos.es.ts";
 import { section } from "./section.es.ts";
@@ -17,4 +18,5 @@ export const lessons: Readonly<Record<string, LessonText>> = {
   "two-become-one": twoBecomeOne,
   "chaos-or-noise": chaosOrNoise,
   "road-to-chaos": roadToChaos,
+  neuron,
 };

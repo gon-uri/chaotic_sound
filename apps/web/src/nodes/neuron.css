@@ -1,0 +1,45 @@
+/*
+ * The face of a Chaos box that runs a bursting neuron (ADR 0042, nodes/neuronFace.tsx):
+ * the spike train, the counts of the last bursts under it, and the switch to the orbit.
+ * Imported by ChaosBox.tsx, so it loads with the playing boxes' chunk, not the first load.
+ */
+
+.neuron-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.neuron-glass {
+  position: relative;
+}
+/* Two fixed lines (the label, then the counts), so the box never changes height. */
+.neuron-counts {
+  margin: 3px 0 0;
+  height: 2.6em;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.neuron-counts span {
+  display: block;
+  white-space: nowrap;
+  color: var(--control);
+  font-weight: 600;
+}
+.neuron-view button {
+  font-size: var(--text-xs);
+  padding: 1px 8px;
+}
+.neuron-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.neuron-span {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}

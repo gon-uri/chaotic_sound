@@ -15,6 +15,7 @@ import {
   twinOrbits,
 } from "@chaotic-sound/engine";
 import { catalog, catalogDocument } from "../store/catalog.ts";
+import { BURSTERS } from "./bursters.ts";
 
 /** Extra catalog data the exhibit reads (the `info` block of an entry; not in CatalogEntry). */
 interface EntryInfo {
@@ -77,15 +78,11 @@ export interface Norm {
   halves?: [number, number, number];
 }
 
-/**
- * A bursting neuron (ADR 0038) is drawn differently from the other systems: its slow current
- * z spans a twentieth of y, so one scale for all axes flattens it to a line (each axis gets
- * its own), and its catalog period P is a whole burst of about seven spikes, so a picture
- * sampled per P needs `detail` times more points per P to show the spikes.
- */
-const BURSTERS: Readonly<Record<string, { detail: number }>> = {
-  hindmarshrose: { detail: 8 },
-};
+// A bursting neuron (ADR 0038, BURSTERS in bursters.ts) is drawn differently from the other
+// systems: its slow current z spans a twentieth of y, so one scale for all axes flattens it
+// to a line (each axis gets its own), and its catalog period P is a whole burst of about
+// seven spikes, so a picture sampled per P needs `detail` times more points per P to show
+// the spikes.
 
 /** View coordinates (unnormalized) of state `n` of an interleaved array. */
 function rawView(

@@ -9,6 +9,11 @@ export {
   bifurcationDiagram,
 } from "./core/bifurcation.ts";
 export {
+  BURST_TRAIL_CAPACITY,
+  BURST_TRAIL_DETAIL,
+  BURST_TRAIL_PER_PERIOD,
+} from "./core/blocks/chaos.ts";
+export {
   COUPLING_C,
   couplingPullsPerLoop,
   DRIVE_LIMIT,

@@ -268,7 +268,7 @@ export function Scrubber({
           {ls.scrubTitle}
         </h2>
         <span className="lx-readout">
-          {sym} = {fmtP(p)} <span className="lx-muted">· knob {u.toFixed(3)}</span>
+          {sym} = {fmtP(p)} <span className="lx-muted">· {ls.knobAt(u.toFixed(3))}</span>
         </span>
       </div>
       <p className="lx-small">{ls.scrubLead(sym)}</p>

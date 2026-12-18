@@ -12,9 +12,11 @@
 
 import { defaultParam, getSystem, SYSTEMS, servesBox } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { shortSystemName, systemName } from "../i18n/strings.ts";
+import { isBurster } from "../learn/bursters.ts";
+import { ls } from "../learn/strings.ts";
 import { paramValue, systemFacts } from "../store/catalog.ts";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -36,8 +38,19 @@ import { ChaosScreen } from "../ui/screens/ChaosScreen.tsx";
 import { axesLabel } from "../ui/screens/PhaseScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
 import { PARAM_SYMBOLS } from "./DynamicalBox.tsx";
+import "./neuron.css";
 
 type BoxProps = NodeProps & { data: BoxData };
+
+/**
+ * A bursting neuron's face (ADR 0042): its spike train, in its own chunk, loaded the first
+ * time a Chaos box runs a burster. `lazy` renders a component whose code arrives later;
+ * `Suspense` shows its fallback (here an empty screen of the same size) meanwhile.
+ */
+const NeuronScreen = lazy(() =>
+  import("./neuronFace.tsx").then((m) => ({ default: m.NeuronScreen })),
+);
+type NeuronView = "spikes" | "orbit";
 
 const UNIT = linearScale(0, 1);
 /** 10 ms (a buzz of gates) to 10 minutes (a slow drift), logarithmically. */
@@ -110,6 +123,22 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
   };
   const hint = sectionHint(system, section, period);
   const screenW = width - 24 - PORT_COLUMN;
+  // A neuron shows its spike train by default; its orbit stays one click away (not saved).
+  const [view, setView] = useState<NeuronView>("spikes");
+  const neuron = isBurster(system);
+  const orbitScreen = (
+    <ChaosScreen
+      blockId={id}
+      system={system}
+      u={u}
+      section={section}
+      threshold={threshold}
+      width={screenW}
+      height={SCREEN_HEIGHT}
+      label={axesLabel(system, chaosView(system, SECTIONS.indexOf(section)))}
+      ariaLabel={t.chaosScreen(displayName, `${section} = ${formatPercent(threshold)}`)}
+    />
+  );
 
   return (
     <BoxFrame
@@ -131,17 +160,48 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
       }
       screen={
         <div className="screen-with-ports" style={{ width: width - 24 }}>
-          <ChaosScreen
-            blockId={id}
-            system={system}
-            u={u}
-            section={section}
-            threshold={threshold}
-            width={screenW}
-            height={SCREEN_HEIGHT}
-            label={axesLabel(system, chaosView(system, SECTIONS.indexOf(section)))}
-            ariaLabel={t.chaosScreen(displayName, `${section} = ${formatPercent(threshold)}`)}
-          />
+          {neuron ? (
+            <div className="neuron-screen">
+              {view === "spikes" ? (
+                <Suspense
+                  fallback={
+                    <div className="screen" style={{ width: screenW, height: SCREEN_HEIGHT }} />
+                  }
+                >
+                  <NeuronScreen
+                    blockId={id}
+                    system={system}
+                    u={u}
+                    section={section}
+                    threshold={threshold}
+                    periodS={period}
+                    width={screenW}
+                    height={SCREEN_HEIGHT}
+                  />
+                </Suspense>
+              ) : (
+                orbitScreen
+              )}
+              <div className="neuron-bar">
+                <Segmented
+                  label={ls.neuron.view}
+                  className="neuron-view"
+                  value={view}
+                  options={[
+                    { value: "spikes", label: ls.neuron.spikes, title: ls.neuron.spikesTitle },
+                    { value: "orbit", label: ls.neuron.orbit, title: ls.neuron.orbitTitle },
+                  ]}
+                  onChange={setView}
+                />
+                {view === "spikes" && (
+                  // The engine keeps 4 periods of the neuron (BURST_TRAIL_CAPACITY).
+                  <span className="neuron-span">{ls.neuron.span(formatShortTime(4 * period))}</span>
+                )}
+              </div>
+            </div>
+          ) : (
+            orbitScreen
+          )}
           <PortColumn
             blockId={id}
             lampTitle={t.gateLampTitle}

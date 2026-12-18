@@ -1,12 +1,17 @@
 /**
  * What you hear: the waveform of the heard variable over a few periods and its spectrum,
  * both following the knob. The worker integrates them with the engine's kernel.
+ *
+ * A system that is not a voice (the bursting neuron) has no note, so instead of the spectrum
+ * it shows its rhythm: the histograms of the time between bursts and of the spikes per burst
+ * (rhythm.ts, the same picture as the lesson's widget; ADR 0042).
  */
 
 import { type CatalogEntry, centsBetween } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { catalogDocument } from "../store/catalog.ts";
+import { catalog, catalogDocument } from "../store/catalog.ts";
 import { prepareCanvas, type Tokens } from "./look.ts";
+import { drawRhythm, type Rhythm, rhythmOf } from "./rhythm.ts";
 import { ls } from "./strings.ts";
 import type { FromWorker } from "./workerProtocol.ts";
 
@@ -122,6 +127,65 @@ function drawSpectrum(
   if (Number.isFinite(hzOfOneOverP)) g.fillText(`1/P = ${Math.round(hzOfOneOverP)} Hz`, w - 2, 2);
 }
 
+/** The burst rhythm at the knob, run when the knob rests (about 20 ms a run). */
+function RhythmPlot({
+  system,
+  u,
+  tokens,
+}: {
+  system: string;
+  u: number;
+  tokens: Tokens;
+}): ReactNode {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [rhythm, setRhythm] = useState<Rhythm | null>(null);
+  const settled = Math.round(u / 0.02) * 0.02;
+  useEffect(() => {
+    const timer = setTimeout(() => setRhythm(rhythmOf(catalog, system, settled)), 80);
+    return () => clearTimeout(timer);
+  }, [system, settled]);
+  useEffect(() => {
+    if (!canvas.current || !rhythm) return;
+    const c = prepareCanvas(canvas.current);
+    if (!c) return;
+    drawRhythm(
+      c.g,
+      c.w,
+      c.h,
+      rhythm,
+      tokens,
+      {
+        time: ls.neuron.histAxis,
+        spikes: ls.neuron.spikesAxis,
+      },
+      null,
+    );
+  }, [rhythm, tokens]);
+  const cv = rhythm ? String(Math.round(100 * rhythm.cv)) : "–";
+  return (
+    <figure>
+      <figcaption className="lx-label">{ls.neuron.histTitle}</figcaption>
+      <canvas
+        ref={canvas}
+        className="lx-screen lx-rhythm"
+        role="img"
+        aria-label={ls.neuron.histLabel(cv)}
+        data-testid="lx-rhythm"
+      />
+      {rhythm && rhythm.counts.length > 0 && (
+        <p className="lx-small">
+          {ls.neuron.histNote(
+            rhythm.intervals.length,
+            cv,
+            Math.min(...rhythm.counts),
+            Math.max(...rhythm.counts),
+          )}
+        </p>
+      )}
+    </figure>
+  );
+}
+
 export function Sound({
   system,
   entry,
@@ -206,18 +270,24 @@ export function Sound({
       </div>
       <div className="lx-sound-plots">
         <figure>
-          <figcaption className="lx-label">{ls.waveTitle(observable)}</figcaption>
+          <figcaption className="lx-label">
+            {voice || observable !== "x" ? ls.waveTitle(observable) : ls.neuron.trainTitle}
+          </figcaption>
           <canvas
             ref={wave}
-            className="lx-screen"
+            className={voice ? "lx-screen" : "lx-screen lx-rhythm"}
             role="img"
             aria-label={ls.waveLabel(observable)}
           />
         </figure>
-        <figure>
-          <figcaption className="lx-label">{ls.specTitle}</figcaption>
-          <canvas ref={spec} className="lx-screen" role="img" aria-label={ls.specLabel} />
-        </figure>
+        {voice ? (
+          <figure>
+            <figcaption className="lx-label">{ls.specTitle}</figcaption>
+            <canvas ref={spec} className="lx-screen" role="img" aria-label={ls.specLabel} />
+          </figure>
+        ) : (
+          <RhythmPlot system={system} u={u} tokens={tokens} />
+        )}
       </div>
       {voice ? (
         <p className="lx-small">

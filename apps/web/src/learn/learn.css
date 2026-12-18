@@ -100,6 +100,7 @@
 /* Header */
 .lx-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-4);
   padding: var(--space-2) 0 var(--space-4);
@@ -109,9 +110,11 @@
   gap: var(--space-1);
   padding-top: 4px;
 }
+/* The titles keep room for their longest word ("HINDMARSH–", Spanish at 800 px): the
+   actions wrap to the next line before the titles shrink below it (ADR 0042). */
 .lx-titles {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 24rem;
+  min-width: min(100%, 24rem);
 }
 .lx-title {
   font-family: var(--font-display);
@@ -121,6 +124,7 @@
   text-transform: uppercase;
   line-height: 1.15;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .lx-lead {
   margin: var(--space-2) 0 0;
@@ -320,7 +324,9 @@
   color: var(--muted);
   pointer-events: none;
   text-align: center;
-  white-space: nowrap;
+  /* Wraps in a narrow stretch ("MÁS ALLÁ DE LA PERILLA" at 800 px) rather than being cut. */
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   overflow: hidden;
 }
 .lx-beyond.left {
@@ -442,6 +448,10 @@
 }
 .lx-sound-plots figure {
   margin: 0;
+}
+/* The neuron's rhythm (ADR 0042): two histograms need more height than a spectrum. */
+.lx-screen.lx-rhythm {
+  height: 170px;
 }
 .lx-screen {
   display: block;

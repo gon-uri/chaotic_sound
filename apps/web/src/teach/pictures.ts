@@ -20,7 +20,10 @@
  * - lesson 5: the lesson's patch in the engine at 48 kHz, read through the live probes as
  *   the app reads them: the cable plugged in, Coupling 0, then 50 % at 2 s, then 15 % at 5 s;
  * - lesson 7: the bifurcation diagram of the voice's route (the engine's `bifurcationDiagram`,
- *   the same computation as the lesson's widget), with the route's landmarks.
+ *   the same computation as the lesson's widget), with the route's landmarks;
+ * - lesson 8: the neuron of the lesson's patch in the engine at 8 kHz with its section on z
+ *   at 30 % (the lesson's step "threshold"): its x and z outputs over 4 periods, and a mark
+ *   at each rise of its gate.
  */
 
 import {
@@ -377,6 +380,85 @@ async function roadFigure(): Promise<Figure> {
 }
 
 // ---------------------------------------------------------------------------------------
+// Lesson 8: a neuron that keeps time (ADR 0042).
+
+/** The neuron's x and z outputs (0 to 1) and its gate rises, over 4 periods after 6 s. */
+export async function neuronTrain(fs = 8000): Promise<{
+  x: [number, number][];
+  z: [number, number][];
+  gates: number[];
+}> {
+  const patch = lessonPatch("neuron");
+  const neuron = patch.blocks.find((b) => b.id === "neuron")!;
+  neuron.params = { ...neuron.params, threshold: 0.3 };
+  patch.blocks = patch.blocks.filter((b) => b.id === "neuron" || b.type === "output");
+  patch.cables = [];
+  const period = Number(paramValue(patch, "neuron", "period_s"));
+  const chunk = 400;
+  const engine = new Engine({ maxFrames: chunk });
+  engine.load(patch, catalog, fs);
+  const left = new Float64Array(chunk);
+  const right = new Float64Array(chunk);
+  const [ox, oz, og] = ["x", "z", "gate"].map((v) => engine.outputBuffer(`neuron.${v}`)!);
+  const from = 6;
+  const span = 4 * period;
+  const every = 8; // one point a millisecond at 8 kHz: every spike is drawn
+  const x: [number, number][] = [];
+  const z: [number, number][] = [];
+  const gates: number[] = [];
+  let last = 1; // a gate already high at the window's start is not a new rise
+  for (let n = 0; n < (from + span) * fs; n += chunk) {
+    engine.process(chunk, left, right);
+    for (let i = 0; i < chunk; i++) {
+      const t = (n + i) / fs - from;
+      if (t < 0 || t > span) continue;
+      const tr = Math.round(t * 1000) / 1000;
+      if ((n + i) % every === 0) {
+        x.push([tr, ox![i]!]);
+        z.push([tr, oz![i]!]);
+      }
+      if (og![i]! >= 0.5 && last < 0.5) gates.push(tr);
+      last = og![i]!;
+    }
+    if (n % (fs * 2) === 0) await breathe();
+  }
+  return { x, z, gates };
+}
+
+/** Where the lanes sit on the picture's y axis: x on [1.1, 2.1], z on [0, 0.9]. */
+const X_LANE = (o: number): number => 1.1 + o;
+const Z_LANE = (o: number): number => 0.9 * o;
+
+async function neuronFigure(): Promise<Figure> {
+  const { x, z, gates } = await neuronTrain();
+  const end = x[x.length - 1]![0];
+  const ticks = [0, 0.6, 1.2, 1.8, 2.4].filter((t) => t <= end + 1e-9);
+  return {
+    lesson: "neuron",
+    panels: [
+      {
+        x: { min: 0, max: end, ticks, unit: "plain" },
+        y: { min: -0.05, max: 2.15, ticks: [] },
+        lines: [
+          { points: x.map(([t, o]) => [t, X_LANE(o)] as const), label: 0 },
+          { points: z.map(([t, o]) => [t, Z_LANE(o)] as const), label: 1 },
+          {
+            points: [
+              [0, Z_LANE(0.3)],
+              [end, Z_LANE(0.3)],
+            ],
+            dashed: true,
+            label: 2,
+          },
+        ],
+        dots: [],
+        marks: gates.map((at) => ({ at, along: "x" as const })),
+      },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------------------------------
 
 const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   "what-is-chaos": twinsFigure,
@@ -386,6 +468,7 @@ const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   "two-become-one": lockFigure,
   "chaos-or-noise": noiseFigure,
   "road-to-chaos": roadFigure,
+  neuron: neuronFigure,
 };
 
 /** The lessons that have a picture (test/teach.test.ts: every lesson must). */
