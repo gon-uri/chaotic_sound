@@ -41,7 +41,11 @@ interface Voice {
   index: number;
 }
 
+let started = false;
+
 export function startFakeProbes(): void {
+  if (started) return; // a hot reload of App.tsx calls this again: keep one publisher
+  started = true;
   const mode = new URLSearchParams(location.search).get("fakeprobes") ?? "";
   const voices = new Map<string, Voice>();
   let t0 = performance.now();

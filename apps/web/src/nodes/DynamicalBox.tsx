@@ -142,7 +142,11 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
       </Row>
       <Row data={data} port="param">
         <Knob
-          label={`${t.parameter} ${symbol}`}
+          label={
+            <>
+              {t.parameter} <span className="symbol">{symbol}</span>
+            </>
+          }
           value={u}
           scale={UNIT}
           format={pOf}
@@ -214,6 +218,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           <div className="field-row" title={t.heardHint}>
             <span className="label">{t.heardLeft}</span>
             <Segmented
+              className="vars"
               label={t.heardLeft}
               value={left}
               options={heard.map((v) => ({ value: v, label: v }))}
@@ -223,6 +228,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           <div className="field-row" title={t.heardHint}>
             <span className="label">{t.heardRight}</span>
             <Segmented
+              className="vars"
               label={t.heardRight}
               value={right}
               options={[

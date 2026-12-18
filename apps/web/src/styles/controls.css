@@ -92,6 +92,13 @@
   gap: 2px;
   min-width: 0;
 }
+/* Mathematical symbols keep their case inside upper-case labels (c is not C). */
+.symbol,
+.segmented.vars button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--text-sm);
+}
 .knob-value {
   font-family: var(--font-ui);
   font-size: var(--text-md);

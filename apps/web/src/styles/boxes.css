@@ -138,7 +138,20 @@
 }
 .row-label {
   flex: none;
-  width: 52px;
+  min-width: 52px;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row .textfield,
+.row .select,
+.row .numfield {
+  flex: 1;
+  min-width: 0;
+}
+/* Rows of the generic face that hold a field rather than a knob are shorter. */
+.row.generic:not(:has(.knob)) {
+  min-height: 40px;
 }
 .port-row-label {
   display: flex;

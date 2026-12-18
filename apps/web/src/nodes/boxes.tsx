@@ -301,13 +301,16 @@ export function GenericBox({ id, data, selected }: BoxProps): ReactNode {
         <Row key={p.name} data={data} port={p.name} />
       ))}
       {params.map(([name, ps]) => (
-        <Row key={name} data={data} port={name}>
+        <Row key={name} data={data} port={name} className="generic">
           <GenericControl data={data} name={name} spec={ps} />
         </Row>
       ))}
     </BoxFrame>
   );
 }
+
+/** Dev only: `?genericfaces` in the address shows every box with the generic face. */
+const GENERIC_ONLY = new URLSearchParams(globalThis.location?.search ?? "").has("genericfaces");
 
 const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   dynamical: DynamicalBox,
@@ -322,5 +325,8 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
  * ("box_output") because React Flow has built-in types called "input" and "output".
  */
 export const nodeTypes: NodeTypes = Object.fromEntries(
-  Object.keys(BLOCK_SPECS).map((type) => [`box_${type}`, CUSTOM_FACES[type] ?? GenericBox]),
+  Object.keys(BLOCK_SPECS).map((type) => [
+    `box_${type}`,
+    (GENERIC_ONLY ? undefined : CUSTOM_FACES[type]) ?? GenericBox,
+  ]),
 ) as NodeTypes;

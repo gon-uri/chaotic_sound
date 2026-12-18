@@ -47,7 +47,8 @@ export interface KnobTick {
 }
 
 export interface KnobProps {
-  readonly label: string;
+  /** The silkscreened label (may hold a symbol that keeps its case, e.g. "ρ"). */
+  readonly label: ReactNode;
   readonly value: number;
   readonly scale: KnobScale;
   readonly onChange: (value: number) => void;
@@ -251,7 +252,7 @@ export function Knob(props: KnobProps): ReactNode {
             // biome-ignore lint/a11y/noAutofocus: the user just clicked the readout to type
             autoFocus
             defaultValue={valueText.replace(/^.*= /, "")}
-            aria-label={props.label}
+            aria-labelledby={labelId}
             onKeyDown={(e) => {
               e.stopPropagation();
               if (e.key === "Escape") setEditing(false);

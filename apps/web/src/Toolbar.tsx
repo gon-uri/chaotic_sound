@@ -24,6 +24,15 @@ import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
 
+/** Box types for the Add menu: the familiar ones first, new engine types next, Output last. */
+function addOrder(): BlockType[] {
+  const first = ["dynamical", "modulator", "sum", "control_sum"];
+  const all = Object.keys(BLOCK_SPECS) as BlockType[];
+  const known = first.filter((x) => all.includes(x as BlockType)) as BlockType[];
+  const rest = all.filter((x) => !first.includes(x) && x !== "output");
+  return [...known, ...rest, ...(all.includes("output") ? (["output"] as BlockType[]) : [])];
+}
+
 function download(name: string, text: string): void {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -146,7 +155,7 @@ export function Toolbar(): ReactNode {
           panelClassName="add-menu"
         >
           {(close) =>
-            (Object.keys(BLOCK_SPECS) as BlockType[]).map((type) => {
+            addOrder().map((type) => {
               const spec = BLOCK_SPECS[type];
               const disabled = type === "output" && hasOutput;
               return (
