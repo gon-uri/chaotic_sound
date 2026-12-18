@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from chaotic_sound.blocks import Dynamical
+from chaotic_sound.blocks import Chaos, Dynamical
 from chaotic_sound.catalog import Catalog
 from chaotic_sound.patch import Patch, PatchError
 
@@ -41,7 +41,7 @@ def test_accepted_documents_load_render_and_round_trip(
     assert audio.shape == (FRAMES, 2) and np.all(np.isfinite(audio))
     for block_id, seed in case.get("seeds", {}).items():
         block = patch.blocks[block_id]
-        assert isinstance(block, Dynamical) and block.seed == seed
+        assert isinstance(block, Dynamical | Chaos) and block.seed == seed
     # The writer produces a document that loads again and plays the same (spec §5).
     written = patch.to_dict()
     again = Patch.from_json(patch.to_json(), catalog=catalog)

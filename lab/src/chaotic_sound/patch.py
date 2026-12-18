@@ -20,6 +20,7 @@ import json
 import math
 import re
 import typing
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -93,6 +94,40 @@ class RenderStats:
         return {b: d["safety_resets"] for b, d in self.diagnostics.items() if "safety_resets" in d}
 
 
+KEY_EVENT_TYPES = ("noteOn", "noteOff")
+
+
+@dataclass(frozen=True)
+class KeyEvent:
+    """A key event placed on an exact frame of an offline render (spec §6).
+
+    Key presses are performance events, not part of the patch; an offline render may place
+    them on frames for tests and fixtures. The event applies before sample ``frame`` is
+    rendered. ``block_id`` names a Keyboard box (an unknown id or a block without keys
+    ignores it, as in a real-time engine) and ``note`` is a MIDI number.
+    """
+
+    frame: int
+    type: str
+    block_id: str
+    note: int
+
+    def __post_init__(self) -> None:
+        if isinstance(self.frame, bool) or not isinstance(self.frame, int) or self.frame < 0:
+            raise ValueError(f"event frame must be an integer ≥ 0, got {self.frame!r}")
+        if self.type not in KEY_EVENT_TYPES:
+            raise ValueError(f"event type must be one of {KEY_EVENT_TYPES}, got {self.type!r}")
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON form ``{"frame", "type", "blockId", "note"}`` (as the worklet's messages)."""
+        return {"frame": self.frame, "type": self.type, "blockId": self.block_id, "note": self.note}
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> KeyEvent:
+        """Inverse of :meth:`to_dict`."""
+        return cls(int(d["frame"]), str(d["type"]), str(d["blockId"]), d["note"])
+
+
 def sanitize_control(x: NDArray[np.float64]) -> NDArray[np.float64]:
     """Non-finite control values become 0 (+inf → 1), then clip to [0, 1] (spec §3)."""
     return np.clip(np.nan_to_num(x, nan=0.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
@@ -149,6 +184,7 @@ class Patch:
         self.top_ui: Any = None
         """The patch's own optional ``ui`` object (editor state), preserved as is (spec §5)."""
         self.last_render: RenderStats | None = None
+        self.last_taps: dict[str, NDArray[np.float64]] = {}
 
     @property
     def catalog(self) -> Catalog | None:
@@ -280,11 +316,18 @@ class Patch:
         n_samples: int | None = None,
         sample_rate: float = DEFAULT_SAMPLE_RATE,
         block_size: int = DEFAULT_BLOCK_SIZE,
+        events: Sequence[KeyEvent] = (),
+        taps: Sequence[str] = (),
     ) -> NDArray[np.float64]:
         """Render the patch offline from t = 0.
 
         Give either ``seconds`` or ``n_samples``. The result does not depend on
         ``block_size`` (spec §6). Returns stereo audio of shape ``(n, 2)``.
+
+        ``events`` are key events placed on exact frames (spec §6): the render splits its
+        chunks there and applies the events of a frame, in their order, before rendering
+        it. ``taps`` names output ports (``"block.port"``) whose whole signal is kept in
+        :attr:`last_taps` (for tests and golden vectors).
         """
         if (seconds is None) == (n_samples is None):
             raise ValueError("give exactly one of seconds or n_samples")
@@ -304,10 +347,27 @@ class Patch:
         for block in self.blocks.values():
             block.reset(sample_rate)
 
+        tapped = [Cable._split(ref) for ref in taps]
+        for bid, tap_port in tapped:
+            if bid not in self.blocks:
+                raise PatchError(f"no block with id {bid!r}")
+            try:
+                self.blocks[bid].output_port(tap_port)
+            except KeyError as exc:
+                raise PatchError(str(exc.args[0])) from None
+        tap_chunks: dict[str, list[NDArray[np.float64]]] = {ref: [] for ref in taps}
+        pending = sorted(events, key=lambda e: e.frame)  # stable: same-frame order is kept
+        next_event = 0
+
         out = np.empty((n_total, 2))
         pos = 0
         while pos < n_total:
+            while next_event < len(pending) and pending[next_event].frame <= pos:
+                self._apply_event(pending[next_event])
+                next_event += 1
             n = min(block_size, n_total - pos)
+            if next_event < len(pending):
+                n = min(n, pending[next_event].frame - pos)
             signals: dict[tuple[str, str], NDArray[np.float64]] = {}
             for bid in order:
                 block = self.blocks[bid]
@@ -327,11 +387,25 @@ class Patch:
                 for name, signal in block.process(n, inputs).items():
                     signals[(bid, name)] = signal
             out[pos : pos + n] = signals[(output_id, "main")]
+            for ref, key in zip(taps, tapped, strict=True):
+                tap_chunks[ref].append(np.array(signals[key], copy=True))
             pos += n
+        self.last_taps = {
+            ref: np.concatenate(chunks) if chunks else np.zeros(0)
+            for ref, chunks in tap_chunks.items()
+        }
 
         diagnostics = {b.id: d for b in self.blocks.values() if (d := b.diagnostics())}
         self.last_render = RenderStats(sample_rate, n_total, diagnostics)
         return out
+
+    def _apply_event(self, event: KeyEvent) -> None:
+        """Send a key event to its block; an unknown id or a block without keys ignores it."""
+        block = self.blocks.get(event.block_id)
+        name = "note_on" if event.type == "noteOn" else "note_off"
+        handler = getattr(block, name, None)
+        if handler is not None:
+            handler(event.note)
 
     # -- serialization -----------------------------------------------------------------
 
