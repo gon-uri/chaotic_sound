@@ -39,6 +39,7 @@ renders real patches (:class:`chaotic_sound.patch.Patch`) with the final constan
 from __future__ import annotations
 
 import math
+import os
 import sys
 import time
 
@@ -51,17 +52,28 @@ from chaotic_sound.systems import SystemDef, get_system
 
 FS = 48_000.0
 F0 = 220.0
-SYSTEMS = ("lorenz", "rossler", "chua", "rikitake", "duffing")
+SYSTEMS = tuple(
+    os.environ.get("COUPLING_SYSTEMS", "lorenz,rossler,chua,rikitake,duffing").split(",")
+)
+"""The systems studied; ``COUPLING_SYSTEMS=a,b`` runs the study on others (ADR 0029)."""
 KAPPAS = (0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0)
 LOCK_ERROR = 0.02
 N_FOLLOWERS = 6
-MIRROR = {"lorenz": (-1.0, -1.0, 1.0), "rikitake": (-1.0, -1.0, 1.0)}
+MIRROR = {
+    "lorenz": (-1.0, -1.0, 1.0),
+    "rikitake": (-1.0, -1.0, 1.0),
+    "rucklidge": (-1.0, -1.0, 1.0),
+    "moorespiegel": (-1.0, -1.0, -1.0),
+}
 """Symmetries (x, y, z) → (−x, −y, z) of the systems that have one."""
 DRIVE_LIMIT = 1.2
 """v★ is clipped to μ ± 1.2·π (part A4): the drive asks only for values the variable reaches."""
 COUPLING_C = 20.0
 """The constant C chosen from part A (spec §4.2 step 6): κ = C·c²."""
-DEFAULT_COUPLING = {"lorenz": "y", "rossler": "y", "chua": "y", "rikitake": "y", "duffing": "y"}
+DEFAULT_COUPLING = {
+    "lorenz": "y", "rossler": "y", "chua": "y", "rikitake": "y", "duffing": "y",
+    "moorespiegel": "y", "rucklidge": "y", "sprottjerk": "y", "aizawa": "z",
+}  # fmt: skip
 """The catalog's ``default_coupling`` chosen from part A."""
 
 

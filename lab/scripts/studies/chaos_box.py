@@ -26,6 +26,8 @@ than the 256 the catalog requires), after 20 s of transient. Seed: the hash of t
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 from chaotic_sound.blocks import Chaos, Quantizer
@@ -34,7 +36,8 @@ from chaotic_sound.catalog import load_default_catalog
 FS = 2_000.0
 SECONDS = 600.0
 TRANSIENT_S = 20.0
-SYSTEMS = ("lorenz", "rossler", "chua", "rikitake", "duffing")
+SYSTEMS = tuple(os.environ.get("CHAOS_SYSTEMS", "lorenz,rossler,chua,rikitake,duffing").split(","))
+"""The systems studied; ``CHAOS_SYSTEMS=a,b`` runs the study on others (ADR 0029)."""
 
 
 def render(block: Chaos, seconds: float, u: float | None = None) -> dict[str, np.ndarray]:
