@@ -42,7 +42,10 @@ export function Miniature(props: {
       const orbit = miniature(catalog, system, u);
       const pad = Math.min(c.w, c.h) * 0.1;
       const rect = { x: pad, y: pad, w: c.w - 2 * pad, h: c.h - 2 * pad };
-      drawTrace(c.g, orbit, rect, { color: tokens.audio, glow: tokens.glow }, width, 0.55);
+      // The trace is stroked in short pieces whose overlaps add up (draw.ts), so a longer
+      // orbit is brighter. Keep the light of the 4000 points the look was designed with.
+      const alpha = 0.55 * Math.min(1, 4000 / orbit.count);
+      drawTrace(c.g, orbit, rect, { color: tokens.audio, glow: tokens.glow }, width, alpha);
     };
     // requestAnimationFrame: draw just before the next paint, after the layout is known.
     frame = requestAnimationFrame(draw);

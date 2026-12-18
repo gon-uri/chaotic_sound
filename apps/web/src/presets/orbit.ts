@@ -144,9 +144,9 @@ export function fitOrbit(xy: Float32Array, count: number, samplesPerPeriod: numb
  * stray loop: Rikitake's field reversals swing wide about once every 12 loops and then spiral
  * small for a while, so a short window caught one excursion on its own. That is real dynamics,
  * not a start-up transient (a longer transient only moves the window). A longer window holds
- * several reversals, and the wide swing becomes part of the shape. It is one path, stroked
- * with one alpha, so more points do not brighten the drawing; it costs a few milliseconds
- * once per card.
+ * several reversals, and the wide swing becomes part of the shape. More points make the
+ * drawing brighter (the strokes overlap), so `Miniature` lowers its alpha to match. It costs
+ * a few milliseconds once per card.
  */
 export const MINIATURE_POINTS = 10_000;
 
