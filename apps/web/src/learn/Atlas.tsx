@@ -13,6 +13,11 @@ import { prepareCanvas, type Tokens } from "./look.ts";
 import { heroShape, type Shape } from "./model.ts";
 import { ls } from "./strings.ts";
 
+/** The miniatures are seen from 32° above the horizon. */
+const TILT = 0.56;
+const TILT_COS = Math.cos(TILT);
+const TILT_SIN = Math.sin(TILT);
+
 /** Draw one miniature: the orbit turned by `angle` about the vertical axis, and a tracer. */
 function drawMini(
   canvas: HTMLCanvasElement,
@@ -24,12 +29,17 @@ function drawMini(
   const c = prepareCanvas(canvas);
   if (!c) return;
   const { g, w, h } = c;
-  const s = 0.42 * Math.min(w, h);
+  const s = 0.36 * Math.min(w, h);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
+  // Seen a little from above (TILT), so a flat attractor such as Rössler's never turns
+  // edge-on: the depth after the turn leaks into the vertical screen axis.
   const px = (n: number): number =>
     w / 2 + s * (shape.positions[3 * n]! * cos + shape.positions[3 * n + 2]! * sin);
-  const py = (n: number): number => h / 2 - s * shape.positions[3 * n + 1]!;
+  const py = (n: number): number => {
+    const depth = -shape.positions[3 * n]! * sin + shape.positions[3 * n + 2]! * cos;
+    return h / 2 - s * (shape.positions[3 * n + 1]! * TILT_COS + depth * TILT_SIN);
+  };
   g.globalCompositeOperation = tokens.glow ? "lighter" : "source-over";
   g.strokeStyle = tokens.audio;
   g.globalAlpha = tokens.glow ? 0.35 : 0.5;
