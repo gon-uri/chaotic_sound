@@ -1183,3 +1183,35 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
   can do. Done in batch 4 (ADR 0043).
 - **Order from here:** phase 3 lands, you listen (the booth), I act on your notes, then we
   merge.
+
+#### Phase 3 results
+
+**The demos' levels (ADR 0036, "Addendum: the demos").**
+
+53. **Every demo the gallery shows now sits in the presets' loudness window** (median
+    −10.0 → −15.9 LUFS), fixed at the source (`lab/scripts/render_demos.py`), with the
+    golden files of the 27 changed demos regenerated. No fixture changed. The level guard
+    test now covers the demos too.
+54. **The nine single-voice demos share one Output volume (0.63)** rather than being evened
+    out one by one, so the systems keep their real level differences (−17.0 to −15.3).
+55. **Two demos had envelope times written as seconds**, and now sound different.
+    *Listen to both.* `16_endless_melody` (a featured card): notes swell in 150 ms and
+    last 0.5 s, where they were 4 ms plucks; it went from −25.3 to −15.7 LUFS.
+    `22_noise_or_chaos`: the chaotic melody was 25 ms ticks under a full-level bass; it is
+    audible now, but still about 17 dB under the drone.
+56. **The one-shots repeat slowly**: `11_amp_envelope` fades every 6 s, `14_chord_reverb`
+    is 8 s of chord and 8 s of tail (its text already said "held for eight seconds").
+57. **`15_lorenz_drummer` is excused by name** in the guard (−28.6 LUFS): percussive, at
+    full level already. A candidate for the same rework as the quiet presets.
+58. **Lorenz's +10 cents is the Tonality mix, not the tuning.** Raw (Tonality 0) and clean
+    (1) read +0.7 and +0.8 cents; the default 0.3 reads +8.8 and 0.5 reads +9.5 (A3, six
+    seeds). ADR 0015 had recorded it. The lesson "Why is it in tune?" starts at 0.5, so
+    its first sound is about 10 cents sharp: I left it (a lesson change for your ear).
+59. **The Reverb's lopsided drones are a property of its design**
+    (`docs/studies/reverb-balance.md`): a steady tone through a static network lands
+    left or right by chance, with a spread of about 7 dB per frequency; broadband sound
+    is balanced. No change of constants evens it out; modulated line lengths would, and
+    would change every golden file with a Reverb. Not done; a candidate for batch 5.
+60. **Lesson 6's patch was still quiet after my first fix** (−27.8 LUFS, half silent).
+    Now: Output 1, decay and release 0.4 s, sustain 0.3 → −18.8 LUFS, no silence. The
+    notes are less plucked than before.
