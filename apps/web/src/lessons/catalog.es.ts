@@ -5,7 +5,7 @@ import type { LessonListText } from "../i18n/pack.ts";
 export const lessonList: Readonly<Record<string, LessonListText>> = {
   "what-is-chaos": {
     title: "¿Qué es el caos?",
-    promise: "Dos máquinas, una regla, a una millonésima de distancia. Óyelas separarse.",
+    promise: "Dos máquinas iguales, a una millonésima una de otra. Óyelas separarse.",
   },
   "in-tune": {
     title: "¿Por qué está afinado?",
@@ -17,7 +17,7 @@ export const lessonList: Readonly<Record<string, LessonListText>> = {
   },
   order: {
     title: "Orden dentro del caos",
-    promise: "Gira una perilla despacio y encuentra una ventana donde el caos se detiene.",
+    promise: "Gira una perilla despacio: hay una ventana donde el caos se detiene.",
   },
   "two-become-one": {
     title: "Dos se vuelven una",
@@ -25,6 +25,6 @@ export const lessonList: Readonly<Record<string, LessonListText>> = {
   },
   "chaos-or-noise": {
     title: "¿Caos o ruido?",
-    promise: "Dos melodías: una sale de unos dados; la otra, de una órbita. ¿Cuál es cuál?",
+    promise: "Dos melodías: una de unos dados, otra de una órbita. ¿Cuál es cuál?",
   },
 };
