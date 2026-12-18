@@ -18,7 +18,7 @@ export const whatIsChaos: LessonText = {
       after: "Ahí está: se separaron. Ahora las voces cantan dos melodías distintas.",
     },
     exponential: {
-      text: "En esta escala, cada línea hacia arriba es diez veces más lejos: una subida recta es una distancia que se multiplica siempre por lo mismo. Eso es crecimiento exponencial; su tasa media es el exponente de Lyapunov.",
+      text: "En esta escala, cada línea hacia arriba vale diez veces más: una subida recta es una distancia que se multiplica siempre por lo mismo. Eso es crecimiento exponencial; su tasa media es el exponente de Lyapunov.",
     },
     restart: {
       text: "Ahora pulsa Parar y después Tocar otra vez.",

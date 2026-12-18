@@ -162,7 +162,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
     description:
       "Un ascenso de un minuto por la perilla de Rössler, oído en bruto (Tonalidad en 0).",
     tryThis:
-      "Atento a los momentos en que el zumbido se vuelve un tono limpio: ventanas de orden dentro del caos.",
+      "Presta atención a los momentos en que el zumbido se vuelve un tono limpio: ventanas de orden dentro del caos.",
   },
   tidal_drone: {
     title: "Drone de marea",

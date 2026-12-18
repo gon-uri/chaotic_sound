@@ -49,7 +49,7 @@
  * Room in the toolbar. The language button took 40 px, and Spanish words are longer
  * ("Lecciones", "Compartir", "Escenario", "Archivo"…). So the toolbar's words give way a
  * little sooner than the breakpoints in styles/chrome.css, styles/touch.css and
- * lessons/lessons-menu.css say: in English by up to 40 px, in Spanish (`:lang(es)`, from
+ * lessons/lessons-menu.css say: in English by up to 55 px, in Spanish (`:lang(es)`, from
  * <html lang>) by up to 125 px. Each block repeats one of those rules at a wider width
  * (with one more class: this file loads before styles.css, so it must be more specific);
  * the end-to-end tests check every width from 390 to 1600 px in both languages. Touch
