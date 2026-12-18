@@ -9,6 +9,7 @@ import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
+import { SYSTEM_NAMES } from "./store/catalog.ts";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
@@ -16,6 +17,7 @@ import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
+import { SystemsGate } from "./ui/SystemPending.tsx";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
 
@@ -44,9 +46,8 @@ function AboutSlot(): ReactNode {
 }
 
 // The Learn-more page pulls in Three.js, KaTeX and Markdown: load it only when opened.
-const LearnMore = lazy(() =>
-  import("./learn/LearnMore.tsx").then((m) => ({ default: m.LearnMore })),
-);
+const loadLearnMore = () => import("./learn/LearnMore.tsx");
+const LearnMore = lazy(() => loadLearnMore().then((m) => ({ default: m.LearnMore })));
 
 // Dev only: `?fakeprobes` in the address feeds the displays with simulated probe frames
 // (see ui/dev/fakeProbes.ts). The import is dynamic, so normal visits never load it.
@@ -108,11 +109,31 @@ function LearnMoreSlot(): ReactNode {
   const open = useUiStore(
     (s) => s.learnMoreBlock !== null || s.learnMoreSystem !== null || s.atlasOpen,
   );
-  return open ? (
-    <Suspense fallback={<div className="modal-backdrop" />}>
-      <LearnMore />
-    </Suspense>
-  ) : null;
+  // It shows any system (the Atlas shows them all): it opens once every system's tables
+  // are here (ADR 0032). Its code downloads at the same time (an import runs only once).
+  if (!open) return null;
+  void loadLearnMore().catch(() => undefined); // a failure shows when <LearnMore> renders
+  const close = (): void => {
+    useUiStore.getState().closeLearnMore();
+    useUiStore.getState().setAtlas(false);
+  };
+  return (
+    <SystemsGate
+      names={SYSTEM_NAMES}
+      frame={(message) => (
+        <div className="modal-backdrop systems-wait">
+          {message}
+          <button type="button" className="lx-button" onClick={close}>
+            {t.close}
+          </button>
+        </div>
+      )}
+    >
+      <Suspense fallback={<div className="modal-backdrop" />}>
+        <LearnMore />
+      </Suspense>
+    </SystemsGate>
+  );
 }
 
 /**

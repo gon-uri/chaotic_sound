@@ -1,7 +1,8 @@
 /**
  * A small still picture of a system's attractor on a screen, in the theme's audio colour.
  * Computed after the first paint (so a gallery opens at once), cached per system and knob,
- * and redrawn when the theme or the size changes.
+ * and redrawn when the theme or the size changes. The screen stays empty until the system's
+ * tables have downloaded (ADR 0032).
  */
 
 import { getSystem } from "@chaotic-sound/engine";
@@ -9,6 +10,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { systemName as localSystemName } from "../i18n/strings.ts";
 import { prepareCanvas, type Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
+import { useSystems } from "../ui/SystemPending.tsx";
 import { drawTrace } from "./draw.ts";
 import { miniature } from "./orbit.ts";
 import { ps } from "./strings.ts";
@@ -37,10 +39,11 @@ export function Miniature(props: {
 }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { system, u, tokens, width = 0.9 } = props;
+  const ready = useSystems([system]) === "loaded";
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el) return;
+    if (!el || !ready) return;
     let frame = 0;
     const draw = (): void => {
       const c = prepareCanvas(el);
@@ -64,7 +67,7 @@ export function Miniature(props: {
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, [system, u, tokens, width]);
+  }, [system, u, tokens, width, ready]);
 
   return (
     <canvas

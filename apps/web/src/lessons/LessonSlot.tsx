@@ -18,6 +18,7 @@
 
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { useStageStore } from "../stage/stageStore.ts";
+import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { MenuButton, MenuItem, MenuSeparator } from "../ui/Menu.tsx";
 import { LESSON_LIST } from "./catalog.ts";
@@ -40,6 +41,9 @@ export function openLesson(id: string, from?: "start" | "saved"): void {
 /** The lesson rail and its highlights. */
 export function LessonSlot(): ReactNode {
   const active = useLessonStore((s) => s.active);
+  // The rail's pictures read the tables of the patch's systems: wait until the patch is
+  // ready (they download on demand, ADR 0032). The same message as while the rail loads.
+  const ready = usePatchStore((s) => s.ready);
 
   // Dev and tests: `?lesson=<id>` in the address opens a lesson directly, from its start.
   useEffect(() => {
@@ -48,6 +52,13 @@ export function LessonSlot(): ReactNode {
   }, []);
 
   if (active === null) return null;
+  if (!ready) {
+    return (
+      <div className="lesson-loading" role="status">
+        {ls.loading}
+      </div>
+    );
+  }
   return (
     <Suspense
       fallback={

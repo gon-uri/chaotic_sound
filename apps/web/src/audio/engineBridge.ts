@@ -15,8 +15,9 @@ import { create } from "zustand";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { effectiveMutes } from "../editor/mutes.ts";
 import { xt } from "../i18n/strings.ts";
-import { catalogDocument } from "../store/catalog.ts";
-import { onEngineMessage, usePatchStore } from "../store/patchStore.ts";
+import { catalogDocument, systemsOf } from "../store/catalog.ts";
+import { onEngineMessage, patchReady, usePatchStore } from "../store/patchStore.ts";
+import { ks } from "../store/strings.ts";
 import { clearProbes, publishProbes } from "./probes.ts";
 import { engineRate } from "./sampleRate.ts";
 
@@ -199,10 +200,46 @@ useEditorStore.subscribe((s, prev) => {
   if (s.solo !== prev.solo) queueSync();
 });
 
+// ---------------------------------------------------------------------------------------
+// The catalog in the worklet (ADR 0032). The engine there gets its catalog with each `load`
+// and keeps it for the edits that follow. Systems download on demand, so a later edit can
+// name a system the worklet was never given: then we send a `load` of the whole patch, with
+// the bigger catalog, instead of the edit. The voices restart, once per new system.
+
+/** The systems in the catalog the worklet received with its last `load`. */
+let workletSystems: ReadonlySet<string> = new Set();
+/** True from a replacing `load` to the end of the current task (see below). */
+let replaced = false;
+
+/** Load the store's patch into the worklet, with every system downloaded so far. */
+function sendLoad(): void {
+  send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
+  workletSystems = new Set(Object.keys(catalogDocument.systems));
+  sendAllMutes();
+}
+
 // Forward every accepted patch change to the worklet (if it is running).
 onEngineMessage((msg) => {
+  // The store sends the messages of one change together, after it has updated the patch.
+  // A `load` sent in place of the first of them already holds the result of all of them,
+  // so the rest of that change is skipped (a microtask runs once the change is done).
+  if (replaced && msg.type !== "load") return;
+  if (msg.type !== "load" && node !== null) {
+    const doc = usePatchStore.getState().doc;
+    if (systemsOf(doc).some((n) => !workletSystems.has(n))) {
+      sendLoad();
+      replaced = true;
+      queueMicrotask(() => {
+        replaced = false;
+      });
+      return;
+    }
+  }
   send(msg);
-  if (msg.type === "load") sendAllMutes();
+  if (msg.type === "load") {
+    workletSystems = new Set(Object.keys(msg.catalog.systems));
+    sendAllMutes();
+  }
   // A removed block's mute is forgotten by the engine: forget it here too.
   if (msg.type === "edit" && msg.edit.op === "removeBlock") {
     const id = msg.edit.id;
@@ -283,8 +320,14 @@ export async function play(): Promise<void> {
       };
     }
     await ctx.resume();
-    send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
-    sendAllMutes();
+    // The tables of the patch's systems may still be downloading (ADR 0032): wait for them.
+    try {
+      await patchReady();
+    } catch {
+      useAudioStore.setState({ error: ks.playFailed });
+      return;
+    }
+    sendLoad();
     send({ type: "play", playing: true });
     useAudioStore.setState({ playing: true, sampleRate: ctx.sampleRate, error: null });
     updateProbing();

@@ -26,7 +26,7 @@ import {
 } from "@chaotic-sound/engine";
 import { useAudioStore } from "../../audio/engineBridge.ts";
 import { type BlockProbe, clearProbes, publishProbes } from "../../audio/probes.ts";
-import { catalog } from "../../store/catalog.ts";
+import { catalog, isLoaded } from "../../store/catalog.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 
 const FRAME_MS = 33;
@@ -99,6 +99,7 @@ export function startFakeProbes(): void {
     for (const b of doc.blocks) {
       if (b.type !== "dynamical") continue;
       const system = (p(b.id, "system") as string | undefined) ?? "rossler";
+      if (!isLoaded(system)) continue; // its tables are still downloading (ADR 0032)
       const entry = catalog.get(system);
       const u = cv(b.id, "param", (p(b.id, "param") as number | undefined) ?? entry.uDefault);
       const amp = cv(b.id, "amp", (p(b.id, "amp") as number | undefined) ?? 1);

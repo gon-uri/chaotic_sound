@@ -18,11 +18,10 @@ import { gzipSync } from "node:zlib";
  * Budgets in kB (1000 bytes) after gzip. Measured at batch 2: JS 270, CSS 10.5. Batch 3
  * raised the CSS budget from 14 to 16: the touch layout and the accessibility rules added
  * 3 kB that every visitor needs (they are media queries, not a feature to load later).
- * ADR 0029 raised the JS budget from 300 to 385: the four new systems add about 20 kB gzip
- * each to the catalog, which the first load bundles (372.7 kB measured). Proposed, for review:
- * loading the catalog after the first paint would bring it back under 300.
+ * ADR 0029 raised the JS budget to 385 for four new systems; ADR 0032 took the catalog's
+ * tables out of the first load (one chunk per system, on demand), so it is back at 300.
  */
-const BUDGET_KB = { js: 385, css: 16 };
+const BUDGET_KB = { js: 300, css: 16 };
 
 const dist = new URL("../dist/", import.meta.url);
 const html = readFileSync(new URL("index.html", dist), "utf8");
