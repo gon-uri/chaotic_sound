@@ -1,0 +1,67 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "drift",
+      "type": "modulator",
+      "params": {
+        "shape": "sine",
+        "period_s": 40.0
+      }
+    },
+    {
+      "id": "dynamo",
+      "type": "dynamical",
+      "params": {
+        "note": "D2",
+        "tonality": 0.15,
+        "system": "rikitake"
+      }
+    },
+    {
+      "id": "dark",
+      "type": "filter",
+      "params": {
+        "mode": "lowpass",
+        "cutoff": 0.5,
+        "resonance": 0.5
+      }
+    },
+    {
+      "id": "cave",
+      "type": "reverb",
+      "params": {
+        "size": 0.7,
+        "decay": 0.7,
+        "damping": 0.6,
+        "mix": 0.35
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.95
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "drift.out",
+      "to": "dynamo.param"
+    },
+    {
+      "from": "dynamo.out",
+      "to": "dark.in"
+    },
+    {
+      "from": "dark.out",
+      "to": "cave.in"
+    },
+    {
+      "from": "cave.out",
+      "to": "out.in"
+    }
+  ]
+}

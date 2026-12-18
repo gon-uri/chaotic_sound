@@ -1,0 +1,133 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "breath",
+      "type": "modulator",
+      "params": {
+        "shape": "sine",
+        "period_s": 20.0
+      }
+    },
+    {
+      "id": "tide",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 13.0
+      }
+    },
+    {
+      "id": "lorenz",
+      "type": "dynamical",
+      "params": {
+        "note": "A2",
+        "tonality": 0.85,
+        "amp": 0.8,
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "rossler",
+      "type": "dynamical",
+      "params": {
+        "note": "E3",
+        "tonality": 0.85,
+        "amp": 0.8
+      }
+    },
+    {
+      "id": "chua",
+      "type": "dynamical",
+      "params": {
+        "note": "A3",
+        "tonality": 0.8,
+        "amp": 0.75,
+        "system": "chua"
+      }
+    },
+    {
+      "id": "rikitake",
+      "type": "dynamical",
+      "params": {
+        "note": "C4",
+        "tonality": 0.8,
+        "amp": 0.7,
+        "system": "rikitake"
+      }
+    },
+    {
+      "id": "duffing",
+      "type": "dynamical",
+      "params": {
+        "note": "E4",
+        "tonality": 0.8,
+        "amp": 0.7,
+        "system": "duffing"
+      }
+    },
+    {
+      "id": "choir",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "size": 0.85,
+        "decay": 0.75,
+        "damping": 0.5,
+        "mix": 0.45
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "breath.out",
+      "to": "rossler.param"
+    },
+    {
+      "from": "tide.out",
+      "to": "chua.param"
+    },
+    {
+      "from": "lorenz.out",
+      "to": "choir.in"
+    },
+    {
+      "from": "rossler.out",
+      "to": "choir.in"
+    },
+    {
+      "from": "chua.out",
+      "to": "choir.in"
+    },
+    {
+      "from": "rikitake.out",
+      "to": "choir.in"
+    },
+    {
+      "from": "duffing.out",
+      "to": "choir.in"
+    },
+    {
+      "from": "choir.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
+  ]
+}

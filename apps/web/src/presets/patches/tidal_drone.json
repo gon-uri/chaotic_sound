@@ -1,0 +1,84 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "flat",
+      "type": "dynamical",
+      "params": {
+        "note": "A2",
+        "cents": -6,
+        "observable": "x",
+        "observable_right": "y",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "sharp",
+      "type": "dynamical",
+      "params": {
+        "note": "A2",
+        "cents": 6,
+        "observable": "y",
+        "observable_right": "x",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "ground",
+      "type": "dynamical",
+      "params": {
+        "note": "A1",
+        "tonality": 0.6,
+        "amp": 0.8,
+        "system": "duffing"
+      }
+    },
+    {
+      "id": "sea",
+      "type": "sum",
+      "params": {
+        "gain": 0.55
+      }
+    },
+    {
+      "id": "shore",
+      "type": "reverb",
+      "params": {
+        "size": 0.7,
+        "decay": 0.6,
+        "damping": 0.4,
+        "mix": 0.35
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "flat.out",
+      "to": "sea.in"
+    },
+    {
+      "from": "sharp.out",
+      "to": "sea.in"
+    },
+    {
+      "from": "ground.out",
+      "to": "sea.in"
+    },
+    {
+      "from": "sea.out",
+      "to": "shore.in"
+    },
+    {
+      "from": "shore.out",
+      "to": "out.in"
+    }
+  ]
+}

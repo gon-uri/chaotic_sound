@@ -1,0 +1,120 @@
+/**
+ * The preset catalog: the bundled patches joined with their metadata (meta.ts). Pure, so the
+ * tests can build it from any lists. It tolerates change on both sides:
+ * - a patch file without metadata still shows, titled from its file name;
+ * - metadata without a patch file is skipped.
+ */
+
+import type { PatchDocument } from "@chaotic-sound/engine";
+import { EXAMPLES, type NamedPatch, OWN_PRESETS } from "../examples.ts";
+import { PRESET_META, type PresetMeta, TAGS, type Tag } from "./meta.ts";
+
+export interface Preset {
+  /** The file name without ".json": a stable id. */
+  id: string;
+  title: string;
+  description: string;
+  tags: readonly Tag[];
+  /** The system the miniature shows. */
+  system: string;
+  /** The knob position of that system's box in the patch (for the miniature). */
+  u: number | null;
+  tryThis: string;
+  featured: number | null;
+  patch: PatchDocument;
+}
+
+/** "15_lorenz_drummer" → "Lorenz drummer": drop a leading number, underscores to spaces. */
+export function titleFromFile(name: string): string {
+  const words = name
+    .replace(/^\d+[_-]*/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+  const text = words.length > 0 ? words : name;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The first dynamical box of a patch: its system (default "rossler") and its knob. */
+export function featuredVoice(patch: PatchDocument): { system: string; u: number | null } {
+  const box = patch.blocks.find((b) => b.type === "dynamical");
+  const params = box?.params ?? {};
+  const system = typeof params.system === "string" ? params.system : "rossler";
+  const u = typeof params.param === "number" ? params.param : null;
+  return { system, u };
+}
+
+/** The knob of the first box playing `system`, if the patch sets it. */
+function knobOf(patch: PatchDocument, system: string): number | null {
+  for (const b of patch.blocks) {
+    if (b.type !== "dynamical") continue;
+    const s = typeof b.params?.system === "string" ? b.params.system : "rossler";
+    if (s === system) return typeof b.params?.param === "number" ? b.params.param : null;
+  }
+  return null;
+}
+
+/** Join patches and metadata: entries first, in catalog order, then the rest by name. */
+export function buildCatalog(
+  patches: readonly NamedPatch[],
+  meta: readonly PresetMeta[],
+): Preset[] {
+  const byName = new Map(patches.map((p) => [p.name, p.patch]));
+  const out: Preset[] = [];
+  const used = new Set<string>();
+  for (const m of meta) {
+    const patch = byName.get(m.file);
+    if (patch === undefined || used.has(m.file)) continue; // no file (or a repeated entry)
+    used.add(m.file);
+    const voice = featuredVoice(patch);
+    const system = m.system ?? voice.system;
+    out.push({
+      id: m.file,
+      title: m.title,
+      description: m.description,
+      tags: m.tags,
+      system,
+      u: knobOf(patch, system),
+      tryThis: m.tryThis,
+      featured: m.featured ?? null,
+      patch,
+    });
+  }
+  for (const p of patches) {
+    if (used.has(p.name)) continue;
+    used.add(p.name);
+    const voice = featuredVoice(p.patch);
+    out.push({
+      id: p.name,
+      title: titleFromFile(p.name),
+      description: "",
+      tags: [],
+      system: voice.system,
+      u: voice.u,
+      tryThis: "",
+      featured: null,
+      patch: p.patch,
+    });
+  }
+  return out;
+}
+
+/** Every preset: the gallery's own first, then the examples. */
+export const PRESETS: readonly Preset[] = buildCatalog([...OWN_PRESETS, ...EXAMPLES], PRESET_META);
+
+/** The featured presets, in their `featured` order. */
+export function featured(presets: readonly Preset[] = PRESETS): Preset[] {
+  return presets
+    .filter((p) => p.featured !== null)
+    .sort((a, b) => (a.featured ?? 0) - (b.featured ?? 0));
+}
+
+/** The tags in use, in the order of TAGS. */
+export function tagsInUse(presets: readonly Preset[] = PRESETS): Tag[] {
+  const used = new Set(presets.flatMap((p) => p.tags));
+  return TAGS.filter((t) => used.has(t));
+}
+
+/** The presets that carry `tag` (all of them for null). */
+export function withTag(presets: readonly Preset[], tag: Tag | null): Preset[] {
+  return tag === null ? [...presets] : presets.filter((p) => p.tags.includes(tag));
+}
