@@ -8,5 +8,8 @@ export default defineConfig({
   // Relative asset paths, so the build can be hosted under any sub-path (GitHub Pages…).
   base: "./",
   server: { fs: { allow: ["../.."] }, port: 5174, open: false },
-  test: { environment: "node", include: ["test/**/*.test.ts"] },
+  // `fsModuleCache: false`: Vitest 5 keeps transformed modules on disk between runs, keyed by
+  // each file's content. `import.meta.glob` (examples.ts) expands to a list of files, and a
+  // new preset file does not change examples.ts, so the cache served the old list.
+  test: { environment: "node", include: ["test/**/*.test.ts"], fsModuleCache: false },
 });
