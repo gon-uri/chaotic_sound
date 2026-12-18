@@ -9,8 +9,8 @@ import { type ReactNode, useEffect } from "react";
 import { RouteDiagram } from "../../route/RouteDiagram.tsx";
 import { rt } from "../../route/strings.ts";
 import { requestSystems } from "../../store/catalog.ts";
-import { matches } from "../../touch/layout.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
+import { matches } from "../../touch/layout.ts";
 import { hzOf, safeMidi } from "../../ui/notes.ts";
 import { paramValue } from "../conditions.ts";
 
