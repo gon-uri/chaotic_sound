@@ -126,6 +126,8 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
     ],
     params: {
       system: { kind: "string", default: "rossler" },
+      // spec v0.9 §4.2 "Range" (ADR 0033): the chaotic range, or the route to chaos.
+      range: { kind: "enum", values: ["chaos", "route"], default: "chaos" },
       note: { kind: "string", default: "A3" },
       cents: { kind: "number", min: -100, max: 100, default: 0 },
       pitch_min: { kind: "string", default: "A1" },

@@ -4,6 +4,11 @@
  */
 
 export {
+  type BifurcationDiagram,
+  type BifurcationOptions,
+  bifurcationDiagram,
+} from "./core/bifurcation.ts";
+export {
   COUPLING_C,
   couplingPullsPerLoop,
   DRIVE_LIMIT,
@@ -31,6 +36,10 @@ export {
   CatalogEntry,
   CatalogError,
   interp,
+  type LandmarkJson,
+  RANGES,
+  type RangeName,
+  type RouteJson,
 } from "./core/catalog.ts";
 export {
   delayBufferLength,

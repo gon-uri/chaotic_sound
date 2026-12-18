@@ -19,6 +19,45 @@ export interface ObservableJson {
   prominence: number[];
 }
 
+/** Values of a Dynamical box's `range` setting (spec v0.9 §4.2, ADR 0033). */
+export const RANGES = ["chaos", "route"] as const;
+/** `(typeof RANGES)[number]` is the union of the array's values: "chaos" | "route". */
+export type RangeName = (typeof RANGES)[number];
+
+/** A landmark of the route: its knob position u and parameter value p. */
+export interface LandmarkJson {
+  u: number;
+  p: number;
+}
+
+/**
+ * JSON shape of a system's route to chaos (spec v0.9 §7, ADR 0033): the same tables as the
+ * entry, on their own grid, plus the monotone knob map `p` and the landmarks.
+ */
+export interface RouteJson {
+  u_grid: number[];
+  /** p(u) on u_grid, strictly monotone (it may decrease). */
+  p: number[];
+  u_default: number;
+  period: number[];
+  period_method: string;
+  period_observable: string;
+  observables: Record<string, ObservableJson>;
+  h_max: number;
+  steps_per_period: number;
+  bounds: { lo: number[]; hi: number[] };
+  initial_condition: number[];
+  landmarks: {
+    first_doubling: LandmarkJson;
+    second_doubling: LandmarkJson;
+    third_doubling: LandmarkJson;
+    chaos: LandmarkJson;
+    /** Present when a period-3 window lies inside the route: [start, end] in knob order. */
+    period3?: { u: [number, number]; p: [number, number] };
+  };
+  info?: Record<string, unknown>;
+}
+
 /** JSON shape of one system entry. */
 export interface EntryJson {
   param: string;
@@ -29,7 +68,7 @@ export interface EntryJson {
   u_default: number;
   u_grid: number[];
   period: number[];
-  period_method: "peak_centroid" | "return_time" | "drive";
+  period_method: "peak_centroid" | "return_time" | "drive" | "section_return_time";
   period_observable: string;
   default_observable: string;
   default_coupling: string;
@@ -39,6 +78,8 @@ export interface EntryJson {
   bounds: { lo: number[]; hi: number[] };
   initial_condition: number[];
   info?: Record<string, unknown>;
+  /** The route to chaos (v0.9), only for systems that have one. */
+  route?: RouteJson;
 }
 
 /** JSON shape of the whole catalog document. */
@@ -145,8 +186,17 @@ export class CatalogEntry {
   readonly boundsLo: Float64Array;
   readonly boundsHi: Float64Array;
   readonly initialCondition: Float64Array;
+  /** The route's JSON (spec v0.9 §7), or null for a system without a route. */
+  readonly routeJson: RouteJson | null;
+  /**
+   * Only in the route view (`forRange("route")`): p(u) on `uGrid`, interpolated instead of
+   * the linear map of spec §4.2 step 4; null in an ordinary entry.
+   */
+  readonly paramTable: Float64Array | null;
+  private readonly knobDefault: number | null;
+  private routeView: CatalogEntry | null = null;
 
-  constructor(name: string, e: EntryJson) {
+  constructor(name: string, e: EntryJson, view: { p: number[]; uDefault: number } | null = null) {
     this.name = name;
     this.param = e.param;
     this.pMin = e.p_min;
@@ -175,15 +225,65 @@ export class CatalogEntry {
     this.boundsLo = Float64Array.from(e.bounds.lo);
     this.boundsHi = Float64Array.from(e.bounds.hi);
     this.initialCondition = Float64Array.from(e.initial_condition);
+    this.routeJson = view === null ? (e.route ?? null) : null;
+    this.paramTable = view === null ? null : Float64Array.from(view.p);
+    this.knobDefault = view === null ? null : view.uDefault;
+  }
+
+  /** Whether this system has a route to chaos (spec v0.9 §7). */
+  get hasRoute(): boolean {
+    return this.routeJson !== null;
+  }
+
+  /**
+   * The tables a Dynamical box plays with `range` (spec v0.9 §4.2 "Range"): this entry for
+   * "chaos", and for "route" on a system without one; otherwise a view built once whose
+   * tables, knob map, h_max, bounds, initial condition and default knob are the route's.
+   * Mirrors `CatalogEntry.for_range` in the reference.
+   */
+  forRange(range: RangeName): CatalogEntry {
+    const r = this.routeJson;
+    if (range === "chaos" || r === null) return this;
+    if (this.routeView === null) {
+      const p = r.p;
+      const pMin = Math.min(...p);
+      const pMax = Math.max(...p);
+      const grid = Float64Array.from(r.u_grid);
+      const pDefault = interp(r.u_default, grid, Float64Array.from(p));
+      // The `...` spread copies an object's fields; later keys override earlier ones.
+      const json: EntryJson = {
+        param: this.param,
+        p_min: pMin,
+        p_max: pMax,
+        p_default: pDefault,
+        p_reference: this.pReference,
+        u_default: r.u_default,
+        u_grid: r.u_grid,
+        period: r.period,
+        period_method: r.period_method as EntryJson["period_method"],
+        period_observable: r.period_observable,
+        default_observable: this.defaultObservable,
+        default_coupling: this.defaultCoupling,
+        observables: r.observables,
+        h_max: r.h_max,
+        steps_per_period: r.steps_per_period,
+        bounds: r.bounds,
+        initial_condition: r.initial_condition,
+      };
+      this.routeView = new CatalogEntry(this.name, json, { p, uDefault: r.u_default });
+    }
+    return this.routeView;
   }
 
   /** Knob position of the default parameter value (same formula as the reference). */
   get uDefault(): number {
+    if (this.knobDefault !== null) return this.knobDefault;
     return (this.pDefault - this.pMin) / (this.pMax - this.pMin);
   }
 
-  /** p = p_min + clip(u)·(p_max − p_min) (spec §4.2 step 4). */
+  /** p = p_min + clip(u)·(p_max − p_min) (spec §4.2 step 4), or the route's table p(u). */
   paramValue(u: number): number {
+    if (this.paramTable !== null) return interp(clip01(u), this.uGrid, this.paramTable);
     return this.pMin + clip01(u) * (this.pMax - this.pMin);
   }
 
@@ -262,6 +362,25 @@ export class CatalogEntry {
     }
     if (!(this.pMin < this.pMax && this.pMin <= this.pDefault && this.pDefault <= this.pMax)) {
       problems.push("p_min < p_max and p_min ≤ p_default ≤ p_max are required");
+    }
+    const pt = this.paramTable;
+    if (pt !== null) {
+      let up = true;
+      let down = true;
+      for (let i = 1; i < pt.length; i++) {
+        up &&= pt[i]! > pt[i - 1]!;
+        down &&= pt[i]! < pt[i - 1]!;
+      }
+      if (pt.length !== g.length || !(up || down)) {
+        problems.push("the route's p table must match u_grid and be monotone");
+      }
+    }
+    if (this.routeJson !== null) {
+      try {
+        this.forRange("route").checkAgainst(system);
+      } catch (e) {
+        problems.push(`route: ${(e as Error).message}`);
+      }
     }
     if (problems.length > 0) {
       throw new CatalogError(`catalog entry ${this.name}: ${problems.join("; ")}`);
