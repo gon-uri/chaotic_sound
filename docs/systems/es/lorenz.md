@@ -1,4 +1,4 @@
-<!-- Traducción al español de docs/systems/lorenz.md (ADR 0030). El texto inglés es la fuente; esta página cambia palabras, nunca contenido. -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Sistema de Lorenz
 
@@ -27,7 +27,7 @@ $$
 - $\rho = 28$: el número de Rayleigh dividido por su valor al comenzar la convección, es decir, cuán fuerte se calienta la capa.
 - $\beta = 2.667$: un factor geométrico que fija la relación entre el ancho y el alto de los rollos.
 
-**dysts frente al original.** La forma es exactamente la de Lorenz (1963) [1], que escribía $X, Y, Z$ y $\sigma, r, b$. dysts [18] usa $\beta = 2.667$ en lugar de $8/3 \approx 2.6667$, lo que desplaza apenas los hitos que siguen (el valor de Hopf pasa de 24.737 a 24.739). Conservar solo tres modos de Fourier es una simplificación drástica: el modelo es el paradigma clásico del caos, pero muy por encima del punto en que empieza la convección, deja de ser una imagen fiel de la convección real (sin verificar).
+**dysts frente al original.** La forma es exactamente la de Lorenz (1963) [1], que escribía $X, Y, Z$ y $\sigma, r, b$. dysts [18] usa $\beta = 2.667$ en lugar de $8/3 \approx 2.6667$, lo que desplaza apenas los hitos que siguen (el valor de Hopf pasa de 24.737 a 24.739). Conservar solo tres modos de Fourier es una simplificación drástica: el modelo es el paradigma clásico del caos, pero el propio Lorenz advirtió que, dado lo extremo del truncamiento, no cabe esperar que sus soluciones se parezcan a la convección real cuando esta es intensa [1].
 
 ## El parámetro que controlas
 
@@ -49,7 +49,7 @@ Por encima de 24.74 el caos es la regla, pero hay muchas ventanas periódicas di
 
 ## Propiedades
 
-- **Atractor:** un atractor extraño de dos lóbulos; dimensión de Kaplan–Yorke ≈ 2.06 (Sprott [10]; dysts da 2.08), dimensión de correlación ≈ 2.05 [11]. El problema 14 de Smale [9] preguntaba si las ecuaciones se comportan de verdad como el «atractor geométrico de Lorenz» idealizado y tienen, por tanto, un auténtico atractor extraño. La demostración asistida por computadora de Warwick Tucker, de 2002 (para el valor clásico $\beta = 8/3$), respondió que sí y mostró que el atractor sobrevive a pequeños cambios en las ecuaciones [8].
+- **Atractor:** un atractor extraño de dos lóbulos; dimensión de Kaplan–Yorke ≈ 2.06 (Sprott [10]; dysts da 2.08), dimensión de correlación ≈ 2.05 [11]. El problema 14 de Smale [9] preguntaba si las ecuaciones se comportan de verdad como el «atractor geométrico de Lorenz» idealizado y tienen, por tanto, un auténtico atractor extraño. La demostración asistida por computadora de Warwick Tucker, publicada completa en 2002 para los parámetros clásicos ($\sigma = 10$, $\beta = 8/3$, $\rho = 28$), respondió que sí y mostró que el atractor sobrevive a pequeños cambios en las ecuaciones [8].
 - **Equilibrios:** el origen (una silla) y $C^\pm = (\pm\sqrt{\beta(\rho-1)},\ \pm\sqrt{\beta(\rho-1)},\ \rho-1)$, que en $\rho = 28$ son sillas-foco inestables que giran a ≈ 10.2 rad por unidad de tiempo.
 - **Simetría:** $(x,y,z)\mapsto(-x,-y,z)$; el atractor en su conjunto es simétrico.
 - **Disipación:** divergencia constante $-(\sigma+1+\beta) \approx -13.67$: los volúmenes se contraen alrededor de un millón de veces por unidad de tiempo, así que los transitorios se apagan enseguida.
@@ -59,13 +59,13 @@ Por encima de 24.74 el caos es la regla, pero hay muchas ventanas periódicas di
 
 ## Historia
 
-Edward Norton Lorenz (1917–2008) fue meteorólogo en el MIT. Hacia 1960–61 hacía funcionar un modelo del tiempo de 12 variables en una Royal McBee LGP-30, una computadora de válvulas de vacío del tamaño de un escritorio. Un día reanudó una simulación a partir de una impresión que mostraba tres decimales, mientras que la máquina guardaba seis (según el relato de Gleick, 0.506 en lugar de 0.506127 [19]). Al cabo de unos dos meses simulados, la nueva simulación no se parecía en nada a la anterior [6]. El episodio suele fecharse en 1961, aunque Lorenz ya había mencionado el efecto en un congreso en Tokio en noviembre de 1960 [6].
+Edward Norton Lorenz (1917–2008) fue meteorólogo en el MIT [23]. A fines de la década de 1950 hacía funcionar un modelo del tiempo de 12 variables en una Royal McBee LGP-30, una computadora de válvulas de vacío del tamaño de un escritorio [6, 22]. Un día reanudó una simulación a partir de una impresión que mostraba tres decimales, mientras que la máquina guardaba seis (0.506 en lugar de 0.506127, según el relato habitual [23]). Al cabo de unos dos meses simulados, la nueva simulación no se parecía en nada a la anterior [6, 22]. El episodio suele fecharse en 1961, pero Lorenz describió el efecto en un simposio en Tokio en noviembre de 1960 [6], y una historia de 2024 sitúa la simulación en 1959 [22].
 
-En busca del sistema más sencillo con este comportamiento, Lorenz recurrió a un modelo de convección de siete modos de su colega Barry Saltzman [2]; en una solución que nunca se asentaba solo tres variables seguían activas, y Lorenz se quedó con esas [1]. *Deterministic Nonperiodic Flow* (1963) [1] mostró la sensibilidad a cambios mínimos en el punto de partida, un movimiento sobre un conjunto delgado formado por infinitas capas y un sencillo mapa unidimensional que enlaza los máximos sucesivos de $z$. Su conclusión: en la práctica es imposible predecir un futuro lo bastante lejano. El artículo agradece a Ellen Fetter los cálculos numéricos; antes que ella, Margaret Hamilton, que más tarde dirigiría el software de vuelo a bordo del Apolo, había programado la LGP-30 para Lorenz [6].
+En busca de un sistema más sencillo con este comportamiento, en 1961 Lorenz examinó un modelo de convección de siete modos de su colega Barry Saltzman [2, 22]. En una solución que se negaba a asentarse, cuatro de las siete variables pronto se volvían muy pequeñas; Lorenz se quedó con las otras tres [1, 22]. *Deterministic Nonperiodic Flow* (1963) [1] mostró la sensibilidad a cambios mínimos en el punto de partida, un movimiento sobre un conjunto delgado formado por infinitas capas y un sencillo mapa unidimensional que enlaza los máximos sucesivos de $z$. Su conclusión: en la práctica es imposible predecir un futuro lo bastante lejano. El artículo agradece a Ellen Fetter los cálculos numéricos [1]; antes que ella, Margaret Hamilton, que más tarde dirigiría el equipo que escribió el software de vuelo a bordo del Apolo, había programado la LGP-30 para Lorenz [6].
 
-El reconocimiento tardó en llegar: fuera de la meteorología, el artículo se citó solo tres veces en su primera década [14]. En un artículo de 1963, Lorenz citaba a un meteorólogo sin nombrarlo: si la teoría era correcta, un solo aleteo de una gaviota podría cambiar el tiempo para siempre [4]. La mariposa llegó el 29 de diciembre de 1972, en la reunión de la AAAS en Washington D. C., cuando el organizador de la sesión, Philip Merilees, tituló la charla de Lorenz *Predictability: Does the Flap of a Butterfly's Wings in Brazil Set Off a Tornado in Texas?* [5]. Esa charla se apoyaba en el estudio de Lorenz de 1969 sobre flujos con muchas escalas de movimiento [20], no en el modelo de tres variables, una distinción que la versión popular suele pasar por alto [21].
+El reconocimiento tardó en llegar: fuera de la meteorología, el artículo se citó solo tres veces en su primera década [23]. En un artículo de 1963, Lorenz citaba a un meteorólogo sin nombrarlo: si la teoría era correcta, un solo aleteo de una gaviota bastaría para cambiar el curso del tiempo para siempre [4]. La mariposa llegó el 29 de diciembre de 1972, en la reunión de la AAAS en Washington D. C., cuando el organizador de la sesión, el meteorólogo Philip Merilees, eligió el título de la charla de Lorenz: *Predictability: Does the Flap of a Butterfly's Wings in Brazil Set Off a Tornado in Texas?* [5, 23]. Esa charla se apoyaba en el estudio de Lorenz de 1969 sobre flujos con muchas escalas de movimiento [20], no en el modelo de tres variables, una distinción que la versión popular suele pasar por alto [21].
 
-La palabra «caos» entró en las matemáticas con Li y Yorke (1975) [15]; ese mismo año, Haken mostró que un láser de un solo modo obedece ecuaciones equivalentes a las de Lorenz [16]. En la música, Diana Dabby usó pares de trayectorias de Lorenz cercanas entre sí para generar variaciones de piezas ya existentes [17].
+Suele atribuirse al artículo de Li y Yorke de 1975, *Period three implies chaos*, haber dado a la palabra «caos» su sentido matemático [15]; ese mismo año, Haken mostró que las ecuaciones de un láser idealizado de un solo modo son equivalentes a las de Lorenz [16]. En la música, Diana Dabby usó pares de trayectorias de Lorenz cercanas entre sí para generar variaciones de piezas ya existentes [17].
 
 ## En chaotic_sound
 
@@ -114,3 +114,26 @@ Hipótesis que hay que poner a prueba:
 19. Gleick, J. (1987). *Chaos: Making a New Science*. Viking.
 20. Lorenz, E. N. (1969). The predictability of a flow which possesses many scales of motion. *Tellus*, 21(3), 289–307. https://doi.org/10.3402/tellusa.v21i3.10086
 21. Palmer, T. (2024). The real butterfly effect and maggoty apples. *Physics Today*, 77(5), 30–35. https://doi.org/10.1063/pt.eike.hsbz
+22. Lewis, J. M., & Lakshmivarahan, S. (2024). The Saltzman–Lorenz exchange in 1961: Bridge to chaos theory. *Bulletin of the American Meteorological Society*, 105(7), E1388–E1398. https://doi.org/10.1175/BAMS-D-23-0157.1
+23. Dizikes, P. (2011, February 22). When the butterfly effect took flight. *MIT Technology Review*. https://www.technologyreview.com/2011/02/22/196987/when-the-butterfly-effect-took-flight/
+
+## Fuentes
+
+La historia y las atribuciones de esta página se comprobaron en diciembre de 2026 con las obras siguientes. La nota tras cada una dice qué pudimos leer.
+
+- Lorenz, E. N. (1963). Deterministic nonperiodic flow. *Journal of the Atmospheric Sciences*, 20(2), 130–141. https://doi.org/10.1175/1520-0469(1963)020<0130:DNF>2.0.CO;2 (texto completo)
+- Lorenz, E. N. (1963). The predictability of hydrodynamic flow. *Transactions of the New York Academy of Sciences*, 25(4), 409–432. https://doi.org/10.1111/j.2164-0947.1963.tb01464.x (fragmento)
+- Lorenz, E. N. (1969). The predictability of a flow which possesses many scales of motion. *Tellus*, 21(3), 289–307. https://doi.org/10.3402/tellusa.v21i3.10086 (ficha de catálogo)
+- Lorenz, E. N. (1993). *The Essence of Chaos*. University of Washington Press. https://barrypopik.com/blog/does_the_flap_of_a_butterflys_wings_in_brazil_set_off_a_tornado_in_texas (fragmento)
+- Sokol, J. (2019, May 20). The hidden heroines of chaos. *Quanta Magazine*. https://www.quantamagazine.org/hidden-heroines-of-chaos-ellen-fetter-and-margaret-hamilton-20190520/ (texto completo)
+- Lewis, J. M., & Lakshmivarahan, S. (2024). The Saltzman–Lorenz exchange in 1961: Bridge to chaos theory. *Bulletin of the American Meteorological Society*, 105(7), E1388–E1398. https://doi.org/10.1175/BAMS-D-23-0157.1 (texto completo)
+- Dizikes, P. (2011, February 22). When the butterfly effect took flight. *MIT Technology Review*. https://www.technologyreview.com/2011/02/22/196987/when-the-butterfly-effect-took-flight/ (texto completo)
+- Palmer, T. (2024). The real butterfly effect and maggoty apples. *Physics Today*, 77(5), 30–35. https://doi.org/10.1063/pt.eike.hsbz (texto completo)
+- Ghys, É. (2012). The butterfly effect. Lecture at the *12th International Congress on Mathematical Education*, Seoul. https://perso.ens-lyon.fr/ghys/articles/butterflyeffect.pdf (texto completo)
+- Tucker, W. (2002). A rigorous ODE solver and Smale's 14th problem. *Foundations of Computational Mathematics*, 2(1), 53–117. https://doi.org/10.1007/s002080010018 (fragmento)
+- Hao, B.-L., Liu, J.-X., & Zheng, W.-M. (1998). Symbolic dynamics analysis of the Lorenz equations. *Physical Review E*, 57(5), 5378–5396. https://doi.org/10.1103/PhysRevE.57.5378 (texto completo)
+- Li, T.-Y., & Yorke, J. A. (1975). Period three implies chaos. *The American Mathematical Monthly*, 82(10), 985–992. https://doi.org/10.1080/00029890.1975.11994008 (ficha de catálogo)
+- Wikipedia contributors. James A. Yorke. *Wikipedia*. https://en.wikipedia.org/wiki/James_A._Yorke (texto completo)
+- Haken, H. (1975). Analogy between higher instabilities in fluids and lasers. *Physics Letters A*, 53(1), 77–78. https://doi.org/10.1016/0375-9601(75)90353-9 (ficha de catálogo)
+- Dykstra, R., Li, M. Y., & Heckenberg, N. R. (1997). Route to chaos in the 15NH3 far infrared ring laser. arXiv:chao-dyn/9708012. https://arxiv.org/abs/chao-dyn/9708012 (fragmento)
+- Dabby, D. S. (1996). Musical variations from a chaotic mapping. *Chaos*, 6(2), 95–107. https://doi.org/10.1063/1.166171 (fragmento)

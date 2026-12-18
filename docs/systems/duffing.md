@@ -1,4 +1,4 @@
-<!-- Draft written by an AI agent; facts need human review before publishing. Last updated: 2026-10-26 -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Duffing oscillator (forced)
 
@@ -32,11 +32,11 @@ So $\ddot x + 0.1\,\dot x - x + x^3 = \gamma\cos(1.4\,t)$: a ball in the potenti
 **dysts [20] compared with other forms.**
 
 - **Lettering.** A common form is $\ddot x + \delta\dot x + \alpha x + \beta x^3 = \gamma\cos\omega t$, with $\alpha$ linear [21]; dysts swaps the two letters. Holmes wrote $-\beta x$ with $\beta > 0$ [9].
-- **The original.** Duffing (1918) studied a single-well spring with cubic (stiffening or softening) and quadratic (lopsided) corrections [1, 5]. The double well was made famous in 1979 by Holmes [9] and by Moon and Holmes [10], and is sometimes called the Duffing–Holmes oscillator. dysts' description, "a monochromatically-forced rigid pendulum", fits Duffing's single well better than these values.
+- **The original.** Duffing (1918) studied a single-well spring with cubic (stiffening or softening) and quadratic (lopsided) corrections [1, 4, 5]. The double well was made famous in 1979 by Holmes [9] and by Moon and Holmes [10], and is sometimes called the Duffing–Holmes oscillator. dysts' description, "a monochromatically-forced rigid pendulum", fits Duffing's single well better than these values.
 
 ## The parameter you control: γ
 
-γ is how hard the system is shaken. Holmes found simple motion for weak and for strong forcing, and complicated motion over a wide range in between [9]. To first order in the damping and forcing, Melnikov's method [11, 12] estimates the forcing above which the paths into and out of the hilltop cross and tangle:
+γ is how hard the system is shaken. Holmes found simple motion for weak and for strong forcing, and complicated motion over a wide range in between [9]. To first order in the damping and forcing, Melnikov's method [11, 12, 14] estimates the forcing above which the paths into and out of the hilltop cross and tangle:
 
 $$
 \gamma_c = \frac{4\,\delta\,\cosh(\pi\omega/2)}{3\sqrt{2}\,\pi\,\omega} \approx 0.098.
@@ -52,7 +52,7 @@ Beyond $\gamma_c$ a "horseshoe" of chaotic orbits brings chaotic transients and 
 | ≈ 0.341 | The two one-well attractors merge into one symmetric attractor that hops between wells (probably an attractor-merging crisis). |
 | ≈ 0.341–0.355 | A small chaotic island that holds dysts' value, 0.35. |
 | ≈ 0.355–0.375 | Period-5 window: two hops every five drive cycles. |
-| ≈ 0.375–0.565 | Main chaotic band, with hops rising from about 0.45 to 0.8 per cycle. The knob range (0.386–0.508) lies inside it. Narrow windows, about 0.0001 to 0.001 wide, lie near 0.381 (period 7), 0.443 and 0.464 (period 5, each with a short period-doubling cascade at one edge), 0.500 (period 3), 0.5055 (period 7), 0.511 (period 5), 0.514 (period 7) and 0.517 (period 13). At 0.500, 0.5055 and 0.511 the orbit is reached only after a chaotic transient that can last thousands of cycles. |
+| ≈ 0.375–0.565 | Main chaotic band. The rate of hops between the wells (our measurement) rises from about 0.45 to 0.8 hops per drive cycle. The knob range (0.386–0.508) lies inside it. Narrow windows, about 0.0001 to 0.001 wide, lie near 0.381 (period 7), 0.443 and 0.464 (period 5, each with a short period-doubling cascade at one edge), 0.500 (period 3), 0.5055 (period 7), 0.511 (period 5), 0.514 (period 7) and 0.517 (period 13). At 0.500, 0.5055 and 0.511 the orbit is reached only after a chaotic transient that can last thousands of cycles. |
 | ≳ 0.57 | Period-3 subharmonic, while the large one-cycle swing (below) captures more and more starting states. |
 
 The chaotic attractor is not alone. A large period-1 swing over both wells, crossing the hill twice per drive cycle, is stable from about γ ≈ 0.28 upward, so it coexists with the chaos across the whole knob range. Its share of starting states grows steadily with γ. For states drawn uniformly from $|x|, |y| \le 2$ at the start of a drive cycle, about a tenth end on the swing at dysts' value (0.35), nearly a quarter at the knob's default (0.447), about 29% at the top of the knob range (0.508) and about a third near 0.57.
@@ -75,15 +75,15 @@ The chaotic attractor is not alone. A large period-1 swing over both wells, cros
 
 ## History
 
-**Duffing.** Georg Duffing (1861–1944) was born in Waldshut and trained as an engineer in Karlsruhe. After a spell at Westinghouse in the United States, he settled in Berlin in 1913 as an independent inventor and vibration researcher [3–5]. Machine vibrations motivated his 1918 booklet *Erzwungene Schwingungen bei veränderlicher Eigenfrequenz und ihre technische Bedeutung* ("Forced oscillations with variable natural frequency and their technical significance"; Vieweg, 134 pages) [1, 2]. The title states the key point: a nonlinear spring's natural frequency changes with amplitude. He checked approximate solutions against a pendulum apparatus [5].
+**Duffing.** Georg Duffing (1861–1944) was born in Waldshut and studied engineering at the Polytechnic School in Karlsruhe. After some months at Westinghouse in the United States in 1910, he worked as an independent inventor and researcher, and in 1913 he moved to Berlin [4, 5]. Observations on machines prompted his 1918 booklet *Erzwungene Schwingungen bei veränderlicher Eigenfrequenz und ihre technische Bedeutung* ("Forced oscillations with variable natural frequency and their technical significance"; Vieweg, Heft 41/42, 134 pages) [1, 2, 4]. The title states the key point: a nonlinear spring's natural frequency changes with amplitude. He compared his approximate solutions with experiments on a driven pendulum [4, 5].
 
-**Kyoto, 1961.** On 27 November 1961, Yoshisuke Ueda, a graduate student in Chihiro Hayashi's laboratory at Kyoto University, was simulating a forced self-oscillator with a Duffing-type cubic spring. He was using a vacuum-tube analog computer built by his senior colleague M. Abe. The equation was $\ddot x - \mu(1-\gamma x^2)\dot x + x^3 = B\cos\nu t$, and its strobed points scattered over what he called a "broken egg" [16]. By 1963 he had seen the same behaviour in the Duffing equation itself [8].
+**Kyoto, 1961.** On 27 November 1961, Yoshisuke Ueda, a graduate student in Chihiro Hayashi's laboratory at Kyoto University, was simulating a forced self-oscillator with a Duffing-type cubic spring. He was using a vacuum-tube analog computer built by M. Abe, three years his senior. The equation was $\ddot x - \mu(1-\gamma x^2)\dot x + x^3 = B\cos\nu t$, and its strobed points scattered over what he called a "broken egg" [16]. By 1963 he had seen the same behaviour in the Duffing equation itself [8].
 
-The results fitted no accepted kind of oscillation and became a point of disagreement with Hayashi. Ueda's 1965 thesis sidestepped them, and his first chaotic examples appeared in Japanese in 1970 and 1973 [8]. In English, his 1979 paper [6] studied $\ddot x + k\dot x + x^3 = B\cos t$. With $k = 0.05$ and $B = 7.5$ this equation gives Ueda's attractor, nicknamed the "Japanese attractor" [8]. His 1980 paper [7] described the "explosion" of strange attractors, now called an interior crisis. H. B. Stewart notes that Yorke and colleagues, who coined that name, overlooked Ueda's priority [8].
+The results fitted no accepted kind of oscillation and became a source of misunderstanding between Ueda and Hayashi. Ueda's 1965 thesis avoided the dispute, and his first chaotic examples appeared in Japanese in 1970 and 1973 [8]. In English, his 1979 paper [6], sent to that journal on David Ruelle's advice, studied $\ddot x + k\dot x + x^3 = B\cos t$ [8]. Ruelle nicknamed the attractor of this equation at $k = 0.1$, $B = 12$ the "Japanese attractor"; the one at $k = 0.05$, $B = 7.5$ is known as Ueda's chaotic attractor [8]. His 1980 paper [7] described the "explosion" of strange attractors. This event later became widely known as an interior crisis through the work of James Yorke and colleagues, who, as H. B. Stewart notes, overlooked Ueda's claim to precedence [8].
 
-**Holmes and the buckled beam, 1979.** Philip Holmes used Melnikov's 1963 method [11] to prove that the double-well equation has complicated motions, and mapped its attractor with analog and digital simulations [9]. That year Francis Moon and Holmes built a physical version [10]: a steel cantilever beam, buckled towards one of two magnets and shaken sinusoidally, which hopped chaotically between them. It became a teaching classic, rebuilt in 2013 as an undergraduate thesis project [14].
+**Holmes and the buckled beam, 1979.** Philip Holmes used Melnikov's 1963 method [11] to prove that the double-well equation has complicated motions, and mapped its attractor with analog and digital simulations [9]. That year Francis Moon and Holmes built a physical version [10, 14]: a steel cantilever beam, buckled towards one of two magnets and shaken sinusoidally, which hopped chaotically between them. It became a teaching classic: in 2013 a Princeton student rebuilt it for his senior undergraduate thesis [14].
 
-**Heard before it was understood.** In 1927 van der Pol and van der Mark listened to a driven neon-tube circuit through telephone receivers. Besides subharmonics, they reported that "an irregular noise is heard" before frequency jumps [17], a noise later read as chaos [18]. It was a different oscillator, but forced oscillators were literally heard being chaotic. Amplitude-dependent frequency, Duffing's theme, is musical too. Fletcher showed that a similar nonlinear shift in a shallow curved shell, whose pitch first falls and then rises as the vibration grows, explains the pitch glide of certain Chinese opera gongs [19]. Fletcher modelled a shell, not Duffing's spring; the comparison is ours.
+**Heard before it was understood.** In 1927 van der Pol and van der Mark listened to a driven neon-tube circuit through telephone receivers. Besides subharmonics, they reported that "an irregular noise is heard" before frequency jumps [17], a noise later read as chaos [18, 22]. It was a different oscillator, but forced oscillators were literally heard being chaotic. Amplitude-dependent frequency, Duffing's theme, is musical too. Fletcher showed that a similar nonlinear shift in a shallow curved shell, whose pitch first falls and then rises as the vibration grows, explains the pitch glide of certain Chinese opera gongs [19]. Fletcher modelled a shell, not Duffing's spring; the comparison is ours.
 
 ## In chaotic_sound
 
@@ -116,7 +116,7 @@ Hypotheses (to be tested):
 ## References
 
 1. Duffing, G. (1918). *Erzwungene Schwingungen bei veränderlicher Eigenfrequenz und ihre technische Bedeutung*. Sammlung Vieweg, Heft 41/42. Braunschweig: F. Vieweg & Sohn. VI + 134 pp.
-2. Hamel (1921). Review of Duffing (1918). *ZAMM – Zeitschrift für Angewandte Mathematik und Mechanik*, 1(1), 72–73. https://doi.org/10.1002/zamm.19210010109 (this is the DOI that dysts lists for the system)
+2. Hamel (1921). Georg Duffing, Ingenieur: Erzwungene Schwingungen bei veränderlicher Eigenfrequenz und ihre technische Bedeutung. Sammlung Vieweg. Heft 41/42, Braunschweig 1918. VI+134 S. [Review]. *ZAMM – Zeitschrift für Angewandte Mathematik und Mechanik*, 1(1), 72–73. https://doi.org/10.1002/zamm.19210010109 (this is the DOI that dysts lists for the system)
 3. Kovacic, I., & Brennan, M. J. (2011). Background: On Georg Duffing and the Duffing equation. In I. Kovacic & M. J. Brennan (Eds.), *The Duffing Equation: Nonlinear Oscillators and their Behaviour* (pp. 1–23). Wiley. https://doi.org/10.1002/9780470977859.ch1
 4. Rimrott, F. P. J. (1994). Georg Duffing (1861–1944). *Technische Mechanik*, 14(1), 77–82. https://journals.ub.ovgu.de/index.php/techmech/article/view/1285
 5. Nolte, D. D. (2019, updated 2023). Georg Duffing’s Equation. *Galileo Unbound* (blog). https://galileo-unbound.blog/2019/03/20/georg-duffing-and-his-equation/
@@ -131,8 +131,32 @@ Hypotheses (to be tested):
 14. Tam, J. I., & Holmes, P. (2014). Revisiting a magneto-elastic strange attractor. *Journal of Sound and Vibration*, 333(6), 1767–1780. https://doi.org/10.1016/j.jsv.2013.11.022
 15. Brunsden, V., & Holmes, P. (1987). Power spectra of strange attractors near homoclinic orbits. *Physical Review Letters*, 58(17), 1699–1702. https://doi.org/10.1103/PhysRevLett.58.1699
 16. Ueda, Y. (2010). At the very instant when the author came across an inexperienced behavior. *Proceedings of the 3rd International Conference on Nonlinear Dynamics (ND-KhPI2010)*, Kharkov, 213–218. https://www.kpi.kharkov.ua/archive/Conferences/nonlinear%20dynamics/2010/AT%20THE%20VERY%20INSTANT%20WHEN%20THE%20AUTHOR%20CAME%20ACROSS%20AN%20INEXPERIENCED%20BEHAVIOR.pdf
-17. van der Pol, B., & van der Mark, J. (1927). Frequency demultiplication. *Nature*, 120, 363–364. https://doi.org/10.1038/120363a0
+17. van der Pol, B., & van der Mark, J. (1927). Frequency demultiplication. *Nature*, 120(3019), 363–364. https://doi.org/10.1038/120363a0
 18. Kennedy, M. P., & Chua, L. O. (1986). Van der Pol and chaos. *IEEE Transactions on Circuits and Systems*, 33(10), 974–980. https://doi.org/10.1109/TCS.1986.1085855
 19. Fletcher, N. H. (1985). Nonlinear frequency shifts in quasispherical-cap shells: Pitch glide in Chinese gongs. *Journal of the Acoustical Society of America*, 78(6), 2069–2073. https://doi.org/10.1121/1.392664
 20. Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. arXiv:2110.05266. Code: https://github.com/GilpinLab/dysts
 21. Wikipedia contributors. Duffing equation. *Wikipedia*. https://en.wikipedia.org/wiki/Duffing_equation (cited only for the common lettering of the coefficients)
+22. Kennedy, M. P., & Chua, L. O. (1985). *Van der Pol and chaos* (Memorandum No. UCB/ERL 85/97). Electronics Research Laboratory, University of California, Berkeley. https://www2.eecs.berkeley.edu/Pubs/TechRpts/1985/ERL-85-97.pdf
+
+## Sources
+
+The history and the attributions on this page were checked in December 2026 against the works below. The note after each one says what we could read.
+
+- Hamel (1921). Georg Duffing, Ingenieur: Erzwungene Schwingungen bei veränderlicher Eigenfrequenz und ihre technische Bedeutung. Sammlung Vieweg. Heft 41/42, Braunschweig 1918. VI+134 S. [Review]. *ZAMM – Zeitschrift für Angewandte Mathematik und Mechanik*, 1(1), 72–73. https://doi.org/10.1002/zamm.19210010109 (catalogue record)
+- Rimrott, F. P. J. (1994). Georg Duffing (1861–1944). *Technische Mechanik*, 14(1), 77–82. https://journals.ub.ovgu.de/index.php/techmech/article/view/1285 (full text)
+- Nolte, D. D. (2019, updated 2023). Georg Duffing’s Equation. *Galileo Unbound* (blog). https://galileo-unbound.blog/2019/03/20/georg-duffing-and-his-equation/ (full text)
+- Ueda, Y. (2010). At the very instant when the author came across an inexperienced behavior. *Proceedings of the 3rd International Conference on Nonlinear Dynamics (ND-KhPI2010)*, Kharkov, 213–218. https://www.kpi.kharkov.ua/archive/Conferences/nonlinear%20dynamics/2010/AT%20THE%20VERY%20INSTANT%20WHEN%20THE%20AUTHOR%20CAME%20ACROSS%20AN%20INEXPERIENCED%20BEHAVIOR.pdf (full text)
+- Ueda, Y. (1992). *The Road to Chaos*. Santa Cruz: Aerial Press. https://repository.kulib.kyoto-u.ac.jp/dspace/handle/2433/71101 (excerpt)
+- Ueda, Y. (1979). Randomly transitional phenomena in the system governed by Duffing's equation. *Journal of Statistical Physics*, 20(2), 181–196. https://doi.org/10.1007/BF01011512 (catalogue record)
+- Ueda, Y. (1980). Explosion of strange attractors exhibited by Duffing's equation. *Annals of the New York Academy of Sciences*, 357, 422–434. https://doi.org/10.1111/j.1749-6632.1980.tb29708.x (catalogue record)
+- Holmes, P. (1979). A nonlinear oscillator with a strange attractor. *Philosophical Transactions of the Royal Society of London A*, 292(1394), 419–448. https://doi.org/10.1098/rsta.1979.0068 (abstract)
+- Moon, F. C., & Holmes, P. J. (1979). A magnetoelastic strange attractor. *Journal of Sound and Vibration*, 65(2), 275–296. https://doi.org/10.1016/0022-460X(79)90520-0 (catalogue record)
+- Mel'nikov, V. K. (1963). On the stability of a center for time-periodic perturbations. *Trudy Moskovskogo Matematicheskogo Obshchestva*, 12, 3–52. https://www.mathnet.ru/eng/mmo137 (catalogue record)
+- Moon, F. C., & Li, G.-X. (1985). Fractal basin boundaries and homoclinic orbits for periodic motion in a two-well potential. *Physical Review Letters*, 55(14), 1439–1442. https://doi.org/10.1103/PhysRevLett.55.1439 (abstract)
+- Tam, J. I., & Holmes, P. (2014). Revisiting a magneto-elastic strange attractor. *Journal of Sound and Vibration*, 333(6), 1767–1780. https://doi.org/10.1016/j.jsv.2013.11.022 (full text)
+- Brunsden, V., & Holmes, P. (1987). Power spectra of strange attractors near homoclinic orbits. *Physical Review Letters*, 58(17), 1699–1702. https://doi.org/10.1103/PhysRevLett.58.1699 (abstract)
+- van der Pol, B., & van der Mark, J. (1927). Frequency demultiplication. *Nature*, 120(3019), 363–364. https://doi.org/10.1038/120363a0 (excerpt)
+- Kennedy, M. P., & Chua, L. O. (1985). *Van der Pol and chaos* (Memorandum No. UCB/ERL 85/97). Electronics Research Laboratory, University of California, Berkeley. https://www2.eecs.berkeley.edu/Pubs/TechRpts/1985/ERL-85-97.pdf (full text)
+- Kennedy, M. P., & Chua, L. O. (1986). Van der Pol and chaos. *IEEE Transactions on Circuits and Systems*, 33(10), 974–980. https://doi.org/10.1109/TCS.1986.1085855 (catalogue record)
+- Fletcher, N. H. (1985). Nonlinear frequency shifts in quasispherical-cap shells: Pitch glide in Chinese gongs. *Journal of the Acoustical Society of America*, 78(6), 2069–2073. https://doi.org/10.1121/1.392664 (abstract)
+- Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. https://github.com/GilpinLab/dysts (excerpt)

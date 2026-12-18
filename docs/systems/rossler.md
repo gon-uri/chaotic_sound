@@ -1,4 +1,4 @@
-<!-- Draft written by an AI agent; facts need human review before publishing. Last updated: 2026-10-26 -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Rössler system
 
@@ -32,7 +32,7 @@ There is only one nonlinear term, $zx$; Lorenz's system has two.
 
 ## The parameter you control: $c$
 
-$c$ sets how wide the spiral may grow before the switch fires, so raising it makes the laps larger and the $z$ spikes taller. With $a = b = 0.2$, increasing $c$ gives the textbook period-doubling route to chaos [18]:
+$c$ sets how wide the spiral may grow before the switch fires, so raising it makes the laps larger and the $z$ spikes taller. With $a = b = 0.2$, increasing $c$ gives the textbook period-doubling route to chaos [15, 18]:
 
 | $c$ | What happens ($a = b = 0.2$) |
 |---|---|
@@ -45,7 +45,7 @@ $c$ sets how wide the spiral may grow before the switch fires, so raising it mak
 | 5.7 | Rössler's classical value. |
 | ≈ 8.1 and above | Some small laps stop circling the centre: the attractor becomes partly "funnel"-like. |
 
-The first two doubling values are from the literature [15]. The others come from our own simulations, not from a published table. The pattern of doublings, band mergings and windows is the one familiar from one-hump maps such as the logistic map. Plot each maximum of $x$ against the next and the points fall close to a single humped curve [5, 20].
+The first two doubling values are from the literature [15]. The others come from our own simulations, not from a published table. The pattern of doublings, band mergings and windows is the one familiar from one-hump maps such as the logistic map. Cut the attractor with a plane and plot each crossing against the next: the points fall close to a single humped curve [5, 20].
 
 ## Properties
 
@@ -62,8 +62,8 @@ The first two doubling values are from the literature [15]. The others come from
   - Per lap, $\lambda P \approx 0.4$, so nearby paths separate by about ×1.5 per lap. Lorenz is about 0.7 per loop (0.6–0.7 across its range).
 - **Phase coherence:**
   - At the classical value $c = 5.7$, and also at the app's default $c = 6.5625$, the $x$–$y$ motion always turns the same way around the inner equilibrium. The angle around that centre is therefore a good phase and grows almost uniformly, which gives a sharp spectral peak on a broad base.
-  - The Santa Cruz group studied this system's spectra in 1980 [9] and named the property "phase coherence" in a companion paper [10]. It made Rössler the standard model for phase synchronization: two coupled Rössler oscillators can lock their phases while their amplitudes stay chaotic [11, 12].
-  - If small loops start to miss the centre, the attractor becomes a non-coherent "funnel", in which the phase is ill-defined and the peak broadens [12, 13]. That literature usually reaches it by raising $a$ (exact parameter values unverified). In our simulations at $a = b = 0.2$, a few percent of laps already miss the centre from $c \approx 8.1$.
+  - The Santa Cruz group studied this system's spectra in 1980 [9] and named the property "phase coherence" in a companion paper [10]. It made Rössler the standard model for phase synchronization: two coupled Rössler oscillators can lock their phases while their amplitudes stay chaotic [11].
+  - If small loops start to miss the centre, the attractor becomes a non-coherent "funnel": phase coherence is lost and the peak broadens [10]. The same Santa Cruz paper named the funnel and reached it by raising $a$: with $b = 0.4$ and $c = 8.5$, the attractor takes the funnel shape from about $a = 0.18$ [10]. Such non-coherent attractors are harder to phase-synchronize [13]. In our simulations at $a = b = 0.2$, a few percent of laps already miss the centre from $c \approx 8.1$.
 - **Boundedness and rigour:**
   - $z$ never goes negative, since $\dot z = b > 0$ at $z = 0$.
   - The attractor is bounded, but some starting points and parameter values send orbits to infinity [17].
@@ -71,15 +71,15 @@ The first two doubling values are from the literature [15]. The others come from
 
 ## History
 
-**A medical graduate with an analog computer.** Otto E. Rössler, born in Berlin in 1940 (unverified), studied medicine but never practised it [3]. He then worked at the Max Planck Institute for Behavioural Physiology in Seewiesen, where he befriended the ethologist Konrad Lorenz (no relation of Edward). In 1970 he joined Friedrich-Franz Seelig's group in Tübingen. There an analog computer, a Dornier DO 240, let him wire up small reaction schemes like electronic circuits [3].
+**A medical graduate with an analog computer.** Otto E. Rössler graduated in medicine but never practised it [3]. His first scientific post was at the Max Planck Institute for Behavioural Physiology in Seewiesen, where he became close friends with the ethologist Konrad Lorenz (no relation of Edward). After a year with the theoretical biologist Robert Rosen, he joined Friedrich-Franz Seelig's new group in Tübingen in 1970. Their joint project was to look for reaction schemes that behave like electronic circuits, and Seelig bought an analog computer for it, a Dornier DO 240 [3].
 
-**Winfree's challenge.** At a chronobiology meeting in Vienna in 1975, Rössler described to the biologist Arthur Winfree a three-variable limit cycle shaped like a knot. Winfree said it sounded like chaos. Fresh from a meeting on chaos in Aspen, Winfree mailed him a folder of papers a few weeks later, including Lorenz's 1963 paper, and asked for a chemical version of the Lorenz attractor [3, 4].
+**Winfree's challenge.** Rössler had known Arthur Winfree since giving a talk at Purdue University in 1972. At a chronobiology meeting in Vienna in 1975, he told Winfree about a three-variable limit cycle shaped like a knot. Winfree said it sounded like chaos. He had just attended a conference on chaos in Aspen, and about four weeks later he sent Rössler a big folder of papers, including Lorenz's 1963 paper, with an explicit request: find a chemical version of the Lorenz attractor [3, 4].
 
-**The 1976 papers.** Rössler did not find a chemical Lorenz attractor, so he settled for something simpler [3, 5]. In 1976 he published a paper on chaos in simple reaction models [2] and a two-page letter in *Physics Letters A* giving the equation now named after him [1]. He recalls starting from an image of a rope wrapped around his nose that falls off and loops back [3, 5]. His accounts of the next step differ: in 2021 he describes turning the analog computer's knobs and simplifying [3], in 2006 the simplified equations taking shape on a slow HP 9820A desktop computer [5]. To explain the stretching and folding he used a taffy-pulling machine; Ulrich Parlitz remembers his taffy-puller slides at a seminar in Göttingen [3]. Igra traces the inspiration to Rössler's 1983 paper [6, 20], which we have not checked. Soon after, Lars Folke Olsen and Hans Degn found chaos in a real enzyme reaction. Olsen had visited Rössler in Tübingen, and when he described his irregular oscillations, Rössler told him to read Lorenz [3, 8].
+**The 1976 papers.** Rössler did not find a chemical Lorenz attractor, so he settled for something simpler [3, 5]. In 1976 he published a paper on chaos in simple reaction models [2] and, slightly later, a two-page letter in *Physics Letters A* giving the equation now named after him, with $a = b = 0.2$ and $c = 5.7$ [1, 4, 20]. He recalls starting from an image of a rope wrapped several times around his nose that falls off and loops back [3, 5]. His accounts of the next step differ: in 2021 he describes turning the analog computer's knobs and then simplifying by trial and error [3], in 2006 a stepwise simplification of messier equations run on a slow HP 9820A desktop computer [5]. To explain the stretching and folding he later used a taffy-pulling machine: Ulrich Parlitz still remembers his taffy-puller slides at a seminar in Göttingen [3]. A 2023 mathematical paper even says the system was inspired by a taffy puller, citing Rössler's 1983 paper [6, 20]; Rössler's own recollections start from the rope instead [3, 5]. Soon after, Lars Folke Olsen and Hans Degn found chaos in a real enzyme reaction [8]. Olsen had met both Winfree and Rössler at the same Vienna meeting and spent a few weeks in Rössler's lab. Back in Odense he wrote to Rössler about his irregular oscillations, and the reply was "Read Lorenz!" [3].
 
-**The sound of chaos.** With Reimara Waible, Rössler made a film on the analog computer with the "sound of chaos", a title that plays on Simon and Garfunkel's "The Sound of Silence". He recalls that the sound was "familiar to the ear", and he took that as a sign that chaos is close to everyday life [3].
+**The sound of chaos.** With his wife, Reimara Waible, Rössler made a film on the analog computer with the "sound of chaos", a title that plays on Simon and Garfunkel's "The Sound of Silence". He recalls that the sound was "familiar to the ear", and he took that as a sign that chaos is close to everyday life [3].
 
-**Name and legacy.** Rössler credits Norman Packard, Rob Shaw, Jim Crutchfield and Doyne Farmer of Santa Cruz with coining the name "Rössler attractor" [3]. In 1979 he used a four-variable system to introduce hyperchaos, chaos with two positive Lyapunov exponents [7]. The 1976 system went on to become a textbook example of period doubling [18], the workhorse of phase synchronization [11] and a test bed for computer-assisted proofs [14, 15].
+**Name and legacy.** Rössler credits Norman Packard, Rob Shaw, Jim Crutchfield and Doyne Farmer of Santa Cruz with coining the name "Rössler attractor" [3]; their 1980 paper on its power spectra already uses it [9]. In 1979 he used a four-variable system to introduce hyperchaos, chaos with two positive Lyapunov exponents [5, 7]. The 1976 system went on to become a textbook example of period doubling [15, 18], the workhorse of phase synchronization [11] and a test bed for computer-assisted proofs [14, 15].
 
 ## In chaotic_sound
 
@@ -119,7 +119,7 @@ Hypotheses (to be tested):
 3. Letellier, C., Abraham, R., Shepelyansky, D. L., Rössler, O. E., et al. (2021). Some elements for a history of the dynamical systems theory. *Chaos*, 31(5), 053110. Section IV, "My Dance with Chaos", is by O. E. Rössler; Section XII is by U. Parlitz. https://doi.org/10.1063/5.0047851
 4. Letellier, C., & Messager, V. (2010). Influences on Otto E. Rössler's earliest paper on chaos. *International Journal of Bifurcation and Chaos*, 20(11), 3585–3616. https://doi.org/10.1142/S0218127410027854
 5. Letellier, C., & Rössler, O. E. (2006). Rössler attractor. *Scholarpedia*, 1(10), 1721. Includes Rössler's own reminiscences. https://doi.org/10.4249/scholarpedia.1721
-6. Rössler, O. E. (1983). The chaotic hierarchy. *Zeitschrift für Naturforschung A*, 38(7), 788–801. https://doi.org/10.1515/zna-1983-0714 (Cited by Igra [20] for the taffy-puller inspiration; not checked in the original.)
+6. Rössler, O. E. (1983). The chaotic hierarchy. *Zeitschrift für Naturforschung A*, 38(7), 788–801. https://doi.org/10.1515/zna-1983-0714 (catalogue record only)
 7. Rössler, O. E. (1979). An equation for hyperchaos. *Physics Letters A*, 71(2–3), 155–157. https://doi.org/10.1016/0375-9601(79)90150-6
 8. Olsen, L. F., & Degn, H. (1977). Chaos in an enzyme reaction. *Nature*, 267, 177–178. https://doi.org/10.1038/267177a0
 9. Crutchfield, J. P., Farmer, J. D., Packard, N. H., Shaw, R. S., Jones, G., & Donnelly, R. J. (1980). Power spectral analysis of a dynamical system. *Physics Letters A*, 76(1), 1–4. https://doi.org/10.1016/0375-9601(80)90130-9
@@ -134,3 +134,25 @@ Hypotheses (to be tested):
 18. Strogatz, S. H. (2024). *Nonlinear Dynamics and Chaos* (3rd ed.). CRC Press. https://doi.org/10.1201/9780429398490
 19. Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. arXiv:2110.05266. Code and metadata: https://github.com/GilpinLab/dysts
 20. Igra, E. (2023/2024). One dimensional dynamics and the Rössler attractor. arXiv:2312.13840. https://arxiv.org/abs/2312.13840
+
+## Sources
+
+The history and the attributions on this page were checked in December 2026 against the works below. The note after each one says what we could read.
+
+- Rössler, O. E. (1976). An equation for continuous chaos. *Physics Letters A*, 57(5), 397–398. https://doi.org/10.1016/0375-9601(76)90101-8 (catalogue record)
+- Rössler, O. E. (1976). Chaotic behavior in simple reaction systems. *Zeitschrift für Naturforschung A*, 31(3–4), 259–264. https://doi.org/10.1515/zna-1976-3-408 (catalogue record)
+- Letellier, C., Abraham, R., Shepelyansky, D. L., Rössler, O. E., et al. (2021). Some elements for a history of the dynamical systems theory. *Chaos*, 31(5), 053110. https://doi.org/10.1063/5.0047851 (full text)
+- Letellier, C., & Messager, V. (2010). Influences on Otto E. Rössler's earliest paper on chaos. *International Journal of Bifurcation and Chaos*, 20(11), 3585–3616. https://doi.org/10.1142/S0218127410027854 (abstract)
+- Letellier, C., & Rössler, O. E. (2006). Rössler attractor. *Scholarpedia*, 1(10), 1721. https://doi.org/10.4249/scholarpedia.1721 (full text)
+- Rössler, O. E. (1979). An equation for hyperchaos. *Physics Letters A*, 71(2–3), 155–157. https://doi.org/10.1016/0375-9601(79)90150-6 (catalogue record)
+- Olsen, L. F., & Degn, H. (1977). Chaos in an enzyme reaction. *Nature*, 267, 177–178. https://doi.org/10.1038/267177a0 (catalogue record)
+- Crutchfield, J. P., Farmer, J. D., Packard, N. H., Shaw, R. S., Jones, G., & Donnelly, R. J. (1980). Power spectral analysis of a dynamical system. *Physics Letters A*, 76(1), 1–4. https://doi.org/10.1016/0375-9601(80)90130-9 (full text)
+- Farmer, J. D., Crutchfield, J. P., Froehling, H., Packard, N. H., & Shaw, R. S. (1980). Power spectra and mixing properties of strange attractors. *Annals of the New York Academy of Sciences*, 357, 453–471. https://doi.org/10.1111/j.1749-6632.1980.tb29710.x (full text)
+- Rosenblum, M. G., Pikovsky, A. S., & Kurths, J. (1996). Phase synchronization of chaotic oscillators. *Physical Review Letters*, 76(11), 1804–1807. https://doi.org/10.1103/PhysRevLett.76.1804 (abstract)
+- Osipov, G. V., Hu, B., Zhou, C., Ivanchenko, M. V., & Kurths, J. (2003). Three types of transitions to phase synchronization in coupled chaotic oscillators. *Physical Review Letters*, 91(2), 024101. https://doi.org/10.1103/PhysRevLett.91.024101 (abstract)
+- Zgliczyński, P. (1997). Computer assisted proof of chaos in the Rössler equations and in the Hénon map. *Nonlinearity*, 10(1), 243–252. https://doi.org/10.1088/0951-7715/10/1/016 (abstract)
+- Wilczak, D., & Zgliczyński, P. (2009). Period doubling in the Rössler system—a computer assisted proof. *Foundations of Computational Mathematics*, 9(5), 611–649. https://doi.org/10.1007/s10208-009-9040-x (full text)
+- Kuptsov, P. V., & Kuznetsov, S. P. (2018). Lyapunov analysis of strange pseudohyperbolic attractors: angles between tangent subspaces, local volume expansion and contraction. *Regular and Chaotic Dynamics*, 23(7–8), 908–932. https://doi.org/10.1134/S1560354718070079 (full text)
+- Barrio, R., Blesa, F., & Serrano, S. (2014). Unbounded dynamics in dissipative flows: Rössler model. *Chaos*, 24(2), 024407. https://doi.org/10.1063/1.4871712 (abstract)
+- Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. https://github.com/GilpinLab/dysts (excerpt)
+- Igra, E. (2023/2024). One dimensional dynamics and the Rössler attractor. arXiv:2312.13840. https://arxiv.org/abs/2312.13840 (full text)
