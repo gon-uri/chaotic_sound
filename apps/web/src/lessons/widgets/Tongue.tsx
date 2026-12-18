@@ -21,9 +21,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { getProbe, onProbeFrame } from "../../audio/probes.ts";
 import { systemName } from "../../i18n/strings.ts";
 import { prepareCanvas, type Tokens, useTokens } from "../../learn/look.ts";
-import { stateWord } from "../../nodes/stepFace.tsx";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { NO_STEP, partnerOf, type StepMachine, stepUpdate } from "../../ui/mutual.ts";
+import { stateWord } from "../../ui/stepWords.ts";
 import { rs } from "../strings-rail.ts";
 
 /** The picture's reach: 0–100 cents across, 0–50 % up (the lesson lives at 15 cents, ≤ 20 %). */

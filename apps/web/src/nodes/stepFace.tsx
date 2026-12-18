@@ -36,6 +36,7 @@ import {
 } from "../ui/mutual.ts";
 import { midiToNote } from "../ui/notes.ts";
 import { type Screen, useScreen } from "../ui/screens/useScreen.ts";
+import { stateWord } from "../ui/stepWords.ts";
 import { cs } from "../ui/strings-coupling.ts";
 import { type BoxData, Row } from "./BoxFrame.tsx";
 
@@ -47,22 +48,6 @@ const SWING_HZ = 0.7;
 const SWING_AMP = 0.5;
 
 const fin = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
-
-/** The word for a state (the lamp beside it says the same thing in light). */
-export function stateWord(s: StepState): string {
-  switch (s) {
-    case "free":
-      return cs.free;
-    case "inStep":
-      return cs.inStep;
-    case "copying":
-      return cs.copying;
-    case "silent":
-      return cs.silent;
-    case "none":
-      return cs.noSignal;
-  }
-}
 
 /** "A3 +8 ¢" for a frequency. */
 function noteText(hz: number): string {
@@ -320,11 +305,5 @@ function Pendulums(props: { swing: RefObject<Swing> }): ReactNode {
     bob(w * 0.3, clock + s.offset, false);
     bob(w * 0.7, clock, true);
   });
-  return (
-    <canvas
-      ref={ref}
-      className="pendulums"
-      style={{ width: PEND_W, height: PEND_H }}
-    />
-  );
+  return <canvas ref={ref} className="pendulums" style={{ width: PEND_W, height: PEND_H }} />;
 }
