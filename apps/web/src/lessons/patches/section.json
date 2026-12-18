@@ -35,7 +35,7 @@
     {
       "id": "out",
       "type": "output",
-      "params": { "volume": 0.8 },
+      "params": { "volume": 1.0 },
       "ui": { "x": 1062, "y": 560 }
     }
   ],

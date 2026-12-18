@@ -31,10 +31,10 @@
       "id": "env",
       "type": "envelope",
       "params": {
-        "attack": 0.005,
-        "decay": 0.2,
+        "attack": 0.175,
+        "decay": 0.575,
         "sustain": 0.0,
-        "release": 0.2
+        "release": 0.575
       },
       "ui": {
         "x": 410,
