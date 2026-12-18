@@ -408,6 +408,43 @@
           "set": { "p": 2.029 }
         }
       ]
+    },
+    "hindmarshrose": {
+      "who": "J. L. Hindmarsh and R. M. Rose",
+      "year": 1984,
+      "field": "Neuroscience",
+      "summary": "A model nerve cell that fires in bursts: fast spikes, then a silence. A slow current counts the spikes and switches the cell off and on again; in a range of the input current the bursts turn chaotic.",
+      "summaryRefs": [1],
+      "referenceLabel": "reference",
+      "numbers": [
+        { "value": "3", "label": "equations: two fast ones make the spikes, a slow one the bursts", "refs": [1] },
+        { "value": "1100–2100", "label": "cents the spikes of one burst glide down: no note fits", "section": "Properties" },
+        { "value": "2.0", "label": "largest Lyapunov exponent per burst at the default", "section": "In chaotic_sound" },
+        { "value": "1", "label": "rise of the z gate per burst at threshold 0.3", "section": "In chaotic_sound" }
+      ],
+      "experiments": [
+        {
+          "id": "hindmarshrose-short",
+          "label": "Short bursts",
+          "text": "At the bottom of the knob the bursts are shortest: about 152 time units from one to the next.",
+          "section": "The parameter you control",
+          "set": { "p": 3.04 }
+        },
+        {
+          "id": "hindmarshrose-long",
+          "label": "Long bursts",
+          "text": "At the top of the knob the bursts last longest, about 177 time units, and hold more spikes.",
+          "section": "The parameter you control",
+          "set": { "p": 3.18 }
+        },
+        {
+          "id": "hindmarshrose-sweep",
+          "label": "Sweep the current",
+          "text": "The Chaos box keeps its tempo while the current moves: one burst per period, whatever their length.",
+          "section": "In chaotic_sound",
+          "sweep": 20
+        }
+      ]
     }
   }
 }

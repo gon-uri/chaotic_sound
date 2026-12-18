@@ -62,6 +62,10 @@ export const EQUATIONS: Readonly<Record<string, SystemText>> = {
     lines: ["ẋ = y", "ẏ = z", "ż = − x + y² − μ z"],
     symbols: { mu: "μ" },
   },
+  hindmarshrose: {
+    lines: ["ẋ = y − a x³ + b x² − z + I", "ẏ = c − d x² − y", "ż = r (s (x − x_R) − z)"],
+    symbols: { a: "a", b: "b", c: "c", d: "d", r: "r", s: "s", xR: "x_R", I: "I" },
+  },
 };
 
 /** A parameter value with at most 4 significant digits ("28", "0.4471", "−1.143"). */

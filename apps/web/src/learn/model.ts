@@ -54,7 +54,19 @@ export function viewAxes(system: string): { idx: [number, number, number]; label
 export interface Norm {
   mid: [number, number, number];
   half: number;
+  /** Per-axis scales instead of `half`, for an attractor fitted axis by axis (BURSTERS). */
+  halves?: [number, number, number];
 }
+
+/**
+ * A bursting neuron (ADR 0038) is drawn differently from the other systems: its slow current
+ * z spans a twentieth of y, so one scale for all axes flattens it to a line (each axis gets
+ * its own), and its catalog period P is a whole burst of about seven spikes, so a picture
+ * sampled per P needs `detail` times more points per P to show the spikes.
+ */
+const BURSTERS: Readonly<Record<string, { detail: number }>> = {
+  hindmarshrose: { detail: 8 },
+};
 
 /** View coordinates (unnormalized) of state `n` of an interleaved array. */
 function rawView(
@@ -84,7 +96,9 @@ export function toView(
   const tmp = [0, 0, 0];
   for (let n = 0; n < count; n++) {
     rawView(system, pts, n, dim, tmp);
-    for (let k = 0; k < 3; k++) out[outOffset + 3 * n + k] = (tmp[k]! - norm.mid[k]!) / norm.half;
+    for (let k = 0; k < 3; k++) {
+      out[outOffset + 3 * n + k] = (tmp[k]! - norm.mid[k]!) / (norm.halves?.[k] ?? norm.half);
+    }
   }
 }
 
@@ -110,7 +124,9 @@ export interface Shape {
 }
 
 /** Integrate the attractor at knob position u (or at the raw parameter value p). */
-export function heroShape(system: string, u: number, count = 16_000, samplesPerPeriod = 48): Shape {
+export function heroShape(system: string, u: number, count = 16_000, perPeriod = 48): Shape {
+  const burster = BURSTERS[system];
+  const samplesPerPeriod = perPeriod * (burster?.detail ?? 1);
   const orbit = integrateOrbit(catalog, system, u, {
     count,
     samplesPerPeriod,
@@ -132,7 +148,8 @@ export function heroShape(system: string, u: number, count = 16_000, samplesPerP
     number,
   ];
   const half = Math.max(...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)) || 1;
-  const norm: Norm = { mid, half };
+  const halves = [0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2 || 1) as [number, number, number];
+  const norm: Norm = burster ? { mid, half, halves } : { mid, half };
   const positions = new Float32Array(count * 3);
   toView(system, orbit.points, orbit.dim, count, norm, positions);
   // Speed along the orbit (in view units per sample), scaled by its 95th percentile.
@@ -158,7 +175,11 @@ export function heroShape(system: string, u: number, count = 16_000, samplesPerP
     samplesPerPeriod,
     dt: orbit.dt,
     norm,
-    lo: [0, 1, 2].map((k) => (lo[k]! - mid[k]!) / half) as [number, number, number],
+    lo: [0, 1, 2].map((k) => (lo[k]! - mid[k]!) / (norm.halves?.[k] ?? half)) as [
+      number,
+      number,
+      number,
+    ],
     labels: viewAxes(system).labels,
   };
 }

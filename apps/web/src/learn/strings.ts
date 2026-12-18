@@ -19,7 +19,7 @@ const en = {
   draftTitle: "The facts on these pages are being checked before publication.",
   atlasTitle: "Atlas of attractors",
   atlasLead:
-    "Every voice of this synth is a chaotic system from the history of science. Pick one to explore it.",
+    "Every system of this synth is chaotic and comes from the history of science: the voices, and one neuron that only keeps time. Pick one to explore it.",
   openAtlas: "Atlas",
   backToAtlas: "All systems",
   previous: "Previous system",
@@ -78,6 +78,12 @@ const en = {
   soundRaw: (tonality: string) =>
     `This is the raw variable. The tonality knob (now ${tonality}) blends a harmonic version of it into what you hear.`,
   heardVar: "heard variable",
+  // Sound, for a system that is not a voice (spec v0.9 §7 `boxes`, ADR 0038)
+  rhythmTitle: "Its rhythm",
+  shownVar: "shown variable",
+  notAVoice:
+    "Not a voice: inside each burst its spikes slow down by one to two octaves, so no note fits it. It runs in the Chaos box, where one period P is the time from one burst to the next, and the gate on z at a threshold near 30 % fires once per burst.",
+  addToPatchChaos: "Add a Chaos box",
   // Fact card
   who: "Who",
   year: "Year",

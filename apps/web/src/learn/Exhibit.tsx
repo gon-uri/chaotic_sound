@@ -6,7 +6,7 @@
  * and the hero shows the box's live trail. Unbound (opened from the Atlas): the knob is local.
  */
 
-import { defaultParam, getSystem, noteToHz, SYSTEMS } from "@chaotic-sound/engine";
+import { defaultParam, getSystem, noteToHz, SYSTEMS, servesBox } from "@chaotic-sound/engine";
 import {
   type ReactNode,
   useCallback,
@@ -49,13 +49,24 @@ function pageOf(system: string): string | null {
   return entry ? entry[1] : null;
 }
 
-/** Add a dynamical box for `system`, wire it to the Output if that is free, and bind to it. */
+/**
+ * Add a dynamical box for `system`, wire it to the Output if that is free, and bind to it.
+ * A system that is not a voice (spec v0.9 §7 `boxes`) gets a Chaos box instead, its gate
+ * watching z at 0.3 (once per burst for the neuron, ADR 0038); it has no audio to wire.
+ */
 function addToPatch(system: string): void {
   const st = usePatchStore.getState();
   const ys = st.doc.blocks.map((b) => (b.ui as { y?: number } | undefined)?.y ?? 0);
-  const id = st.addBlock("dynamical", { x: 80, y: Math.max(0, ...ys) + 300 });
+  const voice = servesBox(getSystem(system), "dynamical");
+  const id = st.addBlock(voice ? "dynamical" : "chaos", { x: 80, y: Math.max(0, ...ys) + 300 });
   if (!id) return;
   usePatchStore.getState().setParam(id, "system", system);
+  if (!voice) {
+    usePatchStore.getState().setParam(id, "section", "z");
+    usePatchStore.getState().setParam(id, "threshold", 0.3);
+    useUiStore.getState().openLearnMore(id);
+    return;
+  }
   const doc = usePatchStore.getState().doc;
   const out = doc.blocks.find((b) => b.type === "output");
   if (out && !doc.cables.some((c) => c.to === `${out.id}.in`)) {
@@ -83,6 +94,7 @@ export function Exhibit({
 }): ReactNode {
   const entry = catalog.get(system);
   const def = getSystem(system);
+  const voice = servesBox(def, "dynamical");
   const block = usePatchStore((s) =>
     blockId ? s.doc.blocks.find((b) => b.id === blockId) : undefined,
   );
@@ -247,7 +259,7 @@ export function Exhibit({
             <span className="lx-bound">{ls.boundTo(blockId)}</span>
           ) : (
             <button type="button" className="lx-button primary" onClick={() => addToPatch(system)}>
-              + {ls.addToPatch}
+              + {voice ? ls.addToPatch : ls.addToPatchChaos}
             </button>
           )}
           <PosterButton system={system} u={u} />
@@ -332,6 +344,7 @@ export function Exhibit({
             noteName={cents ? `${note} ${cents > 0 ? "+" : ""}${cents} ¢` : note}
             pitchLock={pitchLock}
             tonality={tonality}
+            voice={voice}
           />
         </div>
 
