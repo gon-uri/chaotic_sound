@@ -197,3 +197,7 @@ button.link {
   gap: var(--space-2);
   color: var(--muted);
 }
+.status-waiting {
+  margin-left: var(--space-3);
+  color: var(--accent);
+}

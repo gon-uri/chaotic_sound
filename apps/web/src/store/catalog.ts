@@ -111,7 +111,35 @@ function addEntry(name: string, entry: CatalogDocument["systems"][string]): void
   catalog = parsed;
 }
 
-const loader = new SystemLoader(LOADERS, addEntry, () => {
+/**
+ * Dev only (`import.meta.env.DEV` is false in the production build, which then drops this
+ * code): address flags to see the loading states without a slow network.
+ * `?slowcatalog=3000` delays every system by 3 s; `?failcatalog` makes each system's first
+ * download fail (its Retry then works).
+ */
+function devLoaders(): typeof LOADERS {
+  const flags = new URLSearchParams(globalThis.location?.search ?? "");
+  const delay = Number(flags.get("slowcatalog") ?? 0);
+  const fail = flags.has("failcatalog");
+  if (!import.meta.env.DEV || (!(delay > 0) && !fail)) return LOADERS;
+  const failed = new Set<string>();
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  return Object.fromEntries(
+    Object.entries(LOADERS).map(([name, load]) => [
+      name,
+      async () => {
+        await wait(delay);
+        if (fail && !failed.has(name)) {
+          failed.add(name);
+          throw new Error(`?failcatalog: ${name} failed on purpose`);
+        }
+        return load();
+      },
+    ]),
+  );
+}
+
+const loader = new SystemLoader(devLoaders(), addEntry, () => {
   changes++;
   for (const fn of listeners) fn();
 });

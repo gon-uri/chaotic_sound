@@ -3,9 +3,7 @@
  * they arrive, a calm placeholder for a screen, and a gate for whole pages.
  */
 
-import { getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
-import { systemName } from "../i18n/strings.ts";
 import {
   catalogChanges,
   onCatalogChange,
@@ -13,7 +11,7 @@ import {
   type SystemStatus,
   systemStatus,
 } from "../store/catalog.ts";
-import { ks } from "../store/strings.ts";
+import { ks, systemLabel } from "../store/strings.ts";
 
 /** One status for several systems: failed if one failed, loaded if all are. */
 function combined(names: readonly string[]): SystemStatus {
@@ -41,15 +39,6 @@ export function useSystems(names: readonly string[]): SystemStatus {
   return status;
 }
 
-/** A system's name in the reader's language (the id if the engine does not know it). */
-function nameOf(system: string): string {
-  try {
-    return systemName(getSystem(system));
-  } catch {
-    return system;
-  }
-}
-
 /**
  * Laid over a screen while its system's tables download: "Loading Rössler…", or, if the
  * download failed, a short message and a Retry button. Same size as the screen, so nothing
@@ -62,7 +51,7 @@ export function SystemPending(props: {
   height: number;
 }): ReactNode {
   if (props.status === "loaded") return null;
-  const name = nameOf(props.system);
+  const name = systemLabel(props.system);
   return (
     <div className="screen-pending" style={{ width: props.width, height: props.height }}>
       {props.status === "failed" ? (

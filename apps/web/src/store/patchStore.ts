@@ -34,15 +34,17 @@ import { xt } from "../i18n/strings.ts";
 import {
   catalog,
   catalogDocument,
+  isLoaded,
   loadSystems,
   missingSystems,
   onCatalogChange,
   requestSystems,
   systemsOf,
 } from "./catalog.ts";
-import { ks } from "./strings.ts";
+import { ks, systemLabel } from "./strings.ts";
 
 const STORAGE_KEY = "chaotic-sound:patch";
+
 const HISTORY_LIMIT = 100;
 
 export interface Position {
@@ -221,6 +223,8 @@ export interface PatchState {
    * passed the engine's full check. See the comment at the top of this file.
    */
   ready: boolean;
+  /** Systems that a change waits for (downloading); the status bar names them. */
+  waitingFor: readonly string[];
   /** Incremented when a whole patch is loaded (the canvas re-fits the view). */
   loads: number;
   past: PatchDocument[];
@@ -273,17 +277,48 @@ export const usePatchStore = create<PatchState>((set, get) => {
   /** Counts `load` calls, so that a patch whose systems arrive late never replaces a newer one. */
   let loadCount = 0;
 
+  // Changes that wait for systems run later, in the order they were asked for: while one
+  // waits, every later change waits behind it (a lesson's "load this patch, then turn that
+  // knob" must not turn the knob of the old patch). `queue` is the chain of waiting
+  // changes; it never rejects, so one failure does not block the ones after it.
+  let queue: Promise<void> = Promise.resolve();
+  let queued = 0;
+  /** True while a waiting change runs, so it does not queue behind the ones after it. */
+  let replaying = false;
+
   /**
-   * If `doc` names systems that are not downloaded yet: download them, then call `retry`
-   * (which runs the whole action again on the patch as it is then), and return true.
-   * Otherwise return false: the caller goes on at once.
+   * If `doc` names systems that are not downloaded yet, or other changes are waiting: queue
+   * `retry` (which runs the whole action again, on the patch as it is then) behind them,
+   * download the systems, and return true. Otherwise return false: the caller goes on at
+   * once. `doc` null: the action needs no system (moving a box), only its turn.
    */
-  const waitForSystems = (doc: PatchDocument, retry: () => void): boolean => {
-    const missing = missingSystems(doc);
-    if (missing.length === 0) return false;
-    loadSystems(missing).then(retry, () => {
-      const names = missing.filter((n) => missingSystems(doc).includes(n));
-      set({ error: ks.changeFailed(names.join(", ") || missing.join(", ")) });
+  const waitForSystems = (doc: PatchDocument | null, retry: () => void): boolean => {
+    const missing = doc === null ? [] : missingSystems(doc);
+    if (missing.length === 0 && (queued === 0 || replaying)) return false;
+    queued++;
+    set((st) => ({ waitingFor: [...new Set([...st.waitingFor, ...missing])] }));
+    const done = (): void => {
+      queued--;
+      set((st) => ({ waitingFor: st.waitingFor.filter((n) => !missing.includes(n)) }));
+    };
+    // `async () => {…}` is a function that may `await`; `queue.then(f)` runs it after the
+    // previous waiting change.
+    queue = queue.then(async () => {
+      try {
+        await loadSystems(missing);
+      } catch {
+        done();
+        const failed = missing.filter((n) => !isLoaded(n));
+        set({ error: ks.changeFailed(failed.map(systemLabel).join(", ")) });
+        return;
+      }
+      done();
+      replaying = true;
+      try {
+        retry();
+      } finally {
+        replaying = false;
+      }
     });
     return true;
   };
@@ -291,6 +326,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
   return {
     doc: loadSaved(),
     ready: false,
+    waitingFor: [],
     loads: 0,
     past: [],
     future: [],
@@ -320,6 +356,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     edit: (e) => {
+      if (waitForSystems(null, () => get().edit(e))) return true; // others are waiting
       try {
         const applied = applyEdit(get().doc, e);
         if (waitForSystems(applied, () => get().edit(e))) return true;
@@ -334,6 +371,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 
     editMany: (edits) => {
       if (edits.length === 0) return true;
+      if (waitForSystems(null, () => get().editMany(edits))) return true;
       const before = get().doc;
       try {
         let doc = before;
@@ -354,6 +392,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     setParam: (blockId, name, value) => {
+      if (waitForSystems(null, () => get().setParam(blockId, name, value))) return;
       const { doc } = get();
       if (!doc.blocks.some((b) => b.id === blockId)) return;
       try {
@@ -367,6 +406,8 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     addBlock: (type, pos) => {
+      // Waiting changes first; the id is then chosen on the patch as it will be.
+      if (waitForSystems(null, () => get().addBlock(type, pos))) return null;
       const { doc } = get();
       if (type === "output" && doc.blocks.some((b) => b.type === "output")) {
         set({ error: xt.oneOutput });
@@ -380,6 +421,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     moveBlock: (blockId, pos) => get().moveBlocks(new Map([[blockId, pos]])),
 
     moveBlocks: (positions) => {
+      if (waitForSystems(null, () => get().moveBlocks(positions))) return;
       const { doc } = get();
       const blocks = doc.blocks.map((b) => {
         const pos = positions.get(b.id);
@@ -392,6 +434,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     setBlockUi: (blockId, fields) => {
+      if (waitForSystems(null, () => get().setBlockUi(blockId, fields))) return;
       const { doc } = get();
       if (!doc.blocks.some((b) => b.id === blockId)) return;
       const blocks = doc.blocks.map((b) =>
@@ -403,6 +446,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     undo: () => {
+      if (waitForSystems(null, () => get().undo())) return;
       const { past, doc, future } = get();
       const prev = past[past.length - 1];
       if (prev === undefined) return;
@@ -414,6 +458,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     redo: () => {
+      if (waitForSystems(null, () => get().redo())) return;
       const { past, doc, future } = get();
       const next = future[0];
       if (next === undefined) return;

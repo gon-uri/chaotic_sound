@@ -12,6 +12,7 @@ import { StageSlot } from "./stage/StageSlot.tsx";
 import { SYSTEM_NAMES } from "./store/catalog.ts";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
+import { ks, systemLabel } from "./store/strings.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
@@ -77,6 +78,21 @@ function ArmedIndicator(): ReactNode {
   );
 }
 
+/**
+ * While a change waits for a system's tables (a preset, a share link, a box switched to
+ * another system: ADR 0032), the status bar says so: "Loading Aizawa…".
+ */
+function WaitingNote(): ReactNode {
+  const waiting = usePatchStore((s) => s.waitingFor.join(","));
+  if (waiting === "") return null;
+  const names = waiting.split(",").map(systemLabel);
+  return (
+    <span className="status-waiting" role="status">
+      {ks.loading(names.join(", "))}
+    </span>
+  );
+}
+
 function StatusBar(): ReactNode {
   const playing = useAudioStore((s) => s.playing);
   const sampleRate = useAudioStore((s) => s.sampleRate);
@@ -96,6 +112,7 @@ function StatusBar(): ReactNode {
         {boxes} {t.statusBoxes} · {cables} {t.statusCables}
       </span>
       <ArmedIndicator />
+      <WaitingNote />
       <span className="spacer" />
       <button type="button" className="about-link" onClick={() => setAbout(true)}>
         © Gonzalo Uribarri · AGPL-3.0 · {t.about}

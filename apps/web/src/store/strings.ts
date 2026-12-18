@@ -1,6 +1,8 @@
 /** Strings of the catalog's loading (store/catalog.ts, ui/SystemPending.tsx; ADR 0032). */
 
+import { getSystem } from "@chaotic-sound/engine";
 import { localized } from "../i18n/index.ts";
+import { systemName } from "../i18n/strings.ts";
 
 const en = {
   /** On a box's screen while its system's tables download. */
@@ -22,3 +24,12 @@ const en = {
 export type CatalogStrings = typeof en;
 /** The table in the reader's language (i18n/index.ts). */
 export const ks = localized(en, "catalog");
+
+/** A system's name in the reader's language ("Rössler"), or its id if the engine lacks it. */
+export function systemLabel(system: string): string {
+  try {
+    return systemName(getSystem(system));
+  } catch {
+    return system;
+  }
+}
