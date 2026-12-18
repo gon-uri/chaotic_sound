@@ -75,38 +75,35 @@ export function makeLoopScratch(members: number): LoopScratch {
 }
 
 /**
- * v★ of member `m` at sample `i`, from its source's point of the current stage (`stage1`:
- * the state x; otherwise `tmp`): d = s_src·(point_src[j_src] − μ_src) (the source's `sync`
- * there; NaN → 0), δ = clip(d/s_m, ±B_m), v★ = μ_m + δ (spec §4.2 step 6, items 2–3).
+ * Add the coupling term of every member to its stage `q` (1 … 4) at sample `i`: v★_m from
+ * its source's point of the same stage (stage 1: the state x; then `tmp`):
+ * d = s_src·(point_src[j_src] − μ_src) (the source's `sync` there; NaN → 0),
+ * δ = clip(d/s_m, ±B_m), v★ = μ_m + δ (spec §4.2 step 6, items 2–3); then
+ * k_q[j_m] += ε_m·(v★ − point_m[j_m]). Written out here, not in a helper that returns v★:
+ * a call that returns a number inside the sample loop can box it in V8.
  */
-function drive(
+function coupleStage(
   members: readonly LoopMember[],
   src: Int32Array,
-  m: number,
+  q: number,
   i: number,
-  stage1: boolean,
-): number {
-  const me = members[m]!;
-  const s = members[src[m]!]!;
-  const pt = stage1 ? s.x : s.tmp;
-  let d = s.scale[i]! * (pt[s.couple[0]!]! - s.mean[i]!);
-  if (Number.isNaN(d)) d = 0;
-  let delta = d / me.scale[i]!;
-  const b = me.bound[i]!;
-  if (delta < -b) delta = -b;
-  else if (delta > b) delta = b;
-  return me.mean[i]! + delta;
-}
-
-/** Add the coupling term of every member to its stage `k` (q = 1 … 4) at sample `i`. */
-function coupleStage(members: readonly LoopMember[], src: Int32Array, q: number, i: number): void {
+): void {
   const nm = members.length;
   for (let m = 0; m < nm; m++) {
     const me = members[m]!;
+    const s = members[src[m]!]!;
+    const ptS = q === 1 ? s.x : s.tmp;
+    let d = s.scale[i]! * (ptS[s.couple[0]!]! - s.mean[i]!);
+    if (Number.isNaN(d)) d = 0;
+    let delta = d / me.scale[i]!;
+    const b = me.bound[i]!;
+    if (delta < -b) delta = -b;
+    else if (delta > b) delta = b;
+    const vstar = me.mean[i]! + delta;
     const c = me.couple[0]!;
     const k = q === 1 ? me.k1 : q === 2 ? me.k2 : q === 3 ? me.k3 : me.k4;
     const pt = q === 1 ? me.x : me.tmp;
-    k[c] = k[c]! + me.eps[i]! * (drive(members, src, m, i, q === 1) - pt[c]!);
+    k[c] = k[c]! + me.eps[i]! * (vstar - pt[c]!);
   }
 }
 

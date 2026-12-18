@@ -103,6 +103,21 @@ function traj(e: Engine, id: string): Float64Array {
 
 // ---------------------------------------------------------------------------------------
 
+/** The probe names of a voice (ADR 0017, 0026, and the phase probe of ADR 0039). */
+const VOICE_NAMES = [
+  "param",
+  "amp",
+  "tonality",
+  "hz",
+  "level",
+  "coupling",
+  "sync_error",
+  "drive",
+  "ratio",
+  "coherence",
+  "phase",
+];
+
 describe("layout", () => {
   test("one slot per probed block, in patch order, with contiguous offsets", () => {
     const e = start(allTypes());
@@ -112,8 +127,8 @@ describe("layout", () => {
     expect(names).toEqual({
       lfo: ["out"],
       cs: ["out"],
-      osc: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
-      ross: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
+      osc: VOICE_NAMES,
+      ross: VOICE_NAMES,
       mix: ["level"],
       out: ["level_l", "level_r"],
     });

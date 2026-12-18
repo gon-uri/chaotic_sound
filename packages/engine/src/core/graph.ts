@@ -275,6 +275,23 @@ export function compileGraph(
   return { steps, sink };
 }
 
+/**
+ * Tell every voice whose `drive` comes from another voice's `sync` which clock to compare
+ * its phase with (the phase probe, ADR 0039); every other voice gets null. Only the probe
+ * reads it.
+ */
+export function linkLeaders(doc: PatchDocument, blocks: ReadonlyMap<string, BlockRuntime>): void {
+  for (const b of doc.blocks) {
+    if (b.type !== "dynamical") continue;
+    const cable = doc.cables.find((c) => c.to === `${b.id}.drive`);
+    const [sb, sp] = cable === undefined ? ["", ""] : splitRef(cable.from);
+    const leader = blocks.get(sb);
+    const clock =
+      leader?.type === "dynamical" && sp === "sync" ? (leader as Dynamical).loopClock : null;
+    (blocks.get(b.id) as Dynamical).setLeader(clock);
+  }
+}
+
 /** Sanitize a control value: NaN → 0, +∞ → 1, −∞ → 0, then clip to [0, 1] (spec §3). */
 export function sanitizeControl(v: number): number {
   if (Number.isNaN(v)) return 0;

@@ -29,6 +29,7 @@ import { Mulberry32, stableSeed } from "../dsp/rng.ts";
 import { audioVariables, getSystem, type SystemDef } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
+import { comparePhases, LoopClock, PhaseScratch, trackLoops } from "../phase.ts";
 import {
   PeakMeter,
   type ProbeBuffer,
@@ -288,6 +289,18 @@ export class Dynamical implements BlockRuntime {
   private readonly trail: Trail;
   /** Probe sums since the last read: [Σ|v★ − v|/π, samples with a drive, peak |d|]. */
   private readonly syncStats = new Float64Array(3);
+  /**
+   * The phase probe (ADR 0039, core/phase.ts): this voice's loop crossings, and the clock of
+   * the voice whose `sync` drives it (set by the engine; null without one).
+   */
+  readonly loopClock = new LoopClock();
+  private leaderClock: LoopClock | null = null;
+  private readonly phaseScratch = new PhaseScratch();
+  /** The loop variable (the catalog's period observable), its table and μ, σ per sample. */
+  private readonly loopIndex: number;
+  private readonly loopTable: ObservableTable;
+  private readonly loopMu: Float64Array;
+  private readonly loopSigma: Float64Array;
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -448,8 +461,24 @@ export class Dynamical implements BlockRuntime {
       ...loopScratch, // `...` copies the fields k1 … k4 and tmp into this object
     };
     this.trail = new Trail(this.dim, TRAIL_CAPACITY);
+    this.loopIndex = system.variables.indexOf(entry.periodObservable);
+    this.loopTable = entry.tables(entry.periodObservable);
+    this.loopMu = new Float64Array(m);
+    this.loopSigma = new Float64Array(m);
     this.probeInfo = {
-      names: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
+      names: [
+        "param",
+        "amp",
+        "tonality",
+        "hz",
+        "level",
+        "coupling",
+        "sync_error",
+        "drive",
+        "ratio",
+        "coherence",
+        "phase",
+      ],
       trailDim: this.dim,
       trailCapacity: TRAIL_CAPACITY,
     };
@@ -492,7 +521,16 @@ export class Dynamical implements BlockRuntime {
     this.lastN = 0;
     this.meter.clear();
     this.trail.clear();
+    this.loopClock.clear(sampleRate);
     if (this.probing) this.startTrail();
+  }
+
+  /**
+   * The clock of the voice whose `sync` drives this one, for the phase probe (the engine
+   * calls this after every load and edit; null when the drive is not a voice's `sync`).
+   */
+  setLeader(clock: LoopClock | null): void {
+    this.leaderClock = clock;
   }
 
   /** At t = 0 the trail starts at the initial state; the next point comes one stride later. */
@@ -746,6 +784,10 @@ export class Dynamical implements BlockRuntime {
       ? this.freq[last]!
       : (this.freq[last]! * this.periodUnlocked) / this.periodU[last]!;
     this.trail.capture(this.traj, n, trailStride(this.sampleRate, hz));
+    const grid = this.entry.uGrid;
+    interpInto(this.u, grid, this.loopTable.mean, this.loopMu, n);
+    interpInto(this.u, grid, this.loopTable.std, this.loopSigma, n);
+    trackLoops(this.loopClock, this.traj, this.dim, this.loopIndex, this.loopMu, this.loopSigma, n);
   }
 
   /** Sums for `sync_error` and `drive` (they only read the chunk's signals). */
@@ -773,6 +815,7 @@ export class Dynamical implements BlockRuntime {
       this.meter.clear();
       this.syncStats.fill(0);
       this.trail.clear();
+      this.loopClock.clear(this.sampleRate);
       if (this.lastN === 0) this.startTrail(); // nothing rendered since the reset: t = 0
     }
     this.probing = on;
@@ -784,8 +827,10 @@ export class Dynamical implements BlockRuntime {
    * (peak of |out| since the last read); `coupling` (the smoothed coupling c_s in use, 0
    * without a drive cable), `sync_error` (the mean of |v★ − v|/π_v since the last read: about
    * 0.003–0.02 when locked, 0.3–1 when free; NaN when no drive cable was connected) and
-   * `drive` (the peak of |d| since the last read, after the clip); then the trail. NaN before
-   * the first chunk.
+   * `drive` (the peak of |d| since the last read, after the clip); `ratio`, `coherence` and
+   * `phase` (the phase probe against the voice whose `sync` drives this one, over the last
+   * 0.5 s, core/phase.ts; NaN without such a drive or with fewer than 3 loops of either);
+   * then the trail. NaN before the first chunk.
    */
   readProbe(out: ProbeBuffer, offset: number): void {
     const n = this.lastN;
@@ -809,7 +854,14 @@ export class Dynamical implements BlockRuntime {
     out[offset + 6] = s[1]! > 0 ? s[0]! / s[1]! : Number.NaN;
     out[offset + 7] = s[2]!;
     s.fill(0);
-    this.trail.write(out, offset + 8);
+    // The phase probe: ratio, coherence and phase against the leader over the last 0.5 s.
+    const lead = this.leaderClock;
+    if (lead !== null && this.driven) {
+      comparePhases(this.loopClock, lead, this.phaseScratch, out, offset + 8);
+    } else {
+      for (let k = 8; k < 11; k++) out[offset + k] = Number.NaN;
+    }
+    this.trail.write(out, offset + 11);
   }
 
   /** g(a) per sample: a^1.661 (perceptual), a (linear), or a blend while the law glides. */

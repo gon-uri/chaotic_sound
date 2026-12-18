@@ -13,7 +13,13 @@ import {
   type CatalogEntry,
 } from "./catalog.ts";
 import { getSystem } from "./dsp/systems.ts";
-import { type CompiledGraph, compileGraph, type LoopStep, prepareInput } from "./graph.ts";
+import {
+  type CompiledGraph,
+  compileGraph,
+  type LoopStep,
+  linkLeaders,
+  prepareInput,
+} from "./graph.ts";
 import {
   applyEdit,
   type BlockJson,
@@ -187,6 +193,7 @@ export class Engine implements EnginePort {
     this.graph = graph;
     this.mutes = mutes;
     this.stepMutes = stepMutes;
+    linkLeaders(doc, next); // the phase probe's leaders (after the commit: it changes blocks)
     this.updateProbeLayout();
   }
 
