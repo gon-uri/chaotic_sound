@@ -8,6 +8,7 @@
  */
 
 import { Engine } from "../../core/engine.ts";
+import { ProbeSender } from "./probe-sender.ts";
 import { type FromWorklet, PROCESSOR_NAME, type ToWorklet } from "./protocol.ts";
 
 const QUANTUM = 128;
@@ -18,6 +19,12 @@ class ChaoticSoundProcessor extends AudioWorkletProcessor {
   private playing = true;
   private frames = 0;
   private nextReport = 0;
+  /** Live probe frames for the displays (ADR 0017); off until the UI asks. */
+  private readonly probes = new ProbeSender(
+    this.engine,
+    (msg, transfer) => this.port.postMessage(msg, transfer ?? []),
+    sampleRate,
+  );
 
   constructor() {
     super();
@@ -56,6 +63,12 @@ class ChaoticSoundProcessor extends AudioWorkletProcessor {
         case "play":
           this.playing = msg.playing;
           break;
+        case "probe":
+          this.probes.configure(msg.enabled, msg.framesPerSecond);
+          break;
+        case "probeBuffer":
+          this.probes.recycle(msg.frame);
+          break;
       }
     } catch (error) {
       this.send({ type: "error", message: (error as Error).message });
@@ -84,6 +97,7 @@ class ChaoticSoundProcessor extends AudioWorkletProcessor {
       return true;
     }
     this.frames += left.length;
+    this.probes.tick(left.length);
     if (this.frames >= this.nextReport) {
       this.nextReport = this.frames + Math.round(sampleRate / 4);
       this.send({

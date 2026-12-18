@@ -1,6 +1,7 @@
 /** Modulator block: a slow control signal in [0, 1] (spec §4.1). */
 
 import { BLOCK_SPECS, type ParamValue, withDefaults } from "../patch.ts";
+import type { ProbeBuffer, ProbeInfo } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 
 export type Shape = "sine" | "triangle" | "square" | "ramp_up" | "ramp_down";
@@ -32,6 +33,10 @@ export class Modulator implements BlockRuntime {
   private readonly out: Float64Array;
   private sampleRate = 48_000;
   private count = 0;
+  /** Samples written by the latest process() call (0 after a reset): for the probe. */
+  private lastN = 0;
+  /** Probe (ADR 0017): `out`, the value at the end of the latest chunk. */
+  readonly probeInfo: ProbeInfo = { names: ["out"], trailDim: 0, trailCapacity: 0 };
 
   constructor(id: string, params: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -46,6 +51,7 @@ export class Modulator implements BlockRuntime {
   reset(sampleRate: number): void {
     this.sampleRate = sampleRate;
     this.count = 0;
+    this.lastN = 0;
   }
 
   /**
@@ -95,6 +101,14 @@ export class Modulator implements BlockRuntime {
         break;
     }
     this.count += n;
+    this.lastN = n;
+  }
+
+  /** Nothing to switch: the value is read from the output buffer. */
+  setProbing(_on: boolean): void {}
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    out[offset] = this.lastN > 0 ? this.out[this.lastN - 1]! : Number.NaN;
   }
 
   diagnostics(): Record<string, number> {

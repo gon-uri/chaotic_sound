@@ -54,4 +54,4 @@ export {
   twinOrbits,
   welchSpectrum,
 } from "./core/trajectory.ts";
-export type { Diagnostics, EnginePort } from "./ports.ts";
+export type { Diagnostics, EnginePort, ProbeLayout, ProbeSlot } from "./ports.ts";

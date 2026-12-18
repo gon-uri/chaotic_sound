@@ -3,7 +3,7 @@
  * receives the patch and catalog as data and writes audio into caller-provided buffers.
  */
 
-import type { Diagnostics, EnginePort } from "../ports.ts";
+import type { Diagnostics, EnginePort, ProbeLayout, ProbeSlot } from "../ports.ts";
 import { type BlockRuntime, createBlock } from "./blocks/index.ts";
 import { Catalog, type CatalogDocument } from "./catalog.ts";
 import { type CompiledGraph, compileGraph, prepareInput } from "./graph.ts";
@@ -17,6 +17,7 @@ import {
   PatchError,
   validateParams,
 } from "./patch.ts";
+import { probeSize } from "./probe.ts";
 
 export interface EngineOptions {
   /** Largest chunk processed at once (buffer size). 128 matches the AudioWorklet quantum. */
@@ -31,6 +32,11 @@ export class Engine implements EnginePort {
   private blocks = new Map<string, BlockRuntime>();
   private graph: CompiledGraph | null = null;
   private blockKeys = new Map<string, string>();
+  // Live probes (ADR 0017).
+  private probing = false;
+  private layout: ProbeLayout = { version: 0, length: 0, blocks: [] };
+  /** The blocks of `layout.blocks`, in the same order. */
+  private probed: BlockRuntime[] = [];
 
   constructor(options: EngineOptions = {}) {
     this.maxFrames = options.maxFrames ?? 1024;
@@ -135,12 +141,60 @@ export class Engine implements EnginePort {
     }
     const graph = compileGraph(doc, next, this.maxFrames);
     for (const block of fresh) block.reset(sampleRate); // new objects: safe if one throws
+    for (const block of fresh) block.setProbing?.(this.probing);
     this.catalog = catalog;
     this.sampleRate = sampleRate;
     this.doc = doc;
     this.blocks = next;
     this.blockKeys = keys;
     this.graph = graph;
+    this.updateProbeLayout();
+  }
+
+  /** Rebuild the probe layout after a load or edit; its version changes only if it changed. */
+  private updateProbeLayout(): void {
+    const probed: BlockRuntime[] = [];
+    const slots: ProbeSlot[] = [];
+    let offset = 0;
+    for (const block of this.blocks.values()) {
+      const info = block.probeInfo;
+      if (info === undefined) continue; // e.g. a block type without a probe
+      const trail = info.trailDim > 0;
+      slots.push({
+        id: block.id,
+        type: block.type,
+        names: info.names,
+        offset,
+        trailDim: info.trailDim,
+        trailCapacity: info.trailCapacity,
+        trailOffset: trail ? offset + info.names.length : -1,
+      });
+      probed.push(block);
+      offset += probeSize(info);
+    }
+    this.probed = probed;
+    if (JSON.stringify(slots) !== JSON.stringify(this.layout.blocks)) {
+      this.layout = { version: this.layout.version + 1, length: offset, blocks: slots };
+    }
+  }
+
+  setProbing(on: boolean): void {
+    this.probing = on;
+    for (const block of this.blocks.values()) block.setProbing?.(on);
+  }
+
+  probeLayout(): ProbeLayout {
+    return this.layout;
+  }
+
+  readProbes(out: Float32Array | Float64Array): number {
+    const layout = this.layout;
+    if (out.length < layout.length) {
+      throw new RangeError(`probe buffer too short: ${out.length} < ${layout.length}`);
+    }
+    const slots = layout.blocks;
+    for (let k = 0; k < slots.length; k++) this.probed[k]!.readProbe!(out, slots[k]!.offset);
+    return layout.version;
   }
 
   process(

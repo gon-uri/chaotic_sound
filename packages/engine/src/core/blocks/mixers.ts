@@ -8,6 +8,7 @@
 
 import { Glide, softClip } from "../dsp/filters.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue } from "../patch.ts";
+import { PeakMeter, type ProbeBuffer, type ProbeInfo } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 import { AMP_EXPONENT, DECLICK_TIME_S } from "./dynamical.ts";
 
@@ -27,6 +28,10 @@ export class Sum implements BlockRuntime {
   private readonly g: Float64Array;
   private readonly left: Float64Array;
   private readonly right: Float64Array;
+  /** Probe (ADR 0017): `level`, the peak of |out| over both channels since the last read. */
+  readonly probeInfo: ProbeInfo = { names: ["level"], trailDim: 0, trailCapacity: 0 };
+  private probing = false;
+  private readonly meter = new PeakMeter(1);
 
   constructor(id: string, params: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -45,6 +50,7 @@ export class Sum implements BlockRuntime {
 
   reset(sampleRate: number): void {
     this.gain.reset(DECLICK_TIME_S, sampleRate);
+    this.meter.clear();
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -61,6 +67,20 @@ export class Sum implements BlockRuntime {
       this.left[i] = g * xl[i]!;
       this.right[i] = g * xr[i]!;
     }
+    if (this.probing) {
+      this.meter.add(0, this.left, n);
+      this.meter.add(0, this.right, n);
+    }
+  }
+
+  setProbing(on: boolean): void {
+    if (on && !this.probing) this.meter.clear();
+    this.probing = on;
+  }
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    out[offset] = this.meter.peak[0]!;
+    this.meter.clear();
   }
 
   diagnostics(): Record<string, number> {
@@ -77,6 +97,10 @@ export class ControlSum implements BlockRuntime {
   private readonly gain: Glide;
   private readonly g: Float64Array;
   private readonly out: Float64Array;
+  /** Samples written by the latest process() call (0 after a reset): for the probe. */
+  private lastN = 0;
+  /** Probe (ADR 0017): `out`, the value at the end of the latest chunk. */
+  readonly probeInfo: ProbeInfo = { names: ["out"], trailDim: 0, trailCapacity: 0 };
 
   constructor(id: string, params: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -94,10 +118,12 @@ export class ControlSum implements BlockRuntime {
 
   reset(sampleRate: number): void {
     this.gain.reset(DECLICK_TIME_S, sampleRate);
+    this.lastN = 0;
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
     this.gain.fill(this.g, n); // glides even with nothing connected
+    this.lastN = n;
     const x = inputs[0];
     if (!x) {
       for (let i = 0; i < n; i++) this.out[i] = 0;
@@ -108,6 +134,13 @@ export class ControlSum implements BlockRuntime {
       const v = this.g[i]! * xs[i]!;
       this.out[i] = v < 0 ? 0 : v > 1 ? 1 : v;
     }
+  }
+
+  /** Nothing to switch: the value is read from the output buffer. */
+  setProbing(_on: boolean): void {}
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    out[offset] = this.lastN > 0 ? this.out[this.lastN - 1]! : Number.NaN;
   }
 
   diagnostics(): Record<string, number> {
@@ -130,6 +163,10 @@ export class Output implements BlockRuntime {
   private readonly knobValues: Float64Array;
   private readonly left: Float64Array;
   private readonly right: Float64Array;
+  /** Probe (ADR 0017): peaks of |main| per channel since the last read. */
+  readonly probeInfo: ProbeInfo = { names: ["level_l", "level_r"], trailDim: 0, trailCapacity: 0 };
+  private probing = false;
+  private readonly meter = new PeakMeter(2);
 
   constructor(id: string, params: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -148,6 +185,18 @@ export class Output implements BlockRuntime {
 
   reset(sampleRate: number): void {
     this.volume.reset(DECLICK_TIME_S, sampleRate);
+    this.meter.clear();
+  }
+
+  setProbing(on: boolean): void {
+    if (on && !this.probing) this.meter.clear();
+    this.probing = on;
+  }
+
+  readProbe(out: ProbeBuffer, offset: number): void {
+    out[offset] = this.meter.peak[0]!;
+    out[offset + 1] = this.meter.peak[1]!;
+    this.meter.clear();
   }
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
@@ -165,6 +214,10 @@ export class Output implements BlockRuntime {
       const r = softClip(v * xr[i]!);
       this.left[i] = Number.isNaN(l) ? 0 : l;
       this.right[i] = Number.isNaN(r) ? 0 : r;
+    }
+    if (this.probing) {
+      this.meter.add(0, this.left, n);
+      this.meter.add(1, this.right, n);
     }
   }
 
