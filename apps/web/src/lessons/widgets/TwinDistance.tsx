@@ -16,7 +16,7 @@ import { catalogLyapunov } from "../../learn/model.ts";
 import { catalog } from "../../store/catalog.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { paramValue } from "../conditions.ts";
-import { ls } from "../strings.ts";
+import { rs } from "../strings-rail.ts";
 import { fitGrowth, sci } from "./compute.ts";
 import { type Run, twins } from "./recorders.ts";
 
@@ -62,7 +62,7 @@ function draw(canvas: HTMLCanvasElement, tokens: Tokens): void {
     g.moveTo(xx, top);
     g.lineTo(xx, top + ph);
     g.stroke();
-    g.fillText(s === 0 ? `0 ${ls.seconds}` : String(s), xx, top + ph + 3);
+    g.fillText(s === 0 ? `0 ${rs.seconds}` : String(s), xx, top + ph + 3);
   }
   const line = (r: Run, colour: string, alpha: number, glow: boolean): void => {
     g.globalAlpha = alpha;
@@ -86,11 +86,11 @@ function draw(canvas: HTMLCanvasElement, tokens: Tokens): void {
 /** The readout under the plot: the distance now, the growth rate and λ. */
 function readout(a: string): string {
   const r = twins.current ?? twins.previous;
-  if (r === null || r.t.length === 0) return ls.twinWaiting;
-  const parts = [ls.twinNow(sci(r.d[r.d.length - 1]!))];
+  if (r === null || r.t.length === 0) return rs.twinWaiting;
+  const parts = [rs.twinNow(sci(r.d[r.d.length - 1]!))];
   const slope = fitGrowth(r.t, r.d);
   if (slope !== null && slope > 0) {
-    parts.push(ls.twinRate((Math.LN10 / slope).toFixed(1)));
+    parts.push(rs.twinRate((Math.LN10 / slope).toFixed(1)));
     // One second of sound is P(u)/T units of the system's time (spec §4.12): convert.
     const doc = usePatchStore.getState().doc;
     const system = String(paramValue(doc, a, "system") ?? "lorenz");
@@ -99,7 +99,7 @@ function readout(a: string): string {
     try {
       const P = catalog.get(system).period(u);
       const lab = catalogLyapunov(system, u);
-      if (lab !== null) parts.push(ls.twinLyapunov(((slope * T) / P).toFixed(2), lab.toFixed(2)));
+      if (lab !== null) parts.push(rs.twinLyapunov(((slope * T) / P).toFixed(2), lab.toFixed(2)));
     } catch {
       // an unknown system: no conversion
     }
@@ -138,10 +138,10 @@ export function TwinDistance({ a }: { a: string; b: string }): ReactNode {
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
-        {ls.twinTitle}
-        {twins.previous && <span className="lesson-widget-legend">{ls.twinPrevious}</span>}
+        {rs.twinTitle}
+        {twins.previous && <span className="lesson-widget-legend">{rs.twinPrevious}</span>}
       </figcaption>
-      <canvas ref={canvas} className="lesson-plot" role="img" aria-label={ls.twinLabel} />
+      <canvas ref={canvas} className="lesson-plot" role="img" aria-label={rs.twinLabel} />
       <p className="lesson-readout">{text}</p>
     </figure>
   );

@@ -11,7 +11,7 @@ import { onProbeFrame } from "../../audio/probes.ts";
 import { prepareCanvas, type Tokens, useTokens } from "../../learn/look.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { paramValue } from "../conditions.ts";
-import { ls } from "../strings.ts";
+import { rs } from "../strings-rail.ts";
 import { sectionSamples } from "./compute.ts";
 import { held, resetHeld } from "./recorders.ts";
 
@@ -71,12 +71,12 @@ function draw(canvas: HTMLCanvasElement, curve: readonly number[], tokens: Token
   g.fillStyle = tokens.muted;
   g.textAlign = "center";
   g.textBaseline = "top";
-  g.fillText(ls.mapAxisX, ox + size / 2, oy + size + 2);
+  g.fillText(rs.mapAxisX, ox + size / 2, oy + size + 2);
   g.save();
   g.translate(ox - 4, oy + size / 2);
   g.rotate(-Math.PI / 2);
   g.textBaseline = "bottom";
-  g.fillText(ls.mapAxisY, 0, 0);
+  g.fillText(rs.mapAxisY, 0, 0);
   g.restore();
   // Where the notes can land.
   g.fillStyle = tokens.muted;
@@ -135,12 +135,12 @@ export function ReturnMap({ chaos, hold }: { chaos: string; hold: string }): Rea
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
-        {ls.mapTitle}
-        <span className="lesson-widget-legend">{ls.mapCurve}</span>
+        {rs.mapTitle}
+        <span className="lesson-widget-legend">{rs.mapCurve}</span>
       </figcaption>
-      <canvas ref={canvas} className="lesson-plot square" role="img" aria-label={ls.mapLabel} />
+      <canvas ref={canvas} className="lesson-plot square" role="img" aria-label={rs.mapLabel} />
       <p className="lesson-readout">
-        {setup.sampled === null ? ls.mapNoCable : ls.mapCount(count)}
+        {setup.sampled === null ? rs.mapNoCable : rs.mapCount(count)}
       </p>
     </figure>
   );

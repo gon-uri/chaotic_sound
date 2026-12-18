@@ -44,7 +44,7 @@ import {
 } from "./player.ts";
 import { runAction, runActions } from "./run.ts";
 import { Spotlight } from "./Spotlight.tsx";
-import { ls } from "./strings.ts";
+import { rs } from "./strings-rail.ts";
 import { boxElement, canvasRect, inside, visibleCanvas } from "./view.ts";
 import { useRecorders, WidgetView } from "./widgets/index.tsx";
 import "./lessons.css";
@@ -240,14 +240,14 @@ export function Rail({ id }: { id: string }): ReactNode {
   return (
     <>
       {step?.target && !closing && <Spotlight target={step.target} done={done} />}
-      <aside ref={rail} className="lesson-rail" aria-label={ls.rail(meta.title)}>
+      <aside ref={rail} className="lesson-rail" aria-label={rs.rail(meta.title)}>
         <header className="lesson-head">
           <div className="lesson-head-text">
-            <span className="lesson-kicker">{ls.kicker(number, meta.minutes)}</span>
+            <span className="lesson-kicker">{rs.kicker(number, meta.minutes)}</span>
             <h2 className="lesson-title">{meta.title}</h2>
           </div>
-          <button type="button" className="lesson-leave" title={ls.leaveTitle} onClick={leave}>
-            {ls.leave} <span aria-hidden="true">✕</span>
+          <button type="button" className="lesson-leave" title={rs.leaveTitle} onClick={leave}>
+            {rs.leave} <span aria-hidden="true">✕</span>
           </button>
         </header>
 
@@ -259,7 +259,7 @@ export function Rail({ id }: { id: string }): ReactNode {
           step && (
             <section className="lesson-step" aria-labelledby="lesson-step-count">
               <p id="lesson-step-count" className="lesson-count">
-                {ls.stepOf(place.index + 1, total - 1)}
+                {rs.stepOf(place.index + 1, total - 1)}
               </p>
               {/* aria-live: a screen reader reads the new text when the step changes. */}
               <p className="lesson-text" aria-live="polite">
@@ -275,13 +275,13 @@ export function Rail({ id }: { id: string }): ReactNode {
                 </button>
               )}
               <div className="lesson-status" aria-live="polite">
-                {waiting && <p className="lesson-waiting">{ls.waiting}</p>}
+                {waiting && <p className="lesson-waiting">{rs.waiting}</p>}
                 {done && step.until !== undefined && (
                   <p className={`lesson-done${fresh && !reduced ? " fresh" : ""}`}>
                     <span className="lesson-done-mark" aria-hidden="true">
                       ✓
                     </span>{" "}
-                    {step.after ?? ls.done}
+                    {step.after ?? rs.done}
                   </p>
                 )}
               </div>
@@ -297,16 +297,16 @@ export function Rail({ id }: { id: string }): ReactNode {
             disabled={place.index === 0}
             onClick={() => move(back(lesson, place))}
           >
-            <span aria-hidden="true">←</span> {ls.back}
+            <span aria-hidden="true">←</span> {rs.back}
           </button>
           {!closing && (
             <button
               type="button"
               className={`lesson-nav${waiting ? "" : " primary"}`}
-              title={waiting ? ls.skipTitle : undefined}
+              title={waiting ? rs.skipTitle : undefined}
               onClick={() => move(next(lesson, place))}
             >
-              {waiting ? ls.skip : place.index === lesson.steps.length - 1 ? ls.finish : ls.next}{" "}
+              {waiting ? rs.skip : place.index === lesson.steps.length - 1 ? rs.finish : rs.next}{" "}
               <span aria-hidden="true">→</span>
             </button>
           )}
@@ -321,15 +321,15 @@ function Progress(props: { lesson: Lesson; place: Place; onGo: (i: number) => vo
   const { lesson, place } = props;
   const total = positions(lesson);
   return (
-    <nav className="lesson-progress" aria-label={ls.progress}>
+    <nav className="lesson-progress" aria-label={rs.progress}>
       <ol>
         {Array.from({ length: total }, (_, i) => {
           const isDone = place.done.includes(i);
           const current = i === place.index;
-          const state = [isDone ? ls.dotDone : "", current ? ls.dotCurrent : ""]
+          const state = [isDone ? rs.dotDone : "", current ? rs.dotCurrent : ""]
             .filter(Boolean)
             .join(", ");
-          const label = i === total - 1 ? ls.closingDot : ls.dotLabel(i + 1, total - 1, state);
+          const label = i === total - 1 ? rs.closingDot : rs.dotLabel(i + 1, total - 1, state);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: the dots are positions
             <li key={i}>
@@ -355,7 +355,7 @@ function Closing({ lesson, onStay }: { lesson: Lesson; onStay: () => void }): Re
   return (
     <section className="lesson-step lesson-closing" aria-labelledby="lesson-learned">
       <h3 id="lesson-learned" className="lesson-count">
-        {ls.learnedTitle}
+        {rs.learnedTitle}
       </h3>
       <p className="lesson-text lesson-learned" aria-live="polite">
         {lesson.learned}
@@ -367,21 +367,21 @@ function Closing({ lesson, onStay }: { lesson: Lesson; onStay: () => void }): Re
             className="lesson-action primary"
             onClick={() => openLesson(nextMeta.id, "start")}
           >
-            {ls.nextLesson(nextMeta.title)} <span aria-hidden="true">→</span>
+            {rs.nextLesson(nextMeta.title)} <span aria-hidden="true">→</span>
           </button>
         )}
         {lesson.exhibit !== undefined && (
           <button
             type="button"
             className="lesson-action"
-            title={ls.exhibitTitle}
+            title={rs.exhibitTitle}
             onClick={() => runAction(lesson, { do: "exhibit", box: lesson.exhibit! })}
           >
-            {ls.exhibit}
+            {rs.exhibit}
           </button>
         )}
         <button type="button" className="lesson-action" onClick={onStay}>
-          {ls.stay}
+          {rs.stay}
         </button>
       </div>
     </section>

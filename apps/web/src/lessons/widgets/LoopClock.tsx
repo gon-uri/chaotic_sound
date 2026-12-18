@@ -13,7 +13,7 @@ import { heardVariable } from "../../learn/model.ts";
 import { catalog } from "../../store/catalog.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { paramValue } from "../conditions.ts";
-import { ls } from "../strings.ts";
+import { rs } from "../strings-rail.ts";
 import { loopWave, WAVE_SPP } from "./compute.ts";
 
 const WINDOW_MS = 20;
@@ -54,7 +54,7 @@ function draw(canvas: HTMLCanvasElement, v: Voice, tokens: Tokens): void {
     g.moveTo(xx, 4);
     g.lineTo(xx, 4 + ph);
     g.stroke();
-    g.fillText(ms === 0 ? `0 ${ls.ms}` : String(ms), Math.min(w - 8, Math.max(10, xx)), 6 + ph);
+    g.fillText(ms === 0 ? `0 ${rs.ms}` : String(ms), Math.min(w - 8, Math.max(10, xx)), 6 + ph);
   }
   /** The wave at frequency `hz`: sample i is at i/(WAVE_SPP·hz) seconds. */
   const trace = (hz: number): void => {
@@ -123,15 +123,15 @@ export function LoopClock({ box }: { box: string }): ReactNode {
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
-        {ls.clockTitle}
-        <span className="lesson-widget-legend">{ls.clockReference}</span>
+        {rs.clockTitle}
+        <span className="lesson-widget-legend">{rs.clockReference}</span>
       </figcaption>
-      <canvas ref={canvas} className="lesson-plot short" role="img" aria-label={ls.clockLabel} />
+      <canvas ref={canvas} className="lesson-plot short" role="img" aria-label={rs.clockLabel} />
       <p className="lesson-readout lesson-big">
-        {ls.clockLoop((1000 / voice.hz).toFixed(2), voice.hz.toFixed(1), voice.note)}
+        {rs.clockLoop((1000 / voice.hz).toFixed(2), voice.hz.toFixed(1), voice.note)}
       </p>
       <p className="lesson-readout">
-        {ls.clockSystem(name, P.toFixed(3), Math.round(P * voice.hz).toLocaleString("en"))}
+        {rs.clockSystem(name, P.toFixed(3), Math.round(P * voice.hz).toLocaleString("en"))}
       </p>
     </figure>
   );

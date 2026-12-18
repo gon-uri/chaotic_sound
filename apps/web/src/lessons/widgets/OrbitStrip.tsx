@@ -13,7 +13,7 @@ import { PARAM_SYMBOLS } from "../../nodes/DynamicalBox.tsx";
 import { catalog } from "../../store/catalog.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
 import { paramValue } from "../conditions.ts";
-import { ls } from "../strings.ts";
+import { rs } from "../strings-rail.ts";
 import { computeNext, type Strip, strip } from "./compute.ts";
 
 function draw(
@@ -116,16 +116,16 @@ export function OrbitStrip({
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
-        {ls.stripTitle} · {getSystem(system).displayName.split(/[ (]/)[0]}
+        {rs.stripTitle} · {getSystem(system).displayName.split(/[ (]/)[0]}
         {computed < s.us.length && (
-          <span className="lesson-widget-legend">{ls.stripComputing}</span>
+          <span className="lesson-widget-legend">{rs.stripComputing}</span>
         )}
       </figcaption>
       <canvas
         ref={canvas}
         className="lesson-plot"
         role="img"
-        aria-label={ls.stripLabel(symbol, value)}
+        aria-label={rs.stripLabel(symbol, value)}
       />
     </figure>
   );
