@@ -191,12 +191,12 @@
       "year": 1918,
       "field": "Mechanical engineering",
       "summary": "A spring with two resting places, shaken to a steady beat: it never loses the beat, yet its hops between the two never repeat. Duffing studied nonlinear springs in 1918; Holmes made this two-well form famous in 1979.",
-      "summaryRefs": [1, 9],
+      "summaryRefs": [1, 4, 9],
       "referenceLabel": "dysts",
       "numbers": [
         { "value": "4.488", "label": "drive period 2π/ω: exact, so this box is tuned exactly", "section": "In chaotic_sound" },
         { "value": "0.18", "label": "largest Lyapunov exponent at the default, per time unit", "section": "Properties" },
-        { "value": "0.098", "label": "Melnikov's estimate of the forcing where the tangle begins", "refs": [11, 12] },
+        { "value": "0.098", "label": "Melnikov's estimate of the forcing where the tangle begins", "refs": [11, 12, 14] },
         { "value": "0.64", "label": "area kept per drive cycle (dissipation)", "refs": [14] }
       ],
       "experiments": [
@@ -230,7 +230,7 @@
       "who": "Derek W. Moore and Edward A. Spiegel",
       "year": 1966,
       "field": "Astrophysics",
-      "summary": "A parcel of hot gas in a star bobs up and down, gaining and losing heat as it goes. One of the early equations found to swing forever without repeating.",
+      "summary": "A parcel of fluid on a spring bobs through a layer unstable to convection, trading heat as it goes: a toy model of pulsating stars, and an early equation found to swing forever without repeating.",
       "summaryRefs": [1],
       "referenceLabel": "dysts",
       "numbers": [
@@ -273,8 +273,8 @@
       ]
     },
     "aizawa": {
-      "who": "Yoji Aizawa; William F. Langford",
-      "year": 1982,
+      "who": "William F. Langford",
+      "year": 1984,
       "field": "Bifurcation theory",
       "summary": "A point circles a vertical axis at a perfectly steady rate while its radius and height swell and collapse chaotically: an exact pitch with a wildly breathing loudness.",
       "summaryRefs": [10],
@@ -283,7 +283,7 @@
         { "value": "2π/d", "label": "the period at every knob position: exactly 1.7952", "section": "Properties" },
         { "value": "< 0.1", "label": "cents of tuning error, the most accurate system in the catalog", "section": "In chaotic_sound" },
         { "value": "0.86", "label": "spread of the peaks of x relative to their mean: strong swells", "section": "Properties" },
-        { "value": "1971", "label": "Ruelle and Takens: a few frequencies typically break into chaos", "refs": [3] }
+        { "value": "1971", "label": "Ruelle and Takens: motion with a few frequencies can break into chaos", "refs": [3] }
       ],
       "experiments": [
         {
@@ -322,7 +322,7 @@
       "who": "Alastair M. Rucklidge",
       "year": 1992,
       "field": "Fluid dynamics",
-      "summary": "Convection that two effects fight over: heat drives the rolls and a magnetic field or salt resists. The rolls rock and flip their sense of turning at random.",
+      "summary": "Convection that two effects fight over: heat drives the rolls and a vertical magnetic field, or the layer's rotation, holds them back. The rolls rock and flip their sense of turning at random.",
       "summaryRefs": [1],
       "referenceLabel": "dysts",
       "numbers": [
@@ -368,11 +368,11 @@
       "who": "J. C. Sprott",
       "year": 1997,
       "field": "Computer search",
-      "summary": "The answer to a puzzle: the simplest chaotic jerk equation, with five terms and one squared term. It is chaotic only in a sliver of its one parameter.",
+      "summary": "The answer to a puzzle: what appears to be the simplest chaotic flow, with five terms and one squared term. It is chaotic only in a sliver of its one parameter.",
       "summaryRefs": [1],
       "referenceLabel": "dysts",
       "numbers": [
-        { "value": "5", "label": "terms in the equation, one of them nonlinear", "refs": [1] },
+        { "value": "5", "label": "terms when written as three first-order equations, one of them nonlinear", "refs": [1] },
         { "value": "1.4%", "label": "width of the chaotic sliver the knob spans", "section": "In chaotic_sound" },
         { "value": "0.91", "label": "prominence of x: the most clearly pitched voice in the catalog", "section": "In chaotic_sound" },
         { "value": "2.0167", "label": "value of μ below which orbits escape to infinity", "section": "The parameter you control" }

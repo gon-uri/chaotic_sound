@@ -100,4 +100,5 @@ export const learn: Shape<LearnStrings> = {
   noPage: "Este sistema todavía no tiene página.",
   plainWords: "En palabras simples",
   history: "Historia",
+  sources: "Fuentes",
 };

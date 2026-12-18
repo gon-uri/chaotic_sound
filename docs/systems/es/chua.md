@@ -1,4 +1,4 @@
-<!-- Traducción al español de docs/systems/chua.md (ADR 0030). El texto inglés es la fuente; esta página cambia palabras, nunca contenido. -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Circuito de Chua
 
@@ -26,11 +26,11 @@ $$
 - $h(x)$: el diodo de Chua, tres tramos rectos con pendiente $m_0 = -8/7 \approx -1.143$ para $|x|<1$ y $m_1 = -5/7 \approx -0.714$ fuera de ese intervalo. Las dos pendientes son negativas: una «resistencia negativa».
 - El término $y - x$ de $\dot{x}$ (y $x - y$ en $\dot{y}$) es la corriente por la resistencia ordinaria $R$ que acopla los dos condensadores.
 
-**dysts frente al original.** Chua, Komuro y Matsumoto [5] incorporan al diodo la parte $-x$ de la corriente de la resistencia y escriben $\dot{x} = \alpha\,(y - \tilde h(x))$ con $\tilde h = x + h$, de modo que sus pendientes son $m_0+1 = -1/7$ y $m_1+1 = 2/7$; su punto clásico de doble espiral es $\alpha = 9$, $\beta = 100/7$. dysts [18] usa otro ajuste, muy extendido, $\alpha = 15.6$, $\beta = 28$, con las pendientes redondeadas. Las figuras de Scholarpedia [6], tomadas de Alligood, Sauer y Yorke [9], usan los mismos $\alpha$, $m_0$ y $m_1$ y varían $\beta$. Un diodo real tiene cinco tramos, no tres: sus tramos exteriores se vuelven pasivos y mantienen acotados los voltajes [1, 7].
+**dysts frente al original.** Chua, Komuro y Matsumoto [5] incorporan al diodo la parte $-x$ de la corriente de la resistencia y escriben $\dot{x} = \alpha\,(y - \tilde h(x))$ con $\tilde h = x + h$, de modo que sus pendientes son $m_0+1 = -1/7$ y $m_1+1 = 2/7$; su punto clásico de doble espiral es $\alpha = 9$, $\beta = 100/7$. dysts [18] usa otro ajuste, $\alpha = 15.6$, $\beta = 28$, con las pendientes redondeadas. Un diodo real tiene cinco tramos, no tres: sus tramos exteriores se vuelven pasivos y mantienen acotados los voltajes [1, 7].
 
 ## El parámetro que controlas
 
-La perilla fija $\alpha = C_2/C_1$; subirlo equivale a reducir $C_1$. Abajo está la secuencia para $\beta = 28$; los valores por debajo de 13.7 y la ventana cerca de 13.9 salen de nuestras propias simulaciones y cálculos de autovalores (corridas independientes coinciden), todavía sin contrastar con la bibliografía.
+La perilla fija $\alpha = C_2/C_1$; subirlo equivale a reducir $C_1$. Abajo está la secuencia para $\beta = 28$; los valores por debajo de 13.7 y la ventana cerca de 13.9 salen de nuestras propias simulaciones y cálculos de autovalores (corridas independientes coinciden).
 
 | $\alpha$ | Qué ocurre |
 |---|---|
@@ -42,13 +42,13 @@ La perilla fija $\alpha = C_2/C_1$; subirlo equivale a reducir $C_1$. Abajo est�
 | hasta ≈18.4 | Doble espiral, con estrechas ventanas periódicas. |
 | ≈18.45 | En el modelo de tres tramos, las trayectorias escapan al infinito. |
 
-Kennedy vio la misma historia en una placa de pruebas ajustando un solo componente: equilibrio, Hopf, períodos 1, 2 y 4, un atractor de tipo Rössler, una ventana de período 3, la doble espiral y, por último, un gran ciclo límite sobre los tramos exteriores del diodo [7]. Rodet *escuchó* la cascada con los parámetros de Chua, Komuro y Matsumoto [5] ($\beta = 100/7$, pendientes incorporadas $-1/7$ y $2/7$; las ecuaciones que imprime conservan el término $-x$, pero compara con el mapa de parámetros de ellos). En su simulación de Euler en tiempo real, $\alpha$ = 8.0, 8.2 y 8.24 dieron sonidos armónicos de período 1, 2 y 4, con la fundamental bajando a la mitad cada vez [10]. Él mismo advierte que su sencilla simulación se aparta un poco de la teoría; nuestra integración precisa sitúa el período 4 cerca de $\alpha \approx 8.4$.
+Kennedy vio la misma historia en una placa de pruebas ajustando un solo componente: equilibrio, Hopf, períodos 1, 2 y 4, una ventana de período 3, un atractor de tipo Rössler, la doble espiral y, por último, un gran ciclo límite sobre los tramos exteriores del diodo [7]. Rodet *escuchó* la cascada con los parámetros de Chua, Komuro y Matsumoto [5] ($\beta = 100/7$, pendientes incorporadas $-1/7$ y $2/7$; las ecuaciones que imprime conservan el término $-x$, pero compara con el mapa de parámetros de ellos). En su simulación de Euler en tiempo real, $\alpha$ = 8.0, 8.2 y 8.24 dieron sonidos armónicos de período 1, 2 y 4, con la fundamental bajando a la mitad cada vez [10]. Él mismo advierte que su sencilla simulación se aparta un poco de la teoría; nuestra integración precisa sitúa el período 4 cerca de $\alpha \approx 8.4$.
 
 ## Propiedades
 
 - **Atractor:** dos espirales entrelazadas; dimensión de Kaplan–Yorke ≈ 2.11 (dysts, con $\alpha = 15.6$).
 - **Equilibrios:** el origen y $P^\pm = (\pm 1.5, 0, \mp 1.5)$, todos inestables en el valor por defecto ($\alpha = 15.8$), tal como Chua lo diseñó [1]. $P^\pm$ son puntos silla-foco (autovalores $\approx 0.31 \pm 4.53i$, $-6.14$): las trayectorias giran en espiral hacia afuera hasta que salen despedidas a través del centro.
-- **Lineal a trozos:** en cada franja ($x<-1$, $|x|<1$, $x>1$) las ecuaciones son lineales y se resuelven de forma exacta, lo que hizo posible una demostración [5, 6].
+- **Lineal a trozos:** en cada franja ($x<-1$, $|x|<1$, $x>1$) las ecuaciones son lineales y se resuelven de forma exacta, lo que hizo posible una demostración [5].
 - **Simetría:** $(x,y,z)\mapsto(-x,-y,-z)$.
 - **Disipación:** la divergencia es $\alpha/7 - 1$ en la franja central (≈ +1.26 en el valor por defecto: los volúmenes crecen) y $-2\alpha/7 - 1$ fuera de ella (≈ −5.51); en promedio, los volúmenes se contraen (los exponentes de dysts, con $\alpha = 15.6$, suman ≈ −3.86).
 - **Exponentes de Lyapunov:** medimos $\lambda \approx 0.40$ en el valor por defecto y ≈ 0.43 en el valor de dysts, 15.6. Allí el espectro de dysts, $(0.46, 0.00, -4.32)$, coincide a grandes rasgos; su estimación aparte del exponente mayor, 1.23, es más alta. Como $\lambda P \approx 0.59$ en el valor por defecto, dos estados vecinos se separan casi al doble en cada ciclo ($e^{0.59} \approx 1.8$).
@@ -57,11 +57,11 @@ Kennedy vio la misma historia en una placa de pruebas ajustando un solo componen
 
 ## Historia
 
-**Una noche en Tokio.** Leon O. Chua (nacido en 1936 en Filipinas, profesor en UC Berkeley desde comienzos de la década de 1970 y conocido también por predecir el memristor [16]) llegó a Tokio a finales de octubre de 1983 con una beca. Al día siguiente visitó el laboratorio de Takashi Matsumoto en la Universidad de Waseda para ver el que iba a ser el primer circuito electrónico que obedeciera las ecuaciones de Lorenz. Tras más de un año de trabajo, fracasó: los multiplicadores analógicos que necesitaba no eran lo bastante buenos [1].
+**Una noche en Tokio.** Leon O. Chua (nacido en 1936 en Filipinas, profesor en UC Berkeley desde comienzos de la década de 1970 y conocido también por predecir el memristor [16]) llegó a Tokio a finales de octubre de 1983 con una beca de la Sociedad Japonesa para la Promoción de la Ciencia. Al día siguiente visitó el laboratorio de Takashi Matsumoto en la Universidad de Waseda para ver el que iba a ser el primer circuito electrónico que obedeciera las ecuaciones de Lorenz. Tras más de un año de trabajo, fracasó: los multiplicadores analógicos que necesitaba no eran lo bastante buenos [1].
 
-Esa noche Chua razonó que los sistemas de Lorenz y de Rössler deben ambos su caos a, por lo menos, dos equilibrios inestables. En menos de una hora hizo una lista de ocho circuitos candidatos y la redujo a uno, garabateando en servilletas y sobres porque en su nueva residencia no había papel. A la mañana siguiente Matsumoto lo programó (en BASIC) y pronto encontró un atractor extraño [1]. Lo publicó en diciembre de 1984 y lo llamó «circuito de Chua» [2].
+Esa noche Chua razonó que los sistemas de Lorenz y de Rössler deben ambos su caos a, por lo menos, dos equilibrios inestables. En menos de una hora hizo una lista de ocho circuitos candidatos y la redujo a uno, garabateando en servilletas y sobres porque a esa hora no encontró papel en la residencia a la que se había mudado la noche anterior. A la mañana siguiente Matsumoto lo programó (en BASIC) y pronto encontró un atractor extraño [1]. Lo publicó en diciembre de 1984 y lo llamó «circuito de Chua» [2].
 
-**Visto, construido, demostrado.** El grupo de Matsumoto había aplazado la construcción del circuito, así que Chua se lo pidió a G.-Q. Zhong y F. Ayrom en Berkeley. Su placa de pruebas funcionó casi sin ajustes [1, 3]. El artículo de 1985 «The double scroll» describió el atractor en detalle [4]. En 1986 Chua, Komuro y Matsumoto aprovecharon la estructura lineal a trozos para demostrar que, para ciertos valores de los parámetros (no necesariamente los que usa esta app), el circuito tiene una dinámica caótica en el sentido del teorema de Shil'nikov [5]. El caos se había visto ya en simulación, en el laboratorio y en una demostración. En 1993 Kennedy lo llamó el único sistema físico para el que se había demostrado matemáticamente el caos [8]. El atractor de Lorenz tuvo que esperar a la demostración con ayuda informática de Warwick Tucker, de 1999 [6, 19].
+**Visto, construido, demostrado.** El grupo de Matsumoto, que nunca había construido un componente con una curva de corriente y voltaje tan quebrada (no monótona), aplazó la construcción del circuito, así que Chua se lo pidió a G.-Q. Zhong y F. Ayrom en Berkeley. Su placa de pruebas funcionó casi sin ajustes [1, 3]. El artículo de 1985 «The double scroll» describió el atractor en detalle [4]. En 1986 Chua, Komuro y Matsumoto aprovecharon la estructura lineal a trozos para demostrar que, para ciertos valores de los parámetros (no necesariamente los que usa esta app), el circuito tiene una dinámica caótica en el sentido del teorema de Shil'nikov [5]. El caos se había visto ya en simulación, en el laboratorio y en una demostración. En 1993 Kennedy lo llamó el único sistema físico para el que se había demostrado matemáticamente el caos [8]. El atractor de Lorenz tuvo que esperar a la demostración con ayuda informática de Warwick Tucker, de 1999 [19].
 
 **Influencia.** La versión de Kennedy usa dos amplificadores operacionales y componentes comunes de catálogo [7]. El propio circuito entró en libros de texto como *Chaos* de Alligood, Sauer y Yorke (§9.4) [9], y un libro de 1993 lo llamó «un paradigma del caos» [17].
 
@@ -113,3 +113,31 @@ Hipótesis (por poner a prueba):
 17. Madan, R. N. (Ed.). (1993). *Chua's Circuit: A Paradigm for Chaos*. World Scientific. https://doi.org/10.1142/1997
 18. Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. arXiv:2110.05266. Código: https://github.com/GilpinLab/dysts
 19. Tucker, W. (1999). The Lorenz attractor exists. *Comptes Rendus de l'Académie des Sciences, Série I, Mathématique*, 328(12), 1197–1202. https://doi.org/10.1016/S0764-4442(99)80439-X
+
+## Fuentes
+
+La historia y las atribuciones de esta página se comprobaron en diciembre de 2026 con las obras siguientes. La nota tras cada una dice qué pudimos leer.
+
+- Chua, L. O. (1992). The genesis of Chua's circuit. *Archiv für Elektronik und Übertragungstechnik (AEÜ)*, 46, 250–257. Preprint: UCB/ERL M92/1. https://www2.eecs.berkeley.edu/Pubs/TechRpts/1992/ERL-92-1.pdf (texto completo)
+- Matsumoto, T. (1984). A chaotic attractor from Chua's circuit. *IEEE Transactions on Circuits and Systems*, 31(12), 1055–1058. https://doi.org/10.1109/TCS.1984.1085459 (ficha de catálogo)
+- Zhong, G.-Q., & Ayrom, F. (1985). Experimental confirmation of chaos from Chua's circuit. *International Journal of Circuit Theory and Applications*, 13(1), 93–98. https://doi.org/10.1002/cta.4490130109 (ficha de catálogo)
+- Matsumoto, T., Chua, L. O., & Komuro, M. (1985). The double scroll. *IEEE Transactions on Circuits and Systems*, 32(8), 797–818. https://doi.org/10.1109/TCS.1985.1085791 (ficha de catálogo)
+- Chua, L. O., Komuro, M., & Matsumoto, T. (1986). The double scroll family. *IEEE Transactions on Circuits and Systems*, 33(11), 1072–1118. https://doi.org/10.1109/TCS.1986.1085869 (fragmento)
+- Kennedy, M. P. (1991). *Experimental chaos via Chua's circuit*. Memorandum UCB/ERL M91/95, UC Berkeley. https://www2.eecs.berkeley.edu/Pubs/TechRpts/1991/ERL-91-95.pdf (texto completo)
+- Kennedy, M. P. (1993). Three steps to chaos—Part II: A Chua's circuit primer. *IEEE Transactions on Circuits and Systems I*, 40(10), 657–674. https://doi.org/10.1109/81.246141 (fragmento)
+- Alligood, K. T., Sauer, T. D., & Yorke, J. A. (1996). *Chaos: An Introduction to Dynamical Systems*. Springer. https://doi.org/10.1007/b97589 (ficha de catálogo)
+- Rodet, X. (1993). Sound and music from Chua's circuit. *Journal of Circuits, Systems and Computers*, 3(1), 49–61. https://doi.org/10.1142/S0218126693000058 (texto completo)
+- Rodet, X. (1993). Models of musical instruments from Chua's circuit with time delay. *IEEE Transactions on Circuits and Systems II*, 40(10), 696–701. https://doi.org/10.1109/82.246173 (ficha de catálogo)
+- Mayer-Kress, G., Choi, I., Weber, N., Bargar, R., & Hübler, A. (1993). Musical signals from Chua's circuit. *IEEE Transactions on Circuits and Systems II*, 40(10), 688–695. https://doi.org/10.1109/82.246172 (ficha de catálogo)
+- Zhong, G.-Q., Bargar, R., & Halle, K. S. (1994). Circuits for voltage tuning the parameters of Chua's circuit: Experimental application for musical signal generation. *Journal of the Franklin Institute*, 331(6), 743–784. https://doi.org/10.1016/0016-0032(94)90088-4 (fragmento)
+- Choi, I. (1994). Interactive exploration of a chaotic oscillator for generating musical signals in real-time concert performance. *Journal of the Franklin Institute*, 331(6), 785–818. https://doi.org/10.1016/0016-0032(94)90089-2 (fragmento)
+- Bilotta, E., Gervasi, S., & Pantano, P. (2005). Reading complexity in Chua's oscillator through music. Part I: A new way of understanding chaos. *International Journal of Bifurcation and Chaos*, 15(2), 253–382. https://doi.org/10.1142/S0218127405012156 (ficha de catálogo)
+- Chua, L. O. (1971). Memristor—The missing circuit element. *IEEE Transactions on Circuit Theory*, 18(5), 507–519. https://doi.org/10.1109/TCT.1971.1083337 (ficha de catálogo)
+- Madan, R. N. (Ed.). (1993). *Chua's Circuit: A Paradigm for Chaos*. World Scientific. https://doi.org/10.1142/1997 (ficha de catálogo)
+- Tucker, W. (1999). The Lorenz attractor exists. *Comptes Rendus de l'Académie des Sciences, Série I, Mathématique*, 328(12), 1197–1202. https://doi.org/10.1016/S0764-4442(99)80439-X (ficha de catálogo)
+- Tucker, W. (2002). A rigorous ODE solver and Smale's 14th problem. *Foundations of Computational Mathematics*, 2(1), 53–117. https://doi.org/10.1007/s002080010018 (fragmento)
+- Pivka, L., Wu, C. W., & Huang, A. (1994). Chua's oscillator: A compendium of chaotic phenomena. *Journal of the Franklin Institute*, 331(6), 705–741. https://doi.org/10.1016/0016-0032(94)90087-6 (fragmento)
+- Sauer, T. (n.d.). *CHAOS: An Introduction to Dynamical Systems*: table of contents. George Mason University. https://math.gmu.edu/~tsauer/chaos/table.html (texto completo)
+- Chua, L. O. (n.d.). Faculty homepage. UC Berkeley EECS. https://www2.eecs.berkeley.edu/Faculty/Homepages/chua.html (texto completo)
+- Wikipedia contributors. (2026). Leon O. Chua. *Wikipedia*. https://en.wikipedia.org/wiki/Leon_O._Chua (texto completo)
+- Gilpin, W. (2021). Chaos as an interpretable benchmark for forecasting and data-driven modelling. *NeurIPS Datasets and Benchmarks Track*. https://github.com/GilpinLab/dysts (fragmento)

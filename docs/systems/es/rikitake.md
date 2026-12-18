@@ -1,4 +1,4 @@
-<!-- Traducción al español de docs/systems/rikitake.md (ADR 0030). El texto inglés es la fuente; esta página cambia palabras, nunca contenido. -->
+<!-- Draft written by an AI agent; facts need human review before publishing. History checked against sources on 2026-12-18 (docs/systems/sources-check.md). Last updated: 2026-12-18 -->
 
 # Dinamo de Rikitake
 
@@ -6,9 +6,9 @@
 
 ## En pocas palabras
 
-Haz girar un disco de cobre cerca de un imán y circulará una corriente entre su eje y su borde, como mostró Michael Faraday en 1831. Haz pasar esa corriente por una bobina que genere el mismo campo en el que gira el disco, y la máquina mantiene su propio campo: una dinamo autoexcitada. La Tierra produce su campo de un modo parecido, con hierro fundido que fluye en su núcleo externo. Sin embargo, las rocas muestran que los polos de la Tierra se han intercambiado muchas veces, en momentos irregulares, algo que un solo disco nunca hace [2, 3].
+Haz girar un disco de cobre cerca de un imán y circulará una corriente entre su eje y su borde, como mostró Michael Faraday en 1831 [23]. Haz pasar esa corriente por una bobina que genere el mismo campo en el que gira el disco, y la máquina mantiene su propio campo: una dinamo autoexcitada. La Tierra produce su campo de un modo parecido, con hierro fundido que fluye en su núcleo externo. Sin embargo, las rocas muestran que los polos de la Tierra se han intercambiado muchas veces, en momentos irregulares, algo que un solo disco nunca hace [2, 3].
 
-En 1958 Tsuneji Rikitake tomó dos discos idénticos, impulsó ambos con el mismo empuje constante y cruzó el cableado: cada disco gira en el campo de la bobina del *otro* disco [15]. Las corrientes oscilan con amplitud creciente alrededor de una polaridad hasta que, de repente, ambas cambian de signo y la oscilación se reanuda alrededor de la otra. En la práctica es imposible predecir cuándo llegará la siguiente inversión.
+En 1958 Tsuneji Rikitake tomó dos discos idénticos, impulsó ambos con el mismo empuje constante y cruzó el cableado: cada disco gira en el campo de la bobina del *otro* disco [5, 15]. Las corrientes oscilan con amplitud creciente alrededor de una polaridad hasta que, de repente, ambas cambian de signo y la oscilación se reanuda alrededor de la otra [3]. En la práctica es imposible predecir cuándo llegará la siguiente inversión.
 
 Para quien hace música: la velocidad del disco, $z$, sube y baja una vez por oscilación, un pulso regular, mientras que las corrientes $x$ e $y$ llevan las inversiones, como una línea de bajo que salta al azar a su imagen especular.
 
@@ -28,7 +28,7 @@ $$
 - $a = 1$: la diferencia entre las velocidades de los dos discos.
 - $\mu = 1$: la amortiguación resistiva, proporcional a la resistencia eléctrica de cada circuito [15].
 
-**dysts frente al original.** Rikitake escribió cuatro ecuaciones, una por cada corriente y una por cada velocidad de disco [1, 5]. Las dos velocidades obedecen la misma ecuación, así que su diferencia $a$ nunca cambia, y quedan tres: el sistema que analizaron Cook y Roberts [4] y que usa dysts (clase `RikitakeDynamo`) [14] (que Cook y Roberts usaran exactamente estos símbolos está sin verificar). dysts toma $a = \mu = 1$. Todas las magnitudes son adimensionales.
+**dysts frente al original.** Rikitake escribió cuatro ecuaciones, una por cada corriente y una por cada velocidad de disco [1, 5]. Las dos velocidades obedecen la misma ecuación, así que su diferencia $a$ nunca cambia, y quedan tres: el sistema que analizaron Cook y Roberts [4]. Aquí se escribe con los símbolos de dysts (clase `RikitakeDynamo`) [14], que también usan Llibre y Messias [18]. dysts toma $a = \mu = 1$. Todas las magnitudes son adimensionales.
 
 ## El parámetro que controlas
 
@@ -60,13 +60,13 @@ Subir $\mu$ hace más lenta la oscilación; su período casi se duplica a lo lar
 
 ## Historia
 
-Edward Bullard, en el National Physical Laboratory, analizó en 1955 una dinamo de un solo disco: se estabiliza en un giro constante, oscila en torno a él o (con una carga en paralelo con la bobina) oscila cada vez con más amplitud, pero nunca se invierte [2, 3]. Tsuneji Rikitake (1921–2004) [16], del Instituto de Investigación de Terremotos de Tokio, acopló dos discos en 1958 y encontró inversiones, «a diferencia del caso de una dinamo de un solo disco» [1].
+Edward Bullard, en el National Physical Laboratory, analizó en 1955 una dinamo de un solo disco: con rozamiento en el eje se estabiliza en un giro constante, sin él oscila en torno a ese estado, y una carga en paralelo con la bobina puede hacer que las oscilaciones crezcan sin fin, pero nunca se invierte [2, 3]. Tsuneji Rikitake (1921–2004) [16], del Instituto de Investigación de Terremotos de la Universidad de Tokio, acopló dos discos en 1958 y encontró inversiones, «a diferencia del caso de una dinamo de un solo disco» [1].
 
-El momento resulta llamativo. En 1905–06 Bernard Brunhes encontró lava, y la arcilla que esta había cocido, magnetizadas en el sentido «equivocado», y concluyó que el campo había apuntado en otro tiempo en sentido contrario [9, 17]. En 1929 Motonori Matuyama encontró lo mismo en basaltos de Japón, Corea y Manchuria, y sostuvo que las rocas invertidas eran más antiguas que las normales [21]. Aun así, ni Brunhes ni Matuyama convencieron a mucha gente [17]. Un obstáculo era la autoinversión: unas pocas rocas se magnetizan en contra del campo en el que se enfrían [21]. La idea solo se aceptó ampliamente en la década de 1960, cuando las lavas datadas dieron una escala temporal de las inversiones [19, 21] y cuando Fred Vine y Drummond Matthews (1963) [10], y de forma independiente Lawrence Morley [20], leyeron las bandas magnéticas del fondo marino como una grabación en cinta de las inversiones, registrada por la corteza al expandirse.
+El momento resulta llamativo. En 1905–06 Bernard Brunhes encontró lava, y la arcilla que esta había cocido, magnetizadas en el sentido «equivocado», y concluyó que el campo había apuntado en otro tiempo en sentido contrario [9, 17]. En 1929 Motonori Matuyama encontró lo mismo en basaltos de Japón, Corea y Manchuria, y sostuvo que las rocas invertidas eran más antiguas que las normales [21]. Aun así, ni Brunhes ni Matuyama convencieron a mucha gente [17]. Un obstáculo era la autoinversión: unas pocas rocas se magnetizan en contra del campo en el que se enfrían [21]. La idea solo se aceptó ampliamente en la década de 1960, cuando las lavas datadas dieron una escala temporal de las inversiones [19, 21] y cuando Fred Vine y Drummond Matthews (1963) [10, 24], y de forma independiente Lawrence Morley [20, 24], leyeron las bandas magnéticas del fondo marino como una grabación en cinta de las inversiones, registrada por la corteza al expandirse.
 
-D. W. Allan (1962) estudió sistemas de dinamos de disco acopladas; sus largas simulaciones numéricas mostraron que puede producirse una verdadera inversión del campo [6]. A. E. Cook y Paul H. Roberts (1970), este último en Newcastle, aportaron la imagen geométrica [4], un año antes de que Ruelle y Takens acuñaran el término «atractor extraño» [11]; hacia 1980 la palabra «caos» ya figuraba en el título de un artículo sobre el sistema [7]. Hoy es un modelo de libro de texto de la geodinamo [8].
+D. W. Allan (1962) estudió sistemas de dinamos de disco acopladas; sus largas simulaciones numéricas mostraron que puede producirse una verdadera inversión del campo [6]. A. E. Cook y Paul H. Roberts (1970), este último en Newcastle, aportaron la imagen geométrica [4], un año antes de que Ruelle y Takens, al estudiar cómo empieza la turbulencia, llamaran «extraños» a tales atractores [11]; hacia 1980 la palabra «caos» ya figuraba en el título de un artículo sobre el sistema [7]. Hoy es un modelo de libro de texto de la geodinamo [8].
 
-Roberts, ya en UCLA, pasó a modelar el núcleo real: en 1995, junto con Gary Glatzmaier, publicó el primer modelo informático tridimensional y autoconsistente de la geodinamo, y su campo se invirtió [13, 22]. La última inversión de la Tierra, la de Brunhes–Matuyama, suele datarse hace unos 780 000 años [17]. Trabajos recientes que combinan lavas datadas con registros de sedimentos y de testigos de hielo sitúan su inversión final hacia hace 773 000 años, tras unos 22 000 años de inestabilidad que empezaron hacia hace 795 000 [12]. Los discos siguen siendo una caricatura de un núcleo de fluido turbulento.
+Roberts, ya en UCLA, pasó a modelar el núcleo real: en 1995, junto con Gary Glatzmaier, publicó el primer modelo informático tridimensional y autoconsistente de la geodinamo, y su campo se invirtió [13, 22, 25]. La última inversión de la Tierra, la de Brunhes–Matuyama, suele datarse hace unos 780 000 años [17]. Trabajos recientes que combinan lavas datadas con registros de sedimentos y de testigos de hielo sitúan su inversión final hacia hace 773 000 años, tras unos 22 000 años de inestabilidad que empezaron hacia hace 795 000 [12]. Los discos siguen siendo una caricatura de un núcleo de fluido turbulento.
 
 ## En chaotic_sound
 
@@ -98,7 +98,7 @@ Hipótesis, por poner a prueba:
 5. Nakajima, F., & Inoue, S. (2010). Modification of Rikitake's model for the geomagnetic field. *RIMS Kôkyûroku*, 1688, 39–48. https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1688-05.pdf
 6. Allan, D. W. (1962). On the behaviour of systems of coupled dynamos. *Proceedings of the Cambridge Philosophical Society*, 58(4), 671–693. https://doi.org/10.1017/S0305004100040718
 7. Ito, K. (1980). Chaos in the Rikitake two-disc dynamo system. *Earth and Planetary Science Letters*, 51(2), 451–456. https://doi.org/10.1016/0012-821X(80)90224-1
-8. Moffatt, H. K., & Dormy, E. (2019). *Self-Exciting Fluid Dynamos*, ch. 11, "Low-dimensional models of the geodynamo". Cambridge University Press. https://doi.org/10.1017/9781107588691.015
+8. Moffatt, H. K., & Dormy, E. (2019). *Self-Exciting Fluid Dynamos*, ch. 11, "Low-dimensional models of the geodynamo", 299–314. Cambridge University Press. https://doi.org/10.1017/9781107588691.015
 9. Kornprobst, J., & Lénat, J.-F. (2014, November 4). Centenary of the discovery of Earth's magnetic field reversals. *Eos*. https://eos.org/articles/centenary-discovery-earths-magnetic-field-reversals
 10. Vine, F. J., & Matthews, D. H. (1963). Magnetic anomalies over oceanic ridges. *Nature*, 199, 947–949. https://doi.org/10.1038/199947a0
 11. Ruelle, D., & Takens, F. (1971). On the nature of turbulence. *Communications in Mathematical Physics*, 20(3), 167–192. https://doi.org/10.1007/BF01646553
@@ -110,6 +110,38 @@ Hipótesis, por poner a prueba:
 17. Linda Hall Library. Motonori Matuyama. *Scientist of the Day*. https://www.lindahall.org/about/news/scientist-of-the-day/motonori-matuyama/
 18. Llibre, J., & Messias, M. (2009). Global dynamics of the Rikitake system. *Physica D*, 238(3), 241–252. https://doi.org/10.1016/j.physd.2008.10.011
 19. Cox, A., Doell, R. R., & Dalrymple, G. B. (1964). Reversals of the Earth's magnetic field. *Science*, 144(3626), 1537–1543. https://doi.org/10.1126/science.144.3626.1537
-20. Morley, L. W. (2001). The zebra pattern. In N. Oreskes (Ed.), *Plate Tectonics: An Insider's History of the Modern Theory of the Earth* (ch. 4). Westview Press. (Relato del propio Morley; localizado, no leído: el escaneo no tiene capa de texto. Su propuesta independiente se describe también en el artículo «Vine–Matthews–Morley hypothesis» de Wikipedia.)
+20. Morley, L. W. (2001). The zebra pattern. In N. Oreskes (Ed.), *Plate Tectonics: An Insider's History of the Modern Theory of the Earth* (ch. 4). Westview Press. (Relato del propio Morley. Solo pudimos ver el índice del libro, en la página de la editorial: https://www.routledge.com/Plate-Tectonics-An-Insiders-History-Of-The-Modern-Theory-Of-The-Earth/Oreskes/p/book/9780813341323. Su propuesta independiente se describe también en [24].)
 21. Kono, M. (2024). Motonori Matuyama and reversals of geomagnetic field. *Proceedings of the Japan Academy, Series B*, 100(9), 491–499. https://doi.org/10.2183/pjab.100.031
-22. Soward, A. M. (2023). Paul Harry Roberts. 13 September 1929—17 November 2022. *Biographical Memoirs of Fellows of the Royal Society*, 76, 365–387. https://doi.org/10.1098/rsbm.2023.0019 (resumen leído)
+22. Soward, A. M. (2023). Paul Harry Roberts. 13 September 1929—17 November 2022. *Biographical Memoirs of Fellows of the Royal Society*, 76, 365–387. https://doi.org/10.1098/rsbm.2023.0019
+23. Faraday, M. (1832). Experimental researches in electricity (First Series, read 24 November 1831). *Philosophical Transactions of the Royal Society of London*, 122, 125–162. https://doi.org/10.1098/rstl.1832.0006 (El disco de cobre: §§ 85–90.)
+24. Vine–Matthews–Morley hypothesis. *Wikipedia* (consultado el 2026-12-18). https://en.wikipedia.org/wiki/Vine%E2%80%93Matthews%E2%80%93Morley_hypothesis
+25. Research on earth's magnetic field. (2000, February 15). *UC Santa Cruz News*. https://news.ucsc.edu/?p=61823
+
+## Fuentes
+
+La historia y las atribuciones de esta página se comprobaron en diciembre de 2026 con las obras siguientes. La nota tras cada una dice qué pudimos leer.
+
+- Rikitake, T. (1958). Oscillations of a system of disk dynamos. *Proceedings of the Cambridge Philosophical Society*, 54(1), 89–105. https://doi.org/10.1017/S0305004100033223 (resumen)
+- Bullard, E. (1955). The stability of a homopolar dynamo. *Proceedings of the Cambridge Philosophical Society*, 51(4), 744–760. https://doi.org/10.1017/S0305004100030814 (resumen)
+- Lowes, F. (2007). Postscripts on geodynamo's beginnings (letter). *Physics Today*, 60(7), 13–15. https://doi.org/10.1063/1.2761785 (texto completo)
+- Faraday, M. (1832). Experimental researches in electricity (First Series, read 24 November 1831). *Philosophical Transactions of the Royal Society of London*, 122, 125–162. https://doi.org/10.1098/rstl.1832.0006 (texto completo)
+- Danca, M.-F., & Codreanu, S. (2011). Finding the Rikitake's attractors by parameter switching. arXiv:1102.2164. https://arxiv.org/abs/1102.2164 (texto completo)
+- Nakajima, F., & Inoue, S. (2010). Modification of Rikitake's model for the geomagnetic field. *RIMS Kôkyûroku*, 1688, 39–48. https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1688-05.pdf (texto completo)
+- Cook, A. E., & Roberts, P. H. (1970). The Rikitake two-disc dynamo system. *Proceedings of the Cambridge Philosophical Society*, 68(2), 547–569. https://doi.org/10.1017/S0305004100046338 (resumen)
+- Llibre, J., & Messias, M. (2009). Global dynamics of the Rikitake system. *Physica D*, 238(3), 241–252. https://doi.org/10.1016/j.physd.2008.10.011 (resumen)
+- Bibliothèque nationale de France, authority record "Rikitake, Tsuneji (1921–2004)". https://catalogue.bnf.fr/ark:/12148/cb122993239 (texto completo)
+- Kornprobst, J., & Lénat, J.-F. (2014, November 4). Centenary of the discovery of Earth's magnetic field reversals. *Eos*. https://eos.org/articles/centenary-discovery-earths-magnetic-field-reversals (texto completo)
+- Linda Hall Library. Motonori Matuyama. *Scientist of the Day*. https://www.lindahall.org/about/news/scientist-of-the-day/motonori-matuyama/ (texto completo)
+- Kono, M. (2024). Motonori Matuyama and reversals of geomagnetic field. *Proceedings of the Japan Academy, Series B*, 100(9), 491–499. https://doi.org/10.2183/pjab.100.031 (texto completo)
+- Cox, A., Doell, R. R., & Dalrymple, G. B. (1964). Reversals of the Earth's magnetic field. *Science*, 144(3626), 1537–1543. https://doi.org/10.1126/science.144.3626.1537 (ficha de catálogo)
+- Vine, F. J., & Matthews, D. H. (1963). Magnetic anomalies over oceanic ridges. *Nature*, 199, 947–949. https://doi.org/10.1038/199947a0 (ficha de catálogo)
+- Morley, L. W. (2001). The zebra pattern. In N. Oreskes (Ed.), *Plate Tectonics: An Insider's History of the Modern Theory of the Earth* (ch. 4). Westview Press. https://www.routledge.com/Plate-Tectonics-An-Insiders-History-Of-The-Modern-Theory-Of-The-Earth/Oreskes/p/book/9780813341323 (ficha de catálogo)
+- Vine–Matthews–Morley hypothesis. *Wikipedia* (accessed 2026-12-18). https://en.wikipedia.org/wiki/Vine%E2%80%93Matthews%E2%80%93Morley_hypothesis (texto completo)
+- Allan, D. W. (1962). On the behaviour of systems of coupled dynamos. *Proceedings of the Cambridge Philosophical Society*, 58(4), 671–693. https://doi.org/10.1017/S0305004100040718 (resumen)
+- Ruelle, D., & Takens, F. (1971). On the nature of turbulence. *Communications in Mathematical Physics*, 20(3), 167–192. https://doi.org/10.1007/BF01646553 (texto completo)
+- Ito, K. (1980). Chaos in the Rikitake two-disc dynamo system. *Earth and Planetary Science Letters*, 51(2), 451–456. https://doi.org/10.1016/0012-821X(80)90224-1 (ficha de catálogo)
+- Moffatt, H. K., & Dormy, E. (2019). *Self-Exciting Fluid Dynamos*, ch. 11, "Low-dimensional models of the geodynamo", 299–314. Cambridge University Press. https://doi.org/10.1017/9781107588691.015 (resumen)
+- Glatzmaier, G. A., & Roberts, P. H. (1995). A three-dimensional self-consistent computer simulation of a geomagnetic field reversal. *Nature*, 377, 203–209. https://doi.org/10.1038/377203a0 (ficha de catálogo)
+- Soward, A. M. (2023). Paul Harry Roberts. 13 September 1929—17 November 2022. *Biographical Memoirs of Fellows of the Royal Society*, 76, 365–387. https://doi.org/10.1098/rsbm.2023.0019 (resumen)
+- Research on earth's magnetic field. (2000, February 15). *UC Santa Cruz News*. https://news.ucsc.edu/?p=61823 (texto completo)
+- Singer, B. S., Jicha, B. R., Mochizuki, N., & Coe, R. S. (2019). Synchronizing volcanic, sedimentary, and ice core records of Earth's last magnetic polarity reversal. *Science Advances*, 5(8), eaaw4621. https://doi.org/10.1126/sciadv.aaw4621 (resumen)

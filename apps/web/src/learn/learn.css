@@ -681,6 +681,17 @@
   border-radius: var(--radius-sm);
   scroll-margin: 40vh;
 }
+/* Long DOIs and URLs break anywhere rather than widen a phone screen (ADR 0037). */
+.lx-refs li {
+  overflow-wrap: anywhere;
+}
+.lx-sources {
+  list-style: disc;
+}
+.lx-source-note {
+  color: var(--muted);
+  font-style: italic;
+}
 .lx-refs li:focus {
   outline: none;
   background: var(--control-soft);
