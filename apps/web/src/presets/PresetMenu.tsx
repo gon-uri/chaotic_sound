@@ -12,6 +12,17 @@ import { featured } from "./catalog.ts";
 import { useGalleryStore } from "./galleryStore.ts";
 import { ps } from "./strings.ts";
 
+/**
+ * Before an overlay opens from the menu, put the focus on the menu's own button (File): the
+ * menu item disappears with the menu, and the overlay gives the focus back to the File button
+ * when it closes.
+ */
+function focusOpener(): void {
+  document
+    .querySelector<HTMLElement>("button[aria-haspopup='menu'][aria-expanded='true']")
+    ?.focus();
+}
+
 export function PresetMenuItems(props: { close: () => void }): ReactNode {
   return (
     <>
@@ -19,6 +30,7 @@ export function PresetMenuItems(props: { close: () => void }): ReactNode {
       <MenuItem
         title={ps.browseTitle}
         onSelect={() => {
+          focusOpener();
           props.close();
           useGalleryStore.getState().setOpen(true);
         }}
@@ -40,6 +52,7 @@ export function PresetMenuItems(props: { close: () => void }): ReactNode {
       ))}
       <MenuItem
         onSelect={() => {
+          focusOpener();
           props.close();
           useWelcomeStore.getState().show();
         }}
