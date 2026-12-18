@@ -291,7 +291,8 @@ export function Rail({ id }: { id: string }): ReactNode {
                 </button>
               )}
               {step.choice && (
-                <div className="lesson-choices" role="group" aria-label={rs.choiceGroup}>
+                <fieldset className="lesson-choices">
+                  <legend className="sr-only">{rs.choiceGroup}</legend>
                   {step.choice.map((o, i) => (
                     <button
                       // biome-ignore lint/suspicious/noArrayIndexKey: the answers are fixed
@@ -304,7 +305,7 @@ export function Rail({ id }: { id: string }): ReactNode {
                       {o.label}
                     </button>
                   ))}
-                </div>
+                </fieldset>
               )}
               <div className="lesson-status" aria-live="polite">
                 {answer && (

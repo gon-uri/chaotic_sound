@@ -228,6 +228,10 @@
 }
 /* A choice step: the answers side by side. */
 .lesson-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

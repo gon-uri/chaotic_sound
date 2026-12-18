@@ -21,8 +21,8 @@ import {
   type Condition,
   type Lesson,
   LIMITS,
-  sentenceCount,
   type Step,
+  sentenceCount,
   type Target,
   UI_TARGETS,
   type Widget,
@@ -236,7 +236,9 @@ function checkChoice(where: string, step: Step, problems: string[]): void {
   if (options === undefined) return;
   if (step.until !== undefined) problems.push(`${where}: a choice step has no condition`);
   if (options.length < LIMITS.minChoices || options.length > LIMITS.maxChoices) {
-    problems.push(`${where}: ${options.length} answers (${LIMITS.minChoices}–${LIMITS.maxChoices})`);
+    problems.push(
+      `${where}: ${options.length} answers (${LIMITS.minChoices}–${LIMITS.maxChoices})`,
+    );
   }
   for (const o of options) {
     if (o.label.trim() === "" || o.label.length > LIMITS.buttonChars) {

@@ -23,10 +23,10 @@ export const cs = {
   hintTitle: "Measured at the default Param, note A3 (docs/studies/coupling.md)",
   hint: {
     locksFrom: (p: number) => `locks from about ${p} %`,
-    band: (lo: number, hi: number) => `locks only between ${lo} % and ${hi} %`,
+    band: (lo: number, hi: number) => `may lock between ${lo} % and ${hi} %, never above`,
     late: (p: number) => `throws the voice out below ${p} %`,
     never: "never locks",
-    mirror: "sometimes onto the mirror image",
+    mirror: "sometimes onto its mirror image (the lamp stays dark)",
     tryVar: (v: string) => `try ${v}`,
   } satisfies HintWords,
 

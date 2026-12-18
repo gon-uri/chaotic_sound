@@ -81,8 +81,8 @@ export function knobForPulls(kappa: number): number {
 /**
  * What coupling through one variable does for one system, from the study's first table:
  * - `locks`: locks from κ = `from` pulls per loop up to the strongest pull;
- * - `band`: locks only between `from` and `to`, and fails above (`mirror`: some followers
- *   lock onto the mirror image);
+ * - `band`: some followers lock between `from` and `to`, none above (`mirror`: some lock
+ *   onto the mirror image, which the lock meter reads as far apart);
  * - `late`: throws the follower out of its box below `from`, locks only from there;
  * - `never`: never locks.
  */
@@ -136,7 +136,9 @@ export interface HintWords {
 const pct = (kappa: number): number => Math.round(100 * Math.min(1, knobForPulls(kappa)));
 
 /**
- * "Lorenz · z: locks only between 22 % and 50 %, often onto the mirror image; try y".
+ * "Lorenz · z: may lock between 22 % and 50 %, never above, sometimes onto its mirror image
+ * (the lamp stays dark); try y". The band is "may": in the study only some starting points
+ * lock there (and the lesson's pair does not, test/lessons.experiments.test.ts).
  * `recommended` is the catalog's default coupled variable (suggested when this one is poor).
  */
 export function coupleHint(

@@ -157,9 +157,7 @@ export function ReturnMap({ chaos, hold }: { chaos?: string; hold: string }): Re
         {chaos !== undefined && <span className="lesson-widget-legend">{rs.mapCurve}</span>}
       </figcaption>
       <canvas ref={canvas} className="lesson-plot square" role="img" aria-label={rs.mapLabel} />
-      <p className="lesson-readout">
-        {setup.source === null ? rs.mapNoCable : rs.mapCount(count)}
-      </p>
+      <p className="lesson-readout">{setup.source === null ? rs.mapNoCable : rs.mapCount(count)}</p>
     </figure>
   );
 }
@@ -185,7 +183,11 @@ function SmallMap({ hold, title }: { hold: string; title: string }): ReactNode {
   );
 }
 
-export function ReturnMaps({ maps }: { maps: readonly { hold: string; title: string }[] }): ReactNode {
+export function ReturnMaps({
+  maps,
+}: {
+  maps: readonly { hold: string; title: string }[];
+}): ReactNode {
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">{rs.mapTitle}</figcaption>
