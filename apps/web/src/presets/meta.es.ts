@@ -273,4 +273,51 @@ export const presets: Readonly<Record<string, PresetText>> = {
       "Cinco sistemas sostenidos durante ocho segundos, y luego una cola de reverb larga.",
     tryThis: "Sube la caída de la Reverb antes de pulsar Tocar.",
   },
+  // ADR 0029: one preset per new system, and their voice examples.
+  pulsating_star: {
+    title: "Estrella pulsante",
+    description:
+      "La parcela de gas de Moore–Spiegel, que sube y baja: un triángulo lento hace respirar su perilla, su elevación y su sacudida.",
+    tryThis: "En la voz height, apaga Nota fija y oye cómo la nota baja y vuelve a subir.",
+  },
+  spindle_clock: {
+    title: "Reloj de huso",
+    description:
+      "El giro exacto de Aizawa da un reloj perfecto; su elevación caótica mueve la perilla.",
+    tryThis: "Cambia la sección del módulo Caos a z: el reloj se vuelve irregular.",
+  },
+  rocking_rolls: {
+    title: "Rollos que se mecen",
+    description:
+      "La convección de Rucklidge: z late con regularidad mientras las inversiones de y marcan los acentos.",
+    tryThis: "Escucha sola la voz flip: se invierte cada uno o dos vaivenes.",
+  },
+  simplest_choir: {
+    title: "El coro más simple",
+    description: "El jerk de Sprott, el caos más simple: un líder arrastra a un gemelo al unísono.",
+    tryThis: "Desconecta el cable de Guía del gemelo y oye cómo el unísono se separa.",
+  },
+  "01_voice_moorespiegel": {
+    title: "Voz de Moore–Spiegel",
+    description:
+      "Una parcela de gas en una estrella, que sube, baja e intercambia calor: un caos temprano.",
+    tryThis: "Cambia la Variable que suena de x a z.",
+  },
+  "01_voice_aizawa": {
+    title: "Voz de Aizawa",
+    description:
+      "Un giro constante con una elevación caótica: una altura exacta que crece y mengua.",
+    tryThis: "Gira Param de un extremo al otro: la altura no se mueve nunca.",
+  },
+  "01_voice_rucklidge": {
+    title: "Voz de Rucklidge",
+    description:
+      "Rollos de convección que se mecen y se invierten, frenados por un segundo efecto.",
+    tryThis: "Cambia la Variable que suena de z a y para oír las inversiones.",
+  },
+  "01_voice_sprottjerk": {
+    title: "Voz del jerk de Sprott",
+    description: "La ecuación jerk caótica más simple: el tono más puro del catálogo.",
+    tryThis: "Lleva la Tonalidad a 0 y escucha el vaivén lento.",
+  },
 };

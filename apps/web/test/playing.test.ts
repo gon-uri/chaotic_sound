@@ -14,6 +14,7 @@ import {
   SYSTEMS,
 } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
+import { t } from "../src/strings.ts";
 import {
   envelopeDot,
   envelopeShape,
@@ -170,6 +171,13 @@ describe("the Chaos box", () => {
       count: "1.3",
       perLoop: false,
     });
+    // Moore–Spiegel's z rises 29 times in 10 loops: said as rises per loop, not "every 0.3 loops".
+    expect(loopsText(sectionFacts("moorespiegel", "z", 1)!.loops)).toEqual({
+      count: "3",
+      perLoop: false,
+      several: true,
+    });
+    expect(t.sectionRises("3", "0.34 s")).toBe("about 3 rises per loop (0.34 s)");
   });
 });
 

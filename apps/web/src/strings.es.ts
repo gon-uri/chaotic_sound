@@ -311,6 +311,8 @@ export const app: Shape<AppStrings> = {
     perLoop
       ? `una subida por vuelta (${every})`
       : `una subida cada ${count} vueltas, más o menos (${every})`,
+  sectionRises: (count: string, every: string): string =>
+    `unas ${count} subidas por vuelta (${every})`,
   periodHint: "Lo que tarda una vuelta del atractor: el tempo de la música que escribe",
   thresholdHint: "Dónde corta el plano a la órbita: 50 % es la media de la variable",
   outputs: "Salidas",
