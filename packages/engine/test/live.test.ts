@@ -1622,7 +1622,7 @@ describe("playing boxes change live", () => {
       ["scale", "low", 1],
       ["scale", "high", 0],
       ["scale", "pitch_min", "A2"],
-      ["env", "attack", 0.15],
+      ["env", "attack", 0.544], // 16_endless_melody's values
       ["env", "sustain", 0.3],
     ];
     play(a, N);

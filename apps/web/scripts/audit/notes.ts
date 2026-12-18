@@ -26,6 +26,9 @@ export const NOTES: Readonly<Record<string, string>> = {
     "corner (slope −0.006 → +0.001 per sample at 3.0 s). Not an engine fault (the " +
     "parameter does change), but a square wave on `param` will tick a little. Kept: the " +
     "demo is about the abrupt switch, and a softer shape would hide it (ADR 0036 addendum).",
+  "demo/14_chord_reverb":
+    "Swings by design: 8 s of chord, then 8 s of the hall's tail falling about 40 dB, on a " +
+    "16 s loop (it was a one-shot that fell silent in the gallery; ADR 0036 addendum).",
   "demo/15_lorenz_drummer":
     "One Chua drum (E2, a 251 ms hit: the Envelope's default decay, a knob position, not " +
     "seconds) at Output volume 1 and amp 1: no gain stage left, peaks 18 dB over the " +
