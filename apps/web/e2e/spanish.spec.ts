@@ -153,7 +153,7 @@ test("the Atlas and an exhibit speak Spanish, page and fact card", async ({ page
   await expect(atlas.getByText(/Moore y Edward A\. Spiegel · 1966 · Astrofísica/)).toBeVisible();
   // Open an exhibit: its page comes from docs/systems/es/, fetched now.
   await atlas.getByRole("button", { name: /moore–spiegel/i }).click();
-  await expect(page.getByText(/Una burbuja de gas caliente sube y baja/)).toBeVisible();
+  await expect(page.getByText(/Una pequeña parcela de fluido sujeta a un resorte/)).toBeVisible();
   await expect(page.getByText(/^Astrofísica$/)).toBeVisible();
   await page.getByRole("tab", { name: /ecuaciones/i }).click();
   await expect(page.getByRole("heading", { name: /el parámetro que controlas/i })).toBeVisible();
