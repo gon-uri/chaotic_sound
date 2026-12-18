@@ -56,11 +56,13 @@ export function canvasRect(): Rect | null {
 export function visibleCanvas(rail: HTMLElement | null): Rect | null {
   const c = canvasRect();
   if (c === null) return null;
-  const railLeft = rail?.getBoundingClientRect().left ?? c.right;
+  const r = rail?.getBoundingClientRect();
+  // On compact screens the rail is a sheet across the top (lessons.css), not a side panel.
+  const across = r !== undefined && r.width > 0.6 * window.innerWidth;
   return {
     left: Math.max(c.left, 0),
-    top: Math.max(c.top, 0),
-    right: Math.min(c.right, railLeft, window.innerWidth),
+    top: Math.max(c.top, 0, across ? r.bottom : 0),
+    right: Math.min(c.right, across || r === undefined ? c.right : r.left, window.innerWidth),
     bottom: Math.min(c.bottom, window.innerHeight),
   };
 }

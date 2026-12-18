@@ -307,6 +307,30 @@
   }
 }
 
+/* Compact screens (the query of touch/layout.ts, ADR 0028): the rail becomes a sheet across
+   the top, under the header. The patch stays visible below it, and the dock with Play and
+   Add (bottom right) stays free. view.ts fits the patch into the space under the sheet. */
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
+  .lesson-rail {
+    top: calc(56px + env(safe-area-inset-top));
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: auto;
+    width: auto;
+    max-height: 44vh;
+    gap: var(--space-2);
+  }
+  .lesson-text {
+    font-size: var(--text-md);
+  }
+  .lesson-plot {
+    height: 96px;
+  }
+  .lesson-plot.square {
+    height: 130px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lesson-spotlight,
   .lesson-done.fresh {
