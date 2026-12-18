@@ -62,3 +62,23 @@ test("Endless Melody plays several notes on its own", async ({ page }) => {
   // The Chaos box's section hint names its system.
   await expect(page.locator(".box-chaos .section-hint")).toContainText("Rössler");
 });
+
+test("on the Stage, armed keys still play and the Chaos box has a place", async ({ page }) => {
+  await openApp(page);
+  await loadPreset(page, "Endless Melody");
+  await page.getByRole("button", { name: /^stage$/i }).click();
+  const stage = page.getByRole("region", { name: /stage/i });
+  await expect(stage.getByText(/composer/)).toBeVisible(); // the Chaos box ("Rössler · composer")
+  await page.keyboard.press("Escape");
+  await expect(stage).toBeHidden();
+
+  await loadPreset(page, "Keyboard Voice");
+  await page.getByRole("button", { name: /^play$/i }).click();
+  await page.getByRole("button", { name: /^stage$/i }).click();
+  await expect(stage).toBeVisible();
+  await page.keyboard.down("g"); // G3
+  // The editor stays mounted under the Stage: its Keyboard box shows the note.
+  await expect(page.locator(".box-keyboard .key-note")).toHaveText("G3");
+  await page.keyboard.up("g");
+  await expect(stage).toBeVisible(); // letters went to the keyboard, not to the Stage
+});

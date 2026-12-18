@@ -50,7 +50,9 @@ export function ExportButton(): ReactNode {
       kind="dialog"
       className="small-button nodrag"
       title={t.exportWavTitle}
-      ariaLabel={t.exportWav}
+      // The name holds the visible words (axe's label-content-name-mismatch rule): a speech
+      // user can say what they see. The arrows are decoration.
+      ariaLabel={`${t.exportWav} · ${seconds} ${t.seconds}`}
       panelClassName="export-panel"
       placement="above"
     >
