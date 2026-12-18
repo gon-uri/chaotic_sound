@@ -15,7 +15,7 @@ import type { NodeProps } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { shortSystemName, systemName } from "../i18n/strings.ts";
-import { catalog } from "../store/catalog.ts";
+import { paramValue, systemFacts } from "../store/catalog.ts";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { boxName, labelOf, t } from "../strings.ts";
@@ -70,7 +70,8 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
     usePatchStore.getState().setParam(id, name, value);
   const width = boxSize("chaos").width;
   const system = paramOf<string>(b, "system") ?? (defaultParam("chaos", "system") as string);
-  const entry = catalog.get(system);
+  // The small facts from the catalog index (always here; the tables arrive later, ADR 0032).
+  const entry = systemFacts(system);
   const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
   // The knob's default is the catalog's u_default (the system's classic chaotic regime).
   const u = paramOf<number>(b, "param") ?? entry.uDefault;
@@ -84,7 +85,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
   const displayName = systemName(getSystem(system));
 
   // Param as the system's own parameter, with its classic value from the literature.
-  const pOf = (v: number): string => `${symbol} = ${roundSig(entry.paramValue(v), 4)}`;
+  const pOf = (v: number): string => `${symbol} = ${roundSig(paramValue(entry, v), 4)}`;
   const uOfP = (p: number): number => (p - entry.pMin) / (entry.pMax - entry.pMin);
   const ticks: KnobTick[] = [];
   const uRef = uOfP(entry.pReference);

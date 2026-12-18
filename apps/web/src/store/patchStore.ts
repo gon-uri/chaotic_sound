@@ -3,6 +3,16 @@
  * goes through the engine's own validation (`applyEdit` + a trial `Engine.load`), so the UI
  * can never hold a patch the engine would reject. Each accepted change is also emitted as
  * a message for the audio worklet (see audio/engineBridge.ts).
+ *
+ * The engine needs the tables of every system a patch names, and those download on demand
+ * (ADR 0032). So:
+ * - A change that names a system not downloaded yet (a preset, a share link, a box switched
+ *   to another system) waits for it, then runs; the patch on screen stays as it was until
+ *   then. If the download fails, the change is dropped with a message.
+ * - At start the saved patch shows at once (`ready: false`), checked only by the rules that
+ *   need no catalog; the full check runs when its systems arrive. Until then the boxes show
+ *   a calm loading screen, and Play, export and the poster wait (`patchReady()`).
+ * Invariant: once `ready`, every system the patch names is downloaded.
  */
 
 import {
@@ -21,9 +31,20 @@ import {
 import type { ToWorklet } from "@chaotic-sound/engine/worklet/protocol";
 import { create } from "zustand";
 import { xt } from "../i18n/strings.ts";
-import { catalog, catalogDocument } from "./catalog.ts";
+import {
+  catalog,
+  catalogDocument,
+  isLoaded,
+  loadSystems,
+  missingSystems,
+  onCatalogChange,
+  requestSystems,
+  systemsOf,
+} from "./catalog.ts";
+import { ks, systemLabel } from "./strings.ts";
 
 const STORAGE_KEY = "chaotic-sound:patch";
+
 const HISTORY_LIMIT = 100;
 
 export interface Position {
@@ -173,14 +194,18 @@ export function uiObject(ui: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * The saved patch (else the default one), checked by the document rules only: the full check
+ * needs the tables of its systems, which arrive later (see `settle`).
+ */
 function loadSaved(): PatchDocument {
   try {
     const text = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (text) return validatePatch(JSON.parse(text) as PatchDocument);
+    if (text) return normalizePatch(JSON.parse(text) as PatchDocument);
   } catch {
     // ignore a missing, private or corrupt store: start from the default patch
   }
-  return validatePatch(defaultPatch());
+  return normalizePatch(defaultPatch());
 }
 
 function save(doc: PatchDocument): void {
@@ -193,6 +218,13 @@ function save(doc: PatchDocument): void {
 
 export interface PatchState {
   doc: PatchDocument;
+  /**
+   * False at start, until the tables of the patch's systems have arrived and the patch
+   * passed the engine's full check. See the comment at the top of this file.
+   */
+  ready: boolean;
+  /** Systems that a change waits for (downloading); the status bar names them. */
+  waitingFor: readonly string[];
   /** Incremented when a whole patch is loaded (the canvas re-fits the view). */
   loads: number;
   past: PatchDocument[];
@@ -233,6 +265,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     lastKey = coalesceKey;
     set({
       doc: next,
+      ready: true, // `next` passed the full check
       past: coalesce ? past : [...past, doc].slice(-HISTORY_LIMIT),
       future: [],
       error: null,
@@ -241,19 +274,80 @@ export const usePatchStore = create<PatchState>((set, get) => {
     if (msg) emit(msg);
   };
   let lastKey: string | undefined;
+  /** Counts `load` calls, so that a patch whose systems arrive late never replaces a newer one. */
+  let loadCount = 0;
+
+  // Changes that wait for systems run later, in the order they were asked for: while one
+  // waits, every later change waits behind it (a lesson's "load this patch, then turn that
+  // knob" must not turn the knob of the old patch). `queue` is the chain of waiting
+  // changes; it never rejects, so one failure does not block the ones after it.
+  let queue: Promise<void> = Promise.resolve();
+  let queued = 0;
+  /** True while a waiting change runs, so it does not queue behind the ones after it. */
+  let replaying = false;
+
+  /**
+   * If `doc` names systems that are not downloaded yet, or other changes are waiting: queue
+   * `retry` (which runs the whole action again, on the patch as it is then) behind them,
+   * download the systems, and return true. Otherwise return false: the caller goes on at
+   * once. `doc` null: the action needs no system (moving a box), only its turn.
+   */
+  const waitForSystems = (doc: PatchDocument | null, retry: () => void): boolean => {
+    const missing = doc === null ? [] : missingSystems(doc);
+    if (missing.length === 0 && (queued === 0 || replaying)) return false;
+    queued++;
+    set((st) => ({ waitingFor: [...new Set([...st.waitingFor, ...missing])] }));
+    const done = (): void => {
+      queued--;
+      set((st) => ({ waitingFor: st.waitingFor.filter((n) => !missing.includes(n)) }));
+    };
+    // `async () => {…}` is a function that may `await`; `queue.then(f)` runs it after the
+    // previous waiting change.
+    queue = queue.then(async () => {
+      try {
+        await loadSystems(missing);
+      } catch {
+        done();
+        const failed = missing.filter((n) => !isLoaded(n));
+        set({ error: ks.changeFailed(failed.map(systemLabel).join(", ")) });
+        return;
+      }
+      done();
+      replaying = true;
+      try {
+        retry();
+      } finally {
+        replaying = false;
+      }
+    });
+    return true;
+  };
 
   return {
     doc: loadSaved(),
+    ready: false,
+    waitingFor: [],
     loads: 0,
     past: [],
     future: [],
     error: null,
 
     load: (doc) => {
+      const mine = ++loadCount;
       try {
+        if (waitForSystems(normalizePatch(doc), () => mine === loadCount && get().load(doc))) {
+          return;
+        }
         const next = validatePatch(doc);
         lastKey = undefined;
-        set((st) => ({ doc: next, past: [], future: [], error: null, loads: st.loads + 1 }));
+        set((st) => ({
+          doc: next,
+          ready: true,
+          past: [],
+          future: [],
+          error: null,
+          loads: st.loads + 1,
+        }));
         save(next);
         emit({ type: "load", patch: next, catalog: catalogDocument });
       } catch (e) {
@@ -262,8 +356,11 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     edit: (e) => {
+      if (waitForSystems(null, () => get().edit(e))) return true; // others are waiting
       try {
-        const next = validatePatch(applyEdit(get().doc, e));
+        const applied = applyEdit(get().doc, e);
+        if (waitForSystems(applied, () => get().edit(e))) return true;
+        const next = validatePatch(applied);
         commit(next, { type: "edit", edit: e });
         return true;
       } catch (err) {
@@ -274,10 +371,12 @@ export const usePatchStore = create<PatchState>((set, get) => {
 
     editMany: (edits) => {
       if (edits.length === 0) return true;
+      if (waitForSystems(null, () => get().editMany(edits))) return true;
       const before = get().doc;
       try {
         let doc = before;
         for (const e of edits) doc = applyEdit(doc, e);
+        if (waitForSystems(doc, () => get().editMany(edits))) return true;
         const next = validatePatch(doc);
         commit(next, null);
         if (stepsAreValid(before, edits)) {
@@ -293,13 +392,13 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     setParam: (blockId, name, value) => {
+      if (waitForSystems(null, () => get().setParam(blockId, name, value))) return;
       const { doc } = get();
       if (!doc.blocks.some((b) => b.id === blockId)) return;
       try {
-        const next = validateParamChange(
-          applyEdit(doc, { op: "setParams", id: blockId, params: { [name]: value } }),
-          blockId,
-        );
+        const applied = applyEdit(doc, { op: "setParams", id: blockId, params: { [name]: value } });
+        if (waitForSystems(applied, () => get().setParam(blockId, name, value))) return;
+        const next = validateParamChange(applied, blockId);
         commit(next, { type: "setParam", blockId, name, value }, `${blockId}.${name}`);
       } catch (err) {
         set({ error: (err as Error).message });
@@ -307,6 +406,8 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     addBlock: (type, pos) => {
+      // Waiting changes first; the id is then chosen on the patch as it will be.
+      if (waitForSystems(null, () => get().addBlock(type, pos))) return null;
       const { doc } = get();
       if (type === "output" && doc.blocks.some((b) => b.type === "output")) {
         set({ error: xt.oneOutput });
@@ -320,6 +421,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     moveBlock: (blockId, pos) => get().moveBlocks(new Map([[blockId, pos]])),
 
     moveBlocks: (positions) => {
+      if (waitForSystems(null, () => get().moveBlocks(positions))) return;
       const { doc } = get();
       const blocks = doc.blocks.map((b) => {
         const pos = positions.get(b.id);
@@ -332,6 +434,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     setBlockUi: (blockId, fields) => {
+      if (waitForSystems(null, () => get().setBlockUi(blockId, fields))) return;
       const { doc } = get();
       if (!doc.blocks.some((b) => b.id === blockId)) return;
       const blocks = doc.blocks.map((b) =>
@@ -343,6 +446,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     undo: () => {
+      if (waitForSystems(null, () => get().undo())) return;
       const { past, doc, future } = get();
       const prev = past[past.length - 1];
       if (prev === undefined) return;
@@ -354,6 +458,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
     },
 
     redo: () => {
+      if (waitForSystems(null, () => get().redo())) return;
       const { past, doc, future } = get();
       const next = future[0];
       if (next === undefined) return;
@@ -367,6 +472,66 @@ export const usePatchStore = create<PatchState>((set, get) => {
     clearError: () => set({ error: null }),
   };
 });
+
+/**
+ * The full check of the patch shown at start, once its systems are here (it was shown
+ * before, checked by the document rules only). A patch the engine refuses is replaced by
+ * the default one, as a corrupt saved patch always was. Runs whenever a system arrives.
+ */
+function settle(): void {
+  const { doc, ready } = usePatchStore.getState();
+  if (ready || missingSystems(doc).length > 0) return;
+  let next: PatchDocument;
+  try {
+    next = validatePatch(doc);
+  } catch {
+    next = normalizePatch(defaultPatch());
+    usePatchStore.setState((st) => ({ doc: next, loads: st.loads + 1 }));
+    save(next);
+    requestSystems(systemsOf(next));
+    settle(); // at once if its systems are here already
+    return;
+  }
+  // No message for the engine: it receives the patch when Play starts (after patchReady).
+  usePatchStore.setState({ doc: next, ready: true });
+}
+
+onCatalogChange(settle);
+requestSystems(systemsOf(usePatchStore.getState().doc)); // the first download starts here
+settle(); // at once when they are here already (in tests, which load every system first)
+
+/**
+ * Download `names`, naming those not here yet in the status bar meanwhile ("Loading
+ * Aizawa…"). For a change that must wait outside the store's actions (a share link).
+ */
+export async function loadSystemsShown(names: readonly string[]): Promise<void> {
+  const missing = names.filter((n) => !isLoaded(n));
+  const add = (st: PatchState) => ({ waitingFor: [...new Set([...st.waitingFor, ...missing])] });
+  const remove = (st: PatchState) => ({
+    waitingFor: st.waitingFor.filter((n) => !missing.includes(n)),
+  });
+  usePatchStore.setState(add);
+  try {
+    await loadSystems(names);
+  } finally {
+    usePatchStore.setState(remove);
+  }
+}
+
+/**
+ * Resolves when the patch is `ready` (its systems downloaded and the patch checked); rejects
+ * if a download fails. Play, export and the poster wait for it.
+ */
+export async function patchReady(): Promise<void> {
+  for (;;) {
+    const { doc, ready } = usePatchStore.getState();
+    if (ready) return;
+    await loadSystems(systemsOf(doc));
+    settle();
+    if (usePatchStore.getState().ready) return;
+    // The patch changed meanwhile (the default one replaced a refused patch): go again.
+  }
+}
 
 /**
  * The size of a box on the canvas, in flow units (pixels at zoom 1), as the automatic

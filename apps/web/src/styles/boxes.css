@@ -514,3 +514,44 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+/* A screen whose system's tables are still downloading (ADR 0032): laid over the empty
+   glass, same size, so nothing moves when the picture arrives. */
+.screen-pending {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  pointer-events: none;
+}
+.screen-pending [role="status"] {
+  animation: screen-pending-breathe 2.4s ease-in-out infinite;
+}
+.screen-retry {
+  pointer-events: auto;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
+  cursor: pointer;
+}
+@keyframes screen-pending-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-pending [role="status"] {
+    animation: none;
+  }
+}

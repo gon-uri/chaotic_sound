@@ -16,6 +16,7 @@ import { presetUi } from "../presets/strings.es.ts";
 import { pwa } from "../pwa/strings.es.ts";
 import { share } from "../share/strings.es.ts";
 import { stage } from "../stage/strings.es.ts";
+import { catalog } from "../store/strings.es.ts";
 import { app } from "../strings.es.ts";
 import { touch } from "../touch/strings.es.ts";
 import { coupling } from "../ui/strings-coupling.es.ts";
@@ -51,6 +52,7 @@ export const PACK: Pack = {
   presetUi,
   share,
   more,
+  catalog,
   presets,
   tags,
   lessonList,

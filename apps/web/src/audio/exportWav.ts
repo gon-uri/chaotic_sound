@@ -5,7 +5,7 @@
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
-import { catalogDocument } from "../store/catalog.ts";
+import { catalogDocument, loadSystems, systemsOf } from "../store/catalog.ts";
 import type { ExportMessage, ExportRequest } from "./exportWorker.ts";
 import { downloadBlob } from "./wavChunks.ts";
 
@@ -16,12 +16,14 @@ export const EXPORT_RATE = 48_000;
  * Render `seconds` of `patch` and download it as `fileName`. `onProgress` gets 0 to 1.
  * Resolves with the time the render took, in seconds.
  */
-export function exportWav(
+export async function exportWav(
   patch: PatchDocument,
   seconds: number,
   fileName: string,
   onProgress: (done: number) => void = () => {},
 ): Promise<number> {
+  // The tables of the patch's systems (ADR 0032): usually here already; if not, wait.
+  await loadSystems(systemsOf(patch));
   return new Promise((resolve, reject) => {
     // `new URL(…, import.meta.url)` lets Vite find and bundle the worker file.
     const worker = new Worker(new URL("./exportWorker.ts", import.meta.url), { type: "module" });

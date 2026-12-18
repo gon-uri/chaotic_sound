@@ -6,7 +6,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "reac
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { systemName } from "../i18n/strings.ts";
-import { catalog } from "../store/catalog.ts";
+import { paramValue, systemFacts } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { labelOf, t } from "../strings.ts";
@@ -93,7 +93,8 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
 
   const system = paramOf<string>(b, "system") ?? "rossler";
   const sys = getSystem(system);
-  const entry = catalog.get(system);
+  // The small facts from the catalog index (always here; the tables arrive later, ADR 0032).
+  const entry = systemFacts(system);
   const symbol = PARAM_SYMBOLS[entry.param] ?? entry.param;
   const u = paramOf<number>(b, "param") ?? entry.uDefault;
   const amp = paramOf<number>(b, "amp") ?? 1;
@@ -119,7 +120,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   const ghost = useGhost(leader);
 
   // The parameter's real value, and its classic value from the literature as a tick.
-  const pOf = (v: number): string => `${symbol} = ${roundSig(entry.paramValue(v), 4)}`;
+  const pOf = (v: number): string => `${symbol} = ${roundSig(paramValue(entry, v), 4)}`;
   const uOfP = (p: number): number => (p - entry.pMin) / (entry.pMax - entry.pMin);
   const ticks: KnobTick[] = [];
   const uRef = uOfP(entry.pReference);

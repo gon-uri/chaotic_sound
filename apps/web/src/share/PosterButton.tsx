@@ -7,7 +7,7 @@
 import "./share.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { factsFor } from "../learn/facts.ts";
-import { catalog, catalogDocument } from "../store/catalog.ts";
+import { catalog, catalogDocument, loadSystem } from "../store/catalog.ts";
 import { cssVar, glows } from "../theme.ts";
 import {
   type Orientation,
@@ -76,6 +76,7 @@ export function PosterButton(props: { system: string; u: number }): ReactNode {
     try {
       const look = readLook();
       await loadFonts(look);
+      await loadSystem(system); // its tables (ADR 0032): usually here already
       const entry = catalog.get(system);
       const orbit = posterOrbit(catalog, system, u);
       const content = posterContent(catalogDocument, system, entry.paramValue(u), factsFor(system));

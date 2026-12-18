@@ -10,6 +10,9 @@
  *
  * The Chaos box reuses it (ChaosScreen.tsx): in the control colour, with its own view, and
  * with an `overlay` that draws the section plane on top.
+ *
+ * The portrait needs the system's tables, which download on demand (ADR 0032): until they
+ * are here the glass is empty and says "Loading…" (or offers Retry if the download failed).
  */
 
 import { attractorPoints, getSystem } from "@chaotic-sound/engine";
@@ -24,6 +27,7 @@ import {
   type View,
   viewOf,
 } from "../projection.ts";
+import { SystemPending, useSystems } from "../SystemPending.tsx";
 import { drawGlass, type Screen, strokeTrace, useScreen } from "./useScreen.ts";
 
 const PORTRAIT_POINTS = 1600;
@@ -124,6 +128,8 @@ export function PhaseScreen(props: {
   ariaLabel?: string;
 }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Re-renders when the system's tables arrive; the next frame then draws the portrait.
+  const status = useSystems([props.system]);
   const st = useRef<State>({
     portrait: null,
     computedAt: -Infinity,
@@ -268,14 +274,24 @@ export function PhaseScreen(props: {
     drawOverlay();
   });
 
+  // `<>…</>` (a fragment) groups two elements without adding one around them. The
+  // placeholder is laid over the canvas (the screen's parent is `position: relative`).
   return (
-    <canvas
-      ref={canvasRef}
-      className="screen"
-      role={props.ariaLabel ? "img" : undefined}
-      aria-label={props.ariaLabel}
-      style={{ width: props.width, height: props.height }}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        className="screen"
+        role={props.ariaLabel ? "img" : undefined}
+        aria-label={props.ariaLabel}
+        style={{ width: props.width, height: props.height }}
+      />
+      <SystemPending
+        system={props.system}
+        status={status}
+        width={props.width}
+        height={props.height}
+      />
+    </>
   );
 }
 

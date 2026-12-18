@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, onProbeFrame } from "../audio/probes.ts";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
-import { catalog } from "../store/catalog.ts";
+import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { togglePlay } from "../Toolbar.tsx";
 import { useCoarse } from "../touch/layout.ts";
@@ -32,15 +32,6 @@ import { systemName as localSystemName } from "../i18n/strings.ts";
 
 /** The pointer and the display hide after this long without movement (ms). */
 const IDLE_MS = 3000;
-
-function isSystem(name: string): boolean {
-  try {
-    catalog.get(name);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function systemName(name: string): string {
   try {
@@ -134,7 +125,7 @@ export function Stage(): ReactNode {
       stageVoices(
         doc,
         (id) => seen.has(id),
-        isSystem,
+        isKnownSystem,
         (type, name) => defaultParam(type as never, name),
       ),
     [doc, seen],

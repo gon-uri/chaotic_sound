@@ -5,13 +5,22 @@
  *
  * Still under `prefers-reduced-motion` (the whole orbit at once), and paused while the tab is
  * hidden (the browser stops calling requestAnimationFrame then).
+ *
+ * Each system's tables download on demand (ADR 0032): the show asks for the first one at
+ * once and for the next one while it holds the current drawing, and waits if it is late.
  */
 
 import { type ReactNode, useEffect, useRef } from "react";
 import { prepareCanvas, type Tokens } from "../learn/look.ts";
 import { drawTrace, type Rect } from "../presets/draw.ts";
 import { type FlatOrbit, flatOrbit } from "../presets/orbit.ts";
-import { catalog } from "../store/catalog.ts";
+import {
+  catalog,
+  isLoaded,
+  onCatalogChange,
+  requestSystems,
+  systemStatus,
+} from "../store/catalog.ts";
 
 /** The order of the show. */
 const SHOW = ["lorenz", "chua", "rossler", "rikitake", "duffing"];
@@ -55,6 +64,7 @@ export function Backdrop(props: { tokens: Tokens; reduced: boolean }): ReactNode
     let last = performance.now();
     let frame = 0;
     let size = { w: 0, h: 0 };
+    requestSystems([SHOW[0]!]);
 
     const resize = (): void => {
       const c = prepareCanvas(el, { w: el.clientWidth, h: el.clientHeight });
@@ -64,7 +74,7 @@ export function Backdrop(props: { tokens: Tokens; reduced: boolean }): ReactNode
     /** Stroke the orbit from `drawn` up to point `to`. */
     const drawTo = (to: number): void => {
       const g = el.getContext("2d");
-      if (!g || size.w === 0 || to <= drawn) return;
+      if (!g || size.w === 0 || to <= drawn || !isLoaded(SHOW[show]!)) return;
       const orbit = orbitOf(SHOW[show]!);
       const range = { from: Math.max(0, drawn - 1), to };
       drawTrace(g, orbit, backdropRect(size.w, size.h), ink, 1.3, alpha, range);
@@ -79,18 +89,27 @@ export function Backdrop(props: { tokens: Tokens; reduced: boolean }): ReactNode
         drawTo(POINTS);
       });
       ro.observe(el);
-      return () => ro.disconnect();
+      const off = onCatalogChange(() => drawTo(POINTS)); // the tables arrived late
+      return () => {
+        ro.disconnect();
+        off();
+      };
     }
 
     const tick = (now: number): void => {
       // A long gap (the tab was hidden) counts as one frame: the drawing resumes where it was.
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      t += dt;
+      // The system's tables are not here yet: wait, without starting its clock. If they
+      // could not be downloaded (offline), skip to the next system.
+      if (isLoaded(SHOW[show]!)) t += dt;
+      else if (systemStatus(SHOW[show]!) === "failed") t = DRAW_S + HOLD_S + FADE_S;
       if (t < DRAW_S) {
         drawTo(Math.floor((t / DRAW_S) * POINTS));
       } else if (t < DRAW_S + HOLD_S) {
         drawTo(POINTS);
+        const next = SHOW[(show + 1) % SHOW.length]!;
+        if (systemStatus(next) === "idle") requestSystems([next]); // the next one, in good time
       } else if (t < DRAW_S + HOLD_S + FADE_S) {
         // Fade: erase a little of everything each frame ("destination-out" removes paint).
         const g = el.getContext("2d");
@@ -107,6 +126,7 @@ export function Backdrop(props: { tokens: Tokens; reduced: boolean }): ReactNode
         show = (show + 1) % SHOW.length;
         t = 0;
         drawn = 0;
+        if (systemStatus(SHOW[show]!) === "idle") requestSystems([SHOW[show]!]);
       }
       frame = requestAnimationFrame(tick);
     };

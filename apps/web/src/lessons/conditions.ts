@@ -11,7 +11,7 @@ import {
   type ParamValue,
   type PatchDocument,
 } from "@chaotic-sound/engine";
-import { catalog } from "../store/catalog.ts";
+import { systemFacts } from "../store/catalog.ts";
 import type { Condition } from "./format.ts";
 
 /** What a condition can look at: the same stores the UI reads. */
@@ -63,7 +63,7 @@ function knobDefault(block: BlockJson): number | undefined {
   const fallback = block.type === "chaos" ? "lorenz" : "rossler";
   const system = block.params?.system;
   try {
-    return catalog.get(typeof system === "string" ? system : fallback).uDefault;
+    return systemFacts(typeof system === "string" ? system : fallback).uDefault;
   } catch {
     return undefined;
   }

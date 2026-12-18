@@ -14,6 +14,7 @@ import type { PresetStrings } from "../presets/strings.ts";
 import type { PwaStrings } from "../pwa/strings.ts";
 import type { ShareStrings } from "../share/strings.ts";
 import type { StageStrings } from "../stage/strings.ts";
+import type { CatalogStrings } from "../store/strings.ts";
 import type { AppStrings } from "../strings.ts";
 import type { TouchStrings } from "../touch/strings.ts";
 import type { CouplingStrings } from "../ui/strings-coupling.ts";
@@ -67,6 +68,7 @@ export interface Pack {
   readonly presetUi: Shape<PresetStrings>;
   readonly share: Shape<ShareStrings>;
   readonly more: Shape<MoreStrings>;
+  readonly catalog: Shape<CatalogStrings>;
   // Texts that live in data. Keyed by id: an id a pack does not know shows in English, so a
   // preset, lesson or system added later still shows (test/i18n.test.ts lists the gaps).
   readonly presets: Readonly<Record<string, PresetText>>;

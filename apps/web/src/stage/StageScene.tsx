@@ -17,6 +17,7 @@ import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
 import { type LockState, lockStep, meterPosition, UNLOCKED } from "../ui/lock.ts";
 import { viewOf } from "../ui/projection.ts";
+import { useSystems } from "../ui/SystemPending.tsx";
 import { type Axes, Bounds, pickAxes } from "./bounds.ts";
 import { type Cell, fitDistance, type StageLayout } from "./layout.ts";
 import { OrbitTrace } from "./orbitTrace.ts";
@@ -87,9 +88,11 @@ function VoiceOrbit(props: {
     phase: props.index * 2.4,
   });
 
-  // The still portrait, for the time before the first trail arrives.
+  // The still portrait, for the time before the first trail arrives. It needs the system's
+  // tables, which may still be downloading (ADR 0032): then it is drawn when they arrive.
+  const tables = useSystems(voice.system === null ? [] : [voice.system]);
   useEffect(() => {
-    if (voice.system === null) return;
+    if (voice.system === null || tables !== "loaded") return;
     try {
       const a = attractorPoints(catalog, voice.system, voice.u ?? 0.5, PORTRAIT_POINTS, 32, 14);
       const pts = new Float32Array(3 * a.count);
@@ -110,7 +113,7 @@ function VoiceOrbit(props: {
     } catch {
       // an unknown system or parameter: no portrait, the live trail will do
     }
-  }, [trace, voice.system, voice.u]);
+  }, [trace, voice.system, voice.u, tables]);
 
   // Share the GPU: a few voices keep 32 trails each, sixteen keep 12 (see setBudget).
   useEffect(() => trace.setBudget(SLOT_BUDGET / Math.max(1, props.shown)), [trace, props.shown]);
