@@ -1221,7 +1221,7 @@ describe("real-time safety: no allocation in process()", () => {
     );
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
     expect(sites(bytes, /core\/(engine|graph|probe|blocks\/mixers|dsp\/filters)\.ts/)).toEqual({});
-  });
+  }, 30_000); // about 5 s alone: the default timeout fails it on a loaded machine
 
   // Key events and live settings of the playing boxes run between quanta: they may allocate
   // a little there, but the boxes' process() must stay clean while keys come and go.

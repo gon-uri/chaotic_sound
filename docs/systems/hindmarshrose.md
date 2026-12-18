@@ -50,7 +50,7 @@ $I$ is the injected current, with $r = 0.006$ fixed. The rows are from our own s
 | 3.25 | The reference value (the knob's tick), above the knob. |
 | above 3.40 | Tonic spiking: the cell fires without pause. |
 
-Turning $I$ up makes the bursts longer: the time from one burst to the next grows from about 152 to 177 time units across the knob.
+The knob changes the detail of the rhythm more than its pace. The time from one burst to the next stays between about 152 and 177 time units across the knob, without a trend (162 at the bottom, 164 at the top), and a burst holds 4.5 to 5.2 spikes on average, with the longest bursts at 8 to 13 (ours: the catalog's period table and the lesson's measurements).
 
 ## Properties
 
@@ -73,7 +73,7 @@ Bursting became a field of its own. Chay and Rinzel found bursting, beating and 
 
 The neuron runs only in the Chaos box (its catalog entry says so: `boxes` = chaos). The knob sweeps $I$ from 3.0375 to 3.1833; the default 3.1083 sits at $u = 0.49$. Times are in system units.
 
-- **Tuning.** The catalog measures its period as the mean time between the starts of bursts, found from how deep the voltage falls between two spikes (the `burst` method). $P$ grows smoothly from 151.9 to 176.5 (no step above 5.4%), so the Chaos box's `period_s` is the time from one burst to the next, whatever the knob does.
+- **Tuning.** The catalog measures its period as the mean time between the starts of bursts, found from how deep the voltage falls between two spikes (the `burst` method). $P$ stays between 151.9 and 176.5 across the knob, without a trend (no step above 5.4%), so the Chaos box's `period_s` is the time from one burst to the next, whatever the knob does.
 - **How chaotic it is.** 2.0 per burst at the default; every one of the 130 table points is chaotic, counted per burst.
 - **Not a voice.** The spikes glide down inside every burst, so no note fits: the Dynamical box refuses the system. Played as a voice in our study anyway, at A3 its strongest partial sits 268 cents off the note, and only 34% of its power lies on the harmonics; the tonality knob at 1 makes it 98% harmonic, but by then the bursts are gone and it is a plain tone. At A1 it never gets past 42% (`docs/studies/bursting.md`).
 - **The gates.** On the $z$ section at threshold 0.5 the gate rises about 11 times per 10 bursts; at 0.3 it rises once per burst (0.96 to 1.01 times). On $x$ it rises once per spike, about 49 times per 10 bursts.

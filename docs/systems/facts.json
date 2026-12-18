@@ -415,7 +415,7 @@
       "field": "Neuroscience",
       "summary": "A model nerve cell that fires in bursts: fast spikes, then a silence. A slow current counts the spikes and switches the cell off and on again; in a range of the input current the bursts turn chaotic.",
       "summaryRefs": [1],
-      "referenceLabel": "reference",
+      "referenceLabel": "ref.",
       "numbers": [
         { "value": "3", "label": "equations: two fast ones make the spikes, a slow one the bursts", "refs": [1] },
         { "value": "1100–2100", "label": "cents the spikes of one burst glide down: no note fits", "section": "Properties" },

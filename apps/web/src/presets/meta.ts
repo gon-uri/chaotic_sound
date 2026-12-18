@@ -527,6 +527,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A model neuron fires in bursts: a drum on each burst, a tick on each spike.",
     tags: ["rhythm", "generative", "science"],
     system: "hindmarshrose",
-    tryThis: "Turn the neuron's Param: the bursts grow longer and the silences change.",
+    tryThis:
+      "Raise the neuron box's threshold from 30 % to 50 %: the drum sometimes lands twice in one burst.",
   },
 ];

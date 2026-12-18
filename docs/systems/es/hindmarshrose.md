@@ -50,7 +50,7 @@ $I$ es la corriente inyectada, con $r = 0.006$ fija. Las filas salen de nuestros
 | 3.25 | El valor de referencia (la marca de la perilla), por encima de la perilla. |
 | por encima de 3.40 | Disparo tónico: la célula dispara sin pausa. |
 
-Subir $I$ alarga las ráfagas: el tiempo de una ráfaga a la siguiente crece de unas 152 a 177 unidades de tiempo a lo largo de la perilla.
+La perilla cambia más el detalle del ritmo que su paso. El tiempo de una ráfaga a la siguiente se queda entre unas 152 y 177 unidades de tiempo a lo largo de la perilla, sin tendencia (162 abajo, 164 arriba), y una ráfaga tiene de 4.5 a 5.2 disparos de media, con las más largas de 8 a 13 (nuestro: la tabla de períodos del catálogo y las mediciones de la lección).
 
 ## Propiedades
 
@@ -73,10 +73,10 @@ Las ráfagas se volvieron un campo propio. Chay y Rinzel encontraron ráfagas, l
 
 La neurona funciona solo en el módulo Caos (lo dice su entrada del catálogo: `boxes` = chaos). La perilla recorre $I$ de 3.0375 a 3.1833; el valor predeterminado 3.1083 está en $u = 0.49$. Los tiempos están en unidades del sistema.
 
-- **Afinación.** El catálogo mide su período como el tiempo medio entre los comienzos de las ráfagas, que encuentra por lo hondo que cae el voltaje entre dos disparos (el método `burst`). $P$ crece suavemente de 151.9 a 176.5 (ningún paso de más de 5.4%), así que el `period_s` del módulo Caos es el tiempo de una ráfaga a la siguiente, haga lo que haga la perilla.
+- **Afinación.** El catálogo mide su período como el tiempo medio entre los comienzos de las ráfagas, que encuentra por lo hondo que cae el voltaje entre dos disparos (el método `burst`). $P$ se queda entre 151.9 y 176.5 a lo largo de la perilla, sin tendencia (ningún paso de más de 5.4%), así que el `period_s` del módulo Caos es el tiempo de una ráfaga a la siguiente, haga lo que haga la perilla.
 - **Cuánto caos.** 2.0 por ráfaga en el valor predeterminado; los 130 puntos de la tabla son caóticos, contados por ráfaga.
 - **No es una voz.** Los disparos se deslizan hacia abajo dentro de cada ráfaga, así que no le cabe ninguna nota: el módulo Dinámico rechaza el sistema. Tocada como voz de todos modos en nuestro estudio, en A3 su parcial más fuerte queda a 268 cents de la nota, y solo el 34% de su potencia cae en los armónicos; la Tonalidad en 1 la vuelve armónica en un 98%, pero para entonces las ráfagas han desaparecido y es un tono liso. En A1 nunca pasa del 42% (`docs/studies/bursting.md`).
-- **Las compuertas.** En la sección $z$ con el umbral en 0.5 la compuerta sube unas 11 veces cada 10 ráfagas; en 0.3 sube una vez por ráfaga (de 0.96 a 1.01 veces). En $x$ sube una vez por disparo, unas 49 veces cada 10 ráfagas.
+- **Los gates.** En la sección $z$ con el umbral en 0.5 el gate sube unas 11 veces cada 10 ráfagas; en 0.3 sube una vez por ráfaga (de 0.96 a 1.01 veces). En $x$ sube una vez por disparo, unas 49 veces cada 10 ráfagas.
 - **Acoplamiento.** La variable de acoplamiento predeterminada es $y$: en nuestro estudio un gemelo se sincronizó en ráfagas y disparos desde un tirón de $\kappa = 1$.
 
 ## Notas de sonido

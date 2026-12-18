@@ -354,6 +354,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "La neurona baterista",
     description:
       "Una neurona modelo dispara en ráfagas: un golpe de tambor en cada ráfaga y un tic en cada disparo.",
-    tryThis: "Gira el Param de la neurona: las ráfagas se alargan y los silencios cambian.",
+    tryThis:
+      "Sube el umbral del módulo de la neurona del 30 % al 50 %: el tambor cae a veces dos veces en una ráfaga.",
   },
 };
