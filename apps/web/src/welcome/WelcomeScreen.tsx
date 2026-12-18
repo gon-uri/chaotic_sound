@@ -95,7 +95,7 @@ export function WelcomeScreen(): ReactNode {
                 <button
                   type="button"
                   className="wl-card"
-                  aria-label={ws.playLabel(p.title)}
+                  aria-label={p.needsKeys ? ws.playKeysLabel(p.title) : ws.playLabel(p.title)}
                   aria-describedby={`wl-card-${p.id}`}
                   onClick={() => playPreset(p)}
                 >
@@ -111,7 +111,7 @@ export function WelcomeScreen(): ReactNode {
                     {p.description}
                   </span>
                   <span className="wl-card-play" aria-hidden="true">
-                    ▶ {ws.play}
+                    {p.needsKeys ? `⌨ ${ws.playKeys}` : `▶ ${ws.play}`}
                   </span>
                 </button>
               </li>

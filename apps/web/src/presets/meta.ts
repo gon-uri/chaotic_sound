@@ -49,9 +49,9 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "play_me",
     title: "Play Me",
-    description: "A Rössler lead with glide, a filter that opens with each note, and echoes.",
+    description: "A Lorenz lead with glide, a filter that opens with each note, and echoes.",
     tags: ["start here", "playable", "voice", "effects"],
-    system: "rossler",
+    system: "lorenz",
     tryThis:
       "Play with A S D F G H J K (W E T Y U for the sharps); Z and X change the octave. Hold one key and press another to hear the glide.",
     featured: 1,

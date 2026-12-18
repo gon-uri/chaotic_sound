@@ -139,16 +139,27 @@ export function fitOrbit(xy: Float32Array, count: number, samplesPerPeriod: numb
   return { xy, count, width: (x1 - x0) * s, height: (y1 - y0) * s, samplesPerPeriod };
 }
 
+/**
+ * Points in a miniature: 250 loops. With 100 loops (4000 points) the Choir card drew a lone
+ * stray loop: Rikitake's field reversals swing wide about once every 12 loops and then spiral
+ * small for a while, so a short window caught one excursion on its own. That is real dynamics,
+ * not a start-up transient (a longer transient only moves the window). A longer window holds
+ * several reversals, and the wide swing becomes part of the shape. It is one path, stroked
+ * with one alpha, so more points do not brighten the drawing; it costs a few milliseconds
+ * once per card.
+ */
+export const MINIATURE_POINTS = 10_000;
+
 /** A small cache, so each card's miniature is integrated once per page. */
 const cache = new Map<string, FlatOrbit>();
 
-/** A miniature orbit (about 4000 points, a few milliseconds), computed once and cached. */
+/** A miniature orbit (`MINIATURE_POINTS` points), computed once and cached. */
 export function miniature(catalog: Catalog, system: string, u: number | null): FlatOrbit {
   const knob = u ?? catalog.get(system).uDefault;
   const key = `${system}:${knob.toFixed(3)}`;
   let flat = cache.get(key);
   if (flat === undefined) {
-    flat = flatOrbit(catalog, system, knob, { count: 4000, samplesPerPeriod: 40 });
+    flat = flatOrbit(catalog, system, knob, { count: MINIATURE_POINTS, samplesPerPeriod: 40 });
     cache.set(key, flat);
   }
   return flat;

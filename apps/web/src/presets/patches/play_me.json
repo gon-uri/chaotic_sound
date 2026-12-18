@@ -23,7 +23,7 @@
       "id": "lead",
       "type": "dynamical",
       "params": {
-        "system": "rossler",
+        "system": "lorenz",
         "tonality": 0.7
       }
     },
