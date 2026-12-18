@@ -1,0 +1,61 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "stubborn",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "param": 0.0,
+        "coupling": 0.1
+      }
+    },
+    {
+      "id": "pliant",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "cents": 40,
+        "param": 0.0,
+        "coupling": 0.4
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "stubborn.sync",
+      "to": "pliant.drive"
+    },
+    {
+      "from": "pliant.sync",
+      "to": "stubborn.drive"
+    },
+    {
+      "from": "stubborn.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "pliant.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}
