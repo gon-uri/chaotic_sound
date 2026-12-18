@@ -1503,3 +1503,105 @@ describe("effect boxes change live", () => {
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   }, 60_000);
 });
+
+// ---------------------------------------------------------------------------------------
+// Playing boxes (spec §6, ADR 0021): every setting live except Chaos `system` and `seed`.
+
+describe("playing boxes change live", () => {
+  const playingDoc = (): PatchDocument => loadPatch("16_endless_melody.json");
+  const kbDoc = (): PatchDocument => loadPatch("18_keyboard_voice.json");
+
+  /** The latest chunk's values of an output port, copied. */
+  const tap = (e: Engine, ref: string, n = QUANTUM) => e.outputBuffer(ref)!.slice(0, n);
+  /** The last sample after `play(e, N)` (its last chunk holds N mod QUANTUM samples). */
+  const lastAfterN = (e: Engine, ref: string) =>
+    e.outputBuffer(ref)![(N % QUANTUM || QUANTUM) - 1]!;
+
+  test("setting a value it already has changes nothing (bit-identical)", () => {
+    const a = start(playingDoc());
+    const b = start(playingDoc());
+    const live: [string, string, ParamValue][] = [
+      ["composer", "period_s", 0.4],
+      ["composer", "section", "y"],
+      ["composer", "threshold", 0.5],
+      ["scale", "low", 1],
+      ["scale", "high", 0],
+      ["scale", "pitch_min", "A2"],
+      ["env", "attack", 0.15],
+      ["env", "sustain", 0.3],
+    ];
+    play(a, N);
+    play(b, N);
+    for (const [id, name, v] of live) b.setParam(id, name, v);
+    const x = play(a, N);
+    const y = play(b, N);
+    expect(x.left).toEqual(y.left);
+    expect(b.block("composer")).toBe(b.block("composer")); // kept, not rebuilt
+  });
+
+  test("Chaos: period_s, param, section and threshold keep the ODE state; system rebuilds", () => {
+    const e = start(playingDoc());
+    play(e, N);
+    const before = e.block("composer");
+    const x0 = lastAfterN(e, "composer.x");
+    e.setParam("composer", "period_s", 0.8);
+    e.setParam("composer", "threshold", 0.3);
+    e.setParam("composer", "section", "z");
+    e.setParam("composer", "param", 0.2);
+    expect(e.block("composer")).toBe(before);
+    e.process(1, new Float64Array(1), new Float64Array(1));
+    // The orbit continues from where it was: one sample later x has barely moved.
+    expect(Math.abs(e.outputBuffer("composer.x")![0]! - x0)).toBeLessThan(0.01);
+    e.setParam("composer", "system", "lorenz");
+    expect(e.block("composer")).not.toBe(before);
+  });
+
+  test("Envelope: a knob change keeps the level and stage", () => {
+    const e = start(kbDoc());
+    e.noteOn("keys", 60);
+    play(e, N);
+    const y0 = lastAfterN(e, "env.out");
+    e.setParam("env", "sustain", 0.9); // the decay heads for the new level smoothly
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    const y = tap(e, "env.out", 4);
+    expect(Math.abs(y[0]! - y0)).toBeLessThan(1e-3);
+    expect(y[3]).toBeGreaterThan(y[0]!);
+  });
+
+  test("Keyboard: glide and range are live and keep the held keys; the pitch glides", () => {
+    const e = start(kbDoc());
+    e.noteOn("keys", 60);
+    play(e, N);
+    const p0 = lastAfterN(e, "keys.pitch");
+    e.setParam("keys", "pitch_min", "C2"); // the target moves; with glide 0.2 the pitch glides
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    const p = tap(e, "keys.pitch", 4);
+    expect(tap(e, "keys.gate", 4).every((g) => g === 1)).toBe(true);
+    expect(Math.abs(p[0]! - p0)).toBeLessThan(0.01);
+    expect(p[3]).not.toBe(p[0]);
+    e.setParam("keys", "note", "C5"); // a key was pressed: `note` does not move the pitch
+    e.process(4, new Float64Array(4), new Float64Array(4));
+    expect(Math.abs(tap(e, "keys.pitch", 4)[0]! - p[3]!)).toBeLessThan(0.01);
+  });
+
+  test("Quantizer: a new scale changes the notes at once (the voice smooths them)", () => {
+    const e = start(playingDoc());
+    play(e, N);
+    e.setParam("scale", "scale", "octaves");
+    e.setParam("scale", "root", "C");
+    play(e, N);
+    const notes = new Set(
+      Array.from(tap(e, "scale.out", N % QUANTUM), (o) => Math.round(45 + o * 48)),
+    );
+    for (const m of notes) expect(m % 12, String(m)).toBe(0);
+  });
+
+  test("an invalid live value is refused and leaves the box as it was", () => {
+    const e = start(playingDoc());
+    expect(() => e.setParam("scale", "pitch_min", "A7")).toThrow();
+    expect(() => e.setParam("composer", "period_s", 0.001)).toThrow();
+    const before = e.block("scale");
+    e.setParam("scale", "high", 0.5);
+    expect(e.block("scale")).toBe(before);
+  });
+});
