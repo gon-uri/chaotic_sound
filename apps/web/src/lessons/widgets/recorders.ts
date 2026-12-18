@@ -72,31 +72,71 @@ export function startTwins(a: string, b: string): () => void {
 }
 
 // ---------------------------------------------------------------------------------------
-// Return map: the successive values a Sample & hold takes.
+// Return maps: the successive values each Sample & hold takes.
 
-export const held: { values: number[]; key: string } = { values: [], key: "" };
+/** The values each Sample & hold took, by box id, and the setup they belong to. */
+export const held: { values: Map<string, number[]>; keys: Map<string, string> } = {
+  values: new Map(),
+  keys: new Map(),
+};
 const MAX_VALUES = 600;
 
-/** Start recording box `hold`'s output each time it changes. */
-export function startHeld(hold: string): () => void {
-  held.values = [];
-  let last: number | undefined;
+/** The values recorded for one Sample & hold (empty before the first). */
+export function heldValues(hold: string): readonly number[] {
+  return held.values.get(hold) ?? [];
+}
+
+/** Start recording each box in `holds`, each time its output changes. */
+export function startHeld(holds: readonly string[]): () => void {
+  for (const h of holds) held.values.set(h, []);
+  const last = new Map<string, number>();
   const off = onProbeFrame(() => {
     if (!useAudioStore.getState().playing) return;
-    const v = getProbe(hold)?.values.out;
-    if (v === undefined) return;
-    if (last === undefined || Math.abs(v - last) > 1e-6) {
-      held.values.push(v);
-      if (held.values.length > MAX_VALUES) held.values.shift();
+    for (const h of holds) {
+      const v = getProbe(h)?.values.out;
+      if (v === undefined) continue;
+      const before = last.get(h);
+      if (before === undefined || Math.abs(v - before) > 1e-6) {
+        const list = held.values.get(h) ?? [];
+        list.push(v);
+        if (list.length > MAX_VALUES) list.shift();
+        held.values.set(h, list);
+      }
+      last.set(h, v);
     }
-    last = v;
   });
   return off;
 }
 
-/** Forget the values (the patch changed what is sampled). */
-export function resetHeld(key: string): void {
-  if (key === held.key) return;
-  held.key = key;
-  held.values = [];
+/** Forget a box's values (the patch changed what it samples). */
+export function resetHeld(hold: string, key: string): void {
+  if (key === held.keys.get(hold)) return;
+  held.keys.set(hold, key);
+  held.values.set(hold, []);
+}
+
+// ---------------------------------------------------------------------------------------
+// Lock error: a voice's `sync_error`, against seconds of sound (ADR 0031).
+
+export const syncRun: { t: number[]; e: number[] } = { t: [], e: [] };
+const MAX_SYNC = 3000;
+
+/** Start recording the lock error of voice `box` (absent without a drive cable: a gap). */
+export function startSync(box: string): () => void {
+  syncRun.t = [];
+  syncRun.e = [];
+  let t0: number | null = null;
+  const off = onProbeFrame(() => {
+    if (!useAudioStore.getState().playing) return;
+    const now = performance.now();
+    if (t0 === null) t0 = now;
+    const e = getProbe(box)?.values.sync_error;
+    syncRun.t.push((now - t0) / 1000);
+    syncRun.e.push(e !== undefined && Number.isFinite(e) ? e : Number.NaN);
+    if (syncRun.t.length > MAX_SYNC) {
+      syncRun.t.shift();
+      syncRun.e.shift();
+    }
+  });
+  return off;
 }

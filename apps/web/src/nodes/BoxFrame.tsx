@@ -230,6 +230,8 @@ export function Row(props: {
   name?: string;
   children?: ReactNode;
   className?: string;
+  /** A tooltip for the whole row. */
+  title?: string;
 }): ReactNode {
   const spec = props.port ? inputSpec(props.data.block.type, props.port) : undefined;
   const cables = props.port ? (props.data.cablesIn[props.port] ?? 0) : 0;
@@ -238,6 +240,7 @@ export function Row(props: {
     <div
       className={`row${spec ? " has-port" : ""} ${props.className ?? ""}`}
       data-row={props.name ?? props.port}
+      title={props.title}
     >
       {spec && (
         <Handle

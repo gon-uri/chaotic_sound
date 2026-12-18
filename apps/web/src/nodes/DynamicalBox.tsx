@@ -2,24 +2,56 @@
 
 import { audioVariables, defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
-import { type ReactNode, useEffect, useId } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
-import { t } from "../strings.ts";
+import { labelOf, t } from "../strings.ts";
 import { tt } from "../touch/strings.ts";
 import { Segmented, SelectField, Switch } from "../ui/controls.tsx";
+import { driveSource, ghostLeader } from "../ui/coupling.ts";
 import { Knob, type KnobTick } from "../ui/Knob.tsx";
 import { linearScale, roundSig } from "../ui/knobMath.ts";
 import { LiveText } from "../ui/LiveText.tsx";
 import { NotePicker } from "../ui/NotePicker.tsx";
 import { formatHz, midiToNote, safeMidi } from "../ui/notes.ts";
-import { axesLabel, PhaseScreen } from "../ui/screens/PhaseScreen.tsx";
+import { OutputNames } from "../ui/OutputNames.tsx";
+import { axesLabel, type PhaseOverlay, PhaseScreen } from "../ui/screens/PhaseScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
 
 export const DYNAMICAL_WIDTH = 272;
+/** The column beside the screen that names the two outputs (out, sync). */
+const PORT_COLUMN = 30;
+
+/**
+ * The open Drive row (couplingFace.tsx) loads with the playing faces' chunk
+ * (playingFaces.tsx), on the first patch that couples two voices: most patches never do, and
+ * the first load stays within its budget. `lazy` is React's way to render a component whose
+ * code arrives later; `Suspense` shows its `fallback` until then (a few milliseconds, once).
+ */
+const loadCouplingFace = () => import("./playingFaces.tsx");
+const CouplingRows = lazy(() => loadCouplingFace().then((m) => ({ default: m.CouplingRows })));
+
+/**
+ * The overlay that draws `leader`'s orbit as a ghost (ui/screens/ghost.ts, in the same
+ * chunk), or undefined. One overlay per leader: it keeps a buffer between frames.
+ */
+function useGhost(leader: string | null): PhaseOverlay | undefined {
+  const [ghost, setGhost] = useState<{ leader: string; overlay: PhaseOverlay } | null>(null);
+  useEffect(() => {
+    if (leader === null) return;
+    let live = true;
+    void loadCouplingFace().then((m) => {
+      if (live) setGhost({ leader, overlay: m.ghostOverlay(leader) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [leader]);
+  return ghost !== null && ghost.leader === leader ? ghost.overlay : undefined;
+}
 
 const UNIT = linearScale(0, 1);
 const CENTS = linearScale(-100, 100, 1);
@@ -74,6 +106,15 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   const right = paramOf<string>(b, "observable_right") ?? "";
   const resets = useAudioStore((s) => s.diagnostics[id]?.safety_resets ?? 0);
   const pitchDriven = driven(data, "pitch");
+  // Coupling: who feeds the drive input, and whose orbit the screen draws as a ghost. The
+  // selectors return strings, so the box re-renders only when the answer changes.
+  const driver = usePatchStore((s) => driveSource(s.doc, id)?.box ?? null);
+  const leader = usePatchStore((s) => ghostLeader(s.doc, id));
+  const coupling =
+    paramOf<number>(b, "coupling") ?? (defaultParam("dynamical", "coupling") as number);
+  const couple = paramOf<string>(b, "couple") ?? entry.defaultCoupling;
+  // The leader's orbit as a ghost on the screen.
+  const ghost = useGhost(leader);
 
   // The parameter's real value, and its classic value from the literature as a tick.
   const pOf = (v: number): string => `${symbol} = ${roundSig(entry.paramValue(v), 4)}`;
@@ -112,15 +153,23 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
         />
       }
       screen={
-        <PhaseScreen
-          blockId={id}
-          system={system}
-          u={u}
-          width={DYNAMICAL_WIDTH - 24}
-          height={148}
-          label={axesLabel(system)}
-          ariaLabel={tt.orbitScreen(sys.displayName, axesLabel(system))}
-        />
+        <div className="screen-with-ports" style={{ width: DYNAMICAL_WIDTH - 24 }}>
+          <PhaseScreen
+            blockId={id}
+            system={system}
+            u={u}
+            width={DYNAMICAL_WIDTH - 24 - PORT_COLUMN}
+            height={148}
+            label={axesLabel(system)}
+            ariaLabel={
+              leader === null
+                ? tt.orbitScreen(sys.displayName, axesLabel(system))
+                : t.ghostScreen(sys.displayName, axesLabel(system), leader)
+            }
+            overlay={ghost}
+          />
+          <OutputNames names={["out", "sync"]} />
+        </div>
       }
     >
       <Row data={data} port="pitch" className="note-row">
@@ -192,6 +241,29 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           onReset={reset("tonality")}
         />
       </Row>
+      <Row data={data} port="drive" className="drive-row">
+        <span className="row-label label">{labelOf("drive")}</span>
+        {driver === null ? (
+          <span className="drive-status muted" title={t.driveNoneTitle}>
+            {t.driveNone}
+          </span>
+        ) : (
+          <span className="drive-status">{t.driveFrom(driver)}</span>
+        )}
+      </Row>
+      {driver !== null && (
+        <Suspense fallback={<p className="drive-opening">{t.driveOpening}</p>}>
+          <CouplingRows
+            id={id}
+            data={data}
+            system={system}
+            variables={heard}
+            coupling={coupling}
+            couple={couple}
+            recommended={entry.defaultCoupling}
+          />
+        </Suspense>
+      )}
 
       <button
         type="button"

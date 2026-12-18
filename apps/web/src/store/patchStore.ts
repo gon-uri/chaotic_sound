@@ -153,6 +153,8 @@ const ID_PREFIX: Readonly<Record<string, string>> = {
   chaos: "chaos",
   sample_hold: "hold",
   quantizer: "quant",
+  noise: "noise",
+  ringmod: "ring",
 };
 
 export function freshId(doc: PatchDocument, type: BlockType): string {
@@ -374,7 +376,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 export function boxSize(type: BlockType): { width: number; height: number } {
   switch (type) {
     case "dynamical":
-      return { width: 272, height: 470 };
+      return { width: 272, height: 510 };
     case "modulator":
       return { width: 232, height: 224 };
     case "sum":
@@ -398,6 +400,10 @@ export function boxSize(type: BlockType): { width: number; height: number } {
       return { width: 236, height: 220 };
     case "quantizer":
       return { width: 236, height: 330 };
+    case "noise":
+      return { width: 236, height: 300 };
+    case "ringmod":
+      return { width: 236, height: 300 };
     default: {
       // Looked up by name, so this branch also covers types added to the engine later.
       const specs: Readonly<Record<string, (typeof BLOCK_SPECS)[BlockType] | undefined>> =
@@ -408,6 +414,21 @@ export function boxSize(type: BlockType): { width: number; height: number } {
       return { width: 236, height: 96 + 50 * (params + inputs) };
     }
   }
+}
+
+/**
+ * Extra height of a voice whose drive input has a cable: the Coupling knob, the variable
+ * with its hint and the lock meter open under the Drive row (nodes/couplingFace.tsx).
+ */
+export const DRIVE_OPEN_HEIGHT = 160;
+
+/** The size of one box of a patch: its type's size, plus what its cables open. */
+export function blockSize(doc: PatchDocument, b: BlockJson): { width: number; height: number } {
+  const size = boxSize(b.type);
+  if (b.type === "dynamical" && doc.cables.some((c) => c.to === `${b.id}.drive`)) {
+    return { width: size.width, height: size.height + DRIVE_OPEN_HEIGHT };
+  }
+  return size;
 }
 
 /** Horizontal and vertical gaps between automatically placed boxes. */
@@ -460,7 +481,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     let current: BlockJson[] = [];
     let h = 0;
     for (const b of columns.get(c) ?? []) {
-      const bh = boxSize(b.type).height;
+      const bh = blockSize(doc, b).height;
       if (current.length > 0 && h + GAP_Y + bh > MAX_COLUMN) {
         stacks.push(current);
         current = [];
@@ -472,7 +493,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     if (current.length > 0) stacks.push(current);
   }
   const heightOf = (stack: BlockJson[]): number =>
-    stack.reduce((h, b) => h + boxSize(b.type).height + GAP_Y, -GAP_Y);
+    stack.reduce((h, b) => h + blockSize(doc, b).height + GAP_Y, -GAP_Y);
   const tallest = Math.max(0, ...stacks.map(heightOf));
   // Pass 3: place the stacks left to right, each centred vertically on the tallest.
   let x = 40;
@@ -480,7 +501,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     let y = 40 + Math.max(0, (tallest - heightOf(stack)) / 2);
     for (const b of stack) {
       out.set(b.id, { x, y: Math.round(y) });
-      y += boxSize(b.type).height + GAP_Y;
+      y += blockSize(doc, b).height + GAP_Y;
     }
     x += Math.max(...stack.map((b) => boxSize(b.type).width)) + GAP_X;
   }
@@ -516,7 +537,7 @@ export function freeSpot(
   const placed = layout(doc);
   const taken = doc.blocks.map((b) => ({
     ...(placed.get(b.id) ?? { x: 0, y: 0 }),
-    ...boxSize(b.type),
+    ...blockSize(doc, b),
   }));
   const free = (p: Position): boolean =>
     taken.every(

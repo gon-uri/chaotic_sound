@@ -4,9 +4,10 @@
  */
 
 import { splitRef } from "@chaotic-sound/engine";
-import { candidatePorts } from "../editor/cableRules.ts";
+import { cableTo, candidatePorts } from "../editor/cableRules.ts";
 import { type CableStart, useEditorStore } from "../editor/editorStore.ts";
 import { usePatchStore } from "../store/patchStore.ts";
+import { useUiStore } from "../store/uiStore.ts";
 import { labelOf } from "../strings.ts";
 import { announce } from "./announce.tsx";
 import { tapPort } from "./connect.ts";
@@ -35,6 +36,15 @@ export function onPortTap(tapped: CableStart): void {
     const ok = usePatchStore.getState().edit({ op: "connect", from: outcome.from, to: outcome.to });
     if (ok) announce(tt.tapDone(portName(outcome.from), portName(outcome.to)));
     return;
+  }
+  // A tap on a port that would close a coupling loop: say why, then start over from it.
+  // (The words load with the playing faces' chunk: refusal.ts.)
+  if (pending !== null && pending.side !== tapped.side) {
+    const cable = cableTo(pending, tapped.ref);
+    void import("../nodes/playingFaces.tsx").then(({ refusal }) => {
+      const why = refusal(doc, cable.from, cable.to);
+      if (why !== null) useUiStore.getState().notify(why);
+    });
   }
   const next = candidatePorts(doc, outcome.start);
   editor.setPending(outcome.start, next);

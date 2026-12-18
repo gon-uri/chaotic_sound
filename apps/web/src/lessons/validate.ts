@@ -12,6 +12,7 @@ import {
   type PatchEdit,
   splitRef,
 } from "@chaotic-sound/engine";
+import { NAMED_ROWS } from "../nodes/rowNames.ts";
 import { validatePatch } from "../store/patchStore.ts";
 import { lessonMeta } from "./catalog.ts";
 import { hasCable, paramMet, paramValue } from "./conditions.ts";
@@ -21,6 +22,7 @@ import {
   type Lesson,
   LIMITS,
   sentenceCount,
+  type Step,
   type Target,
   UI_TARGETS,
   type Widget,
@@ -39,10 +41,14 @@ function boxType(doc: PatchDocument, box: string): string | undefined {
   return doc.blocks.find((b) => b.id === box)?.type;
 }
 
-/** The `data-row` names a box of this type has: its input ports (BoxFrame.tsx `Row`). */
+/**
+ * The `data-row` names a box of this type has: its input ports (BoxFrame.tsx `Row`) and its
+ * named rows (nodes/rowNames.ts).
+ */
 export function rowsOf(type: string): string[] {
   const spec = BLOCK_SPECS[type as keyof typeof BLOCK_SPECS];
-  return spec ? spec.inputs.map((p) => p.name) : [];
+  const ports = spec ? spec.inputs.map((p) => p.name) : [];
+  return [...ports, ...(NAMED_ROWS[type] ?? [])];
 }
 
 function checkText(where: string, text: string, max: number, problems: string[]): void {
@@ -82,8 +88,20 @@ function checkWidget(where: string, w: Widget, doc: PatchDocument, problems: str
       need(w.b, ["chaos"]);
       return;
     case "returnMap":
-      need(w.chaos, ["chaos"]);
+      if (w.chaos !== undefined) need(w.chaos, ["chaos"]);
       need(w.hold, ["sample_hold"]);
+      return;
+    case "returnMaps":
+      if (w.maps.length < 2) problems.push(`${where}: returnMaps needs two maps or more`);
+      for (const m of w.maps) {
+        need(m.hold, ["sample_hold"]);
+        if (m.title.trim() === "" || m.title.length > LIMITS.buttonChars) {
+          problems.push(`${where}: a map title must be short and not empty`);
+        }
+      }
+      return;
+    case "syncError":
+      need(w.box, ["dynamical"]);
       return;
     case "loopClock":
       need(w.box, ["dynamical"]);
@@ -174,8 +192,19 @@ function checkCondition(
         problems.push(`${where}: a box of the distance is missing`);
       }
       if (c.above === undefined && c.below === undefined) problems.push(`${where}: no level`);
+      checkHold(where, c.for, problems);
       return doc;
     case "probe":
+      if (boxType(doc, c.box) === undefined) problems.push(`${where}: no box ${c.box}`);
+      if (c.above === undefined && c.below === undefined) problems.push(`${where}: no level`);
+      if (c.for === undefined && c.above !== undefined && c.below !== undefined) {
+        problems.push(`${where}: a probe range needs \`for\` (how long it must hold)`);
+      }
+      if (c.times !== undefined && (c.for !== undefined || c.above === undefined)) {
+        problems.push(`${where}: \`times\` counts rises past \`above\` only`);
+      }
+      checkHold(where, c.for, problems);
+      return doc;
     case "muted":
       if (boxType(doc, c.box) === undefined) problems.push(`${where}: no box ${c.box}`);
       return doc;
@@ -190,6 +219,30 @@ function checkCondition(
     case "playing":
     case "restarted":
       return doc;
+  }
+}
+
+/** A `for` (seconds a level must hold) is positive and not too long. */
+function checkHold(where: string, seconds: number | undefined, problems: string[]): void {
+  if (seconds === undefined) return;
+  if (!(seconds > 0 && seconds <= LIMITS.maxPlayedSeconds)) {
+    problems.push(`${where}: holding for ${seconds} s is not possible or too long`);
+  }
+}
+
+/** A choice step: 2 to 4 short answers with replies, no condition beside it. */
+function checkChoice(where: string, step: Step, problems: string[]): void {
+  const options = step.choice;
+  if (options === undefined) return;
+  if (step.until !== undefined) problems.push(`${where}: a choice step has no condition`);
+  if (options.length < LIMITS.minChoices || options.length > LIMITS.maxChoices) {
+    problems.push(`${where}: ${options.length} answers (${LIMITS.minChoices}–${LIMITS.maxChoices})`);
+  }
+  for (const o of options) {
+    if (o.label.trim() === "" || o.label.length > LIMITS.buttonChars) {
+      problems.push(`${where}: answer "${o.label}" must be short and not empty`);
+    }
+    checkText(`${where} reply`, o.reply, LIMITS.afterChars, problems);
   }
 }
 
@@ -230,6 +283,7 @@ export function validateLesson(lesson: Lesson): string[] {
     if (step.after !== undefined)
       checkText(`${where} after`, step.after, LIMITS.afterChars, problems);
     if (step.target) checkTarget(where, step.target, doc, problems);
+    checkChoice(where, step, problems);
     if (step.widget) checkWidget(where, step.widget, doc, problems);
     const before = doc;
     if (step.button) {

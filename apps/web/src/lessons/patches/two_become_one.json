@@ -1,0 +1,25 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "leader",
+      "type": "dynamical",
+      "params": { "system": "lorenz", "note": "A3" },
+      "ui": { "x": 40, "y": 40 }
+    },
+    {
+      "id": "follower",
+      "type": "dynamical",
+      "params": { "system": "lorenz", "note": "A3", "coupling": 0.0 },
+      "ui": { "x": 380, "y": 40 }
+    },
+    { "id": "mix", "type": "sum", "params": { "gain": 0.6 }, "ui": { "x": 720, "y": 40 } },
+    { "id": "out", "type": "output", "params": { "volume": 0.8 }, "ui": { "x": 720, "y": 270 } }
+  ],
+  "cables": [
+    { "from": "leader.out", "to": "mix.in" },
+    { "from": "follower.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "out.in" }
+  ]
+}

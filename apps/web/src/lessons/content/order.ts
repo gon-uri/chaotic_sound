@@ -15,6 +15,7 @@ export const order: Lesson = {
   id: "order",
   patch: patch as unknown as Lesson["patch"],
   exhibit: "voice",
+  next: "two-become-one",
   learned:
     "Inside the chaotic range there are windows where the motion repeats exactly, and you can hear each one as a steady tone.",
   steps: [

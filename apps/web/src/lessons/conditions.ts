@@ -44,6 +44,8 @@ export interface Watch {
   /** For `probe`: was the value above the level at the last tick, and how often it rose. */
   above: boolean;
   rises: number;
+  /** For `probe` and `distance` with `for`: milliseconds of sound spent in range so far. */
+  inRangeMs: number;
 }
 
 /** The value a box's parameter has, its default included (Param's default is the catalog's). */
@@ -84,9 +86,27 @@ export function startWatch(cond: Condition | undefined, world: World): Watch {
     startsAtStart: world.starts,
     keysAtStart: world.keys,
     // A value already above the level when the step begins does not count as a rise.
-    above: cond?.when === "probe" && level !== undefined && level > cond.above,
+    above:
+      cond?.when === "probe" &&
+      level !== undefined &&
+      cond.above !== undefined &&
+      level > cond.above,
     rises: 0,
+    inRangeMs: 0,
   };
+}
+
+/** Is `v` within the levels (`above` and/or `below`, both inclusive)? Undefined is not. */
+export function inRange(v: number | undefined, above?: number, below?: number): boolean {
+  if (v === undefined || !Number.isFinite(v)) return false;
+  return (above === undefined || v >= above) && (below === undefined || v <= below);
+}
+
+/** The value a `probe` or `distance` condition watches now. */
+function watched(cond: Condition, world: World): number | undefined {
+  if (cond.when === "probe") return world.probe(cond.box, cond.name);
+  if (cond.when === "distance") return probeDistance(world, cond.a, cond.b, cond.names);
+  return undefined;
 }
 
 /** Is a `param` condition met by the value `v` (`start` is the value when the step began)? */
@@ -125,11 +145,16 @@ export function tick(
     // Count the time since the last tick only if the sound was playing all along.
     playedMs: watch.playedMs + (world.playing && watch.playing ? dt : 0),
   };
-  if (cond?.when === "probe") {
+  if (cond?.when === "probe" && cond.above !== undefined && cond.for === undefined) {
     const v = world.probe(cond.box, cond.name);
     const above = v !== undefined && v > cond.above;
     if (above && !watch.above) next.rises = watch.rises + 1;
     next.above = above;
+  }
+  if ((cond?.when === "probe" || cond?.when === "distance") && cond.for !== undefined) {
+    // Time in range counts only while the sound plays; leaving the range starts it again.
+    const ok = world.playing && inRange(watched(cond, world), cond.above, cond.below);
+    next.inRangeMs = ok ? watch.inRangeMs + (watch.playing ? dt : 0) : 0;
   }
   return { watch: next, met: cond === undefined ? false : met(cond, next, world) };
 }
@@ -167,14 +192,12 @@ function met(cond: Condition, w: Watch, world: World): boolean {
     case "key":
       return world.keys - w.keysAtStart >= (cond.count ?? 1);
     case "probe":
-      return w.rises >= (cond.times ?? 1);
+      if (cond.for !== undefined) return w.inRangeMs >= cond.for * 1000;
+      if (cond.above !== undefined) return w.rises >= (cond.times ?? 1);
+      return inRange(world.probe(cond.box, cond.name), undefined, cond.below);
     case "distance": {
-      const d = probeDistance(world, cond.a, cond.b, cond.names);
-      if (d === undefined) return false;
-      return (
-        (cond.above === undefined || d >= cond.above) &&
-        (cond.below === undefined || d <= cond.below)
-      );
+      if (cond.for !== undefined) return w.inRangeMs >= cond.for * 1000;
+      return inRange(probeDistance(world, cond.a, cond.b, cond.names), cond.above, cond.below);
     }
     case "muted": {
       const block = world.doc.blocks.find((b) => b.id === cond.box);

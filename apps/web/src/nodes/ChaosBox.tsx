@@ -163,7 +163,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
           onReset={() => set("param", null)}
         />
       </Row>
-      <div className="row" title={t.periodHint}>
+      <Row data={data} name="period" title={t.periodHint}>
         <Knob
           label={labelOf("period_s")}
           value={period}
@@ -173,8 +173,8 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
           onChange={(v) => set("period_s", v)}
           onReset={() => set("period_s", null)}
         />
-      </div>
-      <div className="section-block">
+      </Row>
+      <div className="section-block" data-row="section">
         <div className="field-row">
           <span className="label">{labelOf("section")}</span>
           <Segmented
@@ -191,7 +191,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
           </p>
         )}
       </div>
-      <div className="row" title={t.thresholdHint}>
+      <Row data={data} name="threshold" title={t.thresholdHint}>
         <Knob
           label={labelOf("threshold")}
           value={threshold}
@@ -201,7 +201,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
           onChange={(v) => set("threshold", v)}
           onReset={() => set("threshold", null)}
         />
-      </div>
+      </Row>
       <div className="box-foot">
         <button
           type="button"

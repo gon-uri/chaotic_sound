@@ -76,8 +76,22 @@ export type Condition =
   | { when: "cable"; from: string; to: string }
   /** A key was played on a Keyboard box (computer keys, the screen or MIDI), `count` times. */
   | { when: "key"; count?: number }
-  /** A live probe value (audio/probes.ts) rose past `above`, `times` times (default 1). */
-  | { when: "probe"; box: string; name: string; above: number; times?: number }
+  /**
+   * A live probe value (audio/probes.ts). Three forms:
+   * - `above` alone: the value rose past `above`, `times` times (default 1);
+   * - `below` alone: the value is at or below `below` now;
+   * - with `for`: the value has stayed at or above `above` and/or at or below `below` for
+   *   `for` seconds of sound in a row (a lock that holds, not a lucky moment).
+   */
+  | {
+      when: "probe";
+      box: string;
+      name: string;
+      above?: number;
+      below?: number;
+      times?: number;
+      for?: number;
+    }
   /** The box's mute switch is on. */
   | { when: "muted"; box: string }
   /**
@@ -92,14 +106,23 @@ export type Condition =
       names?: string[];
       above?: number;
       below?: number;
+      /** Seconds of sound the distance must stay in range (as for `probe`). */
+      for?: number;
     };
 
 /** A live picture inside a step (widgets/). */
 export type Widget =
   /** The distance between two boxes' states over time, on a log scale (lesson 1). */
   | { kind: "twinDistance"; a: string; b: string }
-  /** Successive values of a Sample & hold, x_n against x_{n+1}, over the curve they draw. */
-  | { kind: "returnMap"; chaos: string; hold: string }
+  /**
+   * Successive values of a Sample & hold, x_n against x_{n+1}. With `chaos` (the Chaos box
+   * it samples), the faint curve where the values can land is drawn under the dots.
+   */
+  | { kind: "returnMap"; hold: string; chaos?: string }
+  /** Several return maps side by side, each with a title (any sampled signal). */
+  | { kind: "returnMaps"; maps: { hold: string; title: string }[] }
+  /** A voice's lock error (`sync_error`) over time, on a log scale, with the lamp's level. */
+  | { kind: "syncError"; box: string }
   /** One loop of a voice drawn against time, with its period and speed (lesson 2). */
   | { kind: "loopClock"; box: string }
   /** The orbit diagram over a stretch of the knob, with a marker at the box's knob. */
@@ -108,6 +131,14 @@ export type Widget =
 export interface StepButton {
   label: string;
   actions: Action[];
+}
+
+/** One answer of a choice step: its button, and what the rail says when it is picked. */
+export interface ChoiceOption {
+  label: string;
+  reply: string;
+  /** The answer the lesson expects (the reply gets a ✓, the others a gentle ✗). */
+  correct?: boolean;
 }
 
 export interface Step {
@@ -123,6 +154,11 @@ export interface Step {
   widget?: Widget;
   /** A button inside the step that does something for the learner. */
   button?: StepButton;
+  /**
+   * A question with buttons: the step is done when the learner picks one (a step with a
+   * choice has no `until`). The reply of the picked answer is shown, right or wrong.
+   */
+  choice?: ChoiceOption[];
 }
 
 export interface Lesson {
@@ -146,6 +182,8 @@ export const LIMITS = {
   afterChars: 160,
   sentences: 2,
   buttonChars: 28,
+  minChoices: 2,
+  maxChoices: 4,
   maxPlayedSeconds: 30,
 } as const;
 

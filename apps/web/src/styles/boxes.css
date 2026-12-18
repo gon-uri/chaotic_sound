@@ -426,3 +426,91 @@
     animation: none;
   }
 }
+
+/* Coupling (ADR 0026, 0031). The Drive row stays one short line until a cable is plugged
+   in; then the Coupling knob, the variable and the lock meter open under it. */
+.port-names {
+  width: 28px;
+}
+.drive-row {
+  min-height: 34px;
+}
+.drive-status {
+  font-size: var(--text-xs);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drive-status.muted,
+.drive-opening {
+  color: var(--muted);
+}
+.drive-opening {
+  margin: 0 var(--space-3) var(--space-1) 18px;
+  font-size: var(--text-xs);
+}
+.box-body > .row + .coupling-rows > .row:first-child,
+.coupling-rows > .row + .row {
+  border-top: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
+}
+.couple-row,
+.lock-row {
+  min-height: 38px;
+}
+.couple-hint {
+  margin: -2px var(--space-3) var(--space-1) 18px;
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--muted);
+}
+.lock-meter {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* The bar fills from the right as the error shrinks: full = a perfect copy. The mark is
+   where the lamp lights (an error of 3 %, ui/coupling.ts LOCK_ON). */
+.lock-bar {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+.lock-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--audio);
+  transform-origin: left;
+  transform: scaleX(var(--v, 0));
+  transition: transform var(--dur-fast) linear;
+}
+.lock-bar-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+  opacity: 0.6;
+}
+.lamp.lock-lamp[data-on="on"] {
+  border-color: var(--audio);
+  background: var(--audio);
+  box-shadow: var(--glow-audio);
+}
+.lock-word {
+  flex: none;
+  width: 52px;
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  color: var(--muted);
+}
+.lock-lamp[data-on="on"] + .lock-word {
+  color: var(--ink);
+  font-weight: 600;
+}

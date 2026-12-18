@@ -50,6 +50,7 @@ import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
+import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
@@ -220,6 +221,18 @@ export function Canvas(): ReactNode {
   const onConnectEnd = useCallback(
     (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
       useEditorStore.getState().setCandidates(new Set());
+      // Dropped on a port that refuses it: say why, when the reason is a coupling loop.
+      if (!state.isValid && state.toHandle && state.fromHandle) {
+        const a = `${state.fromHandle.nodeId}.${state.fromHandle.id}`;
+        const b = `${state.toHandle.nodeId}.${state.toHandle.id}`;
+        const [from, to] = state.fromHandle.type === "source" ? [a, b] : [b, a];
+        const doc = usePatchStore.getState().doc;
+        void import("./nodes/playingFaces.tsx").then(({ refusal }) => {
+          const why = refusal(doc, from, to);
+          if (why !== null) useUiStore.getState().notify(why);
+        });
+        return;
+      }
       if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
       const target = e.target as Element | null;
       if (!target?.classList.contains("react-flow__pane")) return;
