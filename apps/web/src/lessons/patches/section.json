@@ -23,13 +23,13 @@
     {
       "id": "scale",
       "type": "quantizer",
-      "params": { "low": 1.0, "high": 0.0, "pitch_min": "A2", "pitch_max": "A6" },
+      "params": { "low": 0.0, "high": 1.0 },
       "ui": { "x": 736, "y": 380 }
     },
     {
       "id": "voice",
       "type": "dynamical",
-      "params": { "pitch_min": "A2", "pitch_max": "A6", "tonality": 0.6 },
+      "params": { "tonality": 0.6 },
       "ui": { "x": 1062, "y": 40 }
     },
     {

@@ -54,7 +54,7 @@ export const section: Lesson = {
       text: "Every note has the same pitch. Drag a cable from the Chaos box's x output to the In of Sample & hold.",
       target: { box: "hold", row: "in" },
       until: { when: "cable", from: "composer.x", to: "hold.in" },
-      after: "Still one note! The gate fires exactly when x reaches 70%, so x is always 70% then.",
+      after: "Still one note! The gate fires exactly when x reaches the threshold, so x always has the same value then.",
     },
     {
       id: "y",

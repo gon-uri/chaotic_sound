@@ -1,0 +1,122 @@
+/**
+ * Guided lessons (ADR 0027): the first lesson from start to end, a lesson opened from the
+ * toolbar, and leaving and resuming. Always silent (`?mute`); the fixture fails the test on
+ * any console error.
+ */
+
+import type { Page } from "@playwright/test";
+import { boxCount, expect, openApp, test } from "./fixtures.ts";
+
+const rail = (page: Page) => page.getByRole("complementary", { name: /^lesson:/i });
+const step = (page: Page) => rail(page).locator(".lesson-count");
+const status = (page: Page) => rail(page).locator(".lesson-status");
+const forward = (page: Page) => rail(page).getByRole("button", { name: /^(next|skip|finish)/i });
+const play = (page: Page) => page.getByRole("button", { name: /^(play|stop)$/i });
+
+/** Wait for the step's "done" line (a ✓), then go on. */
+async function doneThenNext(page: Page, timeout = 5_000): Promise<void> {
+  await expect(status(page)).toContainText("✓", { timeout });
+  await forward(page).click();
+}
+
+test("What is chaos? from the first step to the closing card", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openApp(page, "&lesson=what-is-chaos");
+  await expect(rail(page)).toBeVisible();
+  await expect(step(page)).toHaveText("Step 1 of 8");
+  await expect(page.locator('.react-flow__node[data-id="twin_b"]')).toBeVisible();
+  await forward(page).click();
+
+  // 2. Press Play.
+  await expect(step(page)).toHaveText("Step 2 of 8");
+  await play(page).click();
+  await doneThenNext(page);
+
+  // 3. The twins part (about 8 s of sound); the distance plot is there.
+  await expect(step(page)).toHaveText("Step 3 of 8");
+  await expect(
+    rail(page).getByRole("img", { name: /distance between the two orbits/i }),
+  ).toBeVisible();
+  await doneThenNext(page, 30_000);
+
+  // 4. Exponential growth: nothing to do.
+  await expect(step(page)).toHaveText("Step 4 of 8");
+  await forward(page).click();
+
+  // 5. Stop, then Play.
+  await expect(step(page)).toHaveText("Step 5 of 8");
+  await play(page).click();
+  await expect(page.getByRole("button", { name: /^play$/i })).toBeVisible();
+  await play(page).click();
+  await doneThenNext(page);
+
+  // 6. They part again.
+  await expect(step(page)).toHaveText("Step 6 of 8");
+  await doneThenNext(page, 30_000);
+
+  // 7. The lesson's own button gives twin B a new seed (a normal edit).
+  await expect(step(page)).toHaveText("Step 7 of 8");
+  await rail(page)
+    .getByRole("button", { name: /new start for b/i })
+    .click();
+  await doneThenNext(page);
+
+  // 8. Lorenz, then the closing card.
+  await expect(step(page)).toHaveText("Step 8 of 8");
+  await forward(page).click();
+  await expect(rail(page).getByText(/that is chaos\./i)).toBeVisible();
+  await expect(
+    rail(page).getByRole("button", { name: /next lesson: why is it in tune/i }),
+  ).toBeVisible();
+  await rail(page)
+    .getByRole("button", { name: /stay and play/i })
+    .click();
+  await expect(rail(page)).toHaveCount(0);
+
+  // The menu marks it finished.
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  await expect(page.getByRole("menuitem", { name: /what is chaos/i })).toContainText(/finished|✓/i);
+  await play(page).click(); // stop the sound
+});
+
+test("a lesson opens from the toolbar", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  await page.getByRole("menuitem", { name: /why is it in tune/i }).click();
+  await expect(rail(page)).toBeVisible();
+  await expect(rail(page)).toHaveAccessibleName(/why is it in tune/i);
+  await expect(step(page)).toHaveText("Step 1 of 7");
+  await expect.poll(() => boxCount(page)).toBe(2);
+});
+
+test("leave a lesson, resume it, and bring back the patch from before", async ({ page }) => {
+  await openApp(page);
+  const before = await boxCount(page);
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  await page.getByRole("menuitem", { name: /what is chaos/i }).click();
+  await expect(step(page)).toHaveText("Step 1 of 8");
+  await expect.poll(() => boxCount(page)).toBe(6);
+  await forward(page).click();
+  await forward(page).click(); // Skip "Press Play"
+  await expect(step(page)).toHaveText("Step 3 of 8");
+
+  await rail(page)
+    .getByRole("button", { name: /^leave/i })
+    .click();
+  await expect(rail(page)).toHaveCount(0);
+
+  // The menu offers to continue where we were.
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  const item = page.getByRole("menuitem", { name: /what is chaos/i });
+  await expect(item).toContainText(/continue at step 3/i);
+  await item.click();
+  await expect(step(page)).toHaveText("Step 3 of 8");
+  await rail(page)
+    .getByRole("button", { name: /^leave/i })
+    .click();
+
+  // The patch from before the lesson comes back.
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  await page.getByRole("menuitem", { name: /bring back the patch/i }).click();
+  await expect.poll(() => boxCount(page)).toBe(before);
+});

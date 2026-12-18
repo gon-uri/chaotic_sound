@@ -15,6 +15,8 @@ import type { Place } from "./player.ts";
 import { inProgress, loadProgress, type ProgressMap, saveProgress } from "./progress.ts";
 
 const STASH_KEY = "chaotic-sound:lesson-stash";
+/** The patch as a lesson left it (JSON), to tell a lesson's patch from the learner's own. */
+const LEFT_KEY = "chaotic-sound:lesson-left";
 
 export interface LessonState {
   /** The open lesson's id, or null. */
@@ -44,12 +46,29 @@ function readStash(): PatchDocument | null {
   }
 }
 
-function writeStash(doc: PatchDocument | null): void {
+function write(key: string, text: string | null): void {
   try {
-    if (doc === null) globalThis.localStorage?.removeItem(STASH_KEY);
-    else globalThis.localStorage?.setItem(STASH_KEY, JSON.stringify(doc));
+    if (text === null) globalThis.localStorage?.removeItem(key);
+    else globalThis.localStorage?.setItem(key, text);
   } catch {
     // a convenience only
+  }
+}
+
+function writeStash(doc: PatchDocument | null): void {
+  write(STASH_KEY, doc === null ? null : JSON.stringify(doc));
+}
+
+/**
+ * Is the current patch still the one a lesson left behind (untouched since)? Then opening
+ * a lesson must not stash it: the stash keeps the learner's own patch.
+ */
+function isLessonLeftover(doc: PatchDocument | null): boolean {
+  try {
+    const left = globalThis.localStorage?.getItem(LEFT_KEY);
+    return left != null && left === JSON.stringify(doc);
+  } catch {
+    return false;
   }
 }
 
@@ -63,8 +82,9 @@ export const useLessonStore = create<LessonState>((set, get) => ({
   open: (id, from = "saved") => {
     if (lessonMeta(id) === undefined) return;
     const { active, progress } = get();
-    // Keep the learner's own patch aside, unless we come from another lesson.
-    if (active === null) {
+    // Keep the learner's own patch aside, unless we come from another lesson or the patch
+    // is still the one a lesson left.
+    if (active === null && !isLessonLeftover(usePatchStore.getState().doc)) {
       writeStash(usePatchStore.getState().doc);
       set({ stashed: true });
     }
@@ -79,7 +99,10 @@ export const useLessonStore = create<LessonState>((set, get) => ({
     });
   },
 
-  leave: () => set({ active: null, entry: null }),
+  leave: () => {
+    if (get().active !== null) write(LEFT_KEY, JSON.stringify(usePatchStore.getState().doc));
+    set({ active: null, entry: null });
+  },
 
   setPlace: (place, finished) => {
     const { active, progress } = get();
@@ -104,6 +127,7 @@ export const useLessonStore = create<LessonState>((set, get) => ({
     const doc = readStash();
     if (doc !== null) usePatchStore.getState().load(doc);
     writeStash(null);
+    write(LEFT_KEY, null);
     set({ stashed: false, active: null, entry: null });
   },
 }));
