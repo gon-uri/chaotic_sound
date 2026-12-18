@@ -22,7 +22,7 @@ The initial load was 293.0 kB of JavaScript (gzip) against a 300 kB budget.
 
 ### Layout: one canvas, a compact mode
 
-1. **Compact mode** is a media query: a window at most 800 px wide, or a touch screen
+1. **Compact mode** is a media query: a window at most 900 px wide, or a touch screen
    (`pointer: coarse`) at most 1024 px wide. The numbers live in `apps/web/src/touch/layout.ts`
    and a test checks that `styles/touch.css` uses the same query.
 2. In compact mode the **toolbar folds**: the mark, Record and the time stay; a **Tools**
@@ -37,7 +37,7 @@ The initial load was 293.0 kB of JavaScript (gzip) against a 300 kB budget.
    sits at the top (the phone keyboard covers the bottom); **dialogs are full screen**.
    Safe-area insets (`env(safe-area-inset-*)`, `viewport-fit=cover`) keep controls out of
    notches and the home bar. The page never scrolls sideways (`body { overflow: hidden }`).
-5. **Desktop windows from 801 to 1400 px**: the toolbar ran past the right edge (Help and
+5. **Desktop windows from 901 to 1500 px**: the toolbar ran past the right edge (Help and
    About out of reach) since Share and Stage were added. The words of Share, Stage and
    Atlas give way under 1400 px (their icons and names stay), the word "Record" under
    1280 px and the wordmark under 1100 px. An end-to-end test checks the toolbar's width

@@ -72,6 +72,7 @@ export function TouchDock(): ReactNode {
         className={`dock-button dock-play${playing ? " playing" : ""}`}
         aria-pressed={playing}
         aria-label={playing ? t.stop : t.play}
+        data-lesson="play"
         onClick={togglePlay}
       >
         <span aria-hidden="true">{playing ? "■" : "▶"}</span>

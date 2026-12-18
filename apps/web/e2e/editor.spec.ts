@@ -113,7 +113,10 @@ test("the main journey through the editor", async ({ page }) => {
 
 test("the toolbar fits every window width, from a phone to a wide desktop", async ({ page }) => {
   await openApp(page);
-  for (const width of [1440, 1366, 1280, 1200, 1100, 1024, 900, 801, 800, 600, 390]) {
+  for (const width of [
+    1600, 1501, 1500, 1440, 1366, 1361, 1360, 1300, 1280, 1241, 1240, 1200, 1121, 1120, 1100, 1024,
+    900, 801, 800, 600, 390,
+  ]) {
     await page.setViewportSize({ width, height: 800 });
     const sizes = await page.evaluate(() => ({
       toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,

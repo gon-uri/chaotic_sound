@@ -14,8 +14,12 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
-/** Budgets in kB (1000 bytes) after gzip. Measured at batch 2: JS 270, CSS 10.5. */
-const BUDGET_KB = { js: 300, css: 14 };
+/**
+ * Budgets in kB (1000 bytes) after gzip. Measured at batch 2: JS 270, CSS 10.5. Batch 3
+ * raised the CSS budget from 14 to 16: the touch layout and the accessibility rules added
+ * 3 kB that every visitor needs (they are media queries, not a feature to load later).
+ */
+const BUDGET_KB = { js: 300, css: 16 };
 
 const dist = new URL("../dist/", import.meta.url);
 const html = readFileSync(new URL("index.html", dist), "utf8");

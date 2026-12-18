@@ -1,24 +1,5 @@
-/* The Stage (ADR 0024). Colours and fonts only through the tokens of theme.css. */
-
-.stage {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--screen-bg);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  overflow: hidden;
-  outline: none;
-}
-
-.stage-loading {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  letter-spacing: var(--label-tracking);
-  text-transform: uppercase;
-}
+/* The Stage (ADR 0024). Colours and fonts only through the tokens of theme.css.
+   Loaded with the view (Stage.tsx); the frame and the toolbar button are in stage-slot.css. */
 
 .stage-canvas {
   position: absolute !important;
@@ -163,15 +144,5 @@
 @media (prefers-reduced-motion: reduce) {
   .stage-hud {
     transition: none;
-  }
-}
-
-/* The toolbar button that opens the Stage. */
-.stage-button .stage-button-label {
-  font-size: inherit;
-}
-@media (max-width: 900px) {
-  .stage-button-label {
-    display: none;
   }
 }

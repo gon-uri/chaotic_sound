@@ -8,7 +8,7 @@ import type { Target } from "./format.ts";
 /** The element a target names, or null when it is not on the page. */
 export function findTarget(t: Target): HTMLElement | null {
   // CSS.escape quotes any odd characters of an id for use inside a selector.
-  if ("ui" in t) return document.querySelector<HTMLElement>(`[data-lesson="${CSS.escape(t.ui)}"]`);
+  if ("ui" in t) return visibleLessonElement(t.ui);
   const box = boxElement(t.box);
   if (box === null) return null;
   if (t.row !== undefined) {
@@ -16,6 +16,17 @@ export function findTarget(t: Target): HTMLElement | null {
   }
   if (t.css !== undefined) return box.querySelector<HTMLElement>(t.css) ?? box;
   return box;
+}
+
+/**
+ * The element marked `data-lesson="<name>"` that is on screen. There can be two: on narrow
+ * screens the toolbar's Play is hidden and the dock at the bottom has its own (ADR 0028).
+ * A hidden element has no boxes to draw (`getClientRects()` is empty).
+ */
+function visibleLessonElement(name: string): HTMLElement | null {
+  const all = document.querySelectorAll<HTMLElement>(`[data-lesson="${CSS.escape(name)}"]`);
+  for (const el of all) if (el.getClientRects().length > 0) return el;
+  return all[0] ?? null;
 }
 
 /** A box on the canvas (React Flow puts `data-id` on each node's element). */

@@ -26,6 +26,7 @@ import { typingIn } from "./StageSlot.tsx";
 import { useStageStore } from "./stageStore.ts";
 import { ts } from "./strings.ts";
 import { stageVoices, voiceLabel } from "./voices.ts";
+import "./stage.css";
 
 /** The pointer and the display hide after this long without movement (ms). */
 const IDLE_MS = 3000;

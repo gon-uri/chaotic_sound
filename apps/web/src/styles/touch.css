@@ -6,7 +6,7 @@
  * the rules inside `@media (...) { }` apply only while the answer is yes.
  *
  * - `(pointer: coarse)`: the main pointer is a finger. Hit areas grow to 44 px or more.
- * - the *compact* query: a window at most 800 px wide, or a touch screen at most 1024 px
+ * - the *compact* query: a window at most 900 px wide, or a touch screen at most 1024 px
  *   wide (a tablet, a phone in landscape). The same numbers are in touch/layout.ts, and
  *   test/touch.test.ts checks that they agree.
  *
@@ -73,9 +73,10 @@ body {
   color: var(--muted);
 }
 
-/* A desktop window under 1400 px: the toolbar ran past the right edge (Help and About out
-   of reach). The words of Share, Stage and Atlas give way; their icons and names stay. */
-@media (max-width: 1400px) {
+/* A desktop window under 1500 px: the toolbar ran past the right edge (Help and About out
+   of reach). The words of Share, Stage and Atlas give way; their icons and names stay. The
+   word "Lessons" stays longer (lessons-menu.css): it is the door for a newcomer. */
+@media (max-width: 1500px) {
   .toolbar .sh-label,
   .toolbar .stage-button .stage-button-label,
   .toolbar .atlas-label {
@@ -140,7 +141,7 @@ body {
 
 /* ---- Compact screens: phones and hand-held tablets ----------------------------------- */
 
-@media (max-width: 800px), (pointer: coarse) and (max-width: 1024px) {
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
   /* No text under 12 px. The size tokens are raised for the whole page. */
   :root {
     --text-xs: 12px;

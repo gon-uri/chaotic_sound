@@ -79,7 +79,7 @@ describe("break points", () => {
     expect(isCompact(844, true)).toBe(true); // phone, landscape
     expect(isCompact(820, true)).toBe(true); // tablet, portrait
     expect(isCompact(1280, false)).toBe(false);
-    expect(isCompact(900, false)).toBe(false); // a narrow desktop window keeps its tools
+    expect(isCompact(1000, false)).toBe(false); // a narrow desktop window keeps its tools
     expect(isCompact(COMPACT_MAX_WIDTH, false)).toBe(true);
     expect(isCompact(COMPACT_TOUCH_MAX_WIDTH + 1, true)).toBe(false);
   });

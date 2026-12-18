@@ -14,7 +14,7 @@ import { anyOverlayOpen } from "../store/overlays.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { useStageStore } from "./stageStore.ts";
 import { ts } from "./strings.ts";
-import "./stage.css";
+import "./stage-slot.css";
 
 const Stage = lazy(() => import("./Stage.tsx").then((m) => ({ default: m.Stage })));
 

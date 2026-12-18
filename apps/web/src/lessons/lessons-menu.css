@@ -98,7 +98,7 @@
   color: var(--control);
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1360px) {
   .lesson-button-label {
     display: none;
   }

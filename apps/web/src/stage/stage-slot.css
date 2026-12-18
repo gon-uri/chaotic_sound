@@ -1,0 +1,32 @@
+/* The part of the Stage's styles that the first load needs: the frame shown while the view
+   loads, and the toolbar button. The rest is stage.css, loaded with the view. */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--screen-bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  outline: none;
+}
+
+.stage-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+/* The toolbar button that opens the Stage. */
+.stage-button .stage-button-label {
+  font-size: inherit;
+}
+@media (max-width: 900px) {
+  .stage-button-label {
+    display: none;
+  }
+}
