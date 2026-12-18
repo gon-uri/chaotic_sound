@@ -873,3 +873,18 @@
     min-height: 280px;
   }
 }
+
+/* The route to chaos (ADR 0040): the diagram in place of the scrubber, or the offer of it. */
+.lx-route .route {
+  margin-top: var(--space-2);
+}
+.lx-route-offer {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.lx-route-offer p {
+  margin: 0;
+}

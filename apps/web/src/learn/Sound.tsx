@@ -132,7 +132,10 @@ export function Sound({
   noteName,
   pitchLock,
   tonality,
+  range = "chaos",
 }: {
+  /** The box's range (ADR 0033): the worker integrates the route's parameter. */
+  range?: "chaos" | "route";
   system: string;
   entry: CatalogEntry;
   u: number;
@@ -165,13 +168,14 @@ export function Sound({
         entry: catalogDocument.systems[system]!,
         u,
         observable,
+        range,
       });
     }, 60);
     return () => {
       clearTimeout(timer);
       worker.removeEventListener("message", onMessage);
     };
-  }, [worker, system, u, observable]);
+  }, [worker, system, u, observable, range]);
 
   // The box plays its note with time scale k = P_used · f0 (spec §4.2): P(u) with pitch
   // lock, the default's period without. The spectral peak at 1/P(u) then sounds at k / P(u).

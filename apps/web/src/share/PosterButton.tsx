@@ -4,6 +4,7 @@
  * Nothing downloads until the visitor presses "Save PNG".
  */
 
+import type { RangeName } from "@chaotic-sound/engine";
 import "./share.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { factsFor } from "../learn/facts.ts";
@@ -55,8 +56,8 @@ interface Made {
   orientation: Orientation;
 }
 
-export function PosterButton(props: { system: string; u: number }): ReactNode {
-  const { system, u } = props;
+export function PosterButton(props: { system: string; u: number; range?: RangeName }): ReactNode {
+  const { system, u, range = "chaos" } = props;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<Orientation | null>(null);
   const [made, setMade] = useState<Made | null>(null);
@@ -67,7 +68,7 @@ export function PosterButton(props: { system: string; u: number }): ReactNode {
   // A new system or knob value makes the old picture stale. The object URL (a page-local
   // address for the PNG in memory) is released when it is no longer shown.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the subject changes
-  useEffect(() => setMade(null), [system, u]);
+  useEffect(() => setMade(null), [system, u, range]);
   useEffect(() => () => (made ? URL.revokeObjectURL(made.url) : undefined), [made]);
 
   const make = async (orientation: Orientation): Promise<void> => {
@@ -77,8 +78,8 @@ export function PosterButton(props: { system: string; u: number }): ReactNode {
       const look = readLook();
       await loadFonts(look);
       await loadSystem(system); // its tables (ADR 0032): usually here already
-      const entry = catalog.get(system);
-      const orbit = posterOrbit(catalog, system, u);
+      const entry = catalog.get(system).forRange(range);
+      const orbit = posterOrbit(catalog, system, u, range);
       const content = posterContent(catalogDocument, system, entry.paramValue(u), factsFor(system));
       const canvas = document.createElement("canvas");
       await drawPoster(canvas, posterLayout(orientation), orbit, content, look);

@@ -43,6 +43,7 @@ export const route: Shape<RouteStrings> = {
   exhibitIntro:
     "Tocado en su ruta, la perilla lleva este sistema de una vuelta, por duplicaciones de período, hasta el caos, con la nota fija.",
   exhibitTry: "Tocar esta voz en la ruta",
+  exhibitShow: "Ver la ruta",
   exhibitBack: "Volver a su recorrido caótico",
   exhibitUnbound:
     "Arrastra por el diagrama para ver los tramos. Añade el sistema al patch para oírlos.",

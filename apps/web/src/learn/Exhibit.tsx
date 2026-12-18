@@ -6,7 +6,7 @@
  * and the hero shows the box's live trail. Unbound (opened from the Atlas): the knob is local.
  */
 
-import { defaultParam, getSystem, noteToHz, SYSTEMS } from "@chaotic-sound/engine";
+import { defaultParam, getSystem, noteToHz, type RangeName, SYSTEMS } from "@chaotic-sound/engine";
 import {
   type ReactNode,
   useCallback,
@@ -17,6 +17,8 @@ import {
   useState,
 } from "react";
 import { getProbe, onProbeFrame } from "../audio/probes.ts";
+import { RouteDiagram } from "../route/RouteDiagram.tsx";
+import { rt } from "../route/strings.ts";
 import { PosterButton } from "../share/PosterButton.tsx";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -81,7 +83,7 @@ export function Exhibit({
   onClose: () => void;
   closeRef: React.RefObject<HTMLButtonElement | null>;
 }): ReactNode {
-  const entry = catalog.get(system);
+  const full = catalog.get(system);
   const def = getSystem(system);
   const block = usePatchStore((s) =>
     blockId ? s.doc.blocks.find((b) => b.id === blockId) : undefined,
@@ -93,6 +95,17 @@ export function Exhibit({
   const bound = !!block && !!blockId;
   const params = block?.params ?? {};
 
+  // The range (ADR 0033, 0040): a bound exhibit shows the box's; an unbound one has its own
+  // switch. Every picture and number below reads `entry`, the view of that range.
+  const [localRange, setLocalRange] = useState<RangeName>("chaos");
+  const range: RangeName = !full.hasRoute
+    ? "chaos"
+    : bound
+      ? params.range === "route"
+        ? "route"
+        : "chaos"
+      : localRange;
+  const entry = full.forRange(range);
   const [localU, setLocalU] = useState(entry.uDefault);
   const u = bound ? ((params.param as number | undefined) ?? entry.uDefault) : localU;
   const observable = heardVariable(entry, params.observable);
@@ -173,7 +186,24 @@ export function Exhibit({
   // The hero's orbit follows the knob. `useDeferredValue` lets React keep the slider smooth
   // and recompute the orbit when it has time.
   const shapeU = useDeferredValue(u);
-  const shape = useMemo(() => heroShape(system, shapeU), [system, shapeU]);
+  const shape = useMemo(
+    () => heroShape(system, shapeU, 16_000, 48, range),
+    [system, shapeU, range],
+  );
+  // Switching the range resets the knob to that range's default, as on the box.
+  const setRange = (v: RangeName): void => {
+    cancelSweep();
+    if (bound) {
+      usePatchStore.getState().edit({
+        op: "setParams",
+        id: blockId,
+        params: { range: v === "chaos" ? null : v, param: null },
+      });
+    } else {
+      setLocalRange(v);
+      setLocalU(full.forRange(v).uDefault);
+    }
+  };
   const stage = useRef<Stage>({
     tracer: 0,
     twins: null,
@@ -250,7 +280,7 @@ export function Exhibit({
               + {ls.addToPatch}
             </button>
           )}
-          <PosterButton system={system} u={u} />
+          <PosterButton system={system} u={u} range={range} />
           {atlasOpen ? (
             <button
               type="button"
@@ -305,19 +335,61 @@ export function Exhibit({
         </div>
 
         <div className="lx-scrub-area">
-          <Scrubber
-            system={system}
-            entry={entry}
-            u={u}
-            setU={setU}
-            observable={observable}
-            blockId={bound ? blockId : null}
-            cableDriven={cableDriven}
-            worker={worker}
-            tokens={tokens}
-            referenceLabel={facts?.referenceLabel ?? "reference"}
-          />
-          {!bound && <p className="lx-small lx-muted">{ls.notBound}</p>}
+          {range === "route" ? (
+            // On the route the bifurcation diagram is the scrubber: the same kind of picture,
+            // with the stretches named (route/RouteDiagram.tsx).
+            <section className="lx-panel lx-route" aria-labelledby="lx-route-title">
+              <div className="lx-panel-head">
+                <h2 id="lx-route-title" className="lx-label">
+                  {rt.exhibitTitle}
+                </h2>
+                <button type="button" className="lx-button" onClick={() => setRange("chaos")}>
+                  {rt.exhibitBack}
+                </button>
+              </div>
+              <RouteDiagram
+                system={system}
+                u={u}
+                blockId={bound ? blockId : null}
+                onChange={setU}
+                driven={cableDriven}
+                height={180}
+                wide
+                f0={f0}
+                ladder
+              />
+              <p className="lx-small lx-muted">
+                {rt.exhibitStrip}. {!bound && rt.exhibitUnbound}
+              </p>
+            </section>
+          ) : (
+            <>
+              <Scrubber
+                system={system}
+                entry={entry}
+                u={u}
+                setU={setU}
+                observable={observable}
+                blockId={bound ? blockId : null}
+                cableDriven={cableDriven}
+                worker={worker}
+                tokens={tokens}
+                referenceLabel={facts?.referenceLabel ?? "reference"}
+              />
+              {!bound && <p className="lx-small lx-muted">{ls.notBound}</p>}
+              {full.hasRoute && (
+                <section className="lx-panel lx-route-offer" aria-labelledby="lx-route-title">
+                  <h2 id="lx-route-title" className="lx-label">
+                    {rt.exhibitTitle}
+                  </h2>
+                  <p className="lx-small">{rt.exhibitIntro}</p>
+                  <button type="button" className="lx-button" onClick={() => setRange("route")}>
+                    {bound ? rt.exhibitTry : rt.exhibitShow}
+                  </button>
+                </section>
+              )}
+            </>
+          )}
         </div>
 
         <div className="lx-sound-area">
@@ -332,6 +404,7 @@ export function Exhibit({
             noteName={cents ? `${note} ${cents > 0 ? "+" : ""}${cents} ¢` : note}
             pitchLock={pitchLock}
             tonality={tonality}
+            range={range}
           />
         </div>
 

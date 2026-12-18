@@ -54,6 +54,7 @@ const en = {
   exhibitIntro:
     "Played on its route, the knob carries this system from one loop through period doubling into chaos, with the note held.",
   exhibitTry: "Play this voice on the route",
+  exhibitShow: "Show the route",
   exhibitBack: "Back to its chaotic range",
   exhibitUnbound:
     "Drag along the diagram to see the stretches. Add the system to the patch to hear them.",
