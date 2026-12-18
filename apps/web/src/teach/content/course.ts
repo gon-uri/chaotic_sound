@@ -32,7 +32,7 @@ export interface Course {
 export const course = {
   title: "The course",
   intro:
-    "Seven short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
+    "Eight short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
   pathTitle: "The path",
   cuts: [
     {
@@ -53,7 +53,7 @@ export const course = {
       ],
     },
     {
-      title: "Four classes",
+      title: "Five classes",
       note: "The whole path, two lessons per class and the last one with time to play, and time to discuss.",
       classes: [
         {
@@ -94,6 +94,21 @@ export const course = {
             },
           ],
         },
+        // ADR 0041.
+        {
+          title: "Class 5: clocks that agree",
+          parts: [
+            { lesson: "huygens-clocks" },
+            {
+              minutes: 12,
+              what: "In pairs: the preset Tug of War. Turn low's Coupling by hand and plot the common pitch against it.",
+            },
+            {
+              minutes: 8,
+              what: "Discussion: where else do things fall into step? (Fireflies, applause, metronomes on a shared board.)",
+            },
+          ],
+        },
       ],
     },
   ],
@@ -107,6 +122,7 @@ export const course = {
         "Falling into step: two players who listen to each other, and the pull it takes (lesson 5).",
         "The limits of the ear: two melodies that sound alike yet are made very differently (lesson 6).",
         "A held note with tones appearing an octave, two octaves, and an octave and a fifth below it (lesson 7).",
+        "Beating as the sign of two close pitches, and how it stops when two players listen to each other (lesson 8).",
       ],
     },
     {
@@ -119,6 +135,7 @@ export const course = {
         "Synchronization: a threshold, and a symmetry that blocks it (lesson 5).",
         "Determinism against randomness: predictable one step ahead, unpredictable far ahead (lesson 6).",
         "Bifurcation diagrams and the period-doubling road into chaos, with order returning in windows (lesson 7).",
+        "Mutual synchronization: Arnold tongues, a common frequency weighted by the pulls, and amplitude death (lesson 8).",
       ],
     },
   ],

@@ -377,6 +377,82 @@ async function roadFigure(): Promise<Figure> {
 }
 
 // ---------------------------------------------------------------------------------------
+// Huygens' clocks (ADR 0041): two pitches meet, and the one pulled less keeps its own.
+
+/** The story of the lesson in time: [from (s), left's Coupling, right's Coupling]. */
+export const CLOCK_STORY: readonly (readonly [number, number, number])[] = [
+  [0, 0, 0],
+  [2, 0.15, 0],
+  [5, 0.15, 0.15],
+  [8, 0.02, 0.15],
+];
+
+/**
+ * The loop rates of the two clocks (cents above A3), 30 times a second, as the lesson's story
+ * plays them: apart, left gives way, they meet, right gives way.
+ */
+export async function clockPitches(
+  seconds = 11,
+  fs = 48_000,
+): Promise<{ left: [number, number][]; right: [number, number][] }> {
+  const patch = lessonPatch("huygens-clocks");
+  const frames = 128;
+  const engine = new Engine({ maxFrames: frames });
+  engine.load(patch, catalog, fs);
+  engine.setProbing(true);
+  const buf = new Float64Array(engine.probeLayout().length);
+  const l = new Float64Array(frames);
+  const r = new Float64Array(frames);
+  const perFrame = Math.round(fs / 30 / frames);
+  const out = { left: [] as [number, number][], right: [] as [number, number][] };
+  let k = 0;
+  let stage = -1;
+  for (let n = 0; n < seconds * fs; n += frames) {
+    const t = n / fs;
+    const next = CLOCK_STORY.findLastIndex(([from]) => t >= from);
+    if (next !== stage) {
+      stage = next;
+      engine.setParam("left", "coupling", CLOCK_STORY[next]![1]);
+      engine.setParam("right", "coupling", CLOCK_STORY[next]![2]);
+    }
+    engine.process(frames, l, r);
+    if (++k % perFrame !== 0) continue;
+    engine.readProbes(buf);
+    const d = decodeProbeFrame(engine.probeLayout(), buf);
+    const time = (n + frames) / fs;
+    for (const id of ["left", "right"] as const) {
+      const hz = d.get(id)?.values.loop_hz;
+      if (hz !== undefined && Number.isFinite(hz)) out[id].push([time, 1200 * Math.log2(hz / 220)]);
+    }
+    if (k % (perFrame * 30) === 0) await breathe();
+  }
+  return out;
+}
+
+async function clocksFigure(): Promise<Figure> {
+  const p = await clockPitches();
+  return {
+    lesson: "huygens-clocks",
+    panels: [
+      {
+        x: { min: 0, max: 11, ticks: [0, 2, 4, 6, 8, 10], unit: "plain" },
+        y: { min: -3, max: 18, ticks: [0, 5, 10, 15], unit: "plain" },
+        lines: [
+          { points: p.left, label: 0 },
+          { points: p.right, dashed: true, label: 1 },
+        ],
+        dots: [],
+        marks: [
+          { at: 2, along: "x", label: 2 },
+          { at: 5, along: "x", label: 3 },
+          { at: 8, along: "x", label: 4 },
+        ],
+      },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------------------------------
 
 const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   "what-is-chaos": twinsFigure,
@@ -386,6 +462,8 @@ const MAKERS: Readonly<Record<string, () => Figure | Promise<Figure>>> = {
   "two-become-one": lockFigure,
   "chaos-or-noise": noiseFigure,
   "road-to-chaos": roadFigure,
+  // ADR 0041.
+  "huygens-clocks": clocksFigure,
 };
 
 /** The lessons that have a picture (test/teach.test.ts: every lesson must). */

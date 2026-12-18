@@ -6,6 +6,7 @@
 import { strings } from "../strings.es.ts";
 import { plan as chaosOrNoise } from "./chaosOrNoise.es.ts";
 import { course } from "./course.es.ts";
+import { plan as huygensClocks } from "./huygensClocks.es.ts";
 import { plan as inTune } from "./inTune.es.ts";
 import { plan as order } from "./order.es.ts";
 import { plan as roadToChaos } from "./roadToChaos.es.ts";
@@ -22,6 +23,8 @@ export const plans = {
   "two-become-one": twoBecomeOne,
   "chaos-or-noise": chaosOrNoise,
   "road-to-chaos": roadToChaos,
+  // ADR 0041.
+  "huygens-clocks": huygensClocks,
 };
 
 export { course, strings };

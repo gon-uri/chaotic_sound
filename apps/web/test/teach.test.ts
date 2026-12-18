@@ -17,6 +17,7 @@ import { TEACH_LIMITS as L, mergeWords, type TeachPlan } from "../src/teach/form
 import {
   computeFigure,
   figureSvg,
+  clockPitches,
   lockError,
   PICTURED,
   pairs,
@@ -246,6 +247,27 @@ describe("the pictures", () => {
     expect(Math.min(...between(0.5, 2))).toBeGreaterThan(0.1); // free
     expect(Math.max(...between(3, 5))).toBeLessThan(LOCK_ON); // locked a second after
     expect(Math.max(...between(6.5, 9))).toBeGreaterThan(0.1); // apart again
+  });
+
+  test("Huygens' clocks: apart, then left moves to right, they meet between, right moves to left", {
+    timeout: 30_000,
+  }, async () => {
+    const p = await clockPitches();
+    const mean = (xs: [number, number][], a: number, b: number) => {
+      const v = xs.filter(([t]) => t > a && t < b).map(([, c]) => c);
+      return v.reduce((x, y) => x + y, 0) / v.length;
+    };
+    // Free: about 15 cents apart.
+    expect(mean(p.right, 1, 2) - mean(p.left, 1, 2)).toBeGreaterThan(12);
+    // Left pulled: left at right's pitch.
+    expect(Math.abs(mean(p.left, 4, 5) - mean(p.right, 4, 5))).toBeLessThan(1);
+    expect(mean(p.left, 4, 5)).toBeGreaterThan(13);
+    // Both pulling: together, in between.
+    expect(Math.abs(mean(p.left, 7, 8) - mean(p.right, 7, 8))).toBeLessThan(1);
+    expect(mean(p.left, 7, 8)).toBeGreaterThan(2);
+    expect(mean(p.left, 7, 8)).toBeLessThan(13);
+    // Right pulled: both at left's note.
+    expect(Math.abs(mean(p.right, 10, 11))).toBeLessThan(2);
   });
 
   test("return-map pairs", () => {

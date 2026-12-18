@@ -98,7 +98,7 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Drive (input) | Guía | |
 | Variable | Variable | |
 | leader / follower | líder / seguidor | |
-| lock, locked | enganche, enganchado | the lamp says ENGANCHE |
+| lock, locked | enganche, enganchado | the lamp says COPIA (copying) since ADR 0041 |
 | pull | tirón | "20/vuelta" on the face |
 | synchronization of chaos | sincronización del caos | |
 
@@ -219,6 +219,16 @@ Chosen while translating the pages:
 | attractor-merging crisis | crisis de fusión de atractores | |
 | horseshoe | herradura | |
 | For a musician: | Para quien hace música: | not gendered |
+| in step (a face's state, ADR 0041) | a compás | "llevar el compás"; the plan's verb "acompasarse" |
+| copying (the lamp, ADR 0041) | COPIA (copia) | |
+| free (not in step) | libre | |
+| silent (amplitude death) | en silencio | |
+| amplitude death | muerte de amplitud | |
+| Arnold tongue | lengua de Arnold | |
+| partner (the other voice of a loop) | pareja | |
+| beating | batido | |
+| give way | ceder | "¿Quién cede?" |
+| tug of war | tira y afloja | |
 | the app | la aplicación | |
 | the default | el valor por defecto | |
 
