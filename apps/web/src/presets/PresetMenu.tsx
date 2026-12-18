@@ -1,31 +1,51 @@
 /**
  * The part of the File menu that loads a ready-made patch. A slot: Toolbar.tsx renders
- * `<PresetMenuItems close={close} />` inside the File menu. For now it lists the example
- * patches by file name; batch 2 turns it into a named preset gallery (improvement 1.5).
+ * `<PresetMenuItems close={close} />` inside the File menu. It offers the gallery, the
+ * featured presets directly, and the welcome again.
  */
 
 import type { ReactNode } from "react";
-import { EXAMPLES } from "../examples.ts";
-import { usePatchStore } from "../store/patchStore.ts";
-import { t } from "../strings.ts";
 import { MenuItem } from "../ui/Menu.tsx";
+import { useWelcomeStore } from "../welcome/welcomeStore.ts";
+import { loadPreset } from "./actions.ts";
+import { featured } from "./catalog.ts";
+import { useGalleryStore } from "./galleryStore.ts";
+import { ps } from "./strings.ts";
 
 export function PresetMenuItems(props: { close: () => void }): ReactNode {
   return (
     <>
-      <div className="menu-heading">{t.examples}</div>
-      {EXAMPLES.map((ex) => (
+      <div className="menu-heading">{ps.presets}</div>
+      <MenuItem
+        title={ps.browseTitle}
+        onSelect={() => {
+          props.close();
+          useGalleryStore.getState().setOpen(true);
+        }}
+      >
+        {ps.browse}
+      </MenuItem>
+      {featured().map((p) => (
         <MenuItem
-          key={ex.name}
+          key={p.id}
           className="example-item"
+          title={p.description}
           onSelect={() => {
-            usePatchStore.getState().load(structuredClone(ex.patch));
+            loadPreset(p, false);
             props.close();
           }}
         >
-          {ex.name.replace(/_/g, " ")}
+          {p.title}
         </MenuItem>
       ))}
+      <MenuItem
+        onSelect={() => {
+          props.close();
+          useWelcomeStore.getState().show();
+        }}
+      >
+        {ps.welcome}
+      </MenuItem>
     </>
   );
 }

@@ -1,0 +1,264 @@
+/*
+ * The preset gallery. Design tokens only (theme.css); every class starts with `pg-`.
+ * The welcome reuses the card's screen (`pg-screen`) and the chips.
+ */
+
+.pg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font-family: var(--font-text);
+}
+.pg-page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-8);
+}
+.pg-overlay :focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pg-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.pg-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pg-lead {
+  margin: var(--space-2) 0 0;
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pg-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.pg-close:hover {
+  border-color: var(--ink);
+}
+
+/* The tag filter: chips that stay pressed. */
+.pg-filter {
+  border: none;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 var(--space-4);
+}
+.pg-filter-label,
+.pg-count {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pg-filter-label {
+  float: left; /* a legend inside a flex fieldset: float puts it in the row */
+  padding: 0;
+  margin-right: var(--space-1);
+}
+.pg-count {
+  margin-left: auto;
+}
+.pg-chip {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.pg-chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.pg-chip[aria-pressed="true"] {
+  border-color: var(--audio);
+  color: var(--ink);
+  background: var(--audio-soft);
+}
+
+/* Cards */
+.pg-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--space-4);
+}
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition:
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.pg-card:hover,
+.pg-card:focus-within {
+  border-color: var(--line-strong);
+}
+.pg-card:hover {
+  transform: translateY(-2px);
+}
+.pg-load {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) 0;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.pg-screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: var(--space-2);
+  background: var(--screen-bg);
+  background-image:
+    linear-gradient(var(--screen-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--screen-grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.pg-load:hover .pg-screen {
+  border-color: var(--audio);
+}
+.pg-title {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.pg-meta {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--audio);
+}
+.pg-body {
+  padding: var(--space-2) var(--space-3) 0;
+  flex: 1;
+}
+.pg-desc {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+.pg-try {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pg-try-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--control);
+}
+.pg-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.pg-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+}
+.pg-tag {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.pg-play {
+  flex: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+.pg-play:hover {
+  filter: brightness(1.1);
+}
+
+@media (max-width: 640px) {
+  .pg-page {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+  .pg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-card:hover {
+    transform: none;
+  }
+}
+
+/* The card clips its corners, so the load button's focus ring is drawn inside it. */
+.pg-overlay .pg-load:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--control);
+}

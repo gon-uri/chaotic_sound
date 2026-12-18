@@ -15,17 +15,23 @@ export interface View {
   angle: number;
   /** Radians: 0 looks from the side, π/2 straight down. */
   tilt: number;
+  /**
+   * Scale each axis by its own range, like an oscilloscope's X and Y gains, instead of one
+   * scale for all. For Chua, whose double scroll is thin in one variable and wide in another.
+   */
+  perAxis?: boolean;
 }
 
 /**
  * The view of each system as it is usually printed: Lorenz's butterfly in the (x, z) plane,
- * Rössler's band seen from above with its fold rising, Duffing's phase portrait (x, y).
+ * Rössler's band seen from above with its fold rising, Chua's double scroll in the (x, y) plane
+ * on an oscilloscope, Rikitake's two eyes in (x, z), Duffing's phase portrait (x, y).
  */
 export const CLASSIC_VIEW: Readonly<Record<string, View>> = {
   lorenz: { angle: 0, tilt: 0 },
   rossler: { angle: 0.5, tilt: 1.05 },
-  chua: { angle: 0.35, tilt: 0.25 },
-  rikitake: { angle: 0.6, tilt: 0.3 },
+  chua: { angle: 0, tilt: Math.PI / 2, perAxis: true },
+  rikitake: { angle: 0, tilt: 0.15 },
   duffing: { angle: 0, tilt: 0 },
 };
 
@@ -91,13 +97,14 @@ export function flatOrbit(
     }
   }
   const mid = lo.map((l, k) => (l + hi[k]!) / 2);
-  const half = Math.max(...lo.map((l, k) => (hi[k]! - l) / 2)) || 1;
+  const widest = Math.max(...lo.map((l, k) => (hi[k]! - l) / 2)) || 1;
+  const halves = lo.map((l, k) => (view.perAxis ? (hi[k]! - l) / 2 || 1 : widest));
   // Second pass: turn, tip, flatten.
   const xy = new Float32Array(orbit.count * 2);
   for (let n = 0; n < orbit.count; n++) {
-    const x = (read(n, ia) - mid[0]!) / half;
-    const y = (read(n, iu) - mid[1]!) / half;
-    const z = (read(n, id) - mid[2]!) / half;
+    const x = (read(n, ia) - mid[0]!) / halves[0]!;
+    const y = (read(n, iu) - mid[1]!) / halves[1]!;
+    const z = (read(n, id) - mid[2]!) / halves[2]!;
     const across = x * ca + z * sa;
     const depth = -x * sa + z * ca;
     xy[2 * n] = across;

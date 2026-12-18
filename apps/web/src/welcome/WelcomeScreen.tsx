@@ -1,0 +1,147 @@
+/**
+ * The welcome (a lazy chunk): a large attractor drawing itself behind the title, one sentence
+ * on what this is, the featured presets as big cards that play at a press, how it works in
+ * three steps, and plain ways out. No sound until the visitor presses something.
+ */
+
+import "../presets/presets.css";
+import "./welcome.css";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { useReducedMotion, useTokens } from "../learn/look.ts";
+import { loadPreset } from "../presets/actions.ts";
+import { featured, type Preset } from "../presets/catalog.ts";
+import { useGalleryStore } from "../presets/galleryStore.ts";
+import { Miniature } from "../presets/Miniature.tsx";
+import { useModal } from "../presets/modal.ts";
+import { defaultPatch, usePatchStore } from "../store/patchStore.ts";
+import { useUiStore } from "../store/uiStore.ts";
+import { Backdrop } from "./Backdrop.tsx";
+import { Steps } from "./Steps.tsx";
+import { ws } from "./strings.ts";
+import { useWelcomeStore } from "./welcomeStore.ts";
+
+const FEATURED = featured();
+
+export function WelcomeScreen(): ReactNode {
+  const tokens = useTokens();
+  const reduced = useReducedMotion();
+  const close = useWelcomeStore((s) => s.close);
+  const notNow = useCallback(() => close(false), [close]);
+  const root = useRef<HTMLDivElement>(null);
+  const onKeyDown = useModal("welcome", root, notNow);
+
+  // The first card has the focus: Enter plays it, Tab goes on to the others.
+  useEffect(() => {
+    root.current?.querySelector<HTMLElement>(".wl-card")?.focus({ preventScroll: true });
+  }, []);
+
+  const playPreset = (p: Preset): void => {
+    if (loadPreset(p, true)) close(true);
+  };
+  const start = (): void => {
+    usePatchStore.getState().load(defaultPatch());
+    close(true);
+  };
+  const atlas = (): void => {
+    close(true);
+    useUiStore.getState().setAtlas(true);
+  };
+  const browse = (): void => {
+    close(true);
+    useGalleryStore.getState().setOpen(true);
+  };
+
+  return (
+    <div
+      ref={root}
+      data-testid="welcome"
+      className="wl-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wl-title"
+      aria-describedby="wl-lead"
+      onKeyDown={onKeyDown}
+    >
+      <Backdrop tokens={tokens} reduced={reduced} />
+      <div className="wl-page">
+        <button
+          type="button"
+          data-testid="welcome-close"
+          className="wl-close"
+          onClick={notNow}
+          aria-label={ws.close}
+          title={ws.close}
+        >
+          ✕
+        </button>
+
+        <header className="wl-hero">
+          <h1 id="wl-title" className="wl-title">
+            {ws.title}
+          </h1>
+          <p id="wl-lead" className="wl-lead">
+            {ws.lead}
+          </p>
+          <p className="wl-sub">{ws.sub}</p>
+        </header>
+
+        <section aria-labelledby="wl-featured">
+          <h2 id="wl-featured" className="wl-label">
+            {ws.featuredLabel}
+          </h2>
+          <ul className="wl-cards">
+            {FEATURED.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="wl-card"
+                  aria-label={ws.playLabel(p.title)}
+                  aria-describedby={`wl-card-${p.id}`}
+                  onClick={() => playPreset(p)}
+                >
+                  <Miniature
+                    className="pg-screen wl-card-screen"
+                    system={p.system}
+                    u={p.u}
+                    tokens={tokens}
+                    width={1}
+                  />
+                  <span className="wl-card-title">{p.title}</span>
+                  <span className="wl-card-desc" id={`wl-card-${p.id}`}>
+                    {p.description}
+                  </span>
+                  <span className="wl-card-play" aria-hidden="true">
+                    ▶ {ws.play}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="wl-how-box" aria-labelledby="wl-how">
+          <h2 id="wl-how" className="wl-label">
+            {ws.how}
+          </h2>
+          <Steps />
+        </section>
+
+        <nav className="wl-actions" aria-label={ws.waysOut}>
+          <button type="button" className="wl-button" onClick={start} title={ws.startTitle}>
+            {ws.start}
+          </button>
+          <button type="button" className="wl-button" onClick={browse}>
+            {ws.browse}
+          </button>
+          <button type="button" className="wl-button" onClick={atlas}>
+            {ws.atlas}
+          </button>
+          <span className="spacer" />
+          <button type="button" className="wl-button quiet" onClick={() => close(true)}>
+            {ws.never}
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
+}

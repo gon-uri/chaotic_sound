@@ -43,7 +43,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     title: "Strange Attractor Choir",
     description: "All five systems sing an A minor chord in a large hall.",
     tags: ["start here", "chord", "drone", "effects"],
-    system: "lorenz",
+    system: "rikitake",
     tryThis: "Turn one voice's Tonality down to 0: its smooth tone turns back into raw chaos.",
     featured: 1,
   },
