@@ -166,3 +166,106 @@ patch that waits for keys is played the audit's phrase, bar after bar.
   guarded import is smaller.
 - **The audit inside `npm test`**: 4 minutes; the 11 s guard test covers what must never
   regress.
+
+## Addendum: the demos
+
+*Batch 4, agent D. The demos of `examples/patches/` are written by the lab
+(`lab/scripts/render_demos.py`) and are golden fixtures, so they were fixed at the source and
+their golden files regenerated (spec, catalog and engines untouched).*
+
+### The rule
+
+Every demo the gallery shows (all of `examples/patches/`) is held to the presets' rules:
+loudness within −16 LUFS ± 2.5 (30 s), no sample past the soft-clip knee, sound within the
+first second unless it waits for keys, and no long silence in a 30 s listen. The guard test
+(`apps/web/test/presetLevels.test.ts`) now renders the presets and the demos (8 s each, the
+window widened by 1 LU, as before; 58 tests, about 22 s); a failing demo's message points to
+`render_demos.py`. Exceptions are listed by name with the reason in `QUIET_BY_DESIGN`.
+
+### The means, mildest first
+
+1. **The Output volume** for every demo out of the window: the value that puts it at
+   −16 LUFS over 30 s, by the spec's volume curve (gain = volume^1.661). The nine
+   `01_voice_*` demos share one value, 0.63, so the voices keep their real differences of
+   level (−17.0 … −15.3 LUFS) and still compare honestly. Demos already inside the window
+   (`12`, `13`, `17`, `18`, `20`, `23`) were not touched.
+2. **Envelope times written as seconds.** The Envelope's knobs are positions
+   (T = 0.001·10000^u, spec §4.11). Every Envelope and every other knob with a nonlinear time
+   or frequency mapping was checked against its demo's description:
+   - `22_noise_or_chaos`: lead decay/release 0.35 and hi-hat 0.15 were 25 ms and 4 ms
+     ticks; the chaotic melody, the point of the demo, peaked at 0.10 under a full-level bass
+     (lead RMS 0.005). Now 0.636 (0.35 s) and 0.544 (0.15 s): lead RMS 0.038, peaks 0.38.
+   - `16_endless_melody`: attack 0.15, decay 0.5, release 0.5 (4 ms, 100 ms, 100 ms: four
+     round numbers in seconds) left the melody at sustain 0.3, −25 LUFS at Output volume 1
+     with no gain stage left. Read as seconds (0.544, 0.675, 0.675): −15.7 LUFS with no other
+     change, which is strong evidence it was meant so. Each note now swells in 150 ms and
+     dies in 0.5 s, still one note per loop of the orbit.
+   - Checked and right as knobs: `15_lorenz_drummer`'s hit (decay 0.6 = 251 ms, the default;
+     its "decay 0.25" is the Reverb's, T60 0.95 s, which cannot be read as seconds since the
+     Reverb's shortest T60 is 0.3 s), `18_keyboard_voice` (default Envelope; glide 0.2 = 7 ms,
+     which its "try this" asks the visitor to raise), the Delay times of `13` (0.64 =
+     385 ms, as its description says) and `16` (0.62 = 343 ms), the Reverb decays of `14`
+     (0.8 = 12 s, as described), `16` (4.8 s) and `20` (3 s), and the Filter cutoffs (all
+     driven by cables). Modulator and Chaos periods are in seconds by the spec.
+3. **A slow repeat for the one-shots**, which kept what they teach:
+   - `11_amp_envelope` teaches the perceptual amp curve (a linear ramp on amp fades evenly
+     to silence). The 6 s ramp now loops: the even fade is heard every 6 s instead of once.
+   - `14_chord_reverb` teaches a long reverb tail. Its gate is now a 16 s square loop:
+     8 s of chord, 8 s of tail (about 40 dB of a 12 s T60), again. (Its gallery text
+     already said "held for eight seconds"; the old patch held it four.)
+   The descriptions of both in `apps/web/src/presets/meta.ts` and `meta.es.ts` say so.
+
+Left as they are:
+
+- `15_lorenz_drummer` (−28.6 LUFS): one percussive Chua voice at amp 1 and Output volume 1,
+  peaks 18 dB over its loudness. Its Envelope is right; a longer hit (decay 0.75 = 562 ms)
+  reaches only −21.4. Excused by name, like the preset `dynamo_drummer`.
+- `04_chua_square`'s small corners at the square's edges (the parameter smoother, see the
+  audit note): the demo is about the abrupt switch, and a softer modulator shape would hide
+  it. Only its level changed.
+
+### Before and after (30 s, the audit's measure)
+
+| Demo | What it teaches | Before LUFS / peak | After LUFS / peak | Change |
+|---|---|---|---|---|
+| 01_voice_* (9) | each system alone at A3, default knob | −10.4 … −8.6 / ≤ 0.72 | −17.0 … −15.3 / ≤ 0.33 | Output volume 1 → 0.63 |
+| 02_owner_example | LFOs on a param and on an amp, mixed | −11.7 / 0.74 | −16.0 / 0.45 | volume 0.9 → 0.67 |
+| 03_lorenz_sweep_free | without pitch lock the pitch drifts with the knob | −10.0 / 0.85 | −16.0 / 0.42 | volume 1 → 0.66 |
+| 03_lorenz_sweep_locked | pitch lock keeps the note across the range | −9.9 / 0.87 | −15.9 / 0.44 | volume 1 → 0.66 |
+| 04_chua_square | a square wave flips Chua between the ends of its range | −9.5 / 0.62 | −16.0 / 0.29 | volume 1 → 0.64 |
+| 05_duffing_drive | a slow LFO on the drive amplitude | −12.0 / 0.70 | −15.9 / 0.44 | volume 1 → 0.76 |
+| 06_chaotic_chord | five systems in one chord | −12.0 / 0.76 | −16.0 / 0.48 | volume 0.9 → 0.68 |
+| 07_twins | sensitive dependence: two equal voices part | −10.0 / 0.76 | −16.0 / 0.38 | volume 1 → 0.66 |
+| 09_pitch_glide | the pitch input over four octaves | −9.5 / 0.74 | −16.0 / 0.35 | volume 1 → 0.64 |
+| 10_control_sum | a Control Sum adds two LFOs on one knob | −9.7 / 0.62 | −15.9 / 0.30 | volume 1 → 0.65 |
+| 11_amp_envelope | the perceptual amp curve: an even fade | −15.0 / 0.53, 81 % silent | −15.1 / 0.62, 4 % silent | ramp loops (was once) |
+| 14_chord_reverb | a long reverb tail after the chord stops | −14.1 / 0.75, 59 % silent | −15.9 / 0.53, 1 % silent | 16 s square loop (was 8 s once), volume 0.9 → 0.73 |
+| 16_endless_melody | a Poincaré map as a melody | −25.3 / 0.31 | −15.7 / 0.59 | Envelope times as seconds |
+| 19_two_become_one | identical synchronization, in and out | −9.0 / **0.921** | −15.9 / 0.42 | volume 1 → 0.62 |
+| 21_captured | a strong pull replaces the follower's note | −9.9 / 0.73 | −15.9 / 0.37 | volume 1 → 0.66 |
+| 22_noise_or_chaos | noise and chaos as two melodies, one clock | −13.8 / 0.56 | −16.0 / 0.60 | Envelope times as seconds, volume 1 → 0.85 |
+| 24_route_to_chaos | period doubling into chaos on one ramp | −12.2 / 0.41 | −16.0 / 0.26 | volume 0.9 → 0.69 |
+| 25_huygens_clocks | two cycles pull each other into step | −10.3 / 0.46 | −15.9 / 0.24 | volume 0.9 → 0.61 |
+| 26_who_gives_way | the voice pulled less sets the common pitch | −8.8 / 0.44 | −15.9 / 0.19 | volume 0.9 → 0.55 |
+
+Median of the demos: −10.0 → −15.9 LUFS. Unchanged: `12_filter_sweep` −15.3,
+`13_ping_pong_echo` −16.5, `15_lorenz_drummer` −28.6 (excused), `17_one_orbit_three_hands`
+−16.6, `18_keyboard_voice` −17.2 (played), `20_leader_and_choir` −15.0, `23_ring_of_two`
+−15.0. The demos' golden files changed (patch, prefix, statistics); no fixture (`f*`) did.
+
+### Two measurements the audit left open
+
+- **Lorenz reads about +10 cents** (the voice demo, the lesson `in_tune`). Not the tuning
+  table, not the estimator, hardly the register: it is the tonality mix at intermediate
+  settings, as ADR 0015 already recorded. Six seeds, 30 s, the lab's estimator and the
+  audit's (which agree within 0.3 cents): at A3, +0.7 cents raw (tonality 0, inside
+  tuning.md's +0.7 … +1.4), +8.8 at the default 0.3, +9.5 at 0.5 (`in_tune`'s setting),
+  +4.6 at 0.7, +0.8 at 1; at A4 +0.8 raw and +8.9 at 0.3; at A2 +0.4 raw and +5.5 at 0.3.
+  Nothing to rebuild in the catalog. If the lesson about tuning should read in tune, its
+  voice wants tonality 0 or 1 (a lessons change).
+- **The Reverb's lopsided drones** are a property of the design: a steady tone's
+  left/right balance through a static FDN with decorrelated outputs is a random draw with a
+  spread of about 7 dB at every frequency, and no choice of output signs changes that
+  (6.7–8.5 dB over all 21 pairs of Hadamard rows) except a mono tail. Evening it out needs
+  modulated line lengths or one tail with an all-pass decorrelator: spec changes that would
+  change every golden file with a Reverb, not made. `docs/studies/reverb-balance.md`.
