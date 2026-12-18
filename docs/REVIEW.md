@@ -1,6 +1,6 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-12-18: section G, the improvement push (batch 1 in progress).
+- Last updated: 2026-12-18: section G, the improvement push (batch 1 done, batch 2 in progress).
 - Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
@@ -446,3 +446,31 @@ Choices to check (listen to the three demos):
 5. Known gaps: the effect screens show nothing of the input sound (a spectrum behind the
    filter curve would be a nice next step); the Reverb picture shows size only as the start
    and the grain of the tail.
+
+### G3. Batch 2 (in progress; branch `improve/batch-2`)
+
+You said "start batch 2" (2026-12-18). Batch 1 stays on `improve/batch-1`; batch 2 builds on
+it on its own branch. `main` is untouched.
+
+#### Decisions I took before sending the agents (to check)
+
+1. **The design of the five playing boxes** is `docs/ideas/playing-and-composing.md`
+   (Keyboard, Envelope, Chaos, Sample & hold, Quantizer). The three questions that page
+   asked are answered with their defaults: one note at a time; the Chaos box is a new box,
+   not a switch on the Dynamical box; the Slew box and the Sequencer wait.
+2. **The Chaos box has three outputs, `x`, `y` and `z`, and a gate**, like the chaos
+   modules of hardware modular synths: one orbit can move three things at once. The first
+   proposal had a single output. The gate is a Poincaré section: it is high while one chosen
+   variable is above a threshold, and the threshold is a knob (the position of the plane).
+3. **The Quantizer has `low` and `high` knobs** (defaults 0.25 and 0.75: two octaves, A2 to
+   A4), so a melody does not jump over four octaves. `low` above `high` inverts the melody.
+4. **Mute is engine state, not patch data** (spec §6, "Performance state"; ADR 0022 will
+   record the editor side). A muted box keeps running and its sound fades in 5 ms, so
+   un-muting never restarts it. It is not in the patch file format and offline renders do
+   not know it; the editor's export applies it another way. The alternative, a `mute` field
+   in the format, would have changed the format and both engines for a thing that belongs
+   to the performance.
+5. **Key presses are performance events too** (`noteOn`, `noteOff` on the engine port):
+   not saved, not undone. A recorded performance could replay them later.
+6. **The app has one slot per new feature** (`welcome/`, `presets/`, `share/`, `stage/`,
+   `pwa/`), so each agent owns its files. Nothing to decide; it explains the new folders.
