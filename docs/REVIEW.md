@@ -970,3 +970,112 @@ the agents (each is easy to undo while the batch is open):
    (ADR 0037). It may only cite what it opened.
 7. **A teacher's page and a curtain** ("hide the wiring": the boxes become A, B, C… while
    the patch plays) for the guessing lesson and for classes (ADR 0035).
+
+#### Phase 1 results (six agents, all merged)
+
+**Route to chaos (agent R, ADR 0033, spec v0.9).** Study: `docs/studies/route-to-chaos.md`.
+
+1. **Three systems have a route: Rössler, Chua and Sprott's jerk.** Lorenz and Duffing do
+   have a cascade, but it begins with a symmetry-breaking bifurcation: the voice would land
+   on one of two mirror-image loops at random. The other four show no clean cascade.
+   *Symmetrized tables for Lorenz and Duffing are an open idea.*
+2. **The knob is anchored at the landmarks**: first doubling at 0.25, second at 0.5, third
+   at 0.625, chaos at 0.75, a period-3 window near 0.85–0.90. A straight map of the
+   parameter would give period 4 a sliver (the intervals shrink by Feigenbaum's ratio).
+3. **Tuning is on the loop time** (mean time between upward crossings of the mean). In
+   periods 1, 2 and 4 the note holds within 0.1 cent; in the chaotic part the mean error
+   is at most 1.3 cents (Rössler, Chua) and 5.3 cents (Sprott's jerk; worst single render
+   13 cents). **Check by ear:** the tone an octave below sits 16–23 dB under the note in
+   period 2, and two octaves below 30–46 dB under in period 4. The first should be
+   audible; the second may be something you see rather than hear.
+4. **A route voice starts at knob 0** (a clean single loop), and demos and lessons use
+   tonality 0, because the tonality resynthesis hides the sub-octaves.
+5. **The three routed systems download twice as much** (about 42 kB instead of 21 kB
+   each, when first used). The face agent of phase 2 is asked to slim the files.
+
+**Systems into a running engine (agent V, ADR 0034).**
+
+6. **`addSystems`**: picking a system for the first time while playing rebuilds only that
+   box. Tests show the other boxes bit-identical to a render where nothing happened.
+7. **Learn more loads the exhibit you open** (694 → 555 kB for "open Learn more on
+   Lorenz"); Atlas cards load as they come near the screen.
+8. **A read-only probe hook is exposed when the address has `?mute`**
+   (`globalThis.chaoticSoundProbes`), for the end-to-end tests. It is in the shipped
+   build. *Say if you would rather it were behind another flag.*
+9. Found and left: a share link that names another system still downloads the saved
+   patch's system first (about 21 kB wasted).
+
+**Teacher's page and the curtain (agent T, ADR 0035).** Try `?teach`, `?teach=section`,
+`?teach&print`, `?curtain`.
+
+10. **A plan and a one-page worksheet per lesson**, a course view with two cuts (one
+    50-minute class: lessons 1 and 6; three classes: 1+2, 3+4, 5+6), and notes for a music
+    class and for a mathematics/physics class. Pictures are computed from the engine,
+    black on white. **Read the plans as a teacher would:** the wording, the questions and
+    the "usual wrong idea" of each moment are the agent's judgement.
+11. **The curtain is a view, not an edit**: it is not saved or undone, and it stays down
+    when another preset is loaded. Covers are lettered by a hash of the box ids, all one
+    size. Lesson 6 now drops it before the guess and lifts it for the reveal.
+12. **The first load grew by 1.6 kB** (206.4 → 208.0 kB), more than the "few hundred
+    bytes" I asked for; the budget is 300.
+13. The agent removed three history claims from the plans that the corrected system pages
+    do not support (Lorenz drawing the return map in 1963; Pecora and Carroll "opening the
+    field"; Merilees and the butterfly title).
+
+**An ear by numbers (agent A, ADR 0036).** Report: `docs/studies/preset-audit.md`. Run
+`npm run audit` to regenerate it (3.5 minutes).
+
+14. **The loudness window for presets is −16 LUFS ± 2.5** (BS.1770; checked against a
+    reference sine). Four presets were moved into it with the Output volume alone. A test
+    now fails when a preset is silent, clips or leaves the window, and its message says
+    how far to turn the volume.
+15. **Five presets stay below the window on purpose** because they have no gain left and
+    making them louder would change their sound: `play_me` (the first featured preset,
+    −24.7), `clock_and_trigger` (−33.9), `dynamo_drummer` (−28.7), `melody_and_weather`
+    (−26.1), `pendulum_swing` (−19.1). **Your call, by ear.**
+16. **The guessing lesson was nearly silent**: its envelope knobs had been written as if
+    they were seconds, so each note was a 6 ms tick (−54 LUFS). I fixed it after the merge
+    (decay and release 0.2 s). Nobody had caught it in two batches: this is the kind of
+    fault the audit exists for.
+17. **Still open from the audit:** the demos are about 6 LU louder than the presets and
+    the gallery shows both; demo 19 touches the soft-clip knee; demos 11 and 14 are
+    one-shots that fall silent in the gallery; demos 15 and 16 are very quiet; demo 22 and
+    15 have envelope times that look like the same seconds mistake. The demos are golden
+    fixtures, so I fix them once the engine agents of phase 2 are merged.
+18. **Two findings about the engine, neither a bug:** a square modulator on a voice's
+    parameter leaves a small corner in the waveform at each edge (10 measured clicks in
+    demo 4; curing it needs a second-order slew); low steady drones through the Reverb
+    come out 4–5 dB louder on one side (room resonances; broadband sound is balanced).
+19. **The lesson `in_tune` reads 11 cents sharp and the Lorenz demo 10 cents sharp.**
+    Under the flag level, but it is the tuning lesson. *Worth a look at Lorenz's table.*
+20. **The listening booth** is at `http://localhost:5174/?booth` under `npm run web`
+    (development only; nothing of it is in the production build). Space plays, N goes to
+    the next, 1/2/3 mark fine/fix/drop, E writes a note, X exports your notes as Markdown
+    for a later agent to act on.
+
+**Sources for the history (agent S, ADR 0037).** Log: `docs/systems/sources-check.md`.
+
+21. **334 statements checked**: 244 confirmed, 58 corrected, 24 softened, 3 removed, 4
+    added, 1 not settled (Rössler's stated motive in his 1976 letter, which could not be
+    reached; the page now makes no claim). The checking was done by helper agents; the log
+    says for every claim what was read (full text, abstract, excerpt or catalogue record).
+22. **"Aizawa" is Langford's system (1984).** The equations are not in Aizawa and Uezu
+    (1982); who first used the name could not be found, and the page says so. **The box is
+    still called Aizawa. Rename it, show "Langford (Aizawa)", or keep it: your call.**
+23. Three points rest on secondary sources and are marked so: Chua's birth and Li and
+    Yorke (Wikipedia), Merilees choosing the 1972 title (a web page quoting Lorenz's book).
+24. I corrected five preset descriptions and two lesson sentences that repeated the old
+    errors (Lorenz's model is of convection, not weather; "published", not "found", in
+    1963; Duffing's is a double-well spring; Moore–Spiegel's a fluid parcel on a spring).
+25. From now on a page carries no open marks: a statement is sourced, marked as the
+    project's own, or left out. A test enforces it, and that the two languages cite the
+    same works.
+
+**A bursting neuron (agent H, ADR 0038).** Study: `docs/studies/bursting.md`.
+
+26. **Hindmarsh–Rose joins as a rhythm source for the Chaos box, not as a voice.** Tuned
+    on its spikes it is barely pitched (each burst is a falling chirp of about two
+    octaves). Tuned on the time between bursts, its gate fires once per burst with
+    intervals that vary by 29–58 %: a chaotic beat. The integration is in phase 2.
+27. It needs one new rule in the spec: a catalog field saying which boxes may use a
+    system.
