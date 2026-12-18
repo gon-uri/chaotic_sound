@@ -3,7 +3,7 @@
 import type { BlockType, PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES } from "../src/examples.ts";
-import { boxSize, freshId, layout } from "../src/store/patchStore.ts";
+import { boxSize, freeSpot, freshId, layout } from "../src/store/patchStore.ts";
 
 const EXAMPLES_FOR_TEST: [string, PatchDocument][] = EXAMPLES.map((e) => [e.name, e.patch]);
 
@@ -89,8 +89,58 @@ describe("automatic layout", () => {
     expect(layout(doc).get("out")).toEqual({ x: 7, y: 9 });
   });
 
+  test("the Add menu puts a new box on the nearest free spot", () => {
+    for (const [, example] of EXAMPLES_FOR_TEST) {
+      let doc = strip(example);
+      // Add one box of every type in the middle of the patch, on top of what is there.
+      const all = rects(doc);
+      const wanted = {
+        x: all.reduce((s, r) => s + r.x, 0) / all.length,
+        y: all.reduce((s, r) => s + r.y, 0) / all.length,
+      };
+      const positions = layout(doc);
+      doc = { ...doc, blocks: doc.blocks.map((b) => ({ ...b, ui: positions.get(b.id)! })) };
+      for (const type of ["filter", "delay", "reverb", "dynamical", "modulator"] as const) {
+        const spot = freeSpot(doc, type, wanted);
+        expect(Math.hypot(spot.x - wanted.x, spot.y - wanted.y)).toBeLessThan(1700);
+        doc = {
+          ...doc,
+          blocks: [...doc.blocks, { id: freshId(doc, type), type, params: {}, ui: spot }],
+        };
+        expectNoOverlap(doc);
+      }
+    }
+    // An empty canvas: the wanted spot itself.
+    const empty: PatchDocument = {
+      format: "chaotic-sound-patch",
+      version: 0,
+      blocks: [],
+      cables: [],
+    };
+    expect(freeSpot(empty, "filter", { x: 3, y: 4 })).toEqual({ x: 3, y: 4 });
+  });
+
+  test("a free spot inside the view wins over a nearer one outside it", () => {
+    const doc: PatchDocument = {
+      format: "chaotic-sound-patch",
+      version: 0,
+      blocks: [{ id: "osc1", type: "dynamical", params: {}, ui: { x: 0, y: 0 } }],
+      cables: [],
+    };
+    const size = boxSize("filter");
+    const wanted = { x: 20, y: 300 }; // on top of the dynamical box, near its bottom edge
+    // Without a view: just below the box (the nearest free spot).
+    const below = freeSpot(doc, "filter", wanted);
+    expect(below.y).toBeGreaterThan(boxSize("dynamical").height);
+    // The view ends before that spot would fit: the box goes to the side instead.
+    const view = { x: -400, y: -100, width: 1400, height: below.y + size.height + 100 - 200 };
+    const side = freeSpot(doc, "filter", wanted, view);
+    expect(side.y + size.height).toBeLessThanOrEqual(view.y + view.height);
+    expect(side.x >= boxSize("dynamical").width || side.x + size.width <= 0).toBe(true);
+  });
+
   test("a type the UI does not know gets a size and an id prefix", () => {
-    const unknown = "reverb" as BlockType;
+    const unknown = "chorus" as BlockType;
     expect(boxSize(unknown).height).toBeGreaterThan(90);
     const doc: PatchDocument = {
       format: "chaotic-sound-patch",

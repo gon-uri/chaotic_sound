@@ -14,7 +14,7 @@ import { useReactFlow } from "@xyflow/react";
 import { type ReactNode, useRef } from "react";
 import { play, stop, useAudioStore } from "./audio/engineBridge.ts";
 import { EXAMPLES } from "./examples.ts";
-import { defaultPatch, usePatchStore } from "./store/patchStore.ts";
+import { boxSize, defaultPatch, freeSpot, usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { THEMES } from "./theme.ts";
@@ -130,11 +130,23 @@ export function Toolbar(): ReactNode {
 
   const add = (type: BlockType): void => {
     const canvas = document.querySelector(".canvas")?.getBoundingClientRect();
-    const cx = canvas ? canvas.left + canvas.width / 2 : window.innerWidth / 2;
-    const cy = canvas ? canvas.top + canvas.height / 2 : window.innerHeight / 2;
-    const center = screenToFlowPosition({ x: cx, y: cy });
-    const jitter = (): number => (Math.random() - 0.5) * 80;
-    store().addBlock(type, { x: center.x - 120 + jitter(), y: center.y - 120 + jitter() });
+    const rect = canvas ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+    // The part of the canvas on screen, in flow units (the patch's own coordinates).
+    const topLeft = screenToFlowPosition({ x: rect.left, y: rect.top });
+    const bottomRight = screenToFlowPosition({ x: rect.right, y: rect.bottom });
+    const view = {
+      x: topLeft.x,
+      y: topLeft.y,
+      width: bottomRight.x - topLeft.x,
+      height: bottomRight.y - topLeft.y,
+    };
+    const size = boxSize(type);
+    // The middle of the view, moved to the nearest spot where the box covers no other box.
+    const wanted = {
+      x: view.x + (view.width - size.width) / 2,
+      y: view.y + (view.height - size.height) / 2,
+    };
+    store().addBlock(type, freeSpot(store().doc, type, wanted, view));
   };
 
   return (

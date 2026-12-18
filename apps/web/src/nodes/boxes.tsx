@@ -27,6 +27,7 @@ import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
 import { WaveScreen } from "../ui/screens/WaveScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
 import { DynamicalBox } from "./DynamicalBox.tsx";
+import { DelayBox, FilterBox, ReverbBox } from "./EffectBoxes.tsx";
 
 type BoxProps = NodeProps & { data: BoxData };
 
@@ -318,6 +319,9 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
   sum: SumBox,
   control_sum: SumBox,
   output: OutputBox,
+  filter: FilterBox,
+  delay: DelayBox,
+  reverb: ReverbBox,
 };
 
 /**

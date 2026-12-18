@@ -293,6 +293,12 @@ export function boxSize(type: BlockType): { width: number; height: number } {
       return { width: 212, height: 190 };
     case "output":
       return { width: 248, height: 284 };
+    case "filter":
+      return { width: 236, height: 340 };
+    case "delay":
+      return { width: 236, height: 392 };
+    case "reverb":
+      return { width: 236, height: 408 };
     default: {
       // Looked up by name, so this branch also covers types added to the engine later.
       const specs: Readonly<Record<string, (typeof BLOCK_SPECS)[BlockType] | undefined>> =
@@ -380,4 +386,69 @@ export function layout(doc: PatchDocument): Map<string, Position> {
     x += Math.max(...stack.map((b) => boxSize(b.type).width)) + GAP_X;
   }
   return out;
+}
+
+/** Free space kept around a box that the Add menu places. */
+const ADD_MARGIN = 24;
+/** The Add menu looks for a free spot on a grid of this pitch (flow units). */
+const ADD_STEP = 40;
+
+/** A rectangle in flow units (the part of the canvas that is on screen, for `freeSpot`). */
+export interface ViewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where to put a new box of `type`: the free spot nearest to `wanted` (its top-left corner),
+ * so a box from the Add menu never lands on top of another. Candidates lie on a grid around
+ * `wanted`, up to 1200 units away. A spot where the whole box is inside `view` (what the
+ * user sees) wins over a nearer one outside it. If every candidate is taken: `wanted`.
+ */
+export function freeSpot(
+  doc: PatchDocument,
+  type: BlockType,
+  wanted: Position,
+  view?: ViewRect,
+): Position {
+  const size = boxSize(type);
+  const placed = layout(doc);
+  const taken = doc.blocks.map((b) => ({
+    ...(placed.get(b.id) ?? { x: 0, y: 0 }),
+    ...boxSize(b.type),
+  }));
+  const free = (p: Position): boolean =>
+    taken.every(
+      (r) =>
+        p.x + size.width + ADD_MARGIN <= r.x ||
+        r.x + r.width + ADD_MARGIN <= p.x ||
+        p.y + size.height + ADD_MARGIN <= r.y ||
+        r.y + r.height + ADD_MARGIN <= p.y,
+    );
+  const visible = (p: Position): boolean =>
+    view !== undefined &&
+    p.x >= view.x &&
+    p.y >= view.y &&
+    p.x + size.width <= view.x + view.width &&
+    p.y + size.height <= view.y + view.height;
+  /** The nearest free candidate that passes `also`, or null. */
+  const nearest = (also: (p: Position) => boolean): Position | null => {
+    let best: Position | null = null;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let i = -30; i <= 30; i++) {
+      for (let j = -30; j <= 30; j++) {
+        const distance = i * i + j * j;
+        if (distance >= bestDistance) continue;
+        const p = { x: wanted.x + i * ADD_STEP, y: wanted.y + j * ADD_STEP };
+        if (also(p) && free(p)) {
+          best = p;
+          bestDistance = distance;
+        }
+      }
+    }
+    return best;
+  };
+  return nearest(visible) ?? nearest(() => true) ?? wanted;
 }

@@ -17,6 +17,10 @@ export interface BlockProbe {
    *   follow the cable when one is connected, so a knob can show where it really is.
    *   `hz`: the frequency being played. `level`: the peak of |out| since the last frame.
    * - sum: `level`. output: `level_l`, `level_r` (peaks after the volume and soft clip).
+   * - filter: `cutoff`, `resonance` (smoothed, in [0, 1]), `level`.
+   * - delay: `time`, `mix` (in [0, 1]), `seconds` (the delay length the tape slew has
+   *   reached, in seconds), `level`.
+   * - reverb: `mix`, `level`.
    */
   readonly values: Readonly<Record<string, number>>;
   /**

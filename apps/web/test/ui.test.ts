@@ -4,7 +4,16 @@ import { attractorPoints, SYSTEMS } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { catalog } from "../src/store/catalog.ts";
 import { cableLowestY, cablePath } from "../src/ui/cable.ts";
-import { formatElapsed, formatSeconds } from "../src/ui/format.ts";
+import {
+  formatCutoff,
+  formatElapsed,
+  formatPercent,
+  formatSeconds,
+  formatShortTime,
+  parseHz,
+  parsePercent,
+  parseTime,
+} from "../src/ui/format.ts";
 import {
   angleOf,
   arcPath,
@@ -155,5 +164,42 @@ describe("readouts", () => {
     expect(formatSeconds(8)).toBe("8.00 s");
     expect(formatSeconds(12.5)).toBe("12.5 s");
     expect(formatSeconds(150)).toBe("2.5 min");
+  });
+
+  test("frequencies (the Filter's cutoff)", () => {
+    expect(formatCutoff(20)).toBe("20.0 Hz");
+    expect(formatCutoff(632.4)).toBe("632 Hz");
+    expect(formatCutoff(1262)).toBe("1.26 kHz");
+    expect(formatCutoff(12_600)).toBe("12.6 kHz");
+    expect(parseHz("800")).toBe(800);
+    expect(parseHz(" 800 Hz")).toBe(800);
+    expect(parseHz("1.2k")).toBe(1200);
+    expect(parseHz("1,2 kHz")).toBe(1200);
+    expect(parseHz("loud")).toBeNull();
+    expect(parseHz("0")).toBeNull();
+  });
+
+  test("short times (the Delay's time, the Reverb's decay)", () => {
+    expect(formatShortTime(0.01)).toBe("10 ms");
+    expect(formatShortTime(0.2304)).toBe("230 ms");
+    expect(formatShortTime(0.9996)).toBe("1.00 s");
+    expect(formatShortTime(3)).toBe("3.00 s");
+    expect(parseTime("230 ms")).toBeCloseTo(0.23, 12);
+    expect(parseTime("0.23 s")).toBe(0.23);
+    expect(parseTime("2 min")).toBe(120);
+    expect(parseTime("1.5")).toBe(1.5);
+    expect(parseTime("230", 3.0001)).toBeCloseTo(0.23, 12); // a bare number of an echo: ms
+    expect(parseTime("3", 3.0001)).toBe(3);
+    expect(parseTime("soon")).toBeNull();
+  });
+
+  test("percentages (mix, feedback, size, damping)", () => {
+    expect(formatPercent(0.4)).toBe("40 %");
+    expect(parsePercent("40")).toBe(0.4);
+    expect(parsePercent("40 %")).toBe(0.4);
+    expect(parsePercent("0.4")).toBe(0.4);
+    expect(parsePercent("0.5 %")).toBe(0.005);
+    expect(parsePercent("250")).toBe(1);
+    expect(parsePercent("much")).toBeNull();
   });
 });
