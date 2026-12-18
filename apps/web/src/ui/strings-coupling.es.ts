@@ -27,6 +27,13 @@ export const coupling: Shape<CouplingStrings> = {
     never: "nunca se engancha",
     mirror: "a veces a su imagen especular (la lámpara queda apagada)",
     tryVar: (v: string) => `prueba con ${v}`,
+    aboveDefault: (p: number) => `más que el ${p} % por defecto`,
+    fades: (lo: number, hi: number, half: number) =>
+      `se engancha entre un ${lo} % y un ${hi} %; desde un ${half} %, solo la mitad de las voces`,
+    escapes: "desvía la voz con cualquier tirón",
+    locksAtTop: "solo se engancha con la perilla al máximo",
+    ownKind:
+      "Solo sigue a un líder de su misma clase por Sync: cualquier otra guía lo desvía una y otra vez, con chasquidos",
   },
 
   noiseScreen: (color: string) =>

@@ -129,19 +129,66 @@ describe("the variable hints", () => {
         x: { kind: "locks", from: 1.8 },
         y: { kind: "locks", from: 1.9 },
       },
+      // "Four more systems": where all 6 followers lock.
+      moorespiegel: {
+        x: { kind: "escapes" },
+        y: { kind: "locks", from: 10 },
+        z: { kind: "locks", from: 20 },
+      },
+      aizawa: {
+        x: { kind: "fades", from: 3, to: 10, half: 15 },
+        y: { kind: "fades", from: 3, to: 10, half: 15 },
+        z: { kind: "locks", from: 1.5 },
+      },
+      rucklidge: {
+        x: { kind: "locks", from: 5 },
+        y: { kind: "locks", from: 3 },
+        z: { kind: "never" },
+      },
+      sprottjerk: {
+        x: { kind: "band", from: 1, to: 5 },
+        y: { kind: "locks", from: 1 },
+        z: { kind: "late", from: 7 },
+      },
     });
   });
 
   test("one line per variable, suggesting y when a variable is poor", () => {
     const hint = (s: string, v: string) => coupleHint(s, s, v, "y", cs.hint);
     expect(hint("lorenz", "y")).toBe("lorenz · y: locks from about 30 %");
-    expect(hint("lorenz", "x")).toBe("lorenz · x: locks from about 58 %");
+    expect(hint("lorenz", "x")).toBe(
+      "lorenz · x: locks from about 58 %, more than the default 50 %",
+    );
     expect(hint("lorenz", "z")).toBe(
       "lorenz · z: may lock between 22 % and 50 %, never above, sometimes onto its mirror image (the lamp stays dark); try y",
     );
     expect(hint("rossler", "z")).toBe("rossler · z: never locks; try y");
     expect(hint("chua", "x")).toBe("chua · x: throws the voice out below 100 %; try y");
     expect(hint("duffing", "z")).toBeNull();
+    // The four systems of ADR 0029, as the study found them.
+    expect(hint("moorespiegel", "y")).toBe(
+      "moorespiegel · y: locks from about 71 %, more than the default 50 %",
+    );
+    expect(hint("moorespiegel", "x")).toBe(
+      "moorespiegel · x: throws the voice out at any pull; try y",
+    );
+    expect(hint("moorespiegel", "z")).toBe(
+      "moorespiegel · z: locks only with the knob at the top; try y",
+    );
+    expect(coupleHint("aizawa", "Aizawa", "x", "z", cs.hint)).toBe(
+      "Aizawa · x: locks between 39 % and 71 %; from 87 % only half the voices do; try z",
+    );
+    expect(coupleHint("aizawa", "Aizawa", "z", "z", cs.hint)).toBe(
+      "Aizawa · z: locks from about 27 %",
+    );
+    expect(hint("rucklidge", "y")).toBe("rucklidge · y: locks from about 39 %");
+    expect(hint("rucklidge", "z")).toBe("rucklidge · z: never locks; try y");
+    expect(hint("sprottjerk", "y")).toBe(
+      "sprottjerk · y: locks from about 22 %. It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
+    );
+    expect(hint("sprottjerk", "z")).toMatch(
+      /^sprottjerk · z: throws the voice out below 59 %; try y\. /,
+    );
     expect(hint("a_new_system", "x")).toBeNull();
   });
 });

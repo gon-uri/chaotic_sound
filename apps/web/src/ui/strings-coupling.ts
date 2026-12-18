@@ -31,6 +31,13 @@ const en = {
     never: "never locks",
     mirror: "sometimes onto its mirror image (the lamp stays dark)",
     tryVar: (v: string) => `try ${v}`,
+    aboveDefault: (p: number) => `more than the default ${p} %`,
+    fades: (lo: number, hi: number, half: number) =>
+      `locks between ${lo} % and ${hi} %; from ${half} % only half the voices do`,
+    escapes: "throws the voice out at any pull",
+    locksAtTop: "locks only with the knob at the top",
+    ownKind:
+      "It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
   } satisfies HintWords,
 
   // Noise.

@@ -89,12 +89,21 @@ export function knobForPulls(kappa: number): number {
 export type CoupleFact =
   | { kind: "locks"; from: number; mirror?: boolean }
   | { kind: "band"; from: number; to: number; mirror?: boolean }
+  | { kind: "fades"; from: number; to: number; half: number }
   | { kind: "late"; from: number }
+  | { kind: "escapes" }
   | { kind: "never" };
+// (added for the four systems of ADR 0029)
+// - `fades`: every follower locks between `from` and `to`; from `half` up, only half of them;
+// - `escapes`: throws the follower out of its box at every pull, never locks.
 
 /**
  * docs/studies/coupling.md, Q1 (κ at the default knob, A3). Systems missing here have not
  * been measured: the face then shows no hint.
+ *
+ * The four systems of ADR 0029 come from the study's section "Four more systems", whose
+ * table also gives the lock test (how many of 6 followers lock): their `from` is where all 6
+ * lock, which is what a listener hears, rather than where λ_c crosses 0.
  */
 export const COUPLE_TABLE: Readonly<Record<string, Readonly<Record<string, CoupleFact>>>> = {
   lorenz: {
@@ -121,7 +130,45 @@ export const COUPLE_TABLE: Readonly<Record<string, Readonly<Record<string, Coupl
     x: { kind: "locks", from: 1.8 },
     y: { kind: "locks", from: 1.9 },
   },
+  // "escapes at every κ ≥ 0.5" | "8.5; 6/6 only from κ = 10" | "12.7; 6/6 from κ = 20"
+  moorespiegel: {
+    x: { kind: "escapes" },
+    y: { kind: "locks", from: 10 },
+    z: { kind: "locks", from: 20 },
+  },
+  // "0.6; 6/6 for κ 3–10, 3/6 at 1.5–2 and at 15–30" | "the same as x" | "1.0; 6/6 for κ 1.5–30"
+  aizawa: {
+    x: { kind: "fades", from: 3, to: 10, half: 15 },
+    y: { kind: "fades", from: 3, to: 10, half: 15 },
+    z: { kind: "locks", from: 1.5 },
+  },
+  // "3.3; 6/6 from κ = 5" | "2.1; 6/6 from κ = 3" | "28.8; mostly mirror locks": 28.8 is beyond
+  // the strongest pull the knob gives (κ = 20), so on the knob z never locks.
+  rucklidge: {
+    x: { kind: "locks", from: 5 },
+    y: { kind: "locks", from: 3 },
+    z: { kind: "never" },
+  },
+  // "6/6 for κ 1–5, escapes from 7" | "0.9; 6/6 for κ 1–30" | "escapes below κ = 7, 6/6 at 10–15"
+  sprottjerk: {
+    x: { kind: "band", from: 1, to: 5 },
+    y: { kind: "locks", from: 1 },
+    z: { kind: "late", from: 7 },
+  },
 };
+
+/**
+ * What a system's hint says whatever the variable. Sprott's jerk sits 1.4 % above a boundary
+ * crisis: driven by any leader but its own kind's `sync`, it is thrown out of its box again
+ * and again (115–440 safety resets in 2 s at the default coupling, which click); its own kind
+ * through `sync` causes none (the study, "Sprott's jerk breaks the rule").
+ */
+export const SYSTEM_NOTES: Readonly<Record<string, "ownKind">> = {
+  sprottjerk: "ownKind",
+};
+
+/** The coupling knob of a new box (spec §4.1, `coupling` = 0.5: κ = 5). */
+const DEFAULT_KNOB = 0.5;
 
 /** The words of a hint (strings.ts fills them in). */
 export interface HintWords {
@@ -131,6 +178,12 @@ export interface HintWords {
   never: string;
   mirror: string;
   tryVar: (v: string) => string;
+  /** After a `locks` above the default knob: "more than the default 50 %". */
+  aboveDefault: (percent: number) => string;
+  fades: (lo: number, hi: number, half: number) => string;
+  escapes: string;
+  locksAtTop: string;
+  ownKind: string;
 }
 
 const pct = (kappa: number): number => Math.round(100 * Math.min(1, knobForPulls(kappa)));
@@ -153,8 +206,24 @@ export function coupleHint(
   let text: string;
   let poor = false;
   switch (fact.kind) {
-    case "locks":
-      text = words.locksFrom(pct(fact.from));
+    case "locks": {
+      const p = pct(fact.from);
+      if (p >= 100) {
+        text = words.locksAtTop;
+        poor = true;
+      } else {
+        text = words.locksFrom(p);
+        if (p > 100 * DEFAULT_KNOB) text += `, ${words.aboveDefault(100 * DEFAULT_KNOB)}`;
+      }
+      break;
+    }
+    case "fades":
+      text = words.fades(pct(fact.from), pct(fact.to), pct(fact.half));
+      poor = true;
+      break;
+    case "escapes":
+      text = words.escapes;
+      poor = true;
       break;
     case "band":
       text = words.band(pct(fact.from), pct(fact.to));
@@ -174,5 +243,6 @@ export function coupleHint(
     poor = true;
   }
   if (poor && variable !== recommended) text += `; ${words.tryVar(recommended)}`;
+  if (SYSTEM_NOTES[system] === "ownKind") text += `. ${words.ownKind}`;
   return `${displayName} · ${variable}: ${text}`;
 }
