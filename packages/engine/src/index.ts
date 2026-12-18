@@ -37,5 +37,21 @@ export {
   withDefaults,
   withoutDefaults,
 } from "./core/patch.ts";
-export { type AttractorPoints, attractorPoints } from "./core/trajectory.ts";
+export {
+  type AttractorPoints,
+  attractorPoints,
+  attractorScale,
+  type DiagramColumn,
+  fft,
+  type GrowthFit,
+  growthRate,
+  integrateOrbit,
+  localMaxima,
+  type Orbit,
+  type OrbitOptions,
+  orbitDiagramColumn,
+  type TwinOrbits,
+  twinOrbits,
+  welchSpectrum,
+} from "./core/trajectory.ts";
 export type { Diagnostics, EnginePort } from "./ports.ts";
