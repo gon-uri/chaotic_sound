@@ -91,7 +91,7 @@ from a source we opened (ADR 0037); no sound in tests.
 - The lamp's word changed (LOCKED → COPYING) in every lesson and test that named it.
 - The engine gains one probe value per voice (12 per voice frame instead of 11). Golden
   vectors are untouched (probes are not part of them).
-- First load: 213.5 → see the report's build line (the faces are in a lazy chunk; the
+- First load: 213.5 → 213.7 kB gzip of JS, CSS 14.3 → 14.4 kB (the faces are in a lazy chunk; the
   `hasRoute` facts and `stepWords.ts` are the only additions to the first load).
 
 ## Alternatives considered
