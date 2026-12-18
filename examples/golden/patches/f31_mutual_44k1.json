@@ -1,0 +1,164 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "tri",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 0.02
+      }
+    },
+    {
+      "id": "sq",
+      "type": "modulator",
+      "params": {
+        "shape": "square",
+        "period_s": 0.016
+      }
+    },
+    {
+      "id": "duf",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "rik",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake",
+        "note": "B3",
+        "coupling": 0.4
+      }
+    },
+    {
+      "id": "r1",
+      "type": "dynamical",
+      "params": {
+        "note": "G3"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "dynamical",
+      "params": {
+        "note": "G3",
+        "coupling": 0.15
+      }
+    },
+    {
+      "id": "fol",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "G2"
+      }
+    },
+    {
+      "id": "l1",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "C6"
+      }
+    },
+    {
+      "id": "l2",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "C#6",
+        "coupling": 0.35
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.35
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "tri.out",
+      "to": "duf.coupling"
+    },
+    {
+      "from": "sq.out",
+      "to": "r1.coupling"
+    },
+    {
+      "from": "tri.out",
+      "to": "r2.pitch"
+    },
+    {
+      "from": "duf.sync",
+      "to": "rik.drive"
+    },
+    {
+      "from": "rik.sync",
+      "to": "duf.drive"
+    },
+    {
+      "from": "r1.sync",
+      "to": "r2.drive"
+    },
+    {
+      "from": "r2.sync",
+      "to": "r1.drive"
+    },
+    {
+      "from": "r1.sync",
+      "to": "fol.drive"
+    },
+    {
+      "from": "l1.sync",
+      "to": "l2.drive"
+    },
+    {
+      "from": "l2.sync",
+      "to": "l1.drive"
+    },
+    {
+      "from": "duf.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "rik.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "r1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "r2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "fol.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "l1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "l2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}
