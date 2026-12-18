@@ -153,6 +153,23 @@ section plane; the scale display), and presets that use them.
 Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
 images; deploying the site stays a manual step.
 
+### Batch 3 (proposed, not started)
+
+The instrument can now be played and can compose for itself. What is missing is the
+teaching that ties sound to idea, the one phenomenon of chaos nobody has heard here yet
+(synchronization), and phones.
+
+| Agent | Work | Improvements |
+|---|---|---|
+| J | **Coupling** in both engines (spec v0.8): a `drive` input on the Dynamical box that pulls one variable toward another voice's (Pecora–Carroll style, strength on a knob), so two Lorenz voices can be heard and seen to lock; a study of when they lock and what it does to the tuning; a Noise box and a Ring modulator while the engine is open | 2.4, 2.5 |
+| K | **Guided lessons** that drive the patch: short interactive stories on a side rail, each step sets knobs, lights a control and waits for the learner to act. "What is chaos?" (twin voices drift apart: the butterfly effect, heard), "Why is it in tune?" (time rescaling), "A section you can hear" (the Chaos box's plane and gate), "The route to chaos" (sweep the knob through a period-doubling cascade) | 3.6 |
+| L | **Touch and phones**: a layout for narrow screens (one box at a time with a patch overview), pinch and drag, larger hit areas; the accessibility pass (screen-reader names, focus order, contrast in all themes); the catalog loaded lazily to free the size budget | 1.6, 4.3 |
+| M | **More systems** with the `add-dynamical-system` skill (Halvorsen, Moore–Spiegel, Rucklidge, Sprott's simplest flows), each with its catalog entry, Atlas page and a preset; and Spanish for the whole interface | 3.7 |
+
+After J: the coupling's face (a "lock" meter that shows the distance between the two
+orbits shrinking) and a synchronization lesson. Still waiting for the owner: historical
+photographs (3.4).
+
 ### Verdict on the ideas recorded below
 
 - **Do, promoted:** MIDI/keyboard (2.2), chaotic modulators (2.3), route to chaos (3.6, with
