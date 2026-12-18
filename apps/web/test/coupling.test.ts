@@ -1,0 +1,217 @@
+/**
+ * The coupling faces' rules (ADR 0031): the lock lamp and its hysteresis, the meter, the
+ * variable hints pinned to docs/studies/coupling.md, who leads whom, the stage's pairs and
+ * the words for refused coupling loops.
+ */
+
+import type { PatchDocument } from "@chaotic-sound/engine";
+import { describe, expect, test } from "vitest";
+import { couplingLoop, refusal } from "../src/editor/refusal.ts";
+import { syncPairs } from "../src/stage/links.ts";
+import { blockSize, boxSize, DRIVE_OPEN_HEIGHT } from "../src/store/patchStore.ts";
+import { t } from "../src/strings.ts";
+import { driveSource, ghostLeader } from "../src/ui/coupling.ts";
+import {
+  COUPLE_TABLE,
+  coupleHint,
+  formatError,
+  knobForPulls,
+  LOCK_HOLD_MS,
+  LOCK_OFF,
+  LOCK_ON,
+  type LockState,
+  lockStep,
+  meterPosition,
+  pullsText,
+  UNLOCKED,
+} from "../src/ui/lock.ts";
+import { cs } from "../src/ui/strings-coupling.ts";
+
+/** Feed a run of errors, one every `dt` ms; returns the lamp after each. */
+function run(
+  errors: (number | undefined)[],
+  dt = 1000 / 30,
+  from: LockState = UNLOCKED,
+): boolean[] {
+  let s = from;
+  return errors.map((e) => {
+    s = lockStep(s, e, dt);
+    return s.locked;
+  });
+}
+
+describe("the lock lamp", () => {
+  const frames = Math.ceil(LOCK_HOLD_MS / (1000 / 30));
+
+  test("lights after the error stays under LOCK_ON for the hold, not before", () => {
+    const lit = run(Array(frames + 1).fill(0.003));
+    expect(lit.slice(0, frames - 1).some(Boolean)).toBe(false);
+    expect(lit[lit.length - 1]).toBe(true);
+  });
+
+  test("a single low frame among free ones never lights it", () => {
+    const errs = Array.from({ length: 200 }, (_, i) => (i % 5 === 0 ? 0.01 : 0.4));
+    expect(run(errs).some(Boolean)).toBe(false);
+  });
+
+  test("hysteresis: once lit, errors between LOCK_ON and LOCK_OFF keep it lit", () => {
+    const lit = run([
+      ...Array(frames + 1).fill(0.003),
+      ...Array(100).fill((LOCK_ON + LOCK_OFF) / 2),
+    ]);
+    expect(lit[lit.length - 1]).toBe(true);
+  });
+
+  test("goes out after the error stays above LOCK_OFF for the hold", () => {
+    const lit = run([...Array(frames + 1).fill(0.003), ...Array(frames + 1).fill(0.4)]);
+    expect(lit[lit.length - 1]).toBe(false);
+    expect(lit[frames + 1]).toBe(true); // a burst shorter than the hold does not put it out
+  });
+
+  test("no drive cable (no probe) puts it out at once", () => {
+    const lit = run([...Array(frames + 1).fill(0.003), undefined]);
+    expect(lit[lit.length - 1]).toBe(false);
+    expect(lockStep({ locked: true, heldMs: 0 }, Number.NaN, 33).locked).toBe(false);
+  });
+
+  test("the levels sit where the study's numbers put them", () => {
+    // A copy at A3 reads 0.003–0.005 and at C7 0.024 (Q2); a phase lock 0.1–0.2 (Q4, Q5).
+    expect(LOCK_ON).toBeGreaterThan(0.024);
+    expect(LOCK_OFF).toBeLessThan(0.1);
+    expect(LOCK_OFF).toBeGreaterThan(LOCK_ON);
+  });
+});
+
+describe("the meter and the readouts", () => {
+  test("a log scale from 0.1 % to 100 %", () => {
+    expect(meterPosition(1e-3)).toBe(0);
+    expect(meterPosition(1e-4)).toBe(0);
+    expect(meterPosition(1)).toBe(1);
+    expect(meterPosition(0.03)).toBeCloseTo(Math.log10(30) / 3, 10);
+    expect(meterPosition(undefined)).toBe(1);
+  });
+
+  test("errors in percent, pulls per loop", () => {
+    expect(formatError(0.003)).toBe("0.3 %");
+    expect(formatError(0.4)).toBe("40 %");
+    expect(formatError(undefined)).toBe("–");
+    expect(pullsText(0.5)).toBe("5.0");
+    expect(pullsText(1)).toBe("20");
+    expect(knobForPulls(1.8)).toBeCloseTo(0.3, 2);
+    expect(cs.pulls(pullsText(0.5))).toMatch(/5\.0/);
+  });
+});
+
+describe("the variable hints", () => {
+  test("the table is the study's first table (Q1, κ at the default knob)", () => {
+    expect(COUPLE_TABLE).toEqual({
+      lorenz: {
+        x: { kind: "locks", from: 6.8 },
+        y: { kind: "locks", from: 1.8 },
+        z: { kind: "band", from: 1, to: 5, mirror: true },
+      },
+      rossler: {
+        x: { kind: "locks", from: 1.0 },
+        y: { kind: "locks", from: 1.0 },
+        z: { kind: "never" },
+      },
+      chua: {
+        x: { kind: "late", from: 20 },
+        y: { kind: "locks", from: 2.1 },
+        z: { kind: "band", from: 2, to: 7 },
+      },
+      rikitake: {
+        x: { kind: "locks", from: 3.8 },
+        y: { kind: "locks", from: 1.2 },
+        z: { kind: "locks", from: 0.2, mirror: true },
+      },
+      duffing: {
+        x: { kind: "locks", from: 1.8 },
+        y: { kind: "locks", from: 1.9 },
+      },
+    });
+  });
+
+  test("one line per variable, suggesting y when a variable is poor", () => {
+    const hint = (s: string, v: string) => coupleHint(s, s, v, "y", cs.hint);
+    expect(hint("lorenz", "y")).toBe("lorenz · y: locks from about 30 %");
+    expect(hint("lorenz", "x")).toBe("lorenz · x: locks from about 58 %");
+    expect(hint("lorenz", "z")).toBe(
+      "lorenz · z: may lock between 22 % and 50 %, never above, sometimes onto its mirror image (the lamp stays dark); try y",
+    );
+    expect(hint("rossler", "z")).toBe("rossler · z: never locks; try y");
+    expect(hint("chua", "x")).toBe("chua · x: throws the voice out below 100 %; try y");
+    expect(hint("duffing", "z")).toBeNull();
+    expect(hint("a_new_system", "x")).toBeNull();
+  });
+});
+
+const voice = (id: string, system = "lorenz") => ({
+  id,
+  type: "dynamical" as const,
+  params: { system },
+});
+
+function doc(blocks: PatchDocument["blocks"], cables: [string, string][]): PatchDocument {
+  return {
+    format: "chaotic-sound-patch",
+    version: 0,
+    blocks,
+    cables: cables.map(([from, to]) => ({ from, to })),
+  } as PatchDocument;
+}
+
+describe("who leads whom", () => {
+  const pair = doc(
+    [voice("a"), voice("b"), voice("c", "chua"), { id: "n", type: "noise", params: {} }],
+    [
+      ["a.sync", "b.drive"],
+      ["a.sync", "c.drive"],
+    ],
+  );
+
+  test("the drive source and the ghost (same system only)", () => {
+    expect(driveSource(pair, "b")).toEqual({ box: "a", port: "sync" });
+    expect(driveSource(pair, "a")).toBeNull();
+    expect(ghostLeader(pair, "b")).toBe("a");
+    expect(ghostLeader(pair, "c")).toBeNull(); // another system: no shared picture
+    const fromNoise = doc(
+      [voice("a"), { id: "n", type: "noise", params: {} }],
+      [["n.out", "a.drive"]],
+    );
+    expect(ghostLeader(fromNoise, "a")).toBeNull(); // a drive that is not a voice's sync
+  });
+
+  test("the stage pairs every sync cable into a drive", () => {
+    expect(syncPairs(pair)).toEqual([
+      { leader: "a", follower: "b" },
+      { leader: "a", follower: "c" },
+    ]);
+  });
+
+  test("a voice with a drive cable is laid out taller (its Drive row is open)", () => {
+    const b = pair.blocks[1]!;
+    expect(blockSize(pair, b).height).toBe(boxSize("dynamical").height + DRIVE_OPEN_HEIGHT);
+    expect(blockSize(pair, pair.blocks[0]!).height).toBe(boxSize("dynamical").height);
+  });
+});
+
+describe("refused coupling loops, in words", () => {
+  test("a voice driving itself", () => {
+    const d = doc([voice("a")], []);
+    expect(couplingLoop(d, "a.sync", "a.drive")).toBe("self");
+    expect(refusal(d, "a.sync", "a.drive")).toBe(t.couplingLoopSelf);
+  });
+
+  test("two voices driving each other", () => {
+    const d = doc([voice("a"), voice("b")], [["a.sync", "b.drive"]]);
+    expect(couplingLoop(d, "b.sync", "a.drive")).toBe("mutual");
+    expect(refusal(d, "b.sync", "a.drive")).toBe(t.couplingLoopMutual);
+  });
+
+  test("an allowed cable has no words", () => {
+    const d = doc([voice("a"), voice("b"), voice("c")], [["a.sync", "b.drive"]]);
+    expect(refusal(d, "b.sync", "c.drive")).toBeNull();
+    expect(couplingLoop(d, "b.sync", "c.drive")).toBeNull();
+  });
+});

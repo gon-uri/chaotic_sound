@@ -11,6 +11,7 @@ import { LESSONS } from "../src/lessons/content/index.ts";
 import { type Condition, type Lesson, sentenceCount } from "../src/lessons/format.ts";
 import {
   allDone,
+  asks,
   back,
   goTo,
   isClosing,
@@ -42,7 +43,7 @@ describe("every lesson file", () => {
     });
   }
 
-  test("the four lessons chain: each offers the next", () => {
+  test("the lessons chain: each offers the next", () => {
     const order = LESSON_LIST.map((l) => l.id);
     for (let i = 0; i + 1 < order.length; i++) expect(LESSONS[order[i]!]!.next).toBe(order[i + 1]);
   });
@@ -309,5 +310,110 @@ describe("saved progress", () => {
     expect(inProgress({ index: 2, done: [], reached: 2, finished: false })).toBe(true);
     expect(inProgress({ index: 2, done: [], reached: 2, finished: true })).toBe(false);
     expect(inProgress({ index: 0, done: [], reached: 0, finished: false })).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// Format extensions of lessons 5 and 6 (ADR 0031).
+
+describe("levels that must hold, and choices", () => {
+  const probeAt = (v: number | undefined, now: number, playing = true) =>
+    world({ playing, now, probe: (_b, n) => (n === "sync_error" ? v : undefined) });
+
+  test("probe below, at once", () => {
+    const c: Condition = { when: "probe", box: "voice", name: "sync_error", below: 0.03 };
+    expect(run(c, [probeAt(0.4, 0), probeAt(0.02, 100), probeAt(undefined, 200)])).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  test("probe below for a second: counts only while playing and in range", () => {
+    const c: Condition = { when: "probe", box: "voice", name: "sync_error", below: 0.03, for: 1 };
+    const ws = [0, 300, 600, 900, 1200].map((t) => probeAt(0.01, t));
+    expect(run(c, ws)).toEqual([false, false, false, false, true]);
+    // A burst out of range starts the count again.
+    const burst = [
+      probeAt(0.01, 0),
+      probeAt(0.01, 600),
+      probeAt(0.2, 700),
+      probeAt(0.01, 800),
+      probeAt(0.01, 1500),
+      probeAt(0.01, 1900),
+    ];
+    expect(run(c, burst)).toEqual([false, false, false, false, false, true]);
+    // Stopped: the time does not count.
+    expect(
+      run(
+        c,
+        [0, 600, 1200].map((t) => probeAt(0.01, t, false)),
+      ),
+    ).toEqual([false, false, false]);
+  });
+
+  test("probe above for a second (letting go)", () => {
+    const c: Condition = { when: "probe", box: "voice", name: "sync_error", above: 0.1, for: 1 };
+    expect(
+      run(
+        c,
+        [0, 500, 1000].map((t) => probeAt(0.3, t)),
+      ),
+    ).toEqual([false, false, true]);
+  });
+
+  test("distance for a time", () => {
+    const at = (d: number, now: number) =>
+      world({ playing: true, now, probe: (b, n) => (b === "a" && n === "x" ? d : 0) });
+    const c: Condition = { when: "distance", a: "a", b: "b", names: ["x"], above: 0.5, for: 0.5 };
+    expect(run(c, [at(1, 0), at(1, 300), at(1, 600)])).toEqual([false, false, true]);
+  });
+
+  test("the validator: a range needs `for`, and `for` must be sensible", () => {
+    const l = structuredClone(LESSONS["two-become-one"]!);
+    const lock = l.steps.find((s) => s.id === "lock")!;
+    lock.until = { when: "probe", box: "follower", name: "sync_error", above: 0.01, below: 0.03 };
+    expect(validateLesson(l).join()).toMatch(/needs `for`/);
+    lock.until = { when: "probe", box: "follower", name: "sync_error", below: 0.03, for: -1 };
+    expect(validateLesson(l).join()).toMatch(/not possible/);
+    lock.until = { when: "probe", box: "ghost", name: "sync_error", below: 0.03 };
+    expect(validateLesson(l).join()).toMatch(/no box ghost/);
+  });
+
+  test("the validator: choices", () => {
+    const l = structuredClone(LESSONS["chaos-or-noise"]!);
+    const guess = l.steps.find((s) => s.id === "guess")!;
+    guess.choice = [guess.choice![0]!];
+    expect(validateLesson(l).join()).toMatch(/1 answers/);
+    guess.choice = [
+      { label: "", reply: "No." },
+      { label: "B", reply: "Yes.", correct: true },
+    ];
+    expect(validateLesson(l).join()).toMatch(/must be short and not empty/);
+    guess.choice = [
+      { label: "A", reply: "No." },
+      { label: "B", reply: "Yes.", correct: true },
+    ];
+    guess.until = { when: "playing" };
+    expect(validateLesson(l).join()).toMatch(/a choice step has no condition/);
+  });
+
+  test("the validator: the new pictures need the right boxes", () => {
+    const l = structuredClone(LESSONS["chaos-or-noise"]!);
+    l.steps[3]!.widget = { kind: "returnMaps", maps: [{ hold: "notes_a", title: "A" }] };
+    const problems = validateLesson(l).join();
+    expect(problems).toMatch(/two maps or more/);
+    expect(problems).toMatch(/notes_a/);
+    l.steps[3]!.widget = { kind: "syncError", box: "clock" };
+    expect(validateLesson(l).join()).toMatch(/clock/);
+  });
+
+  test("a choice step asks: skipping it leaves it undone, answering marks it", () => {
+    const l = LESSONS["chaos-or-noise"]!;
+    const i = l.steps.findIndex((s) => s.choice !== undefined);
+    expect(asks(l.steps[i]!)).toBe(true);
+    const skipped = next(l, goTo(l, startPlace(), i));
+    expect(skipped.done).not.toContain(i);
+    expect(l.steps[i]!.choice!.filter((o) => o.correct)).toHaveLength(1);
   });
 });

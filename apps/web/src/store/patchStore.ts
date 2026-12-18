@@ -376,7 +376,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 export function boxSize(type: BlockType): { width: number; height: number } {
   switch (type) {
     case "dynamical":
-      return { width: 272, height: 510 };
+      return { width: 272, height: 495 };
     case "modulator":
       return { width: 232, height: 224 };
     case "sum":
@@ -401,9 +401,9 @@ export function boxSize(type: BlockType): { width: number; height: number } {
     case "quantizer":
       return { width: 236, height: 330 };
     case "noise":
-      return { width: 236, height: 300 };
+      return { width: 236, height: 270 };
     case "ringmod":
-      return { width: 236, height: 300 };
+      return { width: 236, height: 285 };
     default: {
       // Looked up by name, so this branch also covers types added to the engine later.
       const specs: Readonly<Record<string, (typeof BLOCK_SPECS)[BlockType] | undefined>> =
@@ -420,7 +420,7 @@ export function boxSize(type: BlockType): { width: number; height: number } {
  * Extra height of a voice whose drive input has a cable: the Coupling knob, the variable
  * with its hint and the lock meter open under the Drive row (nodes/couplingFace.tsx).
  */
-export const DRIVE_OPEN_HEIGHT = 160;
+export const DRIVE_OPEN_HEIGHT = 155;
 
 /** The size of one box of a patch: its type's size, plus what its cables open. */
 export function blockSize(doc: PatchDocument, b: BlockJson): { width: number; height: number } {
@@ -435,7 +435,7 @@ export function blockSize(doc: PatchDocument, b: BlockJson): { width: number; he
 const GAP_X = 90;
 const GAP_Y = 40;
 /** A column of boxes taller than this wraps into a second column (two dynamical boxes fit). */
-const MAX_COLUMN = 1000;
+const MAX_COLUMN = 1040; // two voices (2 × 495 + 40)
 
 /**
  * Positions for every block: its saved `ui` position, or an automatic left-to-right layout
