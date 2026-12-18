@@ -89,7 +89,7 @@ sources are raw voices with no effects and no way to play notes, and a Learn-mor
 | # | Improvement | Batch |
 |---|---|---|
 | 2.1 | Effects boxes: filter, delay, reverb | 1 |
-| 2.2 | Play it: a keyboard box (computer keys, on-screen keys, Web MIDI), an envelope with a gate, glide | 2 |
+| 2.2 | Play it: a keyboard box (computer keys, on-screen keys, Web MIDI), an envelope with a gate, glide (design: `docs/ideas/playing-and-composing.md`) | 2 |
 | 2.3 | **Chaos as composer** (new): slow attractors as modulators; a *Poincaré trigger* that fires each time the orbit crosses a plane (Lorenz's wing switches as a drummer); a scale quantizer that turns a chaotic control into a melody; a step sequencer | 2–3 |
 | 2.4 | **Coupling** (new): let one attractor drive another, to hear and see chaos synchronize; feedback cables | 3 |
 | 2.5 | Voice upgrades: stereo in the UI (batch 1), brightness knob, noise and ring-modulation boxes, quiet-trap guard, oversampling for the top octave | 1–3 |
