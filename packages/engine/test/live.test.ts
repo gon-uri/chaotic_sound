@@ -1130,6 +1130,30 @@ describe("real-time safety: no allocation in process()", () => {
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
 
+  // Ten voices are louder than the Output's knee (0.9), so the soft clipper's tanh branch
+  // runs all the time. Checked 2026-12-18 after a report of 1 KB per quantum in the Output:
+  // that was V8 re-compiling a loop the first time a rarely taken branch ran (a patch that
+  // starts clipping after 10 s). For some seconds the loop runs unoptimized and boxes its
+  // numbers; once it is compiled again it allocates nothing, which is what this test pins.
+  test("while the Output's soft clipper works, it allocates (almost) nothing", async () => {
+    const systems = ["lorenz", "rossler", "chua", "rikitake", "duffing"];
+    const voices = Array.from({ length: 10 }, (_, k) =>
+      block(`v${k}`, "dynamical", { system: systems[k % 5]!, note: "A2", cents: 7 * k }),
+    );
+    const hot = patch(
+      [...voices, block("mix", "sum"), block("out", "output", { volume: 1 })],
+      [...voices.map((v): [string, string] => [`${v.id}.out`, "mix.in"]), ["mix.out", "out.in"]],
+    );
+    const e = start(hot);
+    const l = new Float64Array(4800);
+    e.process(4800, l, new Float64Array(4800));
+    e.process(4800, l, new Float64Array(4800)); // past the fade-in
+    // The patch does clip, so the test is not vacuous.
+    expect(l.filter((v) => Math.abs(v) > 0.9).length).toBeGreaterThan(500);
+    const bytes = await allocationsPerQuantum([hot]);
+    for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
+  });
+
   test("with live probes on: process() and readProbes() allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(
       [...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()],
