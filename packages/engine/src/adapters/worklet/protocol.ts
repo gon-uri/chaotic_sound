@@ -21,6 +21,8 @@ export type ToWorklet =
   | { type: "setParam"; blockId: string; name: string; value: ParamValue | null }
   | { type: "reset" }
   | { type: "play"; playing: boolean }
+  /** Mute or unmute a box (performance state, spec §6; forgotten on the next `load`). */
+  | { type: "mute"; blockId: string; muted: boolean }
   /** Switch probe frames on or off; `framesPerSecond` defaults to 30. */
   | { type: "probe"; enabled: boolean; framesPerSecond?: number }
   /** Give a decoded frame back for reuse (transfer its buffer). */

@@ -37,6 +37,14 @@ export class Engine implements EnginePort {
   private layout: ProbeLayout = { version: 0, length: 0, blocks: [] };
   /** The blocks of `layout.blocks`, in the same order. */
   private probed: BlockRuntime[] = [];
+  /**
+   * Mutes (spec §6, "Performance state"): per block id, [gain now, gain wanted]. Only blocks
+   * with an audio output have an entry. Numbers live in typed arrays so that process() can
+   * update them without allocating.
+   */
+  private mutes = new Map<string, Float64Array>();
+  /** `stepMutes[s]` is the mute state of `graph.steps[s]`'s block, or null if it has none. */
+  private stepMutes: (Float64Array | null)[] = [];
 
   constructor(options: EngineOptions = {}) {
     this.maxFrames = options.maxFrames ?? 1024;
@@ -142,12 +150,25 @@ export class Engine implements EnginePort {
     const graph = compileGraph(doc, next, this.maxFrames);
     for (const block of fresh) block.reset(sampleRate); // new objects: safe if one throws
     for (const block of fresh) block.setProbing?.(this.probing);
+    // Mutes belong to the block id: an edit keeps them (even when the block is rebuilt), a
+    // load starts with none.
+    const mutes = new Map<string, Float64Array>();
+    const stepMutes = graph.steps.map(({ block }) => {
+      if (block.main !== undefined || !block.spec.outputs.some((p) => p.type === "audio")) {
+        return null; // the Output block, and blocks that only make control signals
+      }
+      const state = (reuse ? this.mutes.get(block.id) : undefined) ?? Float64Array.of(1, 1);
+      mutes.set(block.id, state);
+      return state;
+    });
     this.catalog = catalog;
     this.sampleRate = sampleRate;
     this.doc = doc;
     this.blocks = next;
     this.blockKeys = keys;
     this.graph = graph;
+    this.mutes = mutes;
+    this.stepMutes = stepMutes;
     this.updateProbeLayout();
   }
 
@@ -176,6 +197,16 @@ export class Engine implements EnginePort {
     if (JSON.stringify(slots) !== JSON.stringify(this.layout.blocks)) {
       this.layout = { version: this.layout.version + 1, length: offset, blocks: slots };
     }
+  }
+
+  setMuted(blockId: string, muted: boolean): void {
+    const state = this.mutes.get(blockId);
+    if (state !== undefined) state[1] = muted ? 0 : 1;
+  }
+
+  /** Is this block muted (or fading out)? For adapters and tests. */
+  isMuted(blockId: string): boolean {
+    return this.mutes.get(blockId)?.[1] === 0;
   }
 
   setProbing(on: boolean): void {
@@ -210,6 +241,8 @@ export class Engine implements EnginePort {
     }
     // Indexed loops over preallocated arrays: nothing here allocates (real-time safety).
     const steps = graph.steps;
+    const stepMutes = this.stepMutes;
+    const muteStep = 1 / (MUTE_FADE_S * this.sampleRate);
     const main = graph.sink.main!;
     const mainL = main[0]!;
     const mainR = main[1]!;
@@ -222,6 +255,12 @@ export class Engine implements EnginePort {
         const ins = step.inputs;
         for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n);
         step.block.process(n, ins);
+        // An unmuted block (gain 1, wanted 1) is not touched at all, so its samples stay
+        // bit-identical to an engine without mutes.
+        const mute = stepMutes[s]!; // `!`: stepMutes has one entry per step (it may be null)
+        if (mute !== null && (mute[0] !== 1 || mute[1] !== 1)) {
+          fadeOutputs(step.block, mute, n, muteStep);
+        }
       }
       for (let i = 0; i < n; i++) {
         left[pos + i] = mainL[i]!;
@@ -248,6 +287,36 @@ export class Engine implements EnginePort {
   block(id: string): BlockRuntime | undefined {
     return this.blocks.get(id);
   }
+}
+
+/** A mute fades a block's audio out, and back in, over this many seconds (spec §6). */
+export const MUTE_FADE_S = 0.005;
+
+/**
+ * Multiply the first `n` samples of every audio output of `block` by the mute gain, which
+ * moves in a straight line toward `mute[1]` (0 or 1) by `step` per sample and then stays.
+ * `mute` is [gain now, gain wanted]; the gain reached is written back.
+ */
+function fadeOutputs(block: BlockRuntime, mute: Float64Array, n: number, step: number): void {
+  const start = mute[0]!;
+  const target = mute[1]!;
+  const ports = block.spec.outputs;
+  let gain = start;
+  for (let k = 0; k < ports.length; k++) {
+    if (ports[k]!.type !== "audio") continue;
+    const signal = block.outputs[k]!;
+    for (let ch = 0; ch < signal.length; ch++) {
+      const buffer = signal[ch]!;
+      if (ch > 0 && buffer === signal[0]) continue; // one buffer used for both channels
+      gain = start; // every channel follows the same ramp
+      for (let i = 0; i < n; i++) {
+        if (gain < target) gain = gain + step > target ? target : gain + step;
+        else if (gain > target) gain = gain - step < target ? target : gain - step;
+        buffer[i] = buffer[i]! * gain;
+      }
+    }
+  }
+  mute[0] = gain;
 }
 
 /**

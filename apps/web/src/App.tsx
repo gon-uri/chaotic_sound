@@ -4,11 +4,14 @@ import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { About } from "./About.tsx";
 import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
+import { StageSlot } from "./stage/StageSlot.tsx";
+import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar, togglePlay } from "./Toolbar.tsx";
 import { Toasts } from "./ui/Toasts.tsx";
+import { WelcomeSlot } from "./welcome/Welcome.tsx";
 
 // The Learn-more page pulls in Three.js, KaTeX and Markdown: load it only when opened.
 const LearnMore = lazy(() =>
@@ -70,6 +73,7 @@ export function App(): ReactNode {
   const playing = useAudioStore((s) => s.playing);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      if (anyOverlayOpen()) return; // an overlay (the welcome, a dialog…) has the keyboard
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") {
         if (spaceIsTaken(e.target) && (e.target as HTMLElement).tagName === "INPUT") return;
@@ -99,6 +103,8 @@ export function App(): ReactNode {
         <Toasts />
         <LearnMoreSlot />
         <About />
+        <StageSlot />
+        <WelcomeSlot />
       </div>
     </ReactFlowProvider>
   );

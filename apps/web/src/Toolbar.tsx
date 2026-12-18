@@ -13,7 +13,9 @@ import {
 import { useReactFlow } from "@xyflow/react";
 import { type ReactNode, useRef } from "react";
 import { play, stop, useAudioStore } from "./audio/engineBridge.ts";
-import { EXAMPLES } from "./examples.ts";
+import { PresetMenuItems } from "./presets/PresetMenu.tsx";
+import { ShareTools } from "./share/ShareTools.tsx";
+import { StageButton } from "./stage/StageSlot.tsx";
 import { boxSize, defaultPatch, freeSpot, usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
@@ -223,19 +225,7 @@ export function Toolbar(): ReactNode {
                 {t.save}
               </MenuItem>
               <MenuSeparator />
-              <div className="menu-heading">{t.examples}</div>
-              {EXAMPLES.map((ex) => (
-                <MenuItem
-                  key={ex.name}
-                  className="example-item"
-                  onSelect={() => {
-                    store().load(structuredClone(ex.patch));
-                    close();
-                  }}
-                >
-                  {ex.name.replace(/_/g, " ")}
-                </MenuItem>
-              ))}
+              <PresetMenuItems close={close} />
             </>
           )}
         </MenuButton>
@@ -281,6 +271,8 @@ export function Toolbar(): ReactNode {
       <Transport />
 
       <div className="app-tools">
+        <ShareTools />
+        <StageButton />
         <button
           type="button"
           className="tool atlas-button"

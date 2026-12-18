@@ -550,6 +550,17 @@ is non-finite after it, every line, all-pass and one-pole state is cleared.
     accepted whatever the order of its keys; if its values depend on each other (for example
     `pitch_min` and `pitch_max` moved past each other), the block is rebuilt from the final
     settings instead of being changed live.
+- **Performance state** (real-time engines). Some things a player does while a patch runs
+  are not part of the patch: they are not stored in the document, not undone, and absent
+  from offline renders.
+  - **Mute** (`EnginePort.setMuted(id, muted)`). A muted block keeps running, so its state
+    moves on exactly as if it were heard. Each sample of its audio outputs is multiplied by
+    a gain g that moves in a straight line toward 0 (muted) or 1 (not muted) by
+    1/(0.005·fs) per sample, clamped at its target: a fade of 5 ms. Control outputs are not
+    touched. A block whose gain is 1 and stays 1 is not multiplied at all. The Output
+    block, blocks without an audio output and unknown ids are ignored. A mute belongs to
+    the block id: edits and resets keep it (also when the block is rebuilt), removing the
+    block forgets it, and a load starts with nothing muted.
 - **Across engines:**
   - the first samples agree to about 1e-9. In the golden configurations (48 kHz, the
     fixture notes) that holds for about 2000 samples; the window shrinks roughly with f/fs,

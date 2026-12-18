@@ -68,6 +68,13 @@ export interface EnginePort {
   /** Counters per block (safety resets, …). */
   diagnostics(): Diagnostics;
   /**
+   * Mute or unmute a block (spec §6, "Performance state"). A muted block keeps running; its
+   * audio outputs fade to silence in 5 ms and fade back when it is unmuted. This is not part
+   * of the patch: `load` forgets every mute, `edit` and `reset` keep them. An unknown id, the
+   * Output block and blocks without an audio output are ignored.
+   */
+  setMuted(blockId: string, muted: boolean): void;
+  /**
    * Switch the live probes on or off (ADR 0017). Off by default; while off they cost
    * nothing. The sound is bit-identical either way. Survives `load`, `edit` and `reset`.
    */
