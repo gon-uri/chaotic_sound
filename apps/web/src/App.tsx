@@ -44,8 +44,12 @@ function AboutSlot(): ReactNode {
 }
 
 // The Learn-more page pulls in Three.js, KaTeX and Markdown: load it only when opened.
+// A reader in another language also gets the fact cards' words before the first draw.
 const LearnMore = lazy(() =>
-  import("./learn/LearnMore.tsx").then((m) => ({ default: m.LearnMore })),
+  import("./learn/LearnMore.tsx").then(async (m) => {
+    await m.loadLocalFacts();
+    return { default: m.LearnMore };
+  }),
 );
 
 // Dev only: `?fakeprobes` in the address feeds the displays with simulated probe frames

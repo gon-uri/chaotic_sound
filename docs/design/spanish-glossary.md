@@ -123,3 +123,77 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 
 para empezar, para tocar, generativo, voz, acorde, drone, ritmo, movimiento, efectos,
 estéreo, ciencia.
+
+## The system pages (docs/systems/es/)
+
+The pages are translated as a science writer would: whole sentences recast into natural
+Spanish, never word for word, but with nothing added and nothing left out. No fact, date,
+name or quote that the English page does not have.
+
+**Fixed by the tests** (test/systemPages.test.ts): the same `##` sections in the same order;
+every LaTeX block, display and inline, byte for byte (`$z$`, never `$z $` or `*z*`); the
+same numbers, written the same way (decimal point, digits, not words: "3 semitones" →
+"3 semitonos", not "tres"); the same citations `[1, 5]`; the reference list's numbers, links,
+years and pages. Bibliographic entries stay as published (titles in their language); only
+the notes in parentheses after an entry are translated.
+
+**Marks** (counted by the tests): "needs checking" → **por comprobar**; "unverified" →
+**sin verificar**; "*Hypothesis:*" → **"*Hipótesis:*"**. "To be filled in after listening
+tests" → "Por completar tras las pruebas de escucha".
+
+**Headings**
+
+| English | Spanish |
+|---|---|
+| In plain words | En pocas palabras |
+| Equations | Ecuaciones |
+| The parameter you control | El parámetro que controlas |
+| Properties | Propiedades |
+| History | Historia |
+| In chaotic_sound | En chaotic_sound |
+| Sound notes | Notas de sonido |
+| References | Referencias |
+| dysts vs. the original / compared with the original | dysts frente al original |
+| What you hear / Knob range / Pitch drift / How chaotic it is | Lo que oyes / Recorrido de la perilla / Deriva de la altura / Cuán caótico es |
+| Periodic windows / Where the range starts / Where it stops | Ventanas periódicas / Dónde empieza el recorrido / Dónde termina |
+| Level / Tuning / Coupling / Chaos box | Nivel / Afinación / Acoplamiento / Módulo Caos |
+| Symmetry / Dissipation / Equilibria / Boundedness / Attractor / Dimension | Simetría / Disipación / Equilibrios / Acotación / Atractor / Dimensión |
+
+**Terms**
+
+| English | Spanish |
+|---|---|
+| pulsating star; stellar pulsation | estrella pulsante; pulsación estelar |
+| parcel (of fluid, of gas) | parcela (de fluido, de gas) |
+| convection; convection rolls | convección; rollos de convección |
+| double convection; magnetoconvection | convección doble; magnetoconvección |
+| stratified layer | capa estratificada |
+| torus; torus bifurcation | toro; bifurcación de toro |
+| jerk; jerk equation | jerk (la derivada de la aceleración); ecuación jerk |
+| dynamo; geomagnetic reversal | dinamo; inversión geomagnética |
+| double scroll | doble espiral |
+| forced oscillator; forcing | oscilador forzado; forzamiento |
+| damping | amortiguación |
+| limit cycle; fixed point; equilibrium | ciclo límite; punto fijo; equilibrio |
+| saddle; saddle-focus; node | silla; silla-foco; nodo |
+| homoclinic orbit; heteroclinic | órbita homoclínica; heteroclínica |
+| Hopf bifurcation; pitchfork | bifurcación de Hopf; bifurcación de horquilla |
+| period doubling; cascade | duplicación de período; cascada |
+| boundary crisis; basin (of attraction) | crisis de frontera; cuenca (de atracción) |
+| transient | transitorio |
+| stretching and folding | estiramiento y plegado |
+| sensitive dependence on initial conditions | dependencia sensible de las condiciones iniciales |
+| phase space; trajectory; flow | espacio de fases; trayectoria; flujo |
+| phase coherence | coherencia de fase |
+| spectral peak; prominence; peak centroid | pico espectral; prominencia; centroide del pico |
+| time scale; time unit | escala de tiempo; unidad de tiempo |
+| semitone; cent; octave; undertone | semitono; cent; octava; subarmónico |
+| DC blocker | bloqueador de continua |
+| RMS level; robust peak | nivel RMS; pico robusto |
+| piecewise linear | lineal a trozos |
+| dimensionless | adimensional |
+| analog computer | computadora analógica |
+| normal form | forma normal |
+
+"Computadora analógica" is the one place where "computadora" is used: the historical object
+has that name in the literature in both Spain ("ordenador analógico" is rare) and America.

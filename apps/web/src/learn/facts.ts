@@ -50,8 +50,48 @@ export interface SystemFacts {
 // A JSON import is typed by its literal shape; `as` tells TypeScript the intended type.
 const ALL = (factsJson as unknown as { systems: Record<string, SystemFacts> }).systems;
 
+/**
+ * A fact card's words in another language (docs/systems/es/facts.json): everything a reader
+ * reads, nothing else. Lists go by position (the same length as the English lists, which a
+ * test checks); numbers, years, refs and experiments' settings always come from the English.
+ */
+export interface FactsText {
+  who: string;
+  field: string;
+  summary: string;
+  numbers: { label: string }[];
+  experiments: { label: string; text: string; prediction?: string }[];
+}
+
+/** The translated cards of this page's language, set by localPages.ts; empty in English. */
+let LOCAL: Readonly<Record<string, FactsText>> = {};
+
+export function setLocalFacts(texts: Readonly<Record<string, FactsText>>): void {
+  LOCAL = texts;
+}
+
+/** The English card with a translation's words put over it. */
+export function localizeFacts(f: SystemFacts, tr: FactsText | undefined): SystemFacts {
+  if (tr === undefined) return f;
+  return {
+    ...f,
+    who: tr.who || f.who,
+    field: tr.field || f.field,
+    summary: tr.summary || f.summary,
+    numbers: f.numbers.map((n, i) => ({ ...n, label: tr.numbers[i]?.label || n.label })),
+    experiments: f.experiments.map((e, i) => {
+      const t = tr.experiments[i];
+      if (t === undefined) return e;
+      const out: Experiment = { ...e, label: t.label || e.label, text: t.text || e.text };
+      if (e.prediction !== undefined && t.prediction) out.prediction = t.prediction;
+      return out;
+    }),
+  };
+}
+
 export function factsFor(system: string): SystemFacts | null {
-  return ALL[system] ?? null;
+  const f = ALL[system];
+  return f === undefined ? null : localizeFacts(f, LOCAL[system]);
 }
 
 /** Knob position of a parameter value (may fall outside [0, 1]). */

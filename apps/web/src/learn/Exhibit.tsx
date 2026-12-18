@@ -24,8 +24,8 @@ import { useUiStore } from "../store/uiStore.ts";
 import { FactCard } from "./FactCard.tsx";
 import { type Experiment, experimentChanges, factsFor } from "./facts.ts";
 import { Hero, type Stage } from "./Hero.tsx";
+import { useLocalPage } from "./localPages.ts";
 import type { Tokens } from "./look.ts";
-import { splitPage } from "./markdown.ts";
 import { heardVariable, heroShape } from "./model.ts";
 import { paramLabel, Scrubber } from "./Scrubber.tsx";
 import { Sound } from "./Sound.tsx";
@@ -187,10 +187,8 @@ export function Exhibit({
     return onProbeFrame(check);
   }, [blockId]);
 
-  const page = useMemo(() => {
-    const md = pageOf(system);
-    return md ? splitPage(md) : null;
-  }, [system]);
+  // The page in the reader's language (localPages.ts), English when it has none.
+  const page = useLocalPage(system, pageOf(system));
   const facts = factsFor(system);
   const [tab, setTab] = useState<TabId>("story");
   const [focusRef, setFocusRef] = useState<number | null>(null);

@@ -19,6 +19,9 @@ import { Exhibit } from "./Exhibit.tsx";
 import { useReducedMotion, useTokens } from "./look.ts";
 import { ls } from "./strings.ts";
 
+// App.tsx loads the fact cards' translation with this module (localPages.ts).
+export { loadLocalFacts } from "./localPages.ts";
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
