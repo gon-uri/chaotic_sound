@@ -107,7 +107,7 @@ function traj(e: Engine, id: string): Float64Array {
 
 // ---------------------------------------------------------------------------------------
 
-/** The probe names of a voice (ADR 0017, 0026, and the phase probe of ADR 0039). */
+/** The probe names of a voice (ADR 0017, 0026, the phase probe of ADR 0039, ADR 0041). */
 const VOICE_NAMES = [
   "param",
   "amp",
@@ -120,6 +120,7 @@ const VOICE_NAMES = [
   "ratio",
   "coherence",
   "phase",
+  "loop_hz",
 ];
 
 describe("layout", () => {
@@ -330,6 +331,57 @@ describe("values match the real signals", () => {
     expect(Number.isNaN(values(e, "lfo").out)).toBe(false);
     e.reset();
     expect(Number.isNaN(values(e, "lfo").out)).toBe(true);
+  });
+});
+
+describe("loop_hz (ADR 0041)", () => {
+  /** Run `seconds` in quanta and return the last frame's values of `id`. */
+  function runFor(e: Engine, id: string, seconds: number): Record<string, number> {
+    const l = new Float64Array(QUANTUM);
+    const r = new Float64Array(QUANTUM);
+    for (let n = 0; n < seconds * FS; n += QUANTUM) e.process(QUANTUM, l, r);
+    return values(e, id);
+  }
+
+  test("a free voice on its route's cycle plays its note; a pulled pair plays one pitch", () => {
+    const free = start(
+      doc(
+        [
+          { id: "v", type: "dynamical", params: { range: "route", param: 0, note: "A3" } },
+          { id: "out", type: "output" },
+        ],
+        [["v.out", "out.in"]],
+      ),
+    );
+    expect(values(free, "v").loop_hz).toBeNaN(); // nothing rendered yet
+    const hz = runFor(free, "v", 1).loop_hz!;
+    expect(Math.abs(1200 * Math.log2(hz / noteToHz("A3")))).toBeLessThan(2);
+    // Two route cycles 20 cents apart, pulling each other at c = 0.3: one common pitch,
+    // between the two notes (docs/studies/mutual-coupling.md b).
+    const pair = start(
+      doc(
+        [
+          { id: "a", type: "dynamical", params: { range: "route", param: 0, coupling: 0.3 } },
+          {
+            id: "b",
+            type: "dynamical",
+            params: { range: "route", param: 0, cents: 20, coupling: 0.3 },
+          },
+          { id: "out", type: "output" },
+        ],
+        [
+          ["a.sync", "b.drive"],
+          ["b.sync", "a.drive"],
+          ["a.out", "out.in"],
+        ],
+      ),
+    );
+    const a = runFor(pair, "a", 2).loop_hz!;
+    const b = values(pair, "b").loop_hz;
+    expect(Math.abs(1200 * Math.log2(a / b!))).toBeLessThan(1);
+    const cents = 1200 * Math.log2(a / noteToHz("A3"));
+    expect(cents).toBeGreaterThan(2);
+    expect(cents).toBeLessThan(18);
   });
 });
 

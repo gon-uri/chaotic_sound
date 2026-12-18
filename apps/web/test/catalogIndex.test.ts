@@ -42,6 +42,7 @@ describe("the catalog index", () => {
       uDefault: e.uDefault,
       defaultObservable: e.defaultObservable,
       defaultCoupling: e.defaultCoupling,
+      hasRoute: e.hasRoute,
     });
     // Plain numbers from the file, not rounded on the way.
     expect(systemFacts(name).pMax).toBe(doc.systems[name]!.p_max);

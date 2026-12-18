@@ -133,6 +133,21 @@ function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);
 }
 
+/**
+ * The loop rate of `clock` over its window, in loops per sample (multiply by the sample
+ * rate for Hz), or NaN with fewer than 3 crossings in it: the pitch a voice really plays,
+ * which a pull moves away from its note (ADR 0041, the faces' "common pitch"). `span` is
+ * scratch.
+ */
+export function loopRate(clock: LoopClock, span: Int32Array): number {
+  windowOf(clock, span);
+  const s0 = span[0]!;
+  const ns = span[1]!;
+  if (ns < 3) return Number.NaN;
+  const ts = clock.times;
+  return (ns - 1) / (ts[(s0 + ns - 1) % LOOP_CAPACITY]! - ts[s0]!);
+}
+
 /** Scratch of `comparePhases` (one per box, so reading a probe allocates nothing). */
 export class PhaseScratch {
   readonly own = new Int32Array(2);

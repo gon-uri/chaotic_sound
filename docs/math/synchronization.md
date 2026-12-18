@@ -173,6 +173,31 @@ What happens (`docs/studies/mutual-coupling.md`):
 The phase probe (ADR 0039) shows the state live: the frequency ratio of a voice to the voice
 that drives it, and the coherence of their phases over the last half second.
 
+### History: Huygens's clocks (for the lesson "Huygens' clocks", ADR 0041)
+
+In 1665, while recovering from an illness, Christiaan Huygens noticed that two pendulum
+clocks in his room swung in step, and that they came back to that pattern however they
+were started or disturbed. They were attached to a common support, which he guessed the
+swinging moved "imperceptibly"; the pendulums swung in opposite directions (anti-phase).
+He described it in a letter to his father, often called the first recorded observation of
+synchronized oscillators. In 2000 Bennett, Schatz and Wiesenfeld at Georgia Tech rebuilt
+the setup (two pendulum clocks on a platform rolling on a track): it synchronized only in
+anti-phase, and it also showed amplitude death, one or both pendulums stopping, more likely
+as weight was removed from the platform (a stronger coupling) [Georgia Tech 2000;
+Bennett et al. 2002].
+
+Our voices are not Huygens's clocks: the pull of a `drive` cable draws each voice toward
+the other's state, so a locked pair settles nearly in phase (measured on the lesson's
+patch: `phase` 0.01–0.08 turn), not in opposite directions. What carries over is the
+story: two oscillators that only nudge each other agree on one rhythm, and pulled too hard
+across too large a difference they can stop.
+
+Sources opened for this paragraph (ADR 0037): the Georgia Tech release of 25 September
+2000, via ScienceDaily (www.sciencedaily.com/releases/2000/09/000921072258.htm); and the Scientific
+American article "Swinging through time" (anti-phase only; the letter to his father). The
+2002 paper below was not opened (the publisher's page refused access); it is listed as
+the team's publication, and no claim rests on it alone.
+
 ## References
 
 - R. Adler, Proc. IRE 34, 351 (1946).

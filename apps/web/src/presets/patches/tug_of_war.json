@@ -1,0 +1,31 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    { "id": "tide", "type": "modulator", "params": { "shape": "triangle", "period_s": 24.0 } },
+    { "id": "grip", "type": "control_sum", "params": { "gain": 0.45 } },
+    {
+      "id": "low",
+      "type": "dynamical",
+      "params": { "range": "route", "param": 0.0, "coupling": 0.0 }
+    },
+    {
+      "id": "high",
+      "type": "dynamical",
+      "params": { "range": "route", "param": 0.0, "cents": 50, "coupling": 0.3, "tonality": 0.6 }
+    },
+    { "id": "mix", "type": "sum", "params": { "gain": 0.6 } },
+    { "id": "echo", "type": "delay", "params": { "mix": 0.2 } },
+    { "id": "out", "type": "output", "params": { "volume": 0.6 } }
+  ],
+  "cables": [
+    { "from": "low.sync", "to": "high.drive" },
+    { "from": "high.sync", "to": "low.drive" },
+    { "from": "tide.out", "to": "grip.in" },
+    { "from": "grip.out", "to": "low.coupling" },
+    { "from": "low.out", "to": "mix.in" },
+    { "from": "high.out", "to": "mix.in" },
+    { "from": "mix.out", "to": "echo.in" },
+    { "from": "echo.out", "to": "out.in" }
+  ]
+}

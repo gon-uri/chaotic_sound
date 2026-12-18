@@ -121,6 +121,17 @@ function checkWidget(where: string, w: Widget, doc: PatchDocument, problems: str
       if (range !== "route") problems.push(`${where}: routeDiagram needs ${w.box} on its route`);
       return;
     }
+    case "tongue": {
+      need(w.a, ["dynamical"]);
+      need(w.b, ["dynamical"]);
+      // The picture is of a pair that pulls each other: a sync → drive cable both ways.
+      const has = (from: string, to: string): boolean =>
+        doc.cables.some((c) => c.from === `${from}.sync` && c.to === `${to}.drive`);
+      if (!has(w.a, w.b) || !has(w.b, w.a)) {
+        problems.push(`${where}: tongue needs ${w.a} and ${w.b} pulling each other`);
+      }
+      return;
+    }
   }
 }
 

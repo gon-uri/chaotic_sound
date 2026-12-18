@@ -589,6 +589,12 @@ export function boxSize(type: BlockType): { width: number; height: number } {
 export const DRIVE_OPEN_HEIGHT = 155;
 
 /**
+ * Extra height when that cable comes from another voice's Sync: the Step row (two pendulums,
+ * the interval and a hint, nodes/stepFace.tsx, ADR 0041).
+ */
+export const STEP_ROW_HEIGHT = 52;
+
+/**
  * Extra height of a voice on its route to chaos (range "route"): the diagram, its words and
  * the ladder under the Param row (nodes/routeFace.tsx, ADR 0040). A system without a route
  * shows none, but the layout cannot tell before its tables arrive: it keeps the room.
@@ -600,7 +606,13 @@ export function blockSize(doc: PatchDocument, b: BlockJson): { width: number; he
   const size = boxSize(b.type);
   if (b.type !== "dynamical") return size;
   let height = size.height;
-  if (doc.cables.some((c) => c.to === `${b.id}.drive`)) height += DRIVE_OPEN_HEIGHT;
+  const drive = doc.cables.find((c) => c.to === `${b.id}.drive`);
+  if (drive !== undefined) {
+    height += DRIVE_OPEN_HEIGHT;
+    const [from, port] = drive.from.split(".");
+    const voice = doc.blocks.some((x) => x.id === from && x.type === "dynamical");
+    if (port === "sync" && voice) height += STEP_ROW_HEIGHT;
+  }
   if (b.params?.range === "route") height += ROUTE_OPEN_HEIGHT;
   return { width: size.width, height };
 }

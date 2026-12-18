@@ -69,4 +69,15 @@ export const rail: Shape<RailStrings> = {
   stripLabel: (symbol: string, value: string) =>
     `Picos de la órbita para cada posición de Param; la perilla está en ${symbol} = ${value}`,
   stripComputing: "Calculando…",
+  tongueTitle: "Dónde dos relojes llevan el compás",
+  tongueLabel: (system: string) =>
+    `${system}: qué tan lejos están dos voces frente a cuánto tiran una de la otra; la lengua sombreada es donde llevan el compás`,
+  tongueAxisX: "cents de distancia",
+  tongueAxisY: "acoplamiento",
+  tongueInside: "a compás",
+  tongueSilent: "las dos se detienen",
+  tongueNow: (cents: number, percent: number, state: string) =>
+    `Ahora a ${cents} ¢, con un tirón del ${percent} %: ${state}.`,
+  tongueWaiting: "Pulsa Tocar: el punto muestra tu pareja.",
+  tongueNone: "Todavía no hay tabla para este sistema.",
 };

@@ -4,6 +4,7 @@ import { deferred, PACK } from "../../i18n/index.ts";
 import type { Lesson } from "../format.ts";
 import { localizeLesson } from "../localize.ts";
 import { chaosOrNoise } from "./chaosOrNoise.ts";
+import { huygensClocks } from "./huygensClocks.ts";
 import { inTune } from "./inTune.ts";
 import { neuron } from "./neuron.ts";
 import { order } from "./order.ts";
@@ -21,6 +22,8 @@ export const EN_LESSONS: Readonly<Record<string, Lesson>> = {
   [twoBecomeOne.id]: twoBecomeOne,
   [chaosOrNoise.id]: chaosOrNoise,
   [roadToChaos.id]: roadToChaos,
+  // ADR 0041: mutual coupling.
+  [huygensClocks.id]: huygensClocks,
   [neuron.id]: neuron,
 };
 

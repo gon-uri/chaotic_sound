@@ -48,7 +48,7 @@ lesson measured.
    moves the line to 30 % (one beat per burst), reads the histogram of the time between
    bursts (a widget, `burstRhythm`), turns the current, puts the section on x (a roll), and
    the last step loads the drummer. Every number is measured in
-   `test/lessons.experiments.test.ts` ("lesson 8"). The road-to-chaos lesson now names it as
+   `test/lessons.experiments.test.ts` ("lesson 9"). The road-to-chaos lesson now names it as
    `next` (the chain test requires it).
 6. **What the knob does, said as measured.** The brief and the preset's tryThis line say
    the bursts lengthen as the current grows. Measured in the box over the knob's range, the

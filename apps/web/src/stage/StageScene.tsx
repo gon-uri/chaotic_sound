@@ -15,7 +15,14 @@ import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, probeFrame } from "../audio/probes.ts";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
-import { type LockState, lockStep, meterPosition, UNLOCKED } from "../ui/lock.ts";
+import { meterPosition } from "../ui/lock.ts";
+import {
+  NO_STEP,
+  readingOf,
+  type StepMachine,
+  type StepReading,
+  stepUpdate,
+} from "../ui/mutual.ts";
 import { viewOf } from "../ui/projection.ts";
 import { useSystems } from "../ui/SystemPending.tsx";
 import { type Axes, Bounds, pickAxes } from "./bounds.ts";
@@ -192,13 +199,14 @@ function LabelTracker(props: {
 }
 
 /**
- * A thin line from each leader to each follower it drives (ADR 0031). It is nearly invisible
- * while the follower is free and brightens as the follower's error shrinks; once the lock
- * lamp's rule says LOCKED (ui/coupling.ts) it is fully lit. One two-point line per pair,
- * moved every frame: cheap.
+ * A thin line from each leader to each follower it drives (ADR 0031): nearly invisible while
+ * the follower is free, brighter as it comes close, half lit while it keeps step and fully
+ * lit while it copies (ui/mutual.ts, ADR 0041). Two voices that pull each other share one
+ * line, lit by whichever of the two holds step best. One two-point line per link, moved every
+ * frame: cheap.
  */
 function SyncLinks(props: {
-  pairs: readonly { leader: string; follower: string }[];
+  pairs: readonly { leader: string; follower: string; mutual?: true }[];
   anchors: Map<string, THREE.Object3D>;
   tokens: Tokens;
 }): ReactNode {
@@ -209,7 +217,11 @@ function SyncLinks(props: {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
         const material = new THREE.LineBasicMaterial({ transparent: true, depthWrite: false });
-        return { line: new THREE.Line(geometry, material), lock: UNLOCKED as LockState };
+        return {
+          line: new THREE.Line(geometry, material),
+          a: NO_STEP as StepMachine,
+          b: NO_STEP as StepMachine,
+        };
       }),
     [pairs],
   );
@@ -237,12 +249,22 @@ function SyncLinks(props: {
       pos.setXYZ(0, a.position.x, a.position.y, a.position.z);
       pos.setXYZ(1, b.position.x, b.position.y, b.position.z);
       pos.needsUpdate = true;
+      const read = (id: string): StepReading => readingOf(getProbe(id)?.values);
+      l.b = stepUpdate(l.b, read(p.follower), delta * 1000);
+      if (p.mutual) l.a = stepUpdate(l.a, read(p.leader), delta * 1000);
+      const rank = (m: StepMachine): number =>
+        m.state === "copying" ? 3 : m.state === "inStep" ? 2 : m.state === "free" ? 1 : 0;
+      const best = rank(l.a) > rank(l.b) ? l.a : l.b;
       const error = getProbe(p.follower)?.values.sync_error;
-      l.lock = lockStep(l.lock, error, delta * 1000);
       const closeness = error === undefined ? 0 : 1 - meterPosition(error);
-      (l.line.material as THREE.LineBasicMaterial).opacity = l.lock.locked
-        ? 0.95
-        : 0.08 + 0.5 * closeness;
+      (l.line.material as THREE.LineBasicMaterial).opacity =
+        best.state === "copying"
+          ? 0.95
+          : best.state === "inStep"
+            ? 0.7
+            : best.state === "silent"
+              ? 0.04
+              : 0.08 + 0.4 * closeness;
     });
   });
   return (
@@ -312,8 +334,8 @@ export function StageScene(props: {
   cells: readonly (Cell | null)[];
   layout: StageLayout;
   labels: readonly (string | null)[];
-  /** Leader → follower pairs of coupled voices (ui/coupling.ts `syncPairs`). */
-  pairs: readonly { leader: string; follower: string }[];
+  /** Leader → follower pairs of coupled voices (links.ts `syncPairs`; one per mutual pair). */
+  pairs: readonly { leader: string; follower: string; mutual?: true }[];
   tokens: Tokens;
   reduced: boolean;
 }): ReactNode {

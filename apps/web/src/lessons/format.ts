@@ -141,6 +141,12 @@ export type Widget =
    */
   | { kind: "routeDiagram"; box: string }
   /**
+   * Where two voices that pull each other keep step (ADR 0041): detuning against coupling,
+   * the locked region of their system from MUTUAL_TONGUES, and a dot at the pair's live
+   * detuning and mean coupling, filled while `a` keeps step with `b`.
+   */
+  | { kind: "tongue"; a: string; b: string }
+  /**
    * The rhythm of a bursting neuron in a Chaos box at its current knob (ADR 0042): the
    * histogram of the time between bursts, in seconds, with the box's period marked (a
    * metronome's one bar), and the histogram of the spikes per burst.

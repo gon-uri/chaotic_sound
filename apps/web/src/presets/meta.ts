@@ -530,4 +530,43 @@ export const PRESET_META: readonly PresetMeta[] = [
     tryThis:
       "Raise the neuron box's threshold from 30 % to 50 %: the drum sometimes lands twice in one burst.",
   },
+  // ADR 0039, ADR 0041: voices that pull each other (drive loops).
+  {
+    file: "25_huygens_clocks",
+    title: "Huygens' Clocks",
+    description: "Two clocks 15 cents apart pull each other: the beating stops, then returns.",
+    tags: ["science", "movement", "drone"],
+    system: "rossler",
+    tryThis:
+      "Watch the pendulums on either voice: they drift while the two beat, and hold still against each other while they keep step.",
+  },
+  {
+    file: "26_who_gives_way",
+    title: "Who Gives Way",
+    description: "Two clocks 40 cents apart, one pulled harder: they meet near the stubborn one.",
+    tags: ["science", "drone"],
+    system: "rossler",
+    tryThis:
+      "Swap the two Coupling knobs (10 % and 40 %): the common pitch on the faces moves to the other note.",
+  },
+  {
+    file: "ring_of_three",
+    title: "Ring of Three",
+    description:
+      "Three Rössler voices in a ring, each pulling the next: a chorus that becomes one.",
+    tags: ["chord", "drone", "science", "movement"],
+    system: "rossler",
+    tryThis:
+      "Watch the Step row on each voice as the pull swells: free and beating, then in step, then copying.",
+  },
+  {
+    file: "tug_of_war",
+    title: "Tug of War",
+    description:
+      "Two clocks half a semitone apart: as one grips harder, their shared pitch slides.",
+    tags: ["science", "movement", "drone"],
+    system: "rossler",
+    tryThis:
+      "Unplug the triangle and turn low's Coupling by hand: the harder low is pulled, the closer it moves to high's note.",
+  },
 ];

@@ -1,4 +1,4 @@
-/** Spanish for the plan of lesson 8 (neuron.ts). Types only from the app. */
+/** Spanish for the plan of lesson 9 (neuron.ts). Types only from the app. */
 
 import type { Words } from "../format.ts";
 import type { plan as en } from "./neuron.ts";

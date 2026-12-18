@@ -1,4 +1,4 @@
-/** Spanish for lesson 8, "A neuron that keeps time" (neuron.ts), by step id. Types only. */
+/** Spanish for lesson 9, "A neuron that keeps time" (neuron.ts), by step id. Types only. */
 
 import type { LessonText } from "../../i18n/pack.ts";
 

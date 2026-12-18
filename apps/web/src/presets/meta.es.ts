@@ -357,4 +357,32 @@ export const presets: Readonly<Record<string, PresetText>> = {
     tryThis:
       "Sube el umbral del módulo de la neurona del 30 % al 50 %: el tambor cae a veces dos veces en una ráfaga.",
   },
+  // ADR 0039, ADR 0041: voces que tiran una de la otra.
+  "25_huygens_clocks": {
+    title: "Los relojes de Huygens",
+    description: "Dos relojes a 15 cents tiran uno del otro: el batido se detiene y luego vuelve.",
+    tryThis:
+      "Mira los péndulos de cada voz: se desfasan mientras las dos baten y se quedan quietos uno frente al otro mientras llevan el compás.",
+  },
+  "26_who_gives_way": {
+    title: "¿Quién cede?",
+    description:
+      "Dos relojes a 40 cents, a uno le tiran más fuerte: se encuentran cerca del testarudo.",
+    tryThis:
+      "Intercambia los dos Acoplamientos (10 % y 40 %): la altura común que muestran las caras pasa a la otra nota.",
+  },
+  ring_of_three: {
+    title: "Anillo de tres",
+    description:
+      "Tres voces de Rössler en anillo, cada una tira de la siguiente: un coro que se vuelve uno.",
+    tryThis:
+      "Mira la fila Compás de cada voz mientras crece el tirón: libres y con batido, luego a compás, luego copia.",
+  },
+  tug_of_war: {
+    title: "Tira y afloja",
+    description:
+      "Dos relojes a medio semitono: cuando uno tira más fuerte, su altura compartida se desliza.",
+    tryThis:
+      "Desconecta el triángulo y gira a mano el Acoplamiento de low: cuanto más tiran de low, más se acerca a la nota de high.",
+  },
 };

@@ -515,6 +515,58 @@
   font-weight: 600;
 }
 
+/* Keeping step (ADR 0041): the lamp is a ring while in step, lit while copying. */
+.lamp.lock-lamp[data-on="step"] {
+  border-color: var(--audio);
+  box-shadow:
+    inset 0 0 0 2px var(--screen-bg),
+    var(--glow-audio);
+  background: var(--audio);
+}
+.lock-lamp[data-on="step"] + .lock-word {
+  color: var(--ink);
+}
+.lock-meter[data-state="silent"] .lock-word {
+  color: var(--warn);
+  font-weight: 600;
+}
+.step-row {
+  min-height: 48px;
+}
+.step-face {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pendulums {
+  flex: none;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+}
+.step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+.step-detail {
+  color: var(--ink);
+}
+.step-face[data-state="silent"] .step-detail {
+  color: var(--warn);
+}
+.step-hint {
+  font-family: var(--font-text);
+  color: var(--muted);
+}
+.step-hint:empty {
+  display: none;
+}
+
 /* A screen whose system's tables are still downloading (ADR 0032): laid over the empty
    glass, same size, so nothing moves when the picture arrives. */
 .screen-pending {

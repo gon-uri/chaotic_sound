@@ -25,7 +25,7 @@ export const course: CourseWords = {
       ],
     },
     {
-      title: "Cinco clases",
+      title: "Seis clases",
       note: "Todo el camino, dos lecciones por clase y las dos últimas con tiempo para tocar, y tiempo para conversar.",
       classes: [
         {
@@ -61,7 +61,19 @@ export const course: CourseWords = {
           ],
         },
         {
-          title: "Clase 5: una neurona que lleva el tiempo",
+          title: "Clase 5: relojes que se ponen de acuerdo",
+          parts: [
+            {},
+            {
+              what: "En parejas: el preset Tira y afloja. Girar a mano el Acoplamiento de low y dibujar la altura común frente a él.",
+            },
+            {
+              what: "Conversación: ¿dónde más se acompasan las cosas? (Luciérnagas, aplausos, metrónomos sobre una tabla compartida.)",
+            },
+          ],
+        },
+        {
+          title: "Clase 6: una neurona que lleva el tiempo",
           parts: [
             {},
             {
@@ -85,7 +97,8 @@ export const course: CourseWords = {
         "Acompasarse: dos intérpretes que se escuchan, y el tirón que hace falta (lección 5).",
         "Los límites del oído: dos melodías que suenan parecidas y están hechas de forma muy distinta (lección 6).",
         "Una nota fija con tonos que aparecen una octava, dos octavas, y una octava y una quinta por debajo (lección 7).",
-        "Un ritmo con gramática: un pulso por ráfaga, y dentro un redoble de longitud cambiante (lección 8).",
+        "El batido como señal de dos alturas cercanas, y cómo se detiene cuando dos intérpretes se escuchan (lección 8).",
+        "Un ritmo con gramática: un pulso por ráfaga, y dentro un redoble de longitud cambiante (lección 9).",
       ],
     },
     {
@@ -98,7 +111,8 @@ export const course: CourseWords = {
         "La sincronización: un umbral, y una simetría que la impide (lección 5).",
         "Determinismo frente a azar: predecible un paso por delante, impredecible a lo lejos (lección 6).",
         "Diagramas de bifurcación y la ruta de duplicaciones de período hacia el caos, con el orden que vuelve en ventanas (lección 7).",
-        "Dos escalas de tiempo: disparos rápidos y una variable lenta que los enciende y apaga; una sección que cuenta ráfagas (lección 8).",
+        "La sincronización mutua: lenguas de Arnold, una frecuencia común ponderada por los tirones, y la muerte de amplitud (lección 8).",
+        "Dos escalas de tiempo: disparos rápidos y una variable lenta que los enciende y apaga; una sección que cuenta ráfagas (lección 9).",
       ],
     },
   ],

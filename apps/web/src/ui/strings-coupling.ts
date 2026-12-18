@@ -10,7 +10,7 @@ import type { HintWords } from "./lock.ts";
 const en = {
   coupling: "Coupling",
   couplingTitle:
-    "How hard the leader pulls this voice: κ pulls per loop (20 × Coupling²). Most pairs lock from about 30 %.",
+    "How hard the leader pulls this voice: κ pulls per loop (20 × Coupling²). Most pairs copy from about 30 %.",
   pulls: (k: string) => `${k} pulls/loop`,
   variable: "Variable",
   variableTitle: "The variable the leader pulls (the catalog's choice is y)",
@@ -20,22 +20,51 @@ const en = {
   lockTitle:
     "How far this voice is from the leader's orbit, on a log scale: lit when it copies the leader (error under 3 %)",
   lockLabel: (state: string, error: string) => `Lock meter: ${state}, error ${error}`,
-  noSignal: "silent",
+  noSignal: "–",
   announceLocked: (id: string) => `${id} locked onto its leader`,
   announceFree: (id: string) => `${id} let go of its leader`,
+  // Keeping step (ADR 0041): the state of a voice against the voice that drives it.
+  inStep: "in step",
+  copying: "COPYING",
+  silent: "silent",
+  stepRow: "Step",
+  stepTitle:
+    "Does this voice keep step with the voice that drives it? Free: the loops slide past each other and you hear them beat. In step: they hold a fixed angle and the beating stops. Copying: the same orbit, not just the same rhythm. The pendulums are the two loops, slowed down.",
+  stepLabel: (state: string, detail: string) => `Keeping step: ${state}. ${detail}`,
+  announceStep: (id: string, state: string) => `${id}: ${state}`,
+  /** Free, near unison: how far apart, and which way. */
+  beats: (cents: number, partner: string) =>
+    `beating: ${Math.abs(cents)}\u00a0¢ ${cents >= 0 ? "above" : "below"} ${partner}`,
+  /** Free, near another fraction. */
+  nearFraction: (fraction: string, cents: number) =>
+    `near ${fraction}, ${Math.abs(cents)}\u00a0¢ off`,
+  /** In step at a fraction other than 1:1. */
+  stepAt: (fraction: string, partner: string) => `${fraction} with ${partner}`,
+  /** In step in unison: the pitch both play. */
+  bothOn: (partner: string, note: string) => `1:1 with ${partner} · both on ${note}`,
+  stoppedPair: "both voices stopped: the pull holds them still (amplitude death)",
+  stoppedOne: "stopped: the pull holds this voice still (amplitude death)",
+  waiting: (partner: string) => `with ${partner}: press Play to compare`,
+  hintMore: (p: number) => `more coupling: in step from about ${p} %`,
+  hintTooFar: "too far apart to keep step: bring the notes closer",
+  hintDeathFirst: (p: number) => `too far apart: from about ${p} % both stop before they keep step`,
+  hintLessForSound: (p: number) => `below about ${p} % they sound again`,
+  stepHintTitle:
+    "From the tongue table: two voices of this system pulling each other at A3 (docs/studies/mutual-coupling.md)",
+  ghostPartner: "┄ partner",
   hintTitle: "Measured at the default Param, note A3 (docs/studies/coupling.md)",
   hint: {
-    locksFrom: (p: number) => `locks from about ${p} %`,
-    band: (lo: number, hi: number) => `may lock between ${lo} % and ${hi} %, never above`,
+    locksFrom: (p: number) => `copies from about ${p} %`,
+    band: (lo: number, hi: number) => `may copy between ${lo} % and ${hi} %, never above`,
     late: (p: number) => `throws the voice out below ${p} %`,
-    never: "never locks",
+    never: "never copies",
     mirror: "sometimes onto its mirror image (the lamp stays dark)",
     tryVar: (v: string) => `try ${v}`,
     aboveDefault: (p: number) => `more than the default ${p} %`,
     fades: (lo: number, hi: number, half: number) =>
-      `locks between ${lo} % and ${hi} %; from ${half} % only half the voices do`,
+      `copies between ${lo} % and ${hi} %; from ${half} % only half the voices do`,
     escapes: "throws the voice out at any pull",
-    locksAtTop: "locks only with the knob at the top",
+    locksAtTop: "copies only with the knob at the top",
     ownKind:
       "It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
   } satisfies HintWords,

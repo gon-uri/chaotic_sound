@@ -1,5 +1,5 @@
 /**
- * Lesson 8, "A neuron that keeps time": the Hindmarsh–Rose neuron in a Chaos box (ADR 0038,
+ * Lesson 9, "A neuron that keeps time": the Hindmarsh–Rose neuron in a Chaos box (ADR 0038,
  * ADR 0042). Its gate on the slow current z, low on z's ramp, fires once per burst: a beat
  * whose gaps never settle; on the voltage x it fires once per spike: drum rolls.
  *
@@ -10,7 +10,7 @@
  * the gate: spec §4.12 (a Poincaré section, lesson 3).
  *
  * What the learner hears and sees, measured on this patch in
- * test/lessons.experiments.test.ts, "lesson 8": at Threshold 50 % on z the drum hits 1.14
+ * test/lessons.experiments.test.ts, "lesson 9": at Threshold 50 % on z the drum hits 1.14
  * times per burst (some bursts give two: the spikes leave ripples on z near the middle of its
  * ramp); at 30 % 0.99 times per burst at the default, 0.93–1.00 across the knob (a short
  * burst may stop before z reaches the line); the time between hits varies by 28–38 %

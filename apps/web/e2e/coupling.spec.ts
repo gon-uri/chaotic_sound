@@ -80,17 +80,17 @@ test("Two become one from the first step to the closing card", async ({ page }) 
   await setCoupling(page, 18);
   await doneThenNext(page);
 
-  // 4. Past a third: LOCKED within a few seconds.
+  // 4. Past a third: COPYING within a few seconds.
   await expect(step(page)).toHaveText("Step 4 of 7");
   await setCoupling(page, 45);
-  await expect(node(page, "follower").locator(".lock-word")).toHaveText("LOCKED", {
+  await expect(node(page, "follower").locator(".lock-word")).toHaveText("COPYING", {
     timeout: 10_000,
   });
   await doneThenNext(page, 10_000);
 
   // 5. Turned down, they part.
   await setCoupling(page, 15);
-  await expect(node(page, "follower").locator(".lock-word")).not.toHaveText("LOCKED", {
+  await expect(node(page, "follower").locator(".lock-word")).not.toHaveText("COPYING", {
     timeout: 10_000,
   });
   await doneThenNext(page, 10_000);
@@ -103,7 +103,7 @@ test("Two become one from the first step to the closing card", async ({ page }) 
   await node(page, "follower").getByRole("radio", { name: "z" }).click();
   await expect(status(page)).toContainText("✓");
   await page.waitForTimeout(3000);
-  await expect(node(page, "follower").locator(".lock-word")).not.toHaveText("LOCKED");
+  await expect(node(page, "follower").locator(".lock-word")).not.toHaveText("COPYING");
   await forward(page).click();
 
   // 7. Its name, then the closing card offers the next lesson.
@@ -125,7 +125,9 @@ test("the lock lamp lights in Two Become One while it plays", async ({ page }) =
   const lamp = node(page, "follower").locator(".lamp.lock-lamp");
   await expect(lamp).toHaveAttribute("data-on", "on", { timeout: 15_000 });
   // The ghost: the leader's orbit is named on the follower's screen.
-  await expect(node(page, "follower").getByRole("img", { name: /leader/i })).toBeVisible();
+  await expect(
+    node(page, "follower").getByRole("img", { name: /orbit of its leader/i }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /^stop$/i }).click();
 });
 

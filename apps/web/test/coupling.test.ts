@@ -8,7 +8,7 @@ import type { PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { couplingLoop, refusal } from "../src/editor/refusal.ts";
 import { syncPairs } from "../src/stage/links.ts";
-import { blockSize, boxSize, DRIVE_OPEN_HEIGHT } from "../src/store/patchStore.ts";
+import { blockSize, boxSize, DRIVE_OPEN_HEIGHT, STEP_ROW_HEIGHT } from "../src/store/patchStore.ts";
 import { t } from "../src/strings.ts";
 import { driveSource, ghostLeader } from "../src/ui/coupling.ts";
 import {
@@ -155,36 +155,36 @@ describe("the variable hints", () => {
 
   test("one line per variable, suggesting y when a variable is poor", () => {
     const hint = (s: string, v: string) => coupleHint(s, s, v, "y", cs.hint);
-    expect(hint("lorenz", "y")).toBe("lorenz · y: locks from about 30 %");
+    expect(hint("lorenz", "y")).toBe("lorenz · y: copies from about 30 %");
     expect(hint("lorenz", "x")).toBe(
-      "lorenz · x: locks from about 58 %, more than the default 50 %",
+      "lorenz · x: copies from about 58 %, more than the default 50 %",
     );
     expect(hint("lorenz", "z")).toBe(
-      "lorenz · z: may lock between 22 % and 50 %, never above, sometimes onto its mirror image (the lamp stays dark); try y",
+      "lorenz · z: may copy between 22 % and 50 %, never above, sometimes onto its mirror image (the lamp stays dark); try y",
     );
-    expect(hint("rossler", "z")).toBe("rossler · z: never locks; try y");
+    expect(hint("rossler", "z")).toBe("rossler · z: never copies; try y");
     expect(hint("chua", "x")).toBe("chua · x: throws the voice out below 100 %; try y");
     expect(hint("duffing", "z")).toBeNull();
     // The four systems of ADR 0029, as the study found them.
     expect(hint("moorespiegel", "y")).toBe(
-      "moorespiegel · y: locks from about 71 %, more than the default 50 %",
+      "moorespiegel · y: copies from about 71 %, more than the default 50 %",
     );
     expect(hint("moorespiegel", "x")).toBe(
       "moorespiegel · x: throws the voice out at any pull; try y",
     );
     expect(hint("moorespiegel", "z")).toBe(
-      "moorespiegel · z: locks only with the knob at the top; try y",
+      "moorespiegel · z: copies only with the knob at the top; try y",
     );
     expect(coupleHint("aizawa", "Aizawa", "x", "z", cs.hint)).toBe(
-      "Aizawa · x: locks between 39 % and 71 %; from 87 % only half the voices do; try z",
+      "Aizawa · x: copies between 39 % and 71 %; from 87 % only half the voices do; try z",
     );
     expect(coupleHint("aizawa", "Aizawa", "z", "z", cs.hint)).toBe(
-      "Aizawa · z: locks from about 27 %",
+      "Aizawa · z: copies from about 27 %",
     );
-    expect(hint("rucklidge", "y")).toBe("rucklidge · y: locks from about 39 %");
-    expect(hint("rucklidge", "z")).toBe("rucklidge · z: never locks; try y");
+    expect(hint("rucklidge", "y")).toBe("rucklidge · y: copies from about 39 %");
+    expect(hint("rucklidge", "z")).toBe("rucklidge · z: never copies; try y");
     expect(hint("sprottjerk", "y")).toBe(
-      "sprottjerk · y: locks from about 22 %. It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
+      "sprottjerk · y: copies from about 22 %. It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
     );
     expect(hint("sprottjerk", "z")).toMatch(
       /^sprottjerk · z: throws the voice out below 59 %; try y\. /,
@@ -236,9 +236,27 @@ describe("who leads whom", () => {
     ]);
   });
 
+  test("two voices that pull each other make one link on the stage (ADR 0041)", () => {
+    const loop = doc(
+      [voice("a"), voice("b"), voice("c")],
+      [
+        ["a.sync", "b.drive"],
+        ["b.sync", "a.drive"],
+        ["b.sync", "c.drive"],
+      ],
+    );
+    expect(syncPairs(loop)).toEqual([
+      { leader: "a", follower: "b", mutual: true },
+      { leader: "b", follower: "c" },
+    ]);
+  });
+
   test("a voice with a drive cable is laid out taller (its Drive row is open)", () => {
     const b = pair.blocks[1]!;
-    expect(blockSize(pair, b).height).toBe(boxSize("dynamical").height + DRIVE_OPEN_HEIGHT);
+    // Driven by a voice's Sync: the Step row too (ADR 0041).
+    expect(blockSize(pair, b).height).toBe(
+      boxSize("dynamical").height + DRIVE_OPEN_HEIGHT + STEP_ROW_HEIGHT,
+    );
     expect(blockSize(pair, pair.blocks[0]!).height).toBe(boxSize("dynamical").height);
   });
 });
@@ -273,6 +291,25 @@ describe("refused coupling loops, in words", () => {
     // c.out → a.drive closes a → b → c → a, but through c's out: not a drive loop.
     expect(couplingLoop(d, "c.out", "a.drive")).toBe("feedback");
     expect(refusal(d, "c.out", "a.drive")).toBe(t.couplingLoopFeedback);
+  });
+
+  test("a loop through other boxes says why; a cable refused for another reason does not", () => {
+    const sum = (id: string) => ({ id, type: "sum" }) as PatchDocument["blocks"][number];
+    const filter = { id: "f", type: "filter" } as PatchDocument["blocks"][number];
+    const d = doc(
+      [voice("a"), sum("m"), sum("n"), filter, { id: "out", type: "output" }],
+      [
+        ["a.out", "m.in"],
+        ["m.out", "n.in"],
+        ["a.out", "f.in"],
+        ["n.out", "out.in"],
+      ],
+    );
+    expect(couplingLoop(d, "n.out", "m.in")).toBe("cycle");
+    expect(refusal(d, "n.out", "m.in")).toBe(t.cableLoop);
+    expect(refusal(d, "m.out", "m.in")).toBe(t.cableLoop);
+    // f.in already has its cable: refused for that, so no words about loops.
+    expect(refusal(d, "n.out", "f.in")).toBeNull();
   });
 
   test("an allowed cable has no words", () => {

@@ -41,6 +41,8 @@ export interface SystemFacts {
   readonly defaultObservable: string;
   /** The variable a voice couples through by default (spec §4.2 step 6). */
   readonly defaultCoupling: string;
+  /** The system has a route to chaos (a `route` range, ADR 0033). */
+  readonly hasRoute: boolean;
 }
 
 /** Every system of the catalog, by name, in catalog order. */

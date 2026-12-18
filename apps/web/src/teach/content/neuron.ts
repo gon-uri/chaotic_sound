@@ -1,5 +1,5 @@
 /**
- * The teacher's plan for lesson 8, "A neuron that keeps time" (lessons/content/neuron.ts).
+ * The teacher's plan for lesson 9, "A neuron that keeps time" (lessons/content/neuron.ts).
  *
  * Sources. Mathematics: the Hindmarsh–Rose model (two fast variables make the spikes, a slow
  * one ends each burst and drains in the silence), the Chaos box's period as the time from one
@@ -9,7 +9,7 @@
  * page: Hindmarsh and Rose, 1984, a model built to explain isolated, triggered bursts that
  * also bursts periodically under a steady current; the page says the paper is indexed under
  * the pond snail Lymnaea, so the plan does not claim more about which cell it modelled.
- * What the class hears and sees: test/lessons.experiments.test.ts, "lesson 8" (at 50 % on z
+ * What the class hears and sees: test/lessons.experiments.test.ts, "lesson 9" (at 50 % on z
  * 1.08–1.25 hits per burst; at 30 % about one; the time between hits varies by 28–38 % and
  * its mean stays within 8 % of the 0.6 s period across the knob; on x at 70 % one hit per
  * spike, 3 to 11 spikes in a burst; the last step builds the preset Neuron Drummer). The

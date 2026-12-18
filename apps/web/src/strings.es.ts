@@ -358,7 +358,9 @@ export const app: Shape<AppStrings> = {
     `La órbita de ${system}, ${axes}, con la órbita de su líder ${leader} tenue detrás`,
   couplingLoopSelf: "Una voz no puede guiarse a sí misma: el acoplamiento va de una voz a otra.",
   couplingLoopFeedback:
-    "Las voces solo pueden tirar una de la otra directamente, de sync a drive: este cable devolvería el propio sonido de una voz a través de otras cajas.",
+    "Las voces solo pueden tirar una de la otra directamente, de Sync a Guía: este cable devolvería el propio sonido de una voz a través de otras cajas.",
+  cableLoop:
+    "Este cable devolvería la salida de una caja a sí misma. Los únicos bucles permitidos son voces que tiran una de la otra, de Sync a Guía.",
   armedStatusTitle:
     "Las letras tocan notas; los atajos con ⌘ / Ctrl, Espacio y las flechas siguen funcionando. Haz clic o pulsa Esc para parar.",
 };
