@@ -22,6 +22,13 @@ export const tags: Readonly<Record<Tag, string>> = {
 };
 
 export const presets: Readonly<Record<string, PresetText>> = {
+  butterfly_sings: {
+    title: "La mariposa canta",
+    description:
+      "Una mariposa lenta de Lorenz canta: su punto, de izquierda a derecha, marca la nota.",
+    tryThis:
+      "Mira el punto en el módulo wings: más a la derecha, nota más aguda; cada vuelta es un respiro. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
+  },
   play_me: {
     title: "Tócame",
     description:
@@ -69,8 +76,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
   dynamo_drummer: {
     title: "La dinamo baterista",
     description:
-      "La dinamo de Rikitake toca un golpe en cada inversión de su campo: ráfagas y después largos silencios.",
-    tryThis: "Pon la sección del módulo Caos en z: las inversiones dan paso a un pulso regular.",
+      "La dinamo de Rikitake toca un golpe en cada inversión de su campo: ráfagas y después pausas.",
+    tryThis: "Pon la sección del módulo Caos en z: las inversiones dan paso a un redoble regular.",
   },
   clock_and_trigger: {
     title: "Reloj y disparo",
