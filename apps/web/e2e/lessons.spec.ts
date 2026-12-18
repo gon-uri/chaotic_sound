@@ -4,6 +4,7 @@
  * any console error.
  */
 
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { boxCount, expect, openApp, test } from "./fixtures.ts";
 
@@ -119,4 +120,21 @@ test("leave a lesson, resume it, and bring back the patch from before", async ({
   await page.getByRole("button", { name: /^lessons$/i }).click();
   await page.getByRole("menuitem", { name: /bring back the patch/i }).click();
   await expect.poll(() => boxCount(page)).toBe(before);
+});
+
+test("the rail and the menu have no serious accessibility problems", async ({ page }) => {
+  await openApp(page, "&lesson=what-is-chaos");
+  await forward(page).click();
+  await forward(page).click(); // the step with the distance plot
+  await expect(rail(page).getByRole("img")).toBeVisible();
+  const result = await new AxeBuilder({ page }).include(".lesson-rail").analyze();
+  const serious = result.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.help} — ${v.nodes[0]?.target.join(" ")}`);
+  expect(serious).toEqual([]);
+  await page.getByRole("button", { name: /^lessons$/i }).click();
+  const menu = await new AxeBuilder({ page }).include(".lesson-menu").analyze();
+  expect(menu.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual(
+    [],
+  );
 });

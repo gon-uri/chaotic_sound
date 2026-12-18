@@ -12,8 +12,9 @@
   align-items: baseline;
   padding: 7px var(--space-3);
 }
+/* The open lesson: a bar on the left (a tinted background would dim the muted text). */
 .lesson-menu .lesson-item.current {
-  background: color-mix(in oklab, var(--control) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--control);
 }
 .lesson-item-n {
   grid-row: 1 / 3;
