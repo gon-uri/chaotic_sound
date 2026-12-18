@@ -5,11 +5,14 @@
  * (`ratio`, `coherence`, `phase`) against crossings measured here from rendered signals.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { Engine } from "../src/core/engine.ts";
 import { orderUnits } from "../src/core/graph.ts";
+import { MUTUAL_TONGUES, mutualTongue, TONGUE_DETUNE_CENTS } from "../src/core/mutual.ts";
 import type { BlockJson, PatchDocument } from "../src/core/patch.ts";
-import { catalog, loadPatch } from "./helpers.ts";
+import { catalog, EXAMPLES, loadPatch } from "./helpers.ts";
 import { firstDifference, patch, render } from "./rules-helpers.ts";
 
 const FS = 48_000;
@@ -289,5 +292,49 @@ describe("the phase probe (ADR 0039)", () => {
       off.set(l.subarray(0, n), pos);
     }
     expect(firstDifference(on, off)).toBe(-1);
+  });
+});
+
+describe("the tongue table (core/mutual.ts)", () => {
+  test("equals the study's docs/studies/mutual-tongues.json", () => {
+    const path = resolve(EXAMPLES, "..", "docs", "studies", "mutual-tongues.json");
+    const json = JSON.parse(readFileSync(path, "utf8"));
+    expect(TONGUE_DETUNE_CENTS).toEqual(json.detune_cents);
+    const fromJson = Object.fromEntries(
+      Object.values(json.systems).map((v) => {
+        const s = v as {
+          system: string;
+          range: string;
+          lock_from_c: Record<string, number | null>;
+          step_from_c: Record<string, number | null>;
+          silent_from_c: Record<string, number | null>;
+          safety_resets: number;
+        };
+        const row = (m: Record<string, number | null>) =>
+          TONGUE_DETUNE_CENTS.map((d) => m[String(d)]);
+        return [
+          `${s.system}:${s.range}`,
+          {
+            lockFrom: row(s.lock_from_c),
+            stepFrom: row(s.step_from_c),
+            silentFrom: row(s.silent_from_c),
+            resets: s.safety_resets > 0,
+          },
+        ];
+      }),
+    );
+    expect(MUTUAL_TONGUES).toEqual(fromJson);
+  });
+
+  test("mutualTongue reads the nearest detuning at or above", () => {
+    expect(mutualTongue("rossler", "route", 15)).toEqual({
+      lockFrom: 0.075,
+      silentFrom: null,
+      resets: false,
+    });
+    expect(mutualTongue("rossler", "route", -50)!.lockFrom).toBe(0.1);
+    expect(mutualTongue("rossler", "chaos", 2000)!.silentFrom).toBe(0.25);
+    expect(mutualTongue("aizawa", "chaos", 20)!.lockFrom).toBeNull();
+    expect(mutualTongue("lorenz", "route", 0)).toBeNull();
   });
 });

@@ -97,6 +97,12 @@ export { audioVariables, getSystem, SYSTEMS, type SystemDef } from "./core/dsp/s
 export { Engine, type EngineOptions } from "./core/engine.ts";
 export { checkAndOrder } from "./core/graph.ts";
 export {
+  MUTUAL_TONGUES,
+  mutualTongue,
+  TONGUE_DETUNE_CENTS,
+  type Tongue,
+} from "./core/mutual.ts";
+export {
   applyEdit,
   BLOCK_SPECS,
   type BlockJson,
@@ -117,6 +123,10 @@ export {
   withDefaults,
   withoutDefaults,
 } from "./core/patch.ts";
+export {
+  LOOP_CAPACITY,
+  PHASE_WINDOW_S,
+} from "./core/phase.ts";
 export {
   type AttractorPoints,
   attractorPoints,
