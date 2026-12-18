@@ -1,6 +1,12 @@
 /** One React Flow node component per box type (spec §4). */
 
-import { type BlockJson, defaultParam, getSystem, shapeValue } from "@chaotic-sound/engine";
+import {
+  BLOCK_SPECS,
+  type BlockJson,
+  defaultParam,
+  getSystem,
+  shapeValue,
+} from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { play, stop, useAudioStore } from "../audio/engineBridge.ts";
@@ -225,10 +231,49 @@ export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
   );
 }
 
+/** Filter, Delay and Reverb: one control per parameter, straight from BLOCK_SPECS. */
+export function EffectBox({ id, data, selected, type }: BoxProps): ReactNode {
+  const b = data.block;
+  const set = setter(id);
+  const kind = type === "box_filter" ? "filter" : type === "box_delay" ? "delay" : "reverb";
+  return (
+    <BoxFrame type={kind} id={id} selected={selected}>
+      {Object.entries(BLOCK_SPECS[kind].params).map(([name, spec]) => {
+        const value = param(b, name) ?? spec.default;
+        if (spec.kind === "enum")
+          return (
+            <Select
+              key={name}
+              label={name}
+              value={value as string}
+              options={spec.values.map((v) => ({ value: v, label: v }))}
+              onChange={(v) => set(name, v)}
+            />
+          );
+        if (spec.kind === "boolean")
+          return (
+            <Toggle
+              key={name}
+              label={name}
+              value={value as boolean}
+              onChange={(v) => set(name, v)}
+            />
+          );
+        return (
+          <Knob key={name} label={name} value={value as number} onChange={(v) => set(name, v)} />
+        );
+      })}
+    </BoxFrame>
+  );
+}
+
 export const nodeTypes = {
   box_dynamical: DynamicalBox,
   box_modulator: ModulatorBox,
   box_sum: SumBox,
   box_control_sum: SumBox,
   box_output: OutputBox,
+  box_filter: EffectBox,
+  box_delay: EffectBox,
+  box_reverb: EffectBox,
 };

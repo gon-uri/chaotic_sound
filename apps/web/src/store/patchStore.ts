@@ -86,6 +86,9 @@ const ID_PREFIX: Record<BlockType, string> = {
   sum: "mix",
   control_sum: "csum",
   output: "out",
+  filter: "flt",
+  delay: "dly",
+  reverb: "rev",
 };
 
 function freshId(doc: PatchDocument, type: BlockType): string {
