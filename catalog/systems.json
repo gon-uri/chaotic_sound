@@ -3,7 +3,7 @@
  "catalog_version": 2,
  "metadata": {
   "generator": "chaotic_sound 0.1.0",
-  "generated": "2026-10-25T20:00:03+00:00",
+  "generated": "2026-12-18T09:14:21+00:00",
   "dysts_commit": "2a03f1ae7b0680b0470458783dcb4664660e131a",
   "settings": {
    "sweep_points": 241,
@@ -337,6 +337,7 @@
    "period_method": "peak_centroid",
    "period_observable": "z",
    "default_observable": "z",
+   "default_coupling": "y",
    "observables": {
     "x": {
      "mean": [
@@ -2673,6 +2674,7 @@
    "period_method": "peak_centroid",
    "period_observable": "x",
    "default_observable": "x",
+   "default_coupling": "y",
    "observables": {
     "x": {
      "mean": [
@@ -5054,6 +5056,7 @@
    "period_method": "peak_centroid",
    "period_observable": "y",
    "default_observable": "y",
+   "default_coupling": "y",
    "observables": {
     "x": {
      "mean": [
@@ -7420,6 +7423,7 @@
    "period_method": "peak_centroid",
    "period_observable": "z",
    "default_observable": "z",
+   "default_coupling": "y",
    "observables": {
     "x": {
      "mean": [
@@ -9760,6 +9764,7 @@
    "period_method": "drive",
    "period_observable": "y",
    "default_observable": "y",
+   "default_coupling": "y",
    "observables": {
     "x": {
      "mean": [

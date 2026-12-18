@@ -469,6 +469,7 @@ def _make_entry(
         period_observable=observable,
         observables=observables,
         default_observable=observable,
+        default_coupling=system.coupled_variable,
         h_max=h_max,
         steps_per_period=settings.steps_per_period,
         bounds_lo=lo,

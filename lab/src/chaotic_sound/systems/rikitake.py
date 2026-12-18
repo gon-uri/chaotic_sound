@@ -34,6 +34,7 @@ RIKITAKE = SystemDef(
     rhs=rikitake_rhs,
     dysts_name="RikitakeDynamo",
     period_hint=5.8975,
+    default_coupling="y",  # docs/studies/coupling.md: locks at every knob position
     equations_latex=(
         r"\dot x = -\mu x + y z,\quad \dot y = -\mu y - a x + x z,\quad \dot z = 1 - x y"
     ),

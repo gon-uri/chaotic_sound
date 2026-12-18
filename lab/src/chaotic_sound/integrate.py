@@ -171,6 +171,92 @@ def render_tuned(  # type: ignore[no-untyped-def]
 
 
 @njit
+def rk4_step_coupled(rhs, x, p, h, ci, eps, vstar, k1, k2, k3, k4, tmp):  # type: ignore[no-untyped-def]
+    """One RK4 step of ``dx/dτ = F(x) + ε·(v★ − x_ci)·e_ci`` (spec §4.2 step 6).
+
+    The drive term is added to component ``ci`` of every stage, after the RHS, at the
+    stage's own point: ``k[ci] ← k[ci] + ε·(v★ − point[ci])``. ``ε`` and ``v★`` are constant
+    during the step. Otherwise identical to :func:`rk4_step`.
+    """
+    n = x.shape[0]
+    rhs(x, p, k1)
+    k1[ci] = k1[ci] + eps * (vstar - x[ci])
+    for i in range(n):
+        tmp[i] = x[i] + 0.5 * h * k1[i]
+    rhs(tmp, p, k2)
+    k2[ci] = k2[ci] + eps * (vstar - tmp[ci])
+    for i in range(n):
+        tmp[i] = x[i] + 0.5 * h * k2[i]
+    rhs(tmp, p, k3)
+    k3[ci] = k3[ci] + eps * (vstar - tmp[ci])
+    for i in range(n):
+        tmp[i] = x[i] + h * k3[i]
+    rhs(tmp, p, k4)
+    k4[ci] = k4[ci] + eps * (vstar - tmp[ci])
+    for i in range(n):
+        x[i] += (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
+
+
+@njit
+def render_coupled(  # type: ignore[no-untyped-def]
+    rhs, x, p, mod_index, p_values, dtau, h_max, wrap, lo, hi, x_reset, out, ci, eps, vstar
+):
+    """:func:`render_tuned` with the diffusive drive term of spec §4.2 step 6 (coupling).
+
+    The same per-sample procedure (sub-steps, phase wrap, safety reset), but every RK4 step
+    is :func:`rk4_step_coupled`: variable ``ci`` is pulled toward ``vstar[i]`` with rate
+    ``eps[i]`` (1/system time), both held constant during sample ``i``.
+
+    Parameters
+    ----------
+    ci : int
+        Index of the coupled variable.
+    eps : float64[n]
+        Coupling rate ε per sample, in 1/system time (ε = C·c_s²/P(u_s)).
+    vstar : float64[n]
+        Drive value v★ per sample, in the variable's own units.
+
+    Returns
+    -------
+    int
+        Number of safety resets that happened in this call.
+    """
+    dim = x.shape[0]
+    k1 = np.empty(dim)
+    k2 = np.empty(dim)
+    k3 = np.empty(dim)
+    k4 = np.empty(dim)
+    tmp = np.empty(dim)
+    resets = 0
+    for i in range(p_values.shape[0]):
+        p[mod_index] = p_values[i]
+        d = dtau[i]
+        ok = math.isfinite(d) and d >= 0.0
+        if ok:
+            n_sub = 1
+            q = d / h_max
+            if q > 1.0:
+                n_sub = MAX_SUBSTEPS if q >= MAX_SUBSTEPS else math.ceil(q)
+            h = d / n_sub
+            e = eps[i]
+            v = vstar[i]
+            for _ in range(n_sub):
+                rk4_step_coupled(rhs, x, p, h, ci, e, v, k1, k2, k3, k4, tmp)
+            wrap_phases(x, wrap)
+        for j in range(dim):
+            v = x[j]
+            if not math.isfinite(v) or v < lo[j] or v > hi[j]:
+                ok = False
+        if not ok:
+            for j in range(dim):
+                x[j] = x_reset[j]
+            resets += 1
+        for j in range(dim):
+            out[i, j] = x[j]
+    return resets
+
+
+@njit
 def max_lyapunov_kernel(  # type: ignore[no-untyped-def]
     rhs, x, p, h, n_transient, n_renorm, steps_per_renorm, d0, wrap
 ):

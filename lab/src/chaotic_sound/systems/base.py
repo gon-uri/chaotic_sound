@@ -61,6 +61,9 @@ class SystemDef:
     drive_frequency_param
         For forced systems, the parameter holding the angular drive frequency ω (in rad per
         unit of system time); the characteristic period is then exactly ``2π/ω``.
+    default_coupling
+        The variable a Dynamical box couples through by default (spec §4.2 step 6): chosen by
+        ``docs/studies/coupling.md`` and copied into the catalog as ``default_coupling``.
     equations_latex
         The equations in LaTeX (KaTeX-compatible), for documentation and the Learn-more page.
     """
@@ -78,6 +81,7 @@ class SystemDef:
     period_hint: float
     phase_indices: tuple[int, ...] = ()
     drive_frequency_param: str | None = None
+    default_coupling: str | None = None
     equations_latex: str = ""
     notes: str = field(default="", compare=False)
 
@@ -88,6 +92,8 @@ class SystemDef:
             raise ValueError(f"{self.name}: variables and initial_condition differ in length")
         if self.modulated_param not in self.param_names:
             raise ValueError(f"{self.name}: unknown modulated_param {self.modulated_param!r}")
+        if self.default_coupling is not None and self.default_coupling not in self.audio_variables:
+            raise ValueError(f"{self.name}: default_coupling must be an audible variable")
         lo, hi = self.candidate_range
         if not lo < self.default_value < hi:
             raise ValueError(f"{self.name}: default value must lie inside candidate_range")
@@ -111,6 +117,13 @@ class SystemDef:
     def audio_variables(self) -> tuple[str, ...]:
         """Variables that can be heard (all except phase variables)."""
         return tuple(v for i, v in enumerate(self.variables) if i not in self.phase_indices)
+
+    @property
+    def coupled_variable(self) -> str:
+        """The default coupled variable (``default_coupling``); a new system must choose one."""
+        if self.default_coupling is None:
+            raise ValueError(f"{self.name}: no default_coupling (see docs/studies/coupling.md)")
+        return self.default_coupling
 
     def variable_index(self, name: str) -> int:
         """Index of a state variable by name."""

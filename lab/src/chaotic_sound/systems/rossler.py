@@ -29,5 +29,6 @@ ROSSLER = SystemDef(
     rhs=rossler_rhs,
     dysts_name="Rossler",
     period_hint=5.9086,
+    default_coupling="y",  # docs/studies/coupling.md: locks at every knob position
     equations_latex=r"\dot x = -y - z,\quad \dot y = x + a y,\quad \dot z = b + z (x - c)",
 )

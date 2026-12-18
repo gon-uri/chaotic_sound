@@ -29,6 +29,7 @@ LORENZ = SystemDef(
     rhs=lorenz_rhs,
     dysts_name="Lorenz",
     period_hint=1.5008,
+    default_coupling="y",  # docs/studies/coupling.md: locks at every knob position
     equations_latex=(
         r"\dot x = \sigma (y - x),\quad \dot y = x(\rho - z) - y,\quad \dot z = x y - \beta z"
     ),

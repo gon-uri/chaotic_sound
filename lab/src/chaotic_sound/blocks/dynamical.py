@@ -8,6 +8,10 @@ Per sample:
 4. advance the ODE by k/fs system-time units with RK4 sub-steps;
 5. turn the heard variable into a level-normalized signal, make it more harmonic by the
    ``tonality`` amount (harmonic resynthesis, ADR 0015), and apply the perceptual amp curve.
+
+With a ``drive`` cable, step 4 adds the coupling term ε·(v★ − v) to the equation of the
+variable ``couple`` (spec §4.2 step 6, ADR 0026), and the ``sync`` output always carries that
+variable, level-normalized, so that another box can be driven by this one.
 """
 
 from __future__ import annotations
@@ -43,7 +47,7 @@ from chaotic_sound.dsp import (
     tonal,
     tonal_state,
 )
-from chaotic_sound.integrate import render_tuned
+from chaotic_sound.integrate import render_coupled, render_tuned
 from chaotic_sound.pitch import NOTE_MAX, NOTE_MIN, midi_to_hz, note_to_hz, note_to_midi
 from chaotic_sound.rng import Mulberry32, stable_seed
 from chaotic_sound.systems import SYSTEMS, SystemDef, get_system
@@ -62,6 +66,13 @@ IC_PERTURBATION = 1e-6
 """Relative size of the seeded initial-condition perturbation (spec §4.2 step 9)."""
 TONALITY_DEFAULT = 0.3
 """Default tonality: mostly the raw attractor, noticeably more pitched (owner's choice)."""
+COUPLING_DEFAULT = 0.5
+"""Default ``coupling`` knob: κ = 5 pulls per loop, above every default threshold."""
+COUPLING_C = 20.0
+"""C of ε = C·c_s²/P(u_s) (spec §4.2 step 6): pulls per loop at c = 1. With C = 20 a follower
+with the default coupled variable locks from c ≈ 0.3 (``docs/studies/coupling.md``)."""
+DRIVE_LIMIT = 1.2
+"""v★ is clipped to μ ± 1.2·π: a drive asks only for values the variable reaches itself."""
 AMP_CURVES = ("perceptual", "linear")
 SEED_LIMIT = 2**31
 
@@ -115,6 +126,8 @@ class DynamicalParams(BlockParams):
     param: float | None = None
     amp: float = 1.0
     tonality: float = TONALITY_DEFAULT
+    couple: str | None = None
+    coupling: float = COUPLING_DEFAULT
 
     def __post_init__(self) -> None:
         self.check_types()
@@ -124,7 +137,7 @@ class DynamicalParams(BlockParams):
         if not -100.0 <= self.cents <= 100.0:
             raise ValueError(f"cents must be in [-100, 100], got {self.cents}")
         audio = get_system(self.system).audio_variables
-        for name in ("observable", "observable_right"):
+        for name in ("observable", "observable_right", "couple"):
             obs = getattr(self, name)
             if obs is not None and obs not in audio:
                 raise ValueError(
@@ -138,6 +151,7 @@ class DynamicalParams(BlockParams):
             _check_unit("param", self.param)
         _check_unit("amp", self.amp)
         _check_unit("tonality", self.tonality)
+        _check_unit("coupling", self.coupling)
 
 
 class Dynamical(Block):
@@ -160,8 +174,10 @@ class Dynamical(Block):
         Port("amp", SignalType.CONTROL),
         Port("pitch", SignalType.CONTROL),
         Port("tonality", SignalType.CONTROL),
+        Port("drive", SignalType.AUDIO),
+        Port("coupling", SignalType.CONTROL),
     )
-    OUTPUTS = (Port("out", SignalType.AUDIO),)
+    OUTPUTS = (Port("out", SignalType.AUDIO), Port("sync", SignalType.AUDIO))
     params: DynamicalParams
 
     def __init__(
@@ -174,6 +190,8 @@ class Dynamical(Block):
         self.entry.check_against(self.system)
         self.observable = p.observable or self.entry.default_observable
         self.observable_right = p.observable_right
+        self.couple = p.couple or self.entry.default_coupling
+        self._couple_index = self.system.variable_index(self.couple)
         self.knob_param = self.entry.u_default if p.param is None else float(p.param)
         self.frequency_hz = note_to_hz(p.note, p.cents)
         self.midi_min = float(note_to_midi(p.pitch_min))
@@ -207,6 +225,7 @@ class Dynamical(Block):
         self._dc_r = dc_block_coefficient(DC_BLOCK_HZ, self.sample_rate)
         self._dc_state = np.zeros((2, 2))
         self._t_state: np.ndarray | None = None  # tonality smoother: first control value
+        self._c_state = np.zeros(1)  # coupling smoother: starts at 0, so coupling fades in
         self._tonal_states = [tonal_state(), tonal_state()]  # one per channel (spec §4.2 step 7)
         self._tonal_was_on = False
         self._period_unlocked = float(self.entry.period(self.entry.u_default))
@@ -244,11 +263,13 @@ class Dynamical(Block):
     def process(self, n: int, inputs: Mapping[str, Signal | None]) -> dict[str, Signal]:
         """Next ``n`` samples of stereo audio (spec §4.2 steps 1–9)."""
         if n == 0:
-            return {"out": np.zeros((0, 2))}
+            return {"out": np.zeros((0, 2)), "sync": np.zeros((0, 2))}
         u_in = check_signal("param", inputs.get("param"), n)
         a_in = check_signal("amp", inputs.get("amp"), n)
         q_in = check_signal("pitch", inputs.get("pitch"), n)
         t_in = check_signal("tonality", inputs.get("tonality"), n)
+        d_in = check_signal("drive", inputs.get("drive"), n)
+        c_in = check_signal("coupling", inputs.get("coupling"), n)
 
         freq = self._frequency(n, q_in)
         u_raw = np.full(n, self.knob_param) if u_in is None else u_in
@@ -267,15 +288,18 @@ class Dynamical(Block):
 
         entry = self.entry
         p_values = entry.param_value(u)
-        period = entry.period(u) if self.params.pitch_lock else np.full(n, self._period_unlocked)
+        period_u = entry.period(u)
+        period = period_u if self.params.pitch_lock else np.full(n, self._period_unlocked)
         dtau = period * freq / self.sample_rate
         traj = np.empty((n, self.system.dim))
-        self.resets += int(
-            render_tuned(
-                self.system.rhs, self._x, self._p, self.system.modulated_index, p_values, dtau,
-                entry.h_max, self._wrap, entry.bounds_lo, entry.bounds_hi, self._x_reset, traj,
-            )
-        )  # fmt: skip
+        s = self.system
+        args = (s.rhs, self._x, self._p, s.modulated_index, p_values, dtau, entry.h_max,
+                self._wrap, entry.bounds_lo, entry.bounds_hi, self._x_reset, traj)  # fmt: skip
+        drive = self._drive(n, d_in, c_in, u, period_u)
+        if drive is None:
+            self.resets += int(render_tuned(*args))
+        else:
+            self.resets += int(render_coupled(*args, self._couple_index, *drive))
 
         # Tonality: smoothed like amp, but it starts at its first value (no initial glide).
         t_raw = np.full(n, self.params.tonality) if t_in is None else t_in
@@ -311,7 +335,35 @@ class Dynamical(Block):
             if not np.all(np.isfinite(self._tonal_states[ch][3])):
                 self._tonal_states[ch] = tonal_state()
                 self.resets += 1
-        return {"out": out}
+        sync = self._normalized(traj, self.couple, u)  # the raw orbit (spec §4.2 step 7)
+        return {"out": out, "sync": np.column_stack((sync, sync))}
+
+    def _drive(
+        self, n: int, d_in: Signal | None, c_in: Signal | None, u: Signal, period_u: Signal
+    ) -> tuple[Signal, Signal] | None:
+        """(ε, v★) per sample, or ``None`` when the coupling term is skipped (spec §4.2 step 6).
+
+        ε = (C·(c_s·c_s))/P(u_s) in 1/system time; v★ = μ_v + clip(d/s_v, ±1.2·π_v), with d
+        the mean of the drive's channels (NaN → 0) and s_v the step 7 scale of ``couple``.
+        """
+        if d_in is None:
+            self._c_state[0] = 0.0  # a drive cable connected later fades in from 0
+            return None
+        on = c_in is not None or self.params.coupling > 0.0 or self._c_state[0] != 0.0
+        c_raw = np.full(n, self.params.coupling) if c_in is None else c_in
+        c = np.empty(n)
+        one_pole(c_raw, self._c_state, self._alpha, c)
+        if not on:
+            return None
+        e, v = self.entry, self.couple
+        scale = np.minimum(RMS_TARGET / e.std(v, u), PEAK_TARGET / e.peak(v, u))
+        with np.errstate(invalid="ignore", over="ignore"):  # +∞ − ∞ is NaN: read as 0 below
+            d = 0.5 * (d_in[:, 0] + d_in[:, 1])
+        d[np.isnan(d)] = 0.0
+        bound = DRIVE_LIMIT * e.peak(v, u)
+        vstar = e.mean(v, u) + np.clip(d / scale, -bound, bound)
+        eps = COUPLING_C * (c * c) / period_u
+        return eps, vstar
 
     def diagnostics(self) -> dict[str, int]:
         """Safety resets during the current render (should stay 0).

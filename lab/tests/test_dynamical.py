@@ -125,7 +125,8 @@ def test_param_slew_is_at_least_two_periods(context: BlockContext) -> None:
 
     class Spy(Dynamical):
         def _normalized(self, traj, observable, u):  # type: ignore[override]
-            seen.setdefault("u", []).append(u.copy())
+            if observable == self.observable and observable != self.couple:  # not sync
+                seen.setdefault("u", []).append(u.copy())
             return super()._normalized(traj, observable, u)
 
     for note in ("A1", "A5"):
