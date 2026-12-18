@@ -140,6 +140,74 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "chua",
     tryThis: "Shorten the Chaos box's period to 1 s: the slow weather becomes a wobble.",
   },
+  // Coupling and synchronization (batch 3, ADR 0026 and 0031).
+  {
+    file: "19_two_become_one",
+    title: "Two Become One",
+    description: "A slow triangle pulls one Lorenz voice onto another's orbit, then lets it go.",
+    tags: ["science", "movement"],
+    system: "lorenz",
+    tryThis:
+      "Watch the follower's lock lamp: it lights 3 s into each 20 s cycle, when the pull passes 30 %, and goes dark at 17 s, when it falls back.",
+  },
+  {
+    file: "held_unison",
+    title: "Held Unison",
+    description:
+      "Two Lorenz voices on the keys: hold a key and they become one; let go and they part.",
+    tags: ["playable", "science"],
+    system: "lorenz",
+    tryThis:
+      "Hold A for two seconds, then release it: the beating stops half a second in, and comes back as the note fades.",
+    needsKeys: true,
+  },
+  {
+    file: "captured_choir",
+    title: "Captured Choir",
+    description: "Three Lorenz followers, captured one by one by a slow tide and released in turn.",
+    tags: ["science", "drone", "movement"],
+    system: "lorenz",
+    tryThis: "Lower pull_3's gain to 40 %: the third voice never joins the choir.",
+  },
+  {
+    file: "20_leader_and_choir",
+    title: "Leader and Choir",
+    description:
+      "A Lorenz leader drives a Rössler, a Chua and a Duffing: three systems breathe together.",
+    tags: ["drone", "science"],
+    system: "lorenz",
+    tryThis:
+      "Different systems never copy the leader (their lamps stay dark), but they keep its rhythm: unplug one Drive cable and hear it wander off.",
+  },
+  {
+    file: "21_captured",
+    title: "Captured",
+    description:
+      "A Rössler voice on E4 is pulled toward a leader on A3 until it gives up its own note.",
+    tags: ["science", "movement"],
+    system: "rossler",
+    tryThis:
+      "Once the 12 s ramp is over, turn the follower's note: it hardly matters any more, the leader sets the pitch.",
+  },
+  {
+    file: "22_noise_or_chaos",
+    title: "Noise or Chaos",
+    description:
+      "A bass from Noise's random values against a lead from a chaotic orbit, on one clock.",
+    tags: ["generative", "rhythm", "science"],
+    system: "lorenz",
+    tryThis:
+      "The lead repeats one note: its Chaos box samples x at the x section. Set the section to y and the chaotic melody appears.",
+  },
+  {
+    file: "23_ring_of_two",
+    title: "Ring of Two",
+    description: "A Ring mod multiplies a Lorenz and a Rössler a fifth apart: bells and metal.",
+    tags: ["effects", "science"],
+    system: "lorenz",
+    tryThis:
+      "Stop the fade (unplug the Ring mod's mix) and turn Mix by hand: 0 is the Lorenz alone, 100 % only the product.",
+  },
   {
     file: "18_keyboard_voice",
     title: "Keyboard Voice",
