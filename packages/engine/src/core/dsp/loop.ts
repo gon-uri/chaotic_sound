@@ -82,12 +82,7 @@ export function makeLoopScratch(members: number): LoopScratch {
  * k_q[j_m] += ε_m·(v★ − point_m[j_m]). Written out here, not in a helper that returns v★:
  * a call that returns a number inside the sample loop can box it in V8.
  */
-function coupleStage(
-  members: readonly LoopMember[],
-  src: Int32Array,
-  q: number,
-  i: number,
-): void {
+function coupleStage(members: readonly LoopMember[], src: Int32Array, q: number, i: number): void {
   const nm = members.length;
   for (let m = 0; m < nm; m++) {
     const me = members[m]!;
