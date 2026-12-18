@@ -774,3 +774,33 @@ Choices and findings to check:
 8. **Noise** draws two random numbers per sample (white and pink from one draw were
    correlated); its default amp is 0.5. **Ring modulator**: out = 4·a·b at mix 1.
 9. **Cost**: a coupled voice costs 1.2× a free one; a free voice costs what it did.
+
+##### Coupling faces, two more lessons (agent N, ADR 0031)
+
+A voice now has a Drive row. With a cable in it the row opens: the Coupling knob (it reads
+"45 % · 4.1 pulls/loop"), the coupled variable with a one-line hint, and a **lock meter**
+with a LOCKED lamp. The follower's screen draws the leader's orbit dashed behind its own:
+free, two tangles; locked, one curve. The Stage draws a line from leader to follower that
+shines when they lock. Noise and Ring modulator have their faces. Two lessons were added:
+"Two become one" and "Chaos or noise?". Choices to check:
+
+1. **The lamp means "a copy" only**: it lights when the error stays at or below 3% for a
+   quarter of a second and goes out at 5%. Followers that only keep time with the leader
+   (another system, another note, another parameter: error 10 to 30%) keep it dark. *A
+   second lamp for phase locking would need a new probe in the engine.*
+2. **The hint for Lorenz through z says "may lock … sometimes onto its mirror image"**,
+   more cautious than the study: the lesson's own pair does not lock through z anywhere in
+   the band.
+3. **The wording of the two lessons** (`apps/web/src/lessons/content/twoBecomeOne.ts`,
+   `chaosOrNoise.ts`). The line to check as a physicist: "z is the same on both wings of
+   the butterfly, so it cannot tell the follower which wing the leader is on."
+4. **"Chaos or noise?" asks the learner to guess**, and counts the step as done whether
+   the guess is right or wrong. The patch is visible, so the cables give the answer away
+   to anyone who looks.
+5. **Two new presets, not listened to**: Held Unison (a held key pulls a second voice into
+   unison; releasing it lets it drift) and Captured Choir (three followers captured one by
+   one). The welcome's four cards did not change.
+6. **A loop of drive cables is refused with a sentence** that says why (mutual coupling is
+   not possible yet).
+7. **Demo 22 had a bug**: its "chaos" melody sampled x at x's own section, so it played
+   one note. Found by this agent; fixed by the systems agent, who owns the examples.

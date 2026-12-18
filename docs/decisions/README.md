@@ -42,6 +42,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0026](0026-coupling-noise-ringmod.md) | Coupling: one-way diffusive drive between voices (`drive`, `sync`, κ = 20·c² pulls per loop, y by default); Noise and Ring modulator (spec v0.8) | Proposed |
 | [0027](0027-guided-lessons.md) | Guided lessons: lessons as data, a rail beside the patch, conditions read from the stores, live widgets | Proposed |
 | [0028](0028-touch-accessibility-and-load.md) | Touch and narrow screens (compact layout, tap to connect, focus gesture), accessibility (contrast test, keyboard cables), lighter first load | Proposed |
+| [0031](0031-coupling-faces-and-lessons.md) | The coupling on a voice's face (Drive row, lock meter and lamp, the leader's ghost orbit), Noise and Ring modulator faces, the lessons "Two become one" and "Chaos or noise?" | Proposed |
 
 Template:
 
