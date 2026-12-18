@@ -144,3 +144,17 @@ test("the Help, About and the preset gallery speak Spanish", async ({ page }) =>
   await expect(gallery.getByText(/prueba esto/i).first()).toBeVisible();
   await expect(gallery.getByRole("button", { name: /^cargar tócame/i })).toBeVisible();
 });
+
+test("the Atlas and an exhibit speak Spanish, page and fact card", async ({ page }) => {
+  await openSpanish(page);
+  await page.getByRole("button", { name: /^atlas$/i }).click();
+  const atlas = page.getByRole("dialog", { name: /atlas/i });
+  await expect(atlas.getByText("Dinamo de Rikitake")).toBeVisible();
+  await expect(atlas.getByText(/Moore y Edward A\. Spiegel · 1966 · Astrofísica/)).toBeVisible();
+  // Open an exhibit: its page comes from docs/systems/es/, fetched now.
+  await atlas.getByRole("button", { name: /moore–spiegel/i }).click();
+  await expect(page.getByText(/Una burbuja de gas caliente sube y baja/)).toBeVisible();
+  await expect(page.getByText(/^Astrofísica$/)).toBeVisible();
+  await page.getByRole("tab", { name: /ecuaciones/i }).click();
+  await expect(page.getByRole("heading", { name: /el parámetro que controlas/i })).toBeVisible();
+});

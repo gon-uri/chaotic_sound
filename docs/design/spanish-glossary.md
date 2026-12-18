@@ -195,5 +195,29 @@ tests" → "Por completar tras las pruebas de escucha".
 | analog computer | computadora analógica |
 | normal form | forma normal |
 
-"Computadora analógica" is the one place where "computadora" is used: the historical object
-has that name in the literature in both Spain ("ordenador analógico" is rare) and America.
+Chosen while translating the pages:
+
+| English | Spanish | Note |
+|---|---|---|
+| height (of a parcel, a bead, a point) | elevación | "altura" is pitch; Aizawa's page says "altura musical" where both meet |
+| swing, bob; rock | oscilación, vaivén; mecerse, balanceo | |
+| lap, loop (of an orbit) | vuelta | as in the lessons |
+| eigenvalue | autovalor | |
+| screening | cribado | |
+| safety resets | reinicios de seguridad | |
+| hostile / foreign drive | guía hostil / ajena | the Drive input is "Guía" |
+| twins | gemelos | as the exhibit's "Soltar gemelos" |
+| robust crest factor | factor de cresta robusto | |
+| breadboard | placa de pruebas | |
+| attractor-merging crisis | crisis de fusión de atractores | |
+| horseshoe | herradura | |
+| For a musician: | Para quien hace música: | not gendered |
+| the app | la aplicación | |
+| the default | el valor por defecto | |
+
+Numbers keep the decimal point, and thousands take a narrow no-break space (`60 000`).
+A percent sign follows a no-break space: `70 %`.
+
+"Computadora" is used only for historical machines and searches (the LGP-30, a
+computer-assisted proof, "Búsqueda por computadora"), where Spanish has no neutral
+alternative; elsewhere "informático" ("modelo informático", "fallo informático").
