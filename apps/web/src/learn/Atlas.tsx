@@ -6,6 +6,7 @@
 
 import { SYSTEMS } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import { systemName } from "../i18n/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { factsFor } from "./facts.ts";
@@ -110,7 +111,7 @@ export function Atlas({ tokens, reduced }: { tokens: Tokens; reduced: boolean })
                   }}
                   className="lx-card-screen"
                 />
-                <span className="lx-card-name">{s.displayName}</span>
+                <span className="lx-card-name">{systemName(s)}</span>
                 {f && (
                   <span className="lx-card-who">
                     {f.who} · {f.year} · {f.field}

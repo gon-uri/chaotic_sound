@@ -306,6 +306,8 @@ const en = {
   },
   sectionRate: (count: string, perLoop: boolean, every: string): string =>
     perLoop ? `one rise per loop (${every})` : `about one rise every ${count} loops (${every})`,
+  sectionRises: (count: string, every: string): string =>
+    `about ${count} rises per loop (${every})`,
   periodHint: "The time of one loop of the attractor: the tempo of the music it writes",
   thresholdHint: "Where the plane cuts the orbit: 50 % is the variable's mean",
   outputs: "Outputs",

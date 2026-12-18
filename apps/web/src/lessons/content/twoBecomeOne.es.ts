@@ -15,7 +15,7 @@ export const twoBecomeOne: LessonText = {
         "Ahora el seguidor oye al líder. La línea punteada de su pantalla es la órbita del líder.",
     },
     weak: {
-      text: "Sube un poco el Acoplamiento del seguidor, hasta un 20%. Mira la línea en la imagen de abajo.",
+      text: "Sube un poco el Acoplamiento del seguidor, hasta un 20 %. Mira la línea en la imagen de abajo.",
       after: "Siguen siendo dos voces: un tirón débil no puede sujetar una órbita caótica.",
     },
     lock: {
@@ -24,11 +24,11 @@ export const twoBecomeOne: LessonText = {
         "ENGANCHE: el error se dividió por cien y el batido paró. Dos voces caóticas, una sola órbita.",
     },
     part: {
-      text: "Ahora baja el Acoplamiento, por debajo del 20%.",
+      text: "Ahora baja el Acoplamiento, por debajo del 20 %.",
       after: "Se separan otra vez: en cuanto el tirón es demasiado débil, gana el efecto mariposa.",
     },
     z: {
-      text: "La lección pone el Acoplamiento en 80%. Ahora cambia la Variable del seguidor de y a z, y mira la lámpara.",
+      text: "La lección pone el Acoplamiento en 80 %. Ahora cambia la Variable del seguidor de y a z, y mira la lámpara.",
       after:
         "Con este tirón no hay enganche: z es igual en las dos alas de la mariposa, así que no le dice al seguidor en qué ala está el líder.",
     },

@@ -17,7 +17,7 @@ export const section: LessonText = {
       text: "Mirar una órbita solo donde cruza un plano tiene nombre: sección de Poincaré. Convierte un flujo suave en una lista de instantes.",
     },
     threshold: {
-      text: "Sube Umbral hasta el 70%. El plano se aleja del centro de la órbita.",
+      text: "Sube el Umbral hasta el 70 %. El plano se aleja del centro de la órbita.",
       after:
         "El reloj tropieza: algunas vueltas no llegan al plano, y los intervalos entre notas varían.",
     },

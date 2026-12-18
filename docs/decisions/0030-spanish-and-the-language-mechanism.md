@@ -114,16 +114,37 @@ merging shared chunks, and the app splits into about 30 files.
 - Box faces fit without CSS changes. Two coupling readouts were shortened: "20/vuelta" and
   "silencio".
 
-### Not in this pass
+### Learn more: the system pages and fact cards (second pass)
 
-- The long texts of Learn more: `learn/**` page bodies and `docs/systems/*.md`.
-- How to add them later:
-  - Put a Spanish sibling beside each Markdown page (`docs/systems/lorenz.es.md`).
-  - Have the exhibit's page loader pick the sibling when `TEXT_LANG` (i18n/index.ts) is
-    "es" and the sibling exists, else the English page.
-  - The pages are already loaded lazily, so this costs nothing on first load.
-  - Short texts that live in TypeScript under `learn/` (captions, history lines) get a
-    `*.es.ts` sibling and a part in `Pack`, like the strings files.
+- **Where.** Each English page `docs/systems/<name>.md` has a Spanish sibling
+  `docs/systems/es/<name>.md` with the same `##` sections in the same order, and
+  `docs/systems/es/facts.json` holds the fact cards' words (who, field, summary, number
+  labels, experiment labels, texts and predictions), lists by position. The English files
+  stay the source of truth; numbers, years, references and experiment settings always come
+  from them.
+- **Loading** (`learn/localPages.ts`). Only Spanish readers fetch these files, and only when
+  Learn more opens:
+  - the cards (4.8 kB gzip) together with the Learn-more chunk, before its first draw (App.tsx
+    awaits `loadLocalFacts`), so the Atlas never shows English first;
+  - each page (4.4 to 10.1 kB gzip) when its exhibit opens, as its own small file
+    (`import.meta.glob` without `eager`). For that moment the exhibit shows an empty page.
+  - English readers fetch none of them; the first load grows by 0.1 kB (375.8 → 375.9 kB on
+    the base of this pass).
+- **Laying over** (`localizePage` in `learn/markdown.ts`). The app finds sections by their
+  English headings ("Equations", "References"). The Spanish page's section i goes under the
+  English heading i and keeps its own heading as a label to show. A page with a different
+  number of sections is not used (the English one is), and Sound notes still to be written
+  stay hidden as in English.
+- **Fallback.** A system with no Spanish page shows its English page; a card missing from
+  the Spanish file shows in English.
+- **Tests** (`test/systemPages.test.ts`): every system of the catalog has a Spanish page and
+  card; per section, the same display equations (byte for byte), the same inline math, the
+  same numbers, citations and links; the same reference numbers; the same count of each
+  mark ("needs checking" → "por comprobar", "unverified" → "sin verificar", "*Hypothesis:*"
+  → "*Hipótesis:*"); cards with lists of the same length, every text translated, numbers
+  kept, summaries within 40 words, and nothing but words changed.
+- **Another language** adds `docs/systems/<lang>/` and one entry in `TRANSLATIONS`
+  (`learn/localPages.ts`).
 
 ## How to add a string
 

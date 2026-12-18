@@ -52,14 +52,15 @@ const systemOptions = () => XYZ_SYSTEMS.map((s) => ({ value: s.name, label: shor
 function sectionHint(system: string, section: Section, periodS: number): string | null {
   const facts = sectionFacts(system, section, periodS);
   if (facts === null) return null;
-  const { count, perLoop } = loopsText(facts.loops);
+  const { count, perLoop, several } = loopsText(facts.loops);
   let name = system;
   try {
     name = systemName(getSystem(system));
   } catch {
     // keep the id
   }
-  const rate = t.sectionRate(count, perLoop, formatShortTime(facts.seconds));
+  const every = formatShortTime(facts.seconds);
+  const rate = several ? t.sectionRises(count, every) : t.sectionRate(count, perLoop, every);
   return `${name} · ${section}: ${t.sectionKinds[facts.kind]}, ${rate}`;
 }
 

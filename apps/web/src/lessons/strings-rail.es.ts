@@ -26,7 +26,7 @@ export const rail: Shape<RailStrings> = {
   nextLesson: (title: string) => `Siguiente lección: ${title}`,
   exhibit: "Ver la página del sistema",
   exhibitTitle: "La página del sistema: sus ecuaciones, su historia y sus imágenes",
-  stay: "Quedarse a tocar",
+  stay: "Seguir tocando",
   allLessons: "Todas las lecciones",
 
   twinTitle: "Distancia entre los gemelos",
@@ -62,7 +62,7 @@ export const rail: Shape<RailStrings> = {
   clockLabel: "La variable que suena durante 20 milisegundos, en la nota del módulo y en A3",
   clockLoop: (ms: string, hz: string, note: string) => `Una vuelta = ${ms} ms = ${hz} Hz (${note})`,
   clockSystem: (system: string, p: string, k: string) =>
-    `Tiempo propio de ${system} por vuelta: ${p}. Su reloj va ×${k}.`,
+    `Tiempo propio de ${system} por vuelta: ${p}. Su reloj corre a ×${k}.`,
   clockReference: "punteado: A3",
   ms: "ms",
   stripTitle: "Diagrama de órbitas",

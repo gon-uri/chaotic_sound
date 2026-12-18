@@ -199,7 +199,7 @@ export function Text({
             {heading && (
               <>
                 <h3>
-                  <Inline text={highlightParam(heading, param)} />
+                  <Inline text={highlightParam(page.labels?.get(heading) ?? heading, param)} />
                 </h3>
                 <Md text={highlightParam(section(page, heading) ?? "", param)} />
               </>

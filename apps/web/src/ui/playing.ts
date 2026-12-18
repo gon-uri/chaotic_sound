@@ -210,9 +210,21 @@ export function sectionFacts(
   return { kind: sectionKind(cv), loops, seconds: loops * periodS };
 }
 
-/** "one rise per loop", "about one rise every 4 loops", "about one rise every 1.3 loops". */
-export function loopsText(loops: number): { count: string; perLoop: boolean } {
+/**
+ * "one rise per loop", "about one rise every 4 loops", "about one rise every 1.3 loops", and
+ * for a section that rises more than once a loop (Moore–Spiegel's z), `several`: "about 3
+ * rises per loop" (`count` is then the rises per loop).
+ */
+export function loopsText(loops: number): { count: string; perLoop: boolean; several?: boolean } {
   if (loops > 0.9 && loops < 1.1) return { count: "1", perLoop: true };
+  if (loops <= 0.9) {
+    const rises = 1 / loops;
+    return {
+      count: rises < 1.95 ? rises.toFixed(1) : String(Math.round(rises)),
+      perLoop: false,
+      several: true,
+    };
+  }
   return { count: loops < 1.95 ? loops.toFixed(1) : String(Math.round(loops)), perLoop: false };
 }
 

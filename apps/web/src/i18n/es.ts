@@ -30,6 +30,12 @@ import { more } from "./strings.es.ts";
 const systems: Readonly<Record<string, string>> = {
   rikitake: "Dinamo de Rikitake",
   duffing: "Duffing (forzado)",
+  sprottjerk: "Jerk de Sprott",
+};
+
+/** Short forms where the first word of the name would not do ("Sprott's"). */
+const systemsShort: Readonly<Record<string, string>> = {
+  sprottjerk: "Sprott",
 };
 
 export const PACK: Pack = {
@@ -50,5 +56,5 @@ export const PACK: Pack = {
   lessonList,
   lessons,
   systems,
-  systemsShort: {},
+  systemsShort,
 };

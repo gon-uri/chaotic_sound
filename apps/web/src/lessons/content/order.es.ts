@@ -7,13 +7,13 @@ export const order: LessonText = {
     "Dentro del rango caótico hay ventanas donde el movimiento se repite exactamente, y cada una se oye como un tono estable.",
   steps: {
     play: {
-      text: "Una voz de Rössler, oída en bruto: Tonalidad está en 0. Pulsa Tocar y escucha su zumbido áspero, que respira.",
+      text: "Una voz de Rössler, oída en bruto: la Tonalidad está en 0. Pulsa Tocar y escucha su zumbido áspero, que respira.",
     },
     diagram: {
       text: "La franja es un diagrama de órbitas: para cada posición de Param, los picos que visita la órbita. Una mancha es caos; unos pocos puntos, una órbita que se repite.",
     },
     find: {
-      text: "Sube Param despacio, paso a paso, hasta que el zumbido se vuelva un tono estable. Las flechas mueven la perilla en pasos de 1%.",
+      text: "Sube Param despacio, paso a paso, hasta que el zumbido se vuelva un tono estable. Las flechas mueven la perilla en pasos de 1 %.",
       after: "Una ventana de orden: ahora la órbita se repite cada tres vueltas.",
     },
     double: {
