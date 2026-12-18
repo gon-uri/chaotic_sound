@@ -1,0 +1,68 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "orbit",
+      "type": "chaos",
+      "params": {
+        "period_s": 6.0
+      }
+    },
+    {
+      "id": "drone",
+      "type": "dynamical",
+      "params": {
+        "note": "A2"
+      }
+    },
+    {
+      "id": "filter",
+      "type": "filter",
+      "params": {
+        "resonance": 0.6
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "feedback": 0.5,
+        "mix": 0.4
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "orbit.x",
+      "to": "filter.cutoff"
+    },
+    {
+      "from": "orbit.y",
+      "to": "echo.time"
+    },
+    {
+      "from": "orbit.z",
+      "to": "drone.param"
+    },
+    {
+      "from": "drone.out",
+      "to": "filter.in"
+    },
+    {
+      "from": "filter.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
+  ]
+}

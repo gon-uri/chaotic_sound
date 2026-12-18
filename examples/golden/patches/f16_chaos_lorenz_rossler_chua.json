@@ -1,0 +1,181 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "lfo",
+      "type": "modulator",
+      "params": {
+        "period_s": 0.05
+      }
+    },
+    {
+      "id": "cl",
+      "type": "chaos",
+      "params": {
+        "period_s": 0.01
+      }
+    },
+    {
+      "id": "cr",
+      "type": "chaos",
+      "params": {
+        "system": "rossler",
+        "period_s": 0.02,
+        "section": "y",
+        "threshold": 0.3
+      }
+    },
+    {
+      "id": "cc",
+      "type": "chaos",
+      "params": {
+        "system": "chua",
+        "period_s": 0.013,
+        "section": "z",
+        "threshold": 0.7,
+        "param": 0.2
+      }
+    },
+    {
+      "id": "el",
+      "type": "envelope",
+      "params": {
+        "attack": 0.05,
+        "decay": 0.3
+      }
+    },
+    {
+      "id": "er",
+      "type": "envelope",
+      "params": {
+        "attack": 0.05,
+        "decay": 0.3
+      }
+    },
+    {
+      "id": "ec",
+      "type": "envelope",
+      "params": {
+        "attack": 0.05,
+        "decay": 0.3
+      }
+    },
+    {
+      "id": "vl",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz"
+      }
+    },
+    {
+      "id": "vr",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "vc",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "C3"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "lfo.out",
+      "to": "cl.param"
+    },
+    {
+      "from": "cl.x",
+      "to": "vl.pitch"
+    },
+    {
+      "from": "cl.y",
+      "to": "vl.param"
+    },
+    {
+      "from": "cl.z",
+      "to": "vl.tonality"
+    },
+    {
+      "from": "cl.gate",
+      "to": "el.gate"
+    },
+    {
+      "from": "el.out",
+      "to": "vl.amp"
+    },
+    {
+      "from": "vl.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "cr.x",
+      "to": "vr.pitch"
+    },
+    {
+      "from": "cr.y",
+      "to": "vr.param"
+    },
+    {
+      "from": "cr.z",
+      "to": "vr.tonality"
+    },
+    {
+      "from": "cr.gate",
+      "to": "er.gate"
+    },
+    {
+      "from": "er.out",
+      "to": "vr.amp"
+    },
+    {
+      "from": "vr.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "cc.x",
+      "to": "vc.pitch"
+    },
+    {
+      "from": "cc.y",
+      "to": "vc.param"
+    },
+    {
+      "from": "cc.z",
+      "to": "vc.tonality"
+    },
+    {
+      "from": "cc.gate",
+      "to": "ec.gate"
+    },
+    {
+      "from": "ec.out",
+      "to": "vc.amp"
+    },
+    {
+      "from": "vc.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

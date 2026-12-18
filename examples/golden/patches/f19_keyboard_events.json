@@ -1,0 +1,102 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "kb",
+      "type": "keyboard",
+      "params": {
+        "glide": 0.3,
+        "pitch_min": "C2",
+        "pitch_max": "C6"
+      }
+    },
+    {
+      "id": "leg",
+      "type": "keyboard",
+      "params": {
+        "retrigger": false,
+        "note": "E3"
+      }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": {
+        "attack": 0.1,
+        "decay": 0.3,
+        "sustain": 0.5,
+        "release": 0.2
+      }
+    },
+    {
+      "id": "env2",
+      "type": "envelope",
+      "params": {
+        "attack": 0.05
+      }
+    },
+    {
+      "id": "v",
+      "type": "dynamical",
+      "params": {
+        "system": "rossler",
+        "pitch_min": "C2",
+        "pitch_max": "C6"
+      }
+    },
+    {
+      "id": "v2",
+      "type": "dynamical",
+      "params": {
+        "system": "rikitake"
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum"
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "kb.pitch",
+      "to": "v.pitch"
+    },
+    {
+      "from": "kb.gate",
+      "to": "env.gate"
+    },
+    {
+      "from": "env.out",
+      "to": "v.amp"
+    },
+    {
+      "from": "leg.pitch",
+      "to": "v2.pitch"
+    },
+    {
+      "from": "leg.gate",
+      "to": "env2.gate"
+    },
+    {
+      "from": "env2.out",
+      "to": "v2.amp"
+    },
+    {
+      "from": "v.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "v2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

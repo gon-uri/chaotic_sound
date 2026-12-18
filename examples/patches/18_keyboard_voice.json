@@ -1,0 +1,62 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "keys",
+      "type": "keyboard",
+      "params": {
+        "glide": 0.2
+      }
+    },
+    {
+      "id": "env",
+      "type": "envelope",
+      "params": {}
+    },
+    {
+      "id": "voice",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "tonality": 0.5
+      }
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "mix": 0.25
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "keys.pitch",
+      "to": "voice.pitch"
+    },
+    {
+      "from": "keys.gate",
+      "to": "env.gate"
+    },
+    {
+      "from": "env.out",
+      "to": "voice.amp"
+    },
+    {
+      "from": "voice.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

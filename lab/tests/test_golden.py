@@ -16,8 +16,8 @@ from types import ModuleType
 import numpy as np
 import pytest
 
-from chaotic_sound.blocks import Dynamical, Modulator
-from chaotic_sound.patch import Patch
+from chaotic_sound.blocks import Chaos, Dynamical, Modulator
+from chaotic_sound.patch import KeyEvent, Patch
 
 LAB = Path(__file__).resolve().parents[1]
 EXAMPLES = LAB.parent / "examples"
@@ -48,7 +48,7 @@ def test_golden_vectors_are_current(path: Path) -> None:
     patch = Patch.load(EXAMPLES / g["patch"])
     for bid, x0 in g["initial_states"].items():
         block = patch.blocks[bid]
-        assert isinstance(block, Dynamical)
+        assert isinstance(block, Dynamical | Chaos)
         np.testing.assert_array_equal(block.initial_state(), x0)
     for bid, windows in g["modulators"].items():
         block = patch.blocks[bid]
@@ -59,9 +59,30 @@ def test_golden_vectors_are_current(path: Path) -> None:
         y = m.process(max(w["start"] + len(e) for w, e in zip(windows, expected, strict=True)), {})
         for w, e in zip(windows, expected, strict=True):
             np.testing.assert_array_equal(y["out"][w["start"] : w["start"] + len(e)], e)
-    prefix = patch.render(n_samples=g["prefix"]["n"], sample_rate=fs, block_size=block_size)
+    events = [KeyEvent.from_dict(e) for e in g.get("events", [])]
+    controls = g.get("controls", {})
+    prefix = patch.render(
+        n_samples=g["prefix"]["n"],
+        sample_rate=fs,
+        block_size=block_size,
+        events=events,
+        taps=list(controls),
+    )
     np.testing.assert_array_equal(prefix[:, 0], f64(g["prefix"]["left_f64_b64"]))
     np.testing.assert_array_equal(prefix[:, 1], f64(g["prefix"]["right_f64_b64"]))
+    for ref, values in controls.items():
+        np.testing.assert_array_equal(patch.last_taps[ref], f64(values), err_msg=ref)
+
+
+def test_playing_fixtures_store_controls_and_events() -> None:
+    """Every playing box's outputs are stored, and the keyboard fixtures carry key events."""
+    module = exporter()
+    for path in FILES:
+        g = json.loads(path.read_text(encoding="utf-8"))
+        patch = Patch.load(EXAMPLES / g["patch"])
+        assert list(g.get("controls", {})) == module.control_taps(patch), path.stem
+        has_keys = any(b.type_name == "keyboard" for b in patch.blocks.values())
+        assert bool(g.get("events")) == has_keys, path.stem
 
 
 def test_every_demo_and_fixture_has_golden_vectors() -> None:
