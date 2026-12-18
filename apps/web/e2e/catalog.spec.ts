@@ -7,31 +7,9 @@
  * `&nosw`: no service worker, so every request reaches the network (and `page.route`).
  */
 
-import { readFileSync } from "node:fs";
-import { test as base, type Page, type Route } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
+import { CHUNK, holdSystems, SYSTEMS, shareLink, systemOf } from "./catalogHelpers.ts";
 import { expect, openApp, test } from "./fixtures.ts";
-
-/** The systems, read from the catalog itself (never assume how many there are). */
-const SYSTEMS: string[] = Object.keys(
-  JSON.parse(readFileSync(new URL("../../../catalog/systems.json", import.meta.url), "utf8"))
-    .systems,
-);
-/** A system's chunk in the build: assets/<name>-<hash>.js. */
-const CHUNK = new RegExp(`/assets/(${SYSTEMS.join("|")})-[\\w-]+\\.js$`);
-const systemOf = (url: string): string => CHUNK.exec(url)?.[1] ?? "?";
-
-/** Hold every system chunk until `release()`; `asked` lists the systems requested. */
-async function holdSystems(page: Page): Promise<{ asked: string[]; release: () => void }> {
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => (release = resolve));
-  const asked: string[] = [];
-  await page.route(CHUNK, async (route: Route) => {
-    asked.push(systemOf(route.request().url()));
-    await gate;
-    await route.continue();
-  });
-  return { asked, release };
-}
 
 const playButton = (page: Page) => page.getByRole("button", { name: /^(play|stop)$/i });
 /** The status bar's sample rate: shown once the engine plays. */
@@ -108,10 +86,6 @@ test("a share link naming a system not loaded yet loads it", async ({ page }) =>
   await expect(page.locator(".screen-pending")).toHaveCount(0);
   await expect(page.getByText(/loaded from the link/i)).toBeVisible();
 });
-
-/** A share link ("1u:" is the format without compression: base64url of the patch JSON). */
-const shareLink = (patch: object): string =>
-  `1u:${Buffer.from(JSON.stringify(patch)).toString("base64url")}`;
 
 test("a voice switched to a system not loaded yet does not restart the other voice", async ({
   page,
