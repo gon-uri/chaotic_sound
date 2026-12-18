@@ -20,6 +20,7 @@ import {
   Switch,
   TextField,
 } from "../ui/controls.tsx";
+import { formatSeconds } from "../ui/format.ts";
 import { Knob } from "../ui/Knob.tsx";
 import { linearScale, logScale } from "../ui/knobMath.ts";
 import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
@@ -37,13 +38,6 @@ const parseUnit = (text: string): number | null => {
   const v = Number(text.replace(",", "."));
   return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null;
 };
-const formatSeconds = (s: number): string =>
-  s >= 60
-    ? `${(s / 60).toFixed(s >= 600 ? 0 : 1)} min`
-    : s >= 10
-      ? `${s.toFixed(1)} s`
-      : `${s.toFixed(2)} s`;
-
 const setter =
   (id: string) =>
   (name: string, value: number | string | boolean | null): void =>

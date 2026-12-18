@@ -18,6 +18,7 @@ import { defaultPatch, usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { THEMES } from "./theme.ts";
+import { formatElapsed } from "./ui/format.ts";
 import { prefersReducedMotion } from "./ui/frameLoop.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
@@ -35,14 +36,6 @@ function download(name: string, text: string): void {
 export function togglePlay(): void {
   if (useAudioStore.getState().playing) stop();
   else void play();
-}
-
-/** "1:05.3": minutes, seconds and tenths. */
-export function formatElapsed(seconds: number): string {
-  const s = Math.max(0, seconds);
-  const m = Math.floor(s / 60);
-  const rest = s - 60 * m;
-  return `${m}:${rest < 10 ? "0" : ""}${rest.toFixed(1)}`;
 }
 
 function Elapsed(): ReactNode {
