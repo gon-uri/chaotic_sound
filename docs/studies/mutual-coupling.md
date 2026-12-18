@@ -111,7 +111,7 @@ pitch between their notes. The fraction λ of the way A moves toward B:
 c_A²/(c_A² + c_B²) (the share of the pull, κ ∝ c²) to within 0.1, a little below it with
 equal knobs (0.42–0.46 instead of 0.5: the upper voice gives way slightly less). **The
 voice pulled less keeps its pitch**: with c_A = 0 it is a one-way leader (λ = 0, ADR 0026).
-`26_who_gives_way` plays c = 0.1 against 0.4 (λ ≈ 0.06 predicted, about 0.05 measured).
+`26_who_gives_way` plays the ratio 1 : 4 (c = 0.05 against 0.2 at the top of a 12 s sine; it was 0.1 against 0.4 held still): locked, the stubborn voice moves up 1.6 cents and the pliant one down 38 (λ ≈ 0.04).
 
 ## c. The scheme: joint RK4 against the true 6-D system
 

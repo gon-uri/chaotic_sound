@@ -57,6 +57,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0041](0041-the-faces-of-mutual-coupling.md) | The faces of mutual coupling: four states (free, in step, copying, silent), two pendulums for the phase, the common pitch from a `loop_hz` probe, hints from the tongue table, the lesson "Huygens' clocks" | Proposed |
 | [0042](0042-the-face-of-the-neuron.md) | The face of the neuron: a scrolling spike train in the Chaos box (a denser probe trail for bursters), the lesson "A neuron that keeps time", burst histograms in Learn more | Proposed |
 | [0043](0043-the-first-thing-a-visitor-hears.md) | The first thing a visitor hears: Butterfly Sings as welcome card 1 (chosen by a panel of four designs and three judges), the five quiet presets reworked into the loudness window | Proposed |
+| [0044](0044-what-the-first-listening-pass-changed.md) | What the first listening pass changed: the booth played the previous patch (fixed), a measuring tool (`npm run tune`), Butterfly Sings holds one note per swing, Doubling Staircase and Road on the Keys reworked, three demos and a lesson, the two plain lessons kept | Proposed |
 
 Template:
 

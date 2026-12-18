@@ -181,12 +181,13 @@ The welcome's first card is the first thing most visitors hear. It follows five 
 1. **It sounds at one press.** No keys to find, no silence: sound within a second, at the
    loudness of the rest of the gallery (−16 LUFS ± 2.5, ADR 0036).
 2. **What moves on the screen is what you hear.** One link a newcomer can watch with their
-   own eyes (in Butterfly Sings: the left–right of the bright head of the Chaos box's
-   trail is the note; the top of each loop is a breath), and box faces that show the notes
-   you hear.
+   own eyes (in Butterfly Sings: each new dot on the Chaos box's section plane is a note,
+   its height is the pitch, and the voice rests while the head of the trail is on the left
+   wing), and box faces that show the notes you hear.
 3. **Few boxes, each with a one-sentence job**, named by that job (`wings`, `breath`,
    `transpose`), and laid out so that no cable crosses another and the whole patch fits a
-   375 px screen (about 1 200 units wide at the canvas's least zoom, 0.25).
+   375 px screen (at most about 1 360 units wide at the canvas's least zoom, 0.25;
+   `test/presets.test.ts` checks Butterfly Sings).
 4. **One thing to do with your hands** that answers at once and cannot break the sound
    (pressing a key moves the tune; every "try this" stays in the loudness window).
 5. **One system, one download**: the first sound waits for a single 17 kB file.

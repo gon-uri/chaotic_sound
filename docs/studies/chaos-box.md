@@ -143,7 +143,9 @@ These numbers fill the Chaos box face's section hints (`SECTION_TABLE` in
   Lorenz (the one a beginner meets first): a gate that fires irregularly.
 - **Demo settings**: the Lorenz drummer (`15_lorenz_drummer`) needs `period_s` ≈ 0.1 s: with
   section x that gives about 2.5 hits per second, intervals 0.14–0.87 s (32 hits in 16 s in
-  the render). Demo 16 uses Rössler, section y, `period_s` 0.4 s (a note every 0.4 s, 50
+  the render). (Reworked after listening, ADR 0044: `period_s` 0.06 s, about 4 hits a
+  second, decay 0.74, the drum A2 at Tonality 0.6, and no z → param cable; −17.6 LUFS.)
+  Demo 16 uses Rössler, section y, `period_s` 0.4 s (a note every 0.4 s, 50
   notes in 20 s). Demo 17 uses a slow Lorenz (`period_s` = 6 s) whose x, y and z move a
   filter, a delay time and a voice's parameter.
 - **For the help pages (gap)**: say which sections are clocks and which are triggers, per

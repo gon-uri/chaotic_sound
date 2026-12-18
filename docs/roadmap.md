@@ -226,13 +226,19 @@ first preset. Results and open decisions: `docs/REVIEW.md` G5.
 
 Batch 4 ends with the owner's listening pass; batch 5 starts from its notes.
 
-1. **Fixes from the listening pass** (the booth exports the notes as Markdown).
+1. **Fixes from the listening pass** (the booth exports the notes as Markdown). *Started
+   (2026-12-18, ADR 0044):* the owner's first pass marked 17 patches to fix; the booth no
+   longer plays the previous patch while a system downloads (8 of the 17), Butterfly Sings
+   holds one note per swing, Doubling Staircase, Road on the Keys, the lesson "Chaos or
+   noise?" and three demos were reworked, and a measuring tool (`npm run tune`) reads what
+   the owner complained of. Next: the owner listens again (the booth marks what changed).
 2. **A Reverb that is balanced for drones**: modulated line lengths (spec change, every
    golden file with a Reverb regenerated); `docs/studies/reverb-balance.md`.
 3. **Tonality that stays in tune**: at Tonality 0.3–0.5 a Lorenz voice reads 9 cents
    sharp (0.8 at 0 and 1). A study of where the offset comes from, then a fix in the mix.
-4. **Rhythm pieces**: rework the demo `15_lorenz_drummer` (the last patch excused from the
-   loudness window), a second neuron preset (two neurons as a polyrhythm).
+4. **Rhythm pieces**: ~~rework the demo `15_lorenz_drummer`~~ (done in the listening pass,
+   ADR 0044: −17.6 LUFS, no patch is excused from the loudness window any more), a second
+   neuron preset (two neurons as a polyrhythm).
 5. **The Stage for loops**: voices of a ring on a circle, so the links do not overlap.
 6. **Faster drive loops**: hand-written loop kernels per system (a loop costs 1.6–2.4
    times two free voices today).

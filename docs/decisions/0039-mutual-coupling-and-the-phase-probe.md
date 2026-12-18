@@ -83,7 +83,8 @@ budget (32 bytes per quantum).
 7. **Demos and fixtures.** `25_huygens_clocks` (two Rössler cycles 15 cents apart; a
    triangle moves both knobs 0 → 0.1 → 0: free, in step from c ≈ 0.05, free again) and
    `26_who_gives_way` (40 cents apart, knobs 0.1 and 0.4: they meet near the stubborn
-   voice). Golden fixtures `f30_mutual` (a route pair, Lorenz ↔ Rössler with unequal knobs,
+   voice; reworked in batch 4's listening pass, ADR 0044: a 12 s sine moves both couplings
+   through Control sums 0.05 and 0.2, so the two are heard apart and then agreeing). Golden fixtures `f30_mutual` (a route pair, Lorenz ↔ Rössler with unequal knobs,
    a ring of three Chua voices) and `f31_mutual_44k1` (Duffing ↔ Rikitake with a knob on a
    triangle, a Rössler pair with a pitch cable and a one-way follower, a Lorenz pair).
 

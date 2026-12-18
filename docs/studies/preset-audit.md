@@ -5,29 +5,28 @@
 
 Every patch of the editor's presets (26), the guided lessons (9) and the demos (34), rendered offline for 30 s at 48 kHz by the engine core and measured. Nobody has listened to most of them: this report says where to listen first. Decisions and definitions: ADR 0036 (`docs/decisions/0036-an-ear-by-numbers.md`). The listening booth (`npm run web`, then `http://localhost:5174/?booth`) plays them in this order and keeps your verdicts.
 
-6 of 69 patches carry a flag.
+5 of 69 patches carry a flag.
 
 ## For the owner: listen to these first
 
-1. **Lorenz Drummer** (demo, `examples/patches/15_lorenz_drummer.json`). Very quiet: -28.6 LUFS, 12.6 LU under the presets' target.
-   *A closer look:* One Chua drum (E2, a 251 ms hit: the Envelope's default decay, a knob position, not seconds) at Output volume 1 and amp 1: no gain stage left, peaks 18 dB over the loudness. Excused from the window by name in presetLevels.test.ts (ADR 0036 addendum).
-2. **Chua Switching** (demo, `examples/patches/04_chua_square.json`). 3 clicks (a break in the waveform), first at 4.50 s, 22.50 s, 28.50 s.
+1. **Chua Switching** (demo, `examples/patches/04_chua_square.json`). 3 clicks (a break in the waveform), first at 4.50 s, 22.50 s, 28.50 s.
    *A closer look:* The clicks fall on the square modulator's edges (every 1.5 s; 10 of the 19 edges in 30 s pass the threshold). The parameter's slew is a one-pole, so the slope of u_s jumps at an edge, and with it the slope of the mean μ(u_s) that step 7 subtracts: the waveform gets a corner (slope −0.006 → +0.001 per sample at 3.0 s). Not an engine fault (the parameter does change), but a square wave on `param` will tick a little. Kept: the demo is about the abrupt switch, and a softer shape would hide it (ADR 0036 addendum).
-3. **Tidal Drone** (preset, `apps/web/src/presets/patches/tidal_drone.json`). The right channel is 4.0 dB louder.
+2. **Tidal Drone** (preset, `apps/web/src/presets/patches/tidal_drone.json`). The right channel is 4.0 dB louder.
    *A closer look:* As Simplest Choir: low drones (A1, A2) through a large Reverb (size 0.7); the right channel is louder. Listen on headphones.
-4. **Simplest Choir** (preset, `apps/web/src/presets/patches/simplest_choir.json`). The right channel is 5.1 dB louder.
+3. **Simplest Choir** (preset, `apps/web/src/presets/patches/simplest_choir.json`). The right channel is 5.1 dB louder.
    *A closer look:* Three mono voices through the hall (mix 0.35). The imbalance comes from the Reverb with a low drone: without the hall the patch is balanced (0.0 dB); with it, −4.8 dB at A2 and −3.8 dB at C3; broadband noise through the same Reverb is balanced within 0.2 dB. The two channels' rooms differ at low frequencies, and a steady drone sits on a few of their resonances. Listen for a lopsided image (headphones). Measured in docs/studies/reverb-balance.md: a steady tone's left/right balance through the Reverb is a random draw (sd about 7 dB per frequency), whatever the output signs.
-5. **Weather Pad** (preset, `apps/web/src/presets/patches/weather_pad.json`). Loudness range 19.1 LU: the level swings widely.
+4. **Weather Pad** (preset, `apps/web/src/presets/patches/weather_pad.json`). Loudness range 19.1 LU: the level swings widely.
    *A closer look:* Its Chaos box (period 10 s) moves the filter's cutoff and the echo time, so the level breathes by design (loudness range 19 LU). Listen for whether the quiet stretches drop out.
-6. **Chord in a Hall** (demo, `examples/patches/14_chord_reverb.json`). Loudness range 16.9 LU: the level swings widely.
+5. **Chord in a Hall** (demo, `examples/patches/14_chord_reverb.json`). Loudness range 16.9 LU: the level swings widely.
    *A closer look:* Swings by design: 8 s of chord, then 8 s of the hall's tail falling about 40 dB, on a 16 s loop (it was a one-shot that fell silent in the gallery; ADR 0036 addendum).
-7. **Section** (lesson, `apps/web/src/lessons/patches/section.json`). No flag: listed for its numbers.
+6. **Section** (lesson, `apps/web/src/lessons/patches/section.json`). No flag: listed for its numbers.
    *A closer look:* Reworked (it was −29.5 LUFS, half silent): decay 0.63 s, sustain 0.5, release 0.4 s. Still one note a second with rests between, so it stays under the window by design.
-8. **Neuron** (lesson, `apps/web/src/lessons/patches/neuron.json`). No flag: listed for its numbers.
+7. **Neuron** (lesson, `apps/web/src/lessons/patches/neuron.json`). No flag: listed for its numbers.
    *A closer look:* Reworked (it was −40.6 LUFS: 63 ms hits at A1, 55 Hz): the drum plays A3 with Tonality 0.6 and a 1 s decay until the last step, which loads the Neuron Drummer. Listen: is one beat per burst clear, and is the roll on x still a roll?
-9. **Huygens clocks** (lesson, `apps/web/src/lessons/patches/huygens_clocks.json`). No flag: listed for its numbers.
-10. **Chaos or noise** (lesson, `apps/web/src/lessons/patches/chaos_or_noise.json`). No flag: listed for its numbers.
-   *A closer look:* Reworked twice (it was −53.7 LUFS: envelope times written as seconds). Now Output 1, decay and release 0.4 s and a sustain floor of 0.3: no silent stretches. Listen for whether the two melodies are still easy to compare now that the notes are less plucked.
+8. **Huygens clocks** (lesson, `apps/web/src/lessons/patches/huygens_clocks.json`). No flag: listed for its numbers.
+9. **Chaos or noise** (lesson, `apps/web/src/lessons/patches/chaos_or_noise.json`). No flag: listed for its numbers.
+   *A closer look:* Third pass (ADR 0044). With both melodies sounding (steps 4–6) the patch peaked at −0.8 dBFS and went over the Output's soft-clip knee (12 samples in 60 s). Now the Sum's gain is 0.75 (peak −3.4 dBFS, none over), the sustain is 0.6, and Tonality is 0.85 on both voices (the chaotic smear around each note drops from −14 to −20 dB). Melody A alone: −18.7 LUFS as before. Listen for: is it clean now? If it still sounds distorted, the cause is the voice's timbre, not the level.
+10. **Ring of Three** (preset, `apps/web/src/presets/patches/ring_of_three.json`). No flag: listed for its numbers.
 
 ### What the numbers cannot tell
 
@@ -51,89 +50,81 @@ LUFS: integrated loudness (BS.1770-4). LRA: loudness range (EBU 3342), LU. Peak:
 
 | # | Patch | Group | Flags | LUFS | LRA | Peak | First | Silent | Clicks | Pitch | Bal | Corr | Centroid | Trend | RT |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | [Lorenz Drummer](#demo-15_lorenz_drummer) | demo | **quiet** | -28.6 | 3.3 | -10.2 | 0.05 | 9 % | 0 | -1 (0.30) | -0.4 | 0.89 | 78 | 0.5 | 2.6 % |
-| 2 | [Chua Switching](#demo-04_chua_square) | demo | **clicks** | -16.0 | 0.5 | -10.6 | 0.00 | 0 % | 3 | -1 (0.75) | 0.0 | 1.00 | 145 | 0.2 | 1.8 % |
-| 3 | [Tidal Drone](#preset-tidal_drone) | preset | **lopsided** | -14.8 | 0.8 | -4.2 | 0.00 | 0 % | 0 | – | -4.0 | 0.29 | 95 | -0.0 | 8.5 % |
-| 4 | [Simplest Choir](#preset-simplest_choir) | preset | **lopsided** | -15.4 | 0.3 | -8.3 | 0.00 | 0 % | 0 | – | -5.1 | 0.90 | 118 | 0.0 | 6.5 % |
-| 5 | [Weather Pad](#preset-weather_pad) | preset | **swings** | -16.6 | 19.1 | -3.5 | 0.00 | 0 % | 0 | – | -1.7 | 0.63 | 134 | 0.5 | 7.9 % |
-| 6 | [Chord in a Hall](#demo-14_chord_reverb) | demo | **swings** | -15.9 | 16.9 | -5.5 | 0.00 | 1 % | 0 | – | -0.1 | 0.74 | 214 | -1.1 | 10.4 % |
-| 7 | [Section](#lesson-section) | lesson |  | -21.2 | 0.5 | -5.8 | 0.00 | 33 % | 0 | – | 0.0 | 1.00 | 58 | 0.2 | 2.4 % |
-| 8 | [Neuron](#lesson-neuron) | lesson |  | -20.9 | 1.4 | -7.5 | 0.00 | 0 % | 0 | – | 0.0 | 0.86 | 215 | -0.2 | 6.1 % |
-| 9 | [Huygens clocks](#lesson-huygens_clocks) | lesson |  | -11.5 | 0.3 | -6.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 224 | 0.0 | 5.7 % |
-| 10 | [Chaos or noise](#lesson-chaos_or_noise) | lesson |  | -18.8 | 0.3 | -6.5 | 0.05 | 0 % | 0 | – | 0.0 | 1.00 | 333 | -0.0 | 5.0 % |
-| 11 | [Ring of Three](#preset-ring_of_three) | preset |  | -13.7 | 5.7 | -6.7 | 0.00 | 0 % | 0 | – | 1.6 | 0.97 | 224 | 0.2 | 10.3 % |
-| 12 | [Held Unison](#preset-held_unison) ⌨ | preset |  | -13.8 | 2.1 | -4.0 | 0.10 | 0 % | 0 | – | 0.4 | 0.87 | 324 | 0.0 | 5.5 % |
-| 13 | [Windows of Order](#preset-windows_of_order) | preset |  | -13.9 | 0.1 | -7.9 | 0.00 | 0 % | 0 | -0 (0.86) | 0.0 | 1.00 | 114 | -0.1 | 0.9 % |
-| 14 | [Dynamo Drummer](#preset-dynamo_drummer) | preset |  | -17.8 | 3.1 | -6.1 | 0.30 | 1 % | 0 | -1 (0.81) | 0.8 | 0.94 | 258 | -0.4 | 3.9 % |
-| 15 | [Pulsating Star](#preset-pulsating_star) | preset |  | -17.6 | 1.3 | -7.7 | 0.00 | 0 % | 0 | – | 0.0 | 0.36 | 147 | -0.1 | 5.2 % |
-| 16 | [Clock and Trigger](#preset-clock_and_trigger) | preset |  | -17.5 | 0.6 | -3.1 | 0.05 | 0 % | 0 | – | -0.2 | 0.89 | 934 | 0.2 | 7.1 % |
-| 17 | [Strange Attractor Choir](#preset-strange_attractor_choir) | preset |  | -14.5 | 1.4 | -3.8 | 0.00 | 0 % | 0 | – | 1.6 | 0.81 | 236 | 0.6 | 10.8 % |
-| 18 | [Two become one](#lesson-two_become_one) | lesson |  | -14.6 | 1.7 | -6.5 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -0.2 | 3.8 % |
-| 19 | [What is chaos](#lesson-what_is_chaos) | lesson |  | -17.3 | 1.1 | -8.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 265 | 0.1 | 5.2 % |
-| 20 | [Keyboard Voice](#demo-18_keyboard_voice) ⌨ | demo |  | -17.2 | 2.4 | -5.5 | 0.10 | 0 % | 0 | – | 0.2 | 0.89 | 293 | -0.1 | 3.4 % |
-| 21 | [Captured Choir](#preset-captured_choir) | preset |  | -14.8 | 5.4 | -4.0 | 0.00 | 0 % | 0 | – | -1.0 | 0.65 | 112 | 4.0 | 8.7 % |
-| 22 | [Road to chaos](#lesson-road_to_chaos) | lesson |  | -17.1 | 0.0 | -15.6 | 0.00 | 0 % | 0 | -0 (0.99) | 0.0 | 1.00 | 445 | 0.0 | 1.1 % |
-| 23 | [Duffing Voice](#demo-01_voice_duffing) | demo |  | -17.0 | 0.5 | -9.6 | 0.00 | 0 % | 0 | -2 (0.60) | 0.0 | 1.00 | 196 | -0.1 | 2.2 % |
-| 24 | [Ring of Two](#demo-23_ring_of_two) | demo |  | -15.0 | 0.4 | -2.0 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 231 | -0.1 | 3.9 % |
-| 25 | [Leader and Choir](#demo-20_leader_and_choir) | demo |  | -15.0 | 0.5 | -3.7 | 0.00 | 0 % | 0 | – | -0.2 | 0.75 | 105 | 0.3 | 8.7 % |
-| 26 | [Fading Lorenz](#demo-11_amp_envelope) | demo |  | -15.1 | 10.0 | -4.1 | 0.00 | 4 % | 0 | +4 (0.65) | 0.0 | 1.00 | 150 | -1.7 | 1.8 % |
-| 27 | [Spindle Clock](#preset-spindle_clock) | preset |  | -15.1 | 0.4 | -5.2 | 0.00 | 1 % | 0 | +4 (0.85) | 2.3 | 0.96 | 166 | -0.1 | 3.0 % |
-| 28 | [Tug of War](#preset-tug_of_war) | preset |  | -16.7 | 4.4 | -12.3 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -0.1 | 6.0 % |
-| 29 | [Filter Sweep](#demo-12_filter_sweep) | demo |  | -15.3 | 4.4 | -1.7 | 0.00 | 0 % | 0 | +3 (0.71) | 0.0 | 1.00 | 107 | -1.2 | 2.3 % |
-| 30 | [Sprott's Jerk Voice](#demo-01_voice_sprottjerk) | demo |  | -15.3 | 0.0 | -10.8 | 0.00 | 0 % | 0 | +0 (0.94) | 0.0 | 1.00 | 229 | 0.0 | 1.9 % |
-| 31 | [Clockwork Polyrhythm](#preset-clockwork_polyrhythm) | preset |  | -15.3 | 0.7 | -2.6 | 0.00 | 0 % | 0 | – | 0.6 | 0.92 | 169 | 0.0 | 6.5 % |
-| 32 | [Pendulum Swing](#preset-pendulum_swing) | preset |  | -16.7 | 0.9 | -3.3 | 0.00 | 0 % | 0 | -2 (0.62) | 0.0 | 1.00 | 90 | 0.3 | 2.5 % |
-| 33 | [Play Me](#preset-play_me) ⌨ | preset |  | -16.6 | 1.7 | -6.6 | 0.10 | 0 % | 0 | – | 1.0 | 0.88 | 337 | 0.2 | 2.9 % |
-| 34 | [One Orbit, Three Hands](#demo-17_one_orbit_three_hands) | demo |  | -16.6 | 4.9 | -2.7 | 0.00 | 0 % | 0 | +4 (0.67) | 0.0 | 1.00 | 115 | 0.6 | 3.2 % |
-| 35 | [Lorenz Voice](#demo-01_voice_lorenz) | demo |  | -16.6 | 0.4 | -10.0 | 0.00 | 0 % | 0 | +10 (0.64) | 0.0 | 1.00 | 223 | -0.1 | 1.9 % |
-| 36 | [Double Scroll Echoes](#preset-double_scroll_echoes) | preset |  | -16.6 | 1.5 | -5.9 | 0.00 | 0 % | 0 | +1 (0.83) | 1.8 | 0.79 | 218 | 0.0 | 2.4 % |
-| 37 | [Rössler Voice](#demo-01_voice_rossler) | demo |  | -15.4 | 0.1 | -10.6 | 0.00 | 0 % | 0 | +0 (0.90) | 0.0 | 1.00 | 230 | -0.0 | 1.9 % |
-| 38 | [Moore–Spiegel Voice](#demo-01_voice_moorespiegel) | demo |  | -15.5 | 0.2 | -11.8 | 0.00 | 0 % | 0 | -1 (0.89) | 0.0 | 1.00 | 238 | -0.1 | 2.1 % |
-| 39 | [Ping-Pong Echo](#demo-13_ping_pong_echo) | demo |  | -16.5 | 1.9 | -3.7 | 0.00 | 0 % | 0 | +8 (0.62) | 1.4 | 0.65 | 223 | 0.2 | 2.3 % |
-| 40 | [In tune](#lesson-in_tune) | lesson |  | -15.6 | 0.5 | -8.2 | 0.00 | 0 % | 0 | +11 (0.73) | 0.0 | 1.00 | 230 | 0.1 | 2.0 % |
-| 41 | [Melody and Weather](#preset-melody_and_weather) | preset |  | -16.4 | 1.6 | -4.6 | 0.00 | 0 % | 0 | – | 1.0 | 0.74 | 243 | -0.0 | 5.3 % |
-| 42 | [Butterfly Sings](#preset-butterfly_sings) | preset |  | -16.4 | 1.2 | -4.7 | 0.10 | 0 % | 0 | – | 0.4 | 0.75 | 419 | -0.0 | 4.2 % |
-| 43 | [Rucklidge Voice](#demo-01_voice_rucklidge) | demo |  | -16.4 | 0.2 | -9.6 | 0.00 | 0 % | 0 | -7 (0.64) | 0.0 | 1.00 | 217 | 0.0 | 2.0 % |
-| 44 | [Rocking Rolls](#preset-rocking_rolls) | preset |  | -16.4 | 1.0 | -6.5 | 0.00 | 0 % | 0 | – | -1.7 | 0.76 | 76 | -0.3 | 5.1 % |
-| 45 | [Endless Melody](#demo-16_endless_melody) | demo |  | -15.7 | 0.6 | -4.6 | 0.10 | 0 % | 0 | – | 0.7 | 0.64 | 210 | 0.0 | 3.8 % |
-| 46 | [Dynamo Reversals](#preset-dynamo_reversals) | preset |  | -16.3 | 1.5 | -4.8 | 0.00 | 0 % | 0 | +4 (0.70) | -0.1 | 0.79 | 100 | 0.5 | 3.1 % |
-| 47 | [Order](#lesson-order) | lesson |  | -15.8 | 0.0 | -10.9 | 0.00 | 0 % | 0 | +0 (0.90) | 0.0 | 1.00 | 114 | 0.0 | 0.9 % |
-| 48 | [Captured](#demo-21_captured) | demo |  | -15.9 | 1.7 | -8.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 230 | 1.2 | 4.0 % |
-| 49 | [Chua Voice](#demo-01_voice_chua) | demo |  | -15.9 | 0.3 | -11.5 | 0.00 | 0 % | 0 | -2 (0.82) | 0.0 | 1.00 | 213 | 0.0 | 2.1 % |
-| 50 | [Aizawa Voice](#demo-01_voice_aizawa) | demo |  | -15.9 | 0.0 | -9.7 | 0.00 | 0 % | 0 | -0 (0.81) | 0.0 | 1.00 | 220 | 0.0 | 2.3 % |
-| 51 | [Doubling Staircase](#preset-doubling_staircase) | preset |  | -16.1 | 0.0 | -12.9 | 0.00 | 0 % | 0 | -0 (0.98) | 1.0 | 0.98 | 223 | -0.0 | 2.1 % |
-| 52 | [Rikitake Voice](#demo-01_voice_rikitake) | demo |  | -15.9 | 0.5 | -9.6 | 0.00 | 0 % | 0 | +2 (0.67) | 0.0 | 1.00 | 266 | -0.2 | 2.0 % |
-| 53 | [Who Gives Way](#demo-26_who_gives_way) | demo |  | -15.9 | 0.0 | -14.3 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | 0.0 | 5.6 % |
-| 54 | [Butterfly Wings](#preset-butterfly_wings) | preset |  | -16.1 | 0.8 | -4.0 | 0.00 | 0 % | 0 | -16 (0.21) | -0.4 | 0.78 | 107 | -0.3 | 3.3 % |
-| 55 | [Huygens' Clocks](#demo-25_huygens_clocks) | demo |  | -15.9 | 3.0 | -12.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -1.0 | 5.7 % |
-| 56 | [Duffing Drive](#demo-05_duffing_drive) | demo |  | -15.9 | 0.6 | -7.1 | 0.00 | 0 % | 0 | -3 (0.59) | 0.0 | 1.00 | 87 | -0.1 | 2.0 % |
-| 57 | [Two Become One](#demo-19_two_become_one) | demo |  | -15.9 | 3.0 | -7.6 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 222 | -0.0 | 4.1 % |
-| 58 | [Lorenz Sweep, Pitch Locked](#demo-03_lorenz_sweep_locked) | demo |  | -15.9 | 0.8 | -7.2 | 0.00 | 0 % | 0 | +5 (0.64) | 0.0 | 1.00 | 224 | -0.7 | 2.0 % |
-| 59 | [Two LFOs, One Knob](#demo-10_control_sum) | demo |  | -15.9 | 0.6 | -10.3 | 0.00 | 0 % | 0 | +0 (0.65) | 0.0 | 1.00 | 161 | -0.1 | 2.1 % |
-| 60 | [Dynamo Glide](#demo-09_pitch_glide) | demo |  | -16.0 | 1.4 | -9.1 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 341 | -0.4 | 2.2 % |
-| 61 | [Two Voices, Two LFOs](#demo-02_owner_example) | demo |  | -16.0 | 0.9 | -6.9 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 220 | -0.1 | 3.9 % |
-| 62 | [Neuron Drummer](#preset-neuron_drummer) | preset |  | -16.0 | 1.8 | -1.9 | 0.00 | 0 % | 0 | – | 0.3 | 0.94 | 90 | 0.4 | 5.7 % |
-| 63 | [Chaotic Chord](#demo-06_chaotic_chord) | demo |  | -16.0 | 0.2 | -6.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 196 | -0.1 | 9.5 % |
-| 64 | [Lorenz Sweep, Pitch Free](#demo-03_lorenz_sweep_free) | demo |  | -16.0 | 0.4 | -7.5 | 0.00 | 0 % | 0 | +76 (0.08) | 0.0 | 1.00 | 235 | -0.0 | 2.0 % |
-| 65 | [Noise or Chaos](#demo-22_noise_or_chaos) | demo |  | -16.0 | 1.5 | -4.4 | 0.00 | 0 % | 0 | – | -0.2 | 0.86 | 145 | -0.4 | 6.2 % |
-| 66 | [Route to Chaos](#demo-24_route_to_chaos) | demo |  | -16.0 | 0.0 | -11.6 | 0.00 | 0 % | 0 | -0 (0.96) | 0.0 | 1.00 | 112 | -0.0 | 1.0 % |
-| 67 | [Butterfly Twins](#demo-07_twins) | demo |  | -16.0 | 6.1 | -8.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 230 | 0.4 | 3.7 % |
-| 68 | [Road on the Keys](#preset-road_on_the_keys) ⌨ | preset |  | -16.0 | 1.7 | -7.5 | 0.10 | 0 % | 0 | – | 1.0 | 0.96 | 324 | 0.0 | 1.5 % |
-| 69 | [Chord on the Route](#preset-chord_on_the_route) | preset |  | -16.0 | 0.2 | -7.0 | 0.00 | 0 % | 0 | – | -1.5 | 0.68 | 188 | -0.1 | 3.8 % |
+| 1 | [Chua Switching](#demo-04_chua_square) | demo | **clicks** | -16.0 | 0.5 | -10.6 | 0.00 | 0 % | 3 | -1 (0.75) | 0.0 | 1.00 | 145 | 0.2 | 1.7 % |
+| 2 | [Tidal Drone](#preset-tidal_drone) | preset | **lopsided** | -14.8 | 0.8 | -4.2 | 0.00 | 0 % | 0 | – | -4.0 | 0.29 | 95 | -0.0 | 7.4 % |
+| 3 | [Simplest Choir](#preset-simplest_choir) | preset | **lopsided** | -15.4 | 0.3 | -8.3 | 0.00 | 0 % | 0 | – | -5.1 | 0.90 | 118 | 0.0 | 5.7 % |
+| 4 | [Weather Pad](#preset-weather_pad) | preset | **swings** | -16.6 | 19.1 | -3.5 | 0.00 | 0 % | 0 | – | -1.7 | 0.63 | 134 | 0.5 | 6.8 % |
+| 5 | [Chord in a Hall](#demo-14_chord_reverb) | demo | **swings** | -15.9 | 16.9 | -5.5 | 0.00 | 1 % | 0 | – | -0.1 | 0.74 | 214 | -1.1 | 9.1 % |
+| 6 | [Section](#lesson-section) | lesson |  | -21.2 | 0.5 | -5.8 | 0.00 | 33 % | 0 | – | 0.0 | 1.00 | 58 | 0.2 | 2.1 % |
+| 7 | [Neuron](#lesson-neuron) | lesson |  | -20.9 | 1.4 | -7.5 | 0.00 | 0 % | 0 | – | 0.0 | 0.86 | 215 | -0.2 | 5.1 % |
+| 8 | [Huygens clocks](#lesson-huygens_clocks) | lesson |  | -11.5 | 0.3 | -6.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 224 | 0.0 | 4.9 % |
+| 9 | [Chaos or noise](#lesson-chaos_or_noise) | lesson |  | -18.7 | 0.5 | -8.8 | 0.05 | 0 % | 0 | – | 0.0 | 1.00 | 338 | -0.0 | 4.3 % |
+| 10 | [Ring of Three](#preset-ring_of_three) | preset |  | -13.7 | 5.7 | -6.7 | 0.00 | 0 % | 0 | – | 1.6 | 0.97 | 224 | 0.2 | 8.7 % |
+| 11 | [Held Unison](#preset-held_unison) ⌨ | preset |  | -13.8 | 2.1 | -4.0 | 0.10 | 0 % | 0 | – | 0.4 | 0.87 | 324 | 0.0 | 4.8 % |
+| 12 | [Windows of Order](#preset-windows_of_order) | preset |  | -13.9 | 0.1 | -7.9 | 0.00 | 0 % | 0 | -0 (0.86) | 0.0 | 1.00 | 114 | -0.1 | 0.8 % |
+| 13 | [Dynamo Drummer](#preset-dynamo_drummer) | preset |  | -17.8 | 3.1 | -6.1 | 0.30 | 1 % | 0 | -1 (0.81) | 0.8 | 0.94 | 258 | -0.4 | 3.3 % |
+| 14 | [Lorenz Drummer](#demo-15_lorenz_drummer) | demo |  | -17.6 | 1.9 | -6.7 | 0.00 | 0 % | 0 | +1 (0.64) | -0.4 | 0.76 | 109 | -0.5 | 3.0 % |
+| 15 | [Pulsating Star](#preset-pulsating_star) | preset |  | -17.6 | 1.3 | -7.7 | 0.00 | 0 % | 0 | – | 0.0 | 0.36 | 147 | -0.1 | 4.5 % |
+| 16 | [Clock and Trigger](#preset-clock_and_trigger) | preset |  | -17.5 | 0.6 | -3.1 | 0.05 | 0 % | 0 | – | -0.2 | 0.89 | 934 | 0.2 | 6.2 % |
+| 17 | [Strange Attractor Choir](#preset-strange_attractor_choir) | preset |  | -14.5 | 1.4 | -3.8 | 0.00 | 0 % | 0 | – | 1.6 | 0.81 | 236 | 0.6 | 9.7 % |
+| 18 | [Two become one](#lesson-two_become_one) | lesson |  | -14.6 | 1.7 | -6.5 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -0.2 | 3.3 % |
+| 19 | [What is chaos](#lesson-what_is_chaos) | lesson |  | -17.3 | 1.1 | -8.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 265 | 0.1 | 4.5 % |
+| 20 | [Keyboard Voice](#demo-18_keyboard_voice) ⌨ | demo |  | -17.2 | 2.4 | -5.5 | 0.10 | 0 % | 0 | – | 0.2 | 0.89 | 293 | -0.1 | 2.9 % |
+| 21 | [Captured Choir](#preset-captured_choir) | preset |  | -14.8 | 5.4 | -4.0 | 0.00 | 0 % | 0 | – | -1.0 | 0.65 | 112 | 4.0 | 7.8 % |
+| 22 | [Road to chaos](#lesson-road_to_chaos) | lesson |  | -17.1 | 0.0 | -15.6 | 0.00 | 0 % | 0 | -0 (0.99) | 0.0 | 1.00 | 445 | 0.0 | 1.0 % |
+| 23 | [Duffing Voice](#demo-01_voice_duffing) | demo |  | -17.0 | 0.5 | -9.6 | 0.00 | 0 % | 0 | -2 (0.60) | 0.0 | 1.00 | 196 | -0.1 | 1.9 % |
+| 24 | [Ring of Two](#demo-23_ring_of_two) | demo |  | -15.0 | 0.4 | -2.0 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 231 | -0.1 | 3.3 % |
+| 25 | [Leader and Choir](#demo-20_leader_and_choir) | demo |  | -15.0 | 0.5 | -3.7 | 0.00 | 0 % | 0 | – | -0.2 | 0.75 | 105 | 0.3 | 7.5 % |
+| 26 | [Fading Lorenz](#demo-11_amp_envelope) | demo |  | -15.1 | 10.0 | -4.1 | 0.00 | 4 % | 0 | +4 (0.65) | 0.0 | 1.00 | 150 | -1.7 | 1.5 % |
+| 27 | [Spindle Clock](#preset-spindle_clock) | preset |  | -15.1 | 0.4 | -5.2 | 0.00 | 1 % | 0 | +4 (0.85) | 2.3 | 0.96 | 166 | -0.1 | 2.7 % |
+| 28 | [Tug of War](#preset-tug_of_war) | preset |  | -16.7 | 4.4 | -12.3 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -0.1 | 5.3 % |
+| 29 | [Filter Sweep](#demo-12_filter_sweep) | demo |  | -15.3 | 4.4 | -1.7 | 0.00 | 0 % | 0 | +3 (0.71) | 0.0 | 1.00 | 107 | -1.2 | 2.0 % |
+| 30 | [Clockwork Polyrhythm](#preset-clockwork_polyrhythm) | preset |  | -15.3 | 0.7 | -2.6 | 0.00 | 0 % | 0 | – | 0.6 | 0.92 | 169 | 0.0 | 5.7 % |
+| 31 | [Pendulum Swing](#preset-pendulum_swing) | preset |  | -16.7 | 0.9 | -3.3 | 0.00 | 0 % | 0 | -2 (0.62) | 0.0 | 1.00 | 90 | 0.3 | 2.1 % |
+| 32 | [Play Me](#preset-play_me) ⌨ | preset |  | -16.6 | 1.7 | -6.6 | 0.10 | 0 % | 0 | – | 1.0 | 0.88 | 337 | 0.2 | 2.4 % |
+| 33 | [One Orbit, Three Hands](#demo-17_one_orbit_three_hands) | demo |  | -16.6 | 4.9 | -2.7 | 0.00 | 0 % | 0 | +4 (0.67) | 0.0 | 1.00 | 115 | 0.6 | 2.9 % |
+| 34 | [Lorenz Voice](#demo-01_voice_lorenz) | demo |  | -16.6 | 0.4 | -10.0 | 0.00 | 0 % | 0 | +10 (0.64) | 0.0 | 1.00 | 223 | -0.1 | 1.8 % |
+| 35 | [Sprott's Jerk Voice](#demo-01_voice_sprottjerk) | demo |  | -16.6 | 0.1 | -11.0 | 0.00 | 0 % | 0 | +0 (0.93) | 0.0 | 1.00 | 228 | 0.0 | 1.0 % |
+| 36 | [Double Scroll Echoes](#preset-double_scroll_echoes) | preset |  | -16.6 | 1.5 | -5.9 | 0.00 | 0 % | 0 | +1 (0.83) | 1.8 | 0.79 | 218 | 0.0 | 2.1 % |
+| 37 | [Rössler Voice](#demo-01_voice_rossler) | demo |  | -15.4 | 0.1 | -10.6 | 0.00 | 0 % | 0 | +0 (0.90) | 0.0 | 1.00 | 230 | -0.0 | 1.7 % |
+| 38 | [Moore–Spiegel Voice](#demo-01_voice_moorespiegel) | demo |  | -15.5 | 0.2 | -11.8 | 0.00 | 0 % | 0 | -1 (0.89) | 0.0 | 1.00 | 238 | -0.1 | 1.9 % |
+| 39 | [Ping-Pong Echo](#demo-13_ping_pong_echo) | demo |  | -16.5 | 1.9 | -3.7 | 0.00 | 0 % | 0 | +8 (0.62) | 1.4 | 0.65 | 223 | 0.2 | 1.9 % |
+| 40 | [In tune](#lesson-in_tune) | lesson |  | -15.6 | 0.5 | -8.2 | 0.00 | 0 % | 0 | +11 (0.73) | 0.0 | 1.00 | 230 | 0.1 | 1.7 % |
+| 41 | [Melody and Weather](#preset-melody_and_weather) | preset |  | -16.4 | 1.6 | -4.6 | 0.00 | 0 % | 0 | – | 1.0 | 0.74 | 243 | -0.0 | 4.6 % |
+| 42 | [Rucklidge Voice](#demo-01_voice_rucklidge) | demo |  | -16.4 | 0.2 | -9.6 | 0.00 | 0 % | 0 | -7 (0.64) | 0.0 | 1.00 | 217 | 0.0 | 1.7 % |
+| 43 | [Rocking Rolls](#preset-rocking_rolls) | preset |  | -16.4 | 1.0 | -6.5 | 0.00 | 0 % | 0 | – | -1.7 | 0.76 | 76 | -0.3 | 4.5 % |
+| 44 | [Endless Melody](#demo-16_endless_melody) | demo |  | -15.7 | 0.6 | -4.6 | 0.10 | 0 % | 0 | – | 0.7 | 0.64 | 210 | 0.0 | 3.3 % |
+| 45 | [Dynamo Reversals](#preset-dynamo_reversals) | preset |  | -16.3 | 1.5 | -4.8 | 0.00 | 0 % | 0 | +4 (0.70) | -0.1 | 0.79 | 100 | 0.5 | 2.7 % |
+| 46 | [Butterfly Sings](#preset-butterfly_sings) | preset |  | -16.3 | 4.9 | -6.1 | 0.25 | 1 % | 0 | – | 0.9 | 0.80 | 491 | -0.4 | 3.9 % |
+| 47 | [Order](#lesson-order) | lesson |  | -15.8 | 0.0 | -10.9 | 0.00 | 0 % | 0 | +0 (0.90) | 0.0 | 1.00 | 114 | 0.0 | 0.8 % |
+| 48 | [Doubling Staircase](#preset-doubling_staircase) | preset |  | -16.1 | 0.0 | -11.5 | 0.00 | 0 % | 0 | -0 (0.95) | 0.9 | 0.98 | 225 | -0.0 | 1.9 % |
+| 49 | [Captured](#demo-21_captured) | demo |  | -15.9 | 1.7 | -8.8 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 230 | 1.2 | 3.5 % |
+| 50 | [Chua Voice](#demo-01_voice_chua) | demo |  | -15.9 | 0.3 | -11.5 | 0.00 | 0 % | 0 | -2 (0.82) | 0.0 | 1.00 | 213 | 0.0 | 1.8 % |
+| 51 | [Aizawa Voice](#demo-01_voice_aizawa) | demo |  | -15.9 | 0.0 | -9.7 | 0.00 | 0 % | 0 | -0 (0.81) | 0.0 | 1.00 | 220 | 0.0 | 2.0 % |
+| 52 | [Rikitake Voice](#demo-01_voice_rikitake) | demo |  | -15.9 | 0.5 | -9.6 | 0.00 | 0 % | 0 | +2 (0.67) | 0.0 | 1.00 | 266 | -0.2 | 1.7 % |
+| 53 | [Butterfly Wings](#preset-butterfly_wings) | preset |  | -16.1 | 0.8 | -4.0 | 0.00 | 0 % | 0 | -16 (0.21) | -0.4 | 0.78 | 107 | -0.3 | 2.9 % |
+| 54 | [Huygens' Clocks](#demo-25_huygens_clocks) | demo |  | -15.9 | 3.0 | -12.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -1.0 | 5.1 % |
+| 55 | [Who Gives Way](#demo-26_who_gives_way) | demo |  | -15.9 | 2.7 | -12.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 223 | -0.6 | 5.1 % |
+| 56 | [Duffing Drive](#demo-05_duffing_drive) | demo |  | -15.9 | 0.6 | -7.1 | 0.00 | 0 % | 0 | -3 (0.59) | 0.0 | 1.00 | 87 | -0.1 | 1.8 % |
+| 57 | [Two Become One](#demo-19_two_become_one) | demo |  | -15.9 | 3.0 | -7.6 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 222 | -0.0 | 3.6 % |
+| 58 | [Lorenz Sweep, Pitch Locked](#demo-03_lorenz_sweep_locked) | demo |  | -15.9 | 0.8 | -7.2 | 0.00 | 0 % | 0 | +5 (0.64) | 0.0 | 1.00 | 224 | -0.7 | 1.7 % |
+| 59 | [Two LFOs, One Knob](#demo-10_control_sum) | demo |  | -15.9 | 0.6 | -10.3 | 0.00 | 0 % | 0 | +0 (0.65) | 0.0 | 1.00 | 161 | -0.1 | 1.8 % |
+| 60 | [Road on the Keys](#preset-road_on_the_keys) ⌨ | preset |  | -16.0 | 1.7 | -5.6 | 0.10 | 0 % | 0 | – | 1.0 | 0.96 | 321 | 0.0 | 1.2 % |
+| 61 | [Dynamo Glide](#demo-09_pitch_glide) | demo |  | -16.0 | 1.4 | -9.1 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 341 | -0.4 | 1.9 % |
+| 62 | [Two Voices, Two LFOs](#demo-02_owner_example) | demo |  | -16.0 | 0.9 | -6.9 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 220 | -0.1 | 3.4 % |
+| 63 | [Neuron Drummer](#preset-neuron_drummer) | preset |  | -16.0 | 1.8 | -1.9 | 0.00 | 0 % | 0 | – | 0.3 | 0.94 | 90 | 0.4 | 4.9 % |
+| 64 | [Chaotic Chord](#demo-06_chaotic_chord) | demo |  | -16.0 | 0.2 | -6.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 196 | -0.1 | 8.3 % |
+| 65 | [Lorenz Sweep, Pitch Free](#demo-03_lorenz_sweep_free) | demo |  | -16.0 | 0.4 | -7.5 | 0.00 | 0 % | 0 | +76 (0.08) | 0.0 | 1.00 | 235 | -0.0 | 1.8 % |
+| 66 | [Noise or Chaos](#demo-22_noise_or_chaos) | demo |  | -16.0 | 1.5 | -4.4 | 0.00 | 0 % | 0 | – | -0.2 | 0.86 | 145 | -0.4 | 5.5 % |
+| 67 | [Route to Chaos](#demo-24_route_to_chaos) | demo |  | -16.0 | 0.0 | -11.6 | 0.00 | 0 % | 0 | -0 (0.96) | 0.0 | 1.00 | 112 | -0.0 | 0.8 % |
+| 68 | [Butterfly Twins](#demo-07_twins) | demo |  | -16.0 | 6.1 | -8.4 | 0.00 | 0 % | 0 | – | 0.0 | 1.00 | 230 | 0.4 | 3.2 % |
+| 69 | [Chord on the Route](#preset-chord_on_the_route) | preset |  | -16.0 | 0.2 | -7.0 | 0.00 | 0 % | 0 | – | -1.5 | 0.68 | 188 | -0.1 | 3.4 % |
 
-Every render was bit-identical with chunks of 512 and 128 samples: **yes**. Largest DC offset: 6.9e-4 (sample value). Largest share of power above 16 kHz: 0.034 %. Slowest render: 10.8 % of real time.
+Every render was bit-identical with chunks of 512 and 128 samples: **yes**. Largest DC offset: 6.9e-4 (sample value). Largest share of power above 16 kHz: 0.034 %. Slowest render: 9.7 % of real time.
 
 ## The pictures
 
 Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 30 s, the presets' window shaded green, clicks as red lines; below, a spectrogram (40 Hz … 20 kHz on a log scale, −90 … −10 dB, dark to bright).
-
-### Lorenz Drummer <a id="demo-15_lorenz_drummer"></a>
-
-`examples/patches/15_lorenz_drummer.json`. **quiet**: Very quiet: -28.6 LUFS, 12.6 LU under the presets' target.
-
-*A closer look:* One Chua drum (E2, a 251 ms hit: the Envelope's default decay, a knob position, not seconds) at Output volume 1 and amp 1: no gain stage left, peaks 18 dB over the loudness. Excused from the window by name in presetLevels.test.ts (ADR 0036 addendum).
-
-![Lorenz Drummer](../figures/audit/demo__15_lorenz_drummer.svg)
 
 ### Chua Switching <a id="demo-04_chua_square"></a>
 
@@ -201,7 +192,7 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 `apps/web/src/lessons/patches/chaos_or_noise.json`. No flag.
 
-*A closer look:* Reworked twice (it was −53.7 LUFS: envelope times written as seconds). Now Output 1, decay and release 0.4 s and a sustain floor of 0.3: no silent stretches. Listen for whether the two melodies are still easy to compare now that the notes are less plucked.
+*A closer look:* Third pass (ADR 0044). With both melodies sounding (steps 4–6) the patch peaked at −0.8 dBFS and went over the Output's soft-clip knee (12 samples in 60 s). Now the Sum's gain is 0.75 (peak −3.4 dBFS, none over), the sustain is 0.6, and Tonality is 0.85 on both voices (the chaotic smear around each note drops from −14 to −20 dB). Melody A alone: −18.7 LUFS as before. Listen for: is it clean now? If it still sounds distorted, the cause is the voice's timbre, not the level.
 
 ![Chaos or noise](../figures/audit/lesson__chaos_or_noise.svg)
 
@@ -230,6 +221,14 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 *A closer look:* Reworked (ADR 0043; it was −28.7 LUFS): the drum moved from D2 to C4 (a tom) with a 437 ms decay and Tonality 0.6. Listen: bursts, then pauses.
 
 ![Dynamo Drummer](../figures/audit/preset__dynamo_drummer.svg)
+
+### Lorenz Drummer <a id="demo-15_lorenz_drummer"></a>
+
+`examples/patches/15_lorenz_drummer.json`. No flag.
+
+*A closer look:* Reworked like the drum presets of ADR 0043 (it was −28.6 LUFS, excused from the window; ADR 0044): the Chua drum E2 → A2, Tonality 0 → 0.6, linear amp curve, decay 0.6 → 0.74, the Lorenz loop 100 → 60 ms (about 4 hits a second); the cable from z to the drum's parameter is gone (it put 29 dB more power above 2 kHz: a guess at the owner's 'crispiness'). Now −17.6 LUFS. Listen for: is the crispiness gone, and is it still a drum (the hits' tails now overlap, no long pauses)?
+
+![Lorenz Drummer](../figures/audit/demo__15_lorenz_drummer.svg)
 
 ### Pulsating Star <a id="preset-pulsating_star"></a>
 
@@ -279,6 +278,8 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 `apps/web/src/lessons/patches/road_to_chaos.json`. No flag.
 
+*A closer look:* Kept as it is (ADR 0044). The owner: 'a harmonic sound, nothing happening. Should it be like this?' Yes: this is the lesson's starting sound, one Rössler voice at Param 0.05 (one loop), plain on purpose. The learner then turns Param: past 0.3 an octave below joins, past 0.53 four loops, at 0.76 chaos, and near 0.85–0.9 the window of three. The booth plays the patch without the learner's hand, so it never leaves the first stair.
+
 ![Road to chaos](../figures/audit/lesson__road_to_chaos.svg)
 
 ### Duffing Voice <a id="demo-01_voice_duffing"></a>
@@ -323,12 +324,6 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 ![Filter Sweep](../figures/audit/demo__12_filter_sweep.svg)
 
-### Sprott's Jerk Voice <a id="demo-01_voice_sprottjerk"></a>
-
-`examples/patches/01_voice_sprottjerk.json`. No flag.
-
-![Sprott's Jerk Voice](../figures/audit/demo__01_voice_sprottjerk.svg)
-
 ### Clockwork Polyrhythm <a id="preset-clockwork_polyrhythm"></a>
 
 `apps/web/src/presets/patches/clockwork_polyrhythm.json`. No flag.
@@ -363,6 +358,14 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 ![Lorenz Voice](../figures/audit/demo__01_voice_lorenz.svg)
 
+### Sprott's Jerk Voice <a id="demo-01_voice_sprottjerk"></a>
+
+`examples/patches/01_voice_sprottjerk.json`. No flag.
+
+*A closer look:* Reworked (ADR 0044; the owner: 'not very interesting, too harmonic'): the voice was nearly periodic over its whole chaotic range (periodicity10 0.83–1.0, Lorenz 0.52). A slow sine (24 s) now walks the route range at Tonality 0: one loop, two, four, chaos and back. Spectral step 0.35 → 4.7 dB; chaos fills about 7 s of each 24 s, and about 8 s of plain tone sit at each cycle's turn. Listen for: the tones an octave below, and the rough stretch in the middle of each cycle.
+
+![Sprott's Jerk Voice](../figures/audit/demo__01_voice_sprottjerk.svg)
+
 ### Double Scroll Echoes <a id="preset-double_scroll_echoes"></a>
 
 `apps/web/src/presets/patches/double_scroll_echoes.json`. No flag.
@@ -391,7 +394,7 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 `apps/web/src/lessons/patches/in_tune.json`. No flag.
 
-*A closer look:* Not flagged (under 25 cents): its Lorenz voice reads about +10 cents. It is the tonality mix, not the tuning table nor the estimator: Lorenz at A3 reads +0.7 cents raw, +8.8 at tonality 0.3, +9.5 at 0.5, +0.8 at 1 (six seeds, 30 s; the lab's and the audit's estimators agree within 0.3 cents; ADR 0015 knew it, ADR 0036 addendum). Tonality 0 or 1 would make the tuning lesson read in tune.
+*A closer look:* Kept as it is (ADR 0044). The owner: 'a bit boring, what is supposed to happen here?' This is the lesson's starting sound, one Lorenz voice on A3, plain on purpose. The learner then picks other notes (the picture on the screen keeps its shape, only its speed changes), turns Param (the note holds: pitch lock) and moves Tonality from 0 (a rough buzz) to 1 (a steady tone). Not flagged (under 25 cents): its Lorenz voice reads about +10 cents. It is the tonality mix, not the tuning table nor the estimator: Lorenz at A3 reads +0.7 cents raw, +8.8 at tonality 0.3, +9.5 at 0.5, +0.8 at 1 (six seeds, 30 s; the lab's and the audit's estimators agree within 0.3 cents; ADR 0015 knew it, ADR 0036 addendum). Tonality 0 or 1 would make the tuning lesson read in tune.
 
 ![In tune](../figures/audit/lesson__in_tune.svg)
 
@@ -402,14 +405,6 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 *A closer look:* Reworked (ADR 0043; it was −26.1 LUFS): the pluck envelope now also opens the filter (a Control sum, `bright`), so the weather no longer closes it to 80 Hz. The loudness range fell from 6.5 to 1.6 LU. Listen: is the weather still audible?
 
 ![Melody and Weather](../figures/audit/preset__melody_and_weather.svg)
-
-### Butterfly Sings <a id="preset-butterfly_sings"></a>
-
-`apps/web/src/presets/patches/butterfly_sings.json`. No flag.
-
-*A closer look:* The first welcome card (ADR 0043): a slow Lorenz orbit plays one Lorenz voice through a scale; each loop is a breath. Listen for whether the runs inside a breath sound sung or like a scale exercise, and compare with the demo Endless Melody.
-
-![Butterfly Sings](../figures/audit/preset__butterfly_sings.svg)
 
 ### Rucklidge Voice <a id="demo-01_voice_rucklidge"></a>
 
@@ -435,11 +430,27 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 ![Dynamo Reversals](../figures/audit/preset__dynamo_reversals.svg)
 
+### Butterfly Sings <a id="preset-butterfly_sings"></a>
+
+`apps/web/src/presets/patches/butterfly_sings.json`. No flag.
+
+*A closer look:* The first welcome card (ADR 0043 and its addendum, ADR 0044): a Lorenz orbit (period 0.42 s) opens a gate each time it swings out to the right wing, and a Sample & hold keeps the orbit's height as one held note, through A minor pentatonic (C4 ... C5). Listen for whether it sounds like a song (held notes of three lengths, rests between phrases, leaps and steps) and whether the rasp is gentler than before (Tonality 0.8).
+
+![Butterfly Sings](../figures/audit/preset__butterfly_sings.svg)
+
 ### Order <a id="lesson-order"></a>
 
 `apps/web/src/lessons/patches/order.json`. No flag.
 
 ![Order](../figures/audit/lesson__order.svg)
+
+### Doubling Staircase <a id="preset-doubling_staircase"></a>
+
+`apps/web/src/presets/patches/doubling_staircase.json`. No flag.
+
+*A closer look:* Reworked (ADR 0044): a Quantizer (whole-tone over C♯3–F4) turns a 30 s ramp into six 5 s stairs at the middles of the route's eighths: 1 loop (0–5 s), 2 (5–15 s), 4 (15–20 s), 8 (20–25 s), chaos (25–30 s), then again. Measured per 1 s window: the octave below at −17/−13 dB from 5 s, two octaves below at −24 dB from 15 s, three at −34 dB from 20 s, the chaotic floor from −44 to −15 dB at 25 s. Listen for: is the pure tone short enough now, and is the faint 8-loop stair audible at all?
+
+![Doubling Staircase](../figures/audit/preset__doubling_staircase.svg)
 
 ### Captured <a id="demo-21_captured"></a>
 
@@ -459,23 +470,11 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 
 ![Aizawa Voice](../figures/audit/demo__01_voice_aizawa.svg)
 
-### Doubling Staircase <a id="preset-doubling_staircase"></a>
-
-`apps/web/src/presets/patches/doubling_staircase.json`. No flag.
-
-![Doubling Staircase](../figures/audit/preset__doubling_staircase.svg)
-
 ### Rikitake Voice <a id="demo-01_voice_rikitake"></a>
 
 `examples/patches/01_voice_rikitake.json`. No flag.
 
 ![Rikitake Voice](../figures/audit/demo__01_voice_rikitake.svg)
-
-### Who Gives Way <a id="demo-26_who_gives_way"></a>
-
-`examples/patches/26_who_gives_way.json`. No flag.
-
-![Who Gives Way](../figures/audit/demo__26_who_gives_way.svg)
 
 ### Butterfly Wings <a id="preset-butterfly_wings"></a>
 
@@ -488,6 +487,14 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 `examples/patches/25_huygens_clocks.json`. No flag.
 
 ![Huygens' Clocks](../figures/audit/demo__25_huygens_clocks.svg)
+
+### Who Gives Way <a id="demo-26_who_gives_way"></a>
+
+`examples/patches/26_who_gives_way.json`. No flag.
+
+*A closer look:* Reworked (ADR 0044; the owner: 'almost harmonic most of the time'): it locked within a second and stayed one tone. A sine (12 s) now drives both couplings through Control sums 0.05 and 0.2 (ratio 1 : 4). Measured: about 4 s apart (40 cents, a 5 Hz beat), 1 s changing on each side, about 6 s locked at 220.21 Hz (stubborn +1.6 c, pliant −38 c), again; half the time it is still one tone. Listen for: beating, then one tone, then beating.
+
+![Who Gives Way](../figures/audit/demo__26_who_gives_way.svg)
 
 ### Duffing Drive <a id="demo-05_duffing_drive"></a>
 
@@ -512,6 +519,14 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 `examples/patches/10_control_sum.json`. No flag.
 
 ![Two LFOs, One Knob](../figures/audit/demo__10_control_sum.svg)
+
+### Road on the Keys <a id="preset-road_on_the_keys"></a>
+
+`apps/web/src/presets/patches/road_on_the_keys.json` (played the key phrase). No flag.
+
+*A closer look:* Reworked (ADR 0044): the keyboard's pitch also drives Param, over a B♭2–B♭4 range shared by keyboard and voice, so each key is a place on the road. The key phrase lands on A3 two loops, C4 four, D4 eight, E4 at the onset of chaos, G4 the window of three, F4 chaos. Listen for: do the phrase's notes sound different from each other, and do keys outside the range (they play its lowest or highest note) bother you?
+
+![Road on the Keys](../figures/audit/preset__road_on_the_keys.svg)
 
 ### Dynamo Glide <a id="demo-09_pitch_glide"></a>
 
@@ -560,12 +575,6 @@ Each picture: above, the momentary loudness (400 ms, LUFS, −60…0) over the 3
 `examples/patches/07_twins.json`. No flag.
 
 ![Butterfly Twins](../figures/audit/demo__07_twins.svg)
-
-### Road on the Keys <a id="preset-road_on_the_keys"></a>
-
-`apps/web/src/presets/patches/road_on_the_keys.json` (played the key phrase). No flag.
-
-![Road on the Keys](../figures/audit/preset__road_on_the_keys.svg)
 
 ### Chord on the Route <a id="preset-chord_on_the_route"></a>
 

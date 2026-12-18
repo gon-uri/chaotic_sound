@@ -205,3 +205,103 @@ Every "after" render: first sound under 0.4 s, 0 clicks, 0 safety resets, DC und
   still audible.
 - The audit report (`docs/studies/preset-audit.md`) still shows the old numbers until it
   is regenerated (another agent owns it in batch 4).
+
+## Addendum (2026-12-18, after the owner listened)
+
+The owner listened to Butterfly Sings: "It sounds like a scale exercise. Maybe a tiny bit
+too distorted, but otherwise good." The measuring tool built for this round
+(`apps/web/scripts/audit/tune.ts`) confirmed the first part: because the orbit's x went
+straight into the Quantizer, the pitch moved 3.1 times inside every note and ran up and
+down the scale (runs of up to 7 notes). The "Not settled by numbers" paragraph above
+named exactly this risk.
+
+**What changed.** A **Sample & hold** box (`height`) now sits between the Chaos box and the
+Quantizer. It takes the orbit's height (z) at each rise of the gate and keeps it while the
+note sounds, so each note is one held pitch. The gate watches x (left–right) instead of z,
+so it rises when the butterfly swings out past a plane on the right wing and falls when it
+swings back. Put together:
+
+- a note starts each time the butterfly swings out to the right; on the Chaos box's screen
+  that moment is a new dot on the section plane (the face draws a dot at each upward
+  crossing, the same crossing that raises the gate);
+- the note's pitch is the height of that dot: higher dot, higher note;
+- the note lasts while the butterfly stays out past the plane. A high crossing belongs to a
+  wide loop that stays out longer, so the high notes are the long ones (a phrase's peak);
+- while the butterfly circles the left wing, the voice rests: the phrases breathe.
+
+This reverses the alternative rejected above ("Sample & hold, for leaps instead of runs").
+That trial sampled x at the top of a loop, which is almost binary (which wing). Here the
+gate is on x and the held value is z, which varies a lot from one crossing to the next. The
+story is still "what moves on the screen is what you hear", with a dot instead of the head
+of the trail.
+
+**How it was chosen.** Three designers built a candidate each: `hold` (this design), `song`
+(the same wiring with a faster loop, 0.3 s, a damped room and a brighter register) and `map`
+(section on y, an inverted Quantizer, so the voice never rests). Three judges scored them:
+the musician preferred `map` (the most varied rhythm), the newcomer and the engineer `song`,
+with `hold` second for both. Summed, the scores were `song` 21.5, `hold` 21 and `map` 20 out
+of 30: a near tie. `hold` became the preset by an accident of the lead's script, not by a
+judgment: the judges wrote the candidates' names in different ways, the script's totals did
+not add up, and it fell back to the first candidate. `hold` and `song` share the wiring and
+differ only in knobs, and the finalizer tuned `hold` with the judges' grafts below. Because
+no ear chose, the booth offers `map` and `song` beside the preset for the owner to compare
+(ADR 0044, "Comparing by ear").
+
+| knob | before (ADR above) | `hold` candidate | now | why |
+|---|---|---|---|---|
+| wiring | `wings.x → scale` | `wings.z → hold → scale`, `wings.gate → hold.gate` | same, the box named `height` (the newcomer judge: it says what is caught) | |
+| `wings.section` / `threshold` | z / 0.6 | x / 0.58 | x / **0.55** | lower: long notes and short notes mixed (duration quartiles 0.52 / 0.96 / 1.38 s instead of 0.46 / 0.49 / 0.63) |
+| `wings.period_s` | 1.5 | 0.4 | **0.42** | one loop about every 0.4 s, easy to follow; the first note at 0.255 s |
+| `wings.param` | default (ρ ≈ 48) | 0.8 (ρ ≈ 60) | **0.8** | kept on purpose: with the default ρ the first note came at 0.34–0.52 s at every threshold from 0.53 to 0.65 (period 0.4–0.5 s), over the 0.3 s target, and the seed does not move it (seeds 1, 2, 3, 7: all 0.341 s). At threshold 0.5 (period 0.4 s) it came at 0.245 s, but 13 of 24 notes were C5, 12 of them repeats |
+| `scale.high` | 0.38 | 0.55 | **0.51** | the register C4 … C5 (A3 rarely); 0.51 splits the high, long notes between A4 and C5 (11 and 9 of 38 in 60 s) instead of one reciting note; higher values brighten (0.55: >4 kHz −71.5 dB, 0.6: −64.6) |
+| `breath` (attack, decay, sustain, release) | 0.544, 0.794, 0.6, 0.77 | 0.3, 0.7, 0.7, 0.72 | same as `hold` | a 16 ms onset, a 0.63 s tail |
+| `voice.tonality` | 0.45 | 0.7 | **0.8** | less chaotic smear around each note: periodicity 0.50 → 0.90, flatness −71.6 → −81.9 dB; not darker (above 2 kHz unchanged, centroid up, see below) |
+| `out.volume` | 1 | 1 | **0.98** | level near −16.5 LUFS |
+| echo, room | | | unchanged | `song`'s damped room (damping 0.6) was tried: it changed no number by more than 0.1 dB, so it was left out |
+
+**Layout.** Five columns, read left to right: `wings`; `height` over `breath`; `keys` over
+`scale`; `transpose`; `voice`; with `echo`, `room` and `out` in the row underneath. The
+saved positions span 1 354 units, under the 1 360 that still fits a 375 px screen at the
+canvas's least zoom (`test/presets.test.ts` now checks this, and the existing test checks
+that no two boxes overlap). The `hold` candidate's position for the new box overlapped
+`wings` by 30 units; that is fixed. A review feared that the cable `breath.out →
+voice.amp` runs under `scale` and `transpose`. Computed with the editor's own cable shape
+(`ui/cable.ts`: the cable leaves each jack straight for up to 160 units and sags) and the
+boxes' sizes, it passes below `scale` and could only clip the lower right corner of
+`transpose` if the voice's Amp jack sat less than about 310 units below the voice's top
+(by the faces' row heights it sits at about 330). `transpose` was moved up 40 units (y 480
+→ 440) for margin: then the jack may sit as high as 290. Not yet checked by eye in the app:
+whether a cable crosses another at 375 × 812.
+
+**Measured** (offline renders with the audit's `renderPatch`, `measure` and `tune.ts`;
+nothing was heard):
+
+| | before | now |
+|---|---|---|
+| LUFS, 8 s / 30 s / 60 s / 120 s | −16.57 / −16.39 / – / – | −15.69 / −16.28 / −16.5 / −16.7 |
+| peak, first sound, clicks, safety resets | 0.58, 0.10 s, 0, 0 | 0.50, 0.25 s, 0, 0 |
+| pitch changes inside a note (40 s) | 83 (3.1 per note) | 0 |
+| longest scale run, run share | 7, 0.92 | 3, 0.24 |
+| notes, distinct pitches, range (40 s) | 27, 9, 19 st | 25, 6, 12 st |
+| note lengths (60 s): quartiles, longest | 0.81 / 0.81 / 0.81 s, 0.81 s (every note alike) | 0.52 / 0.96 / 1.38 s, 1.76 s |
+| rests over 0.8 s, repeated notes (60 s) | 8, 14 of 41 | 11 (the longest 1.5 s), 4 of 38 |
+| LRA | 1.2 LU | 4.2–4.9 LU |
+| >4 kHz, >8 kHz, flatness, centroid (40 s) | −68.6, −96.4, −71.6 dB, 416 Hz | −74.1, −107, −81.9 dB, 497 Hz |
+| the audit's key phrase | −16.12 LUFS | −16.37 LUFS, 0 clicks, the top note G♯5 (no pinning) |
+| held keys C3 / A3 / F4 / F5 / C6 (30 s) | −16.22 / – / −16.16 / −15.22 / – | −16.48 / −16.28 / −16.22 / −13.56 / −14.43 |
+
+A held F5 is now 2.7 LU louder than home, at the top edge of the window (a higher register
+weighs more in loudness). Every key up to A5 plays the whole tune below C7 (the highest note
+heard at home is C5); C6 presses against C7 as before.
+
+**Weak points, measured.** The register is one octave (C4 … C5). A4 and C5 carry 20 of 38
+notes in 60 s, and the long notes are almost always one of them. 4 of 38 moves repeat a
+note. The rhythm has three lengths (about 0.5, 1.0 and 1.4–1.8 s) and no notes shorter
+than 0.5 s. **Guesses, not measured:** whether it now sounds like a song, and whether the
+smaller chaotic smear around each note (periodicity 0.50 → 0.90, flatness 10 dB lower) is
+what the owner heard as "a tiny bit distorted". **Measured: it is not darker.** The audible
+bright band did not move (power above 2 kHz −34.8 → −34.1 dB), and the brightness centroid
+rose (416 → 497 Hz) because a cleaner voice has stronger harmonics; on a single held C5,
+Tonality 0.8 is brighter than 0.45 (above 2 kHz −31.7 → −29.6 dB). The drop above 4 kHz
+(−68.6 → −74.1 dB) lies about 70 dB below the total, so it is probably inaudible. If it
+still sounds distorted, the next lever is the register or the brightness, not Tonality.

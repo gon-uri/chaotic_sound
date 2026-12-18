@@ -1356,3 +1356,118 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
    Proposed).
 4. **Then**: I act on your notes, and we merge batches 1 to 4 into `main`; the deploy is
    your step. Batch 5 is proposed in `docs/roadmap.md`.
+
+#### The first listening pass (2026-12-18)
+
+Your notes: 17 patches to fix, 51 fine, 1 not heard (the lesson "A section you can hear").
+Five agents worked on them at once; nobody could hear, so every change was decided by
+measurement and every "it sounds better" below is a guess backed by numbers (ADR 0044:
+Proposed). Each patch changed here is marked **listen again** in the booth.
+
+89. **Eight of your notes were about the wrong sound.** The booth loaded a patch before its
+    system had downloaded, and the engine kept playing the patch before it. The eight:
+    the lesson "A neuron that keeps time", Pulsating Star, Spindle Clock, Rocking Rolls,
+    Neuron Drummer, and the demos Moore–Spiegel, Rucklidge and Aizawa voice. Fixed in the
+    booth (`apps/web/src/booth/sequence.ts`): it downloads all ten systems on opening, and
+    plays a patch only once its systems are there and the store took it, never the one
+    before. *Check by ear: each of the eight now sounds like its own description.*
+90. **The booth says what is sounding** ("sounding: <title>", "loading…", "silent"), shows
+    "What this is" for every patch (the gallery text, or a lesson's promise and first
+    steps), and remembers when and on which version of a patch you gave a verdict (a
+    fingerprint of its JSON). A changed patch asks you to listen again. For your old
+    verdicts (no fingerprint), a hand-written list does it: `apps/web/src/booth/relisten.ts`
+    (16 patches). The first time the booth opens, every old verdict NOT on that list is
+    stamped with the patch's current fingerprint (`stampOldVerdicts`), so later changes to
+    those patches are caught too. *Check: that the list matches what you want to hear again.*
+91. **The booth downloads every system on opening** (ten downloads; a development page, so
+    visitors pay nothing). A failed download names the system and tells you to start
+    `npm run web`.
+92. **A measuring tool, `npm run tune -- <patch.json>`** (`apps/web/scripts/audit/tune.ts`):
+    level, harshness, change over time, tone against chaos, and the melody of a voice.
+    Three of your complaints show up in its numbers: "scale exercise" (pitch changes inside
+    a held note), "nothing happens" (`periodicity10` ≥ 0.95 with a spectral step under
+    1 dB) and "the first part is too long" (seconds to the first clear change). **The
+    harshness numbers could not be matched to "distorted"**: the brightest patch is Clock
+    and Trigger, which you liked. The thresholds come from twelve patches: a guess. It
+    copies the audit's render loop; a test checks the two stay identical.
+93. **Butterfly Sings holds one note per swing** (ADR 0043 addendum): a Sample & hold
+    (`height`) keeps the butterfly's height each time it swings out to the right wing; the
+    note lasts while it stays out; the voice rests on the left wing. Tonality 0.45 → 0.8 (less
+    chaotic smear around each note: periodicity 0.50 → 0.90, flatness 10 dB lower; measured
+    NOT darker: above 2 kHz unchanged, centroid 416 → 497 Hz), Quantizer high 0.51 (C4 … C5), threshold 0.55, period 0.42 s, a new five-column
+    layout. *Listen: a song (held notes of three lengths, rests, leaps) or still scales? Is
+    it less distorted? If not, the next lever is register or brightness, not Tonality.*
+94. **Butterfly Sings keeps Param 0.8**, against one judge: with the default the first note
+    came after 0.34–0.52 s, and the seed cannot move it.
+95. **Doubling Staircase: six 5 s stairs** (a ramp through a whole-tone Quantizer over
+    C♯3–F4): one loop 0–5 s, two loops 5–15 s, four 15–20 s, eight 20–25 s, chaos
+    25–30 s, again. The pure tone lasts 5 s instead of 24. The period-3 window is gone (no
+    layout fitted it). This replaces item 33's description of the old staircase. *Listen:
+    the octave below at 5 s; is the faint 8-loop stair (−34 dB) audible at all?*
+96. **Road on the Keys: the keys are the road.** The keyboard's pitch also drives Param,
+    over B♭2–B♭4 for keyboard and voice: low keys one loop, F3 two, B3 four, D4 eight, F4
+    chaos, G4 the window of three (a twelfth below), A4 full chaos. *Listen: do the
+    phrase's notes now sound different? Your call: on a MIDI keyboard or the on-screen
+    piano, keys outside B♭2–B♭4 play its lowest or highest note.*
+97. **The lesson "Chaos or noise?": headroom and a cleaner voice.** With both melodies
+    (steps 4–6) it touched the Output's soft clip (12 samples in 60 s). Now the mix's gain
+    is 0.75, the sustain 0.6 (the level is the same, −18.7 LUFS), and Tonality 0.85 on both
+    voices (less chaotic smear around each note). *Listen: clean now, also where both
+    melodies play? If it still sounds distorted, it is the voice's timbre.*
+98. **Demo `01_voice_sprottjerk` walks its road**: a 24 s sine on Param, route range,
+    Tonality 0: one loop, two, four, chaos and back. Sprott's voice is nearly periodic at
+    every knob value of its chaotic range, so no single value could fix "too harmonic". It
+    is no longer "one voice at its default knob", and it now resembles `24_route_to_chaos`.
+    Only partly answered, measured: chaos fills about 7 s of each 24 s, and there are about
+    8 s of plain tone in a row at each cycle's turn (the demo opens with 3 s of it).
+    *Listen: interesting now, or still too tonal?*
+99. **Demo `26_who_gives_way` comes and goes**: a 12 s sine moves both couplings through
+    two Control sums (5 % and 20 %, the old 1 : 4 ratio but lower). About 4 s of beating
+    (5 per second), 1 s changing on each side, about 6 s locked near the stubborn voice,
+    again. Only partly answered: about half the time it is still one harmonic tone; the
+    change is the beating. *Listen for that cycle.*
+100. **Demo `15_lorenz_drummer` reworked like the drum presets**: A2, Tonality 0.6, decay
+     0.74, a 60 ms loop (about 4 hits a second, the tails overlap), and no z → Param cable
+     (it carried 29 dB more power above 2 kHz: my guess at the "crispiness").
+     −28.6 → −17.6 LUFS. **No gallery patch is excused from the loudness window any
+     more**; item 57 is obsolete. *Listen: is the crispiness gone, and is it still a drum
+     with an irregular rhythm, not a roll?*
+101. **Kept as they are: the lessons "The road to chaos" and "Why is it in tune?"** You
+     asked whether nothing should happen. Yes: the booth plays a lesson's starting patch,
+     plain on purpose; the learner then turns Param through the doublings (lesson 7) or
+     changes notes, Param and Tonality (lesson 2). The booth's "What this is" and the
+     audit notes now say so. *Your call: should a lesson's starting sound be more
+     interesting on its own?*
+102. **What you liked, kept untouched**: Clock and Trigger ("a lot"), Strange Attractor
+     Choir, Weather Pad, Dynamo Reversals. They are the tool's reference readings. **Open
+     idea, not done**: Clock and Trigger on the welcome. The welcome order stays as in
+     item 84 until you decide.
+103. **Words**: new gallery texts (English and Spanish) for Butterfly Sings, Doubling
+     Staircase, Road on the Keys and the three demos; the two demos get the tag
+     "movement". Short notes added to `docs/studies/mutual-coupling.md`,
+     `docs/studies/chaos-box.md` and ADR 0039 about the reworked demos.
+104. **Verification of the pass (2026-12-18, by the lead, on the final tree)**: `npm run
+     check` clean (1 lint info); engine 1222 passed, 1 skipped; web 790 passed; Python 875
+     passed, ruff and mypy clean; `npm run build:web` inside the budget (214.5 kB JS, 14.4 kB
+     CSS, gzip; nothing of the booth in `dist/`); e2e 66 passed. `npm run audit` rerun: 69
+     patches, 5 flagged, all five by design and all five marked Fine by you (Chua Switching,
+     Tidal Drone, Simplest Choir, Weather Pad, Chord in a Hall); the seven changed patches
+     sit between −18.7 LUFS (the lesson) and −16.0, no clicks. Seen in the browser, muted:
+     the booth with old-style verdicts ("3 to hear again", the old note kept, the variants
+     under their parents, a variant playing as "sounding: …"), and the new Butterfly Sings
+     layout on a desktop and at 375 × 812 (every cable visible, no box overlapped). **Not
+     verified: nothing was heard.** Not checked by eye: the Quantizer driving Param in
+     Doubling Staircase, the keyboard face over B♭2–B♭4.
+105. **Compare by ear in the booth: earlier versions and variants** (ADR 0044, "Comparing by
+     ear"). Under each of the seven changed patches the booth lists the version you heard
+     ("before"), and under Butterfly Sings two more designs with the same wiring: B
+     (flowing, no rests, A3–E5) and C (busier, 0.87 notes a second); the preset is A. The
+     three judges split 2 to 1 on Butterfly Sings: the newcomer and the engineer chose C,
+     the musician B, and no judge put A first (both of the majority put it second). The
+     summed scores were C 21.5, A 21, B 20 out of 30, a near tie, and A became the preset
+     by an accident of my script (it fell back to the first candidate), not by a judgment
+     (ADR 0043). The Lorenz Drummer changed its rhythm too, which you did not ask for; it
+     has a second variant, B: the new drum with the old rhythm (loop 0.1 s, −19.2 LUFS). *What to do: in the booth, play each patch and its versions ("Compare with"
+     jumps between them), give each a verdict (fine = keep this one), then export (X): the
+     group "Comparisons" shows your choice. Then I put the chosen design into the real
+     patch and empty `apps/web/src/booth/variants/` (the index stays with an empty list).*
