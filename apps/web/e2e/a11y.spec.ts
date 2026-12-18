@@ -7,19 +7,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures.ts";
 
-/**
- * Known problems in the editor, found when this test was written (batch 2) and reported to
- * be fixed by their owners. Each is skipped by rule id; remove a line once it is fixed, and
- * never add one for new code.
- * - label-content-name-mismatch: the note button's name "Note: A3" does not contain its
- *   visible text "A3 220.0 Hz" (ui/NotePicker.tsx).
- * - nested-interactive: the "Classic value" tick is a button inside the knob's slider
- *   (ui/Knob.tsx).
- */
-const KNOWN = ["label-content-name-mismatch", "nested-interactive"];
-
 async function seriousViolations(page: Page, within?: string): Promise<string[]> {
-  let axe = new AxeBuilder({ page }).disableRules(KNOWN);
+  let axe = new AxeBuilder({ page });
   if (within) axe = axe.include(within);
   const result = await axe.analyze();
   return result.violations
@@ -37,4 +26,23 @@ test("the Stage has no serious accessibility problems", async ({ page }) => {
   await page.keyboard.press("s");
   await expect(page.getByRole("region", { name: /stage/i })).toBeVisible();
   expect(await seriousViolations(page, ".stage")).toEqual([]);
+});
+
+test("the playing boxes have no serious accessibility problems", async ({ page }) => {
+  await openApp(page);
+  // Play Me (a Keyboard and an Envelope), then Melody and Weather (Chaos, Sample & hold,
+  // Quantizer), each checked while it plays.
+  for (const title of ["Play Me", "Melody and Weather"]) {
+    await page.getByRole("button", { name: /file/i }).click();
+    await page.getByRole("menuitem", { name: /^presets/i }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: `Load ${title}`, exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    const play = page.getByRole("button", { name: /^play$/i });
+    if (await play.isVisible()) await play.click();
+    await page.waitForTimeout(500);
+    expect(await seriousViolations(page), title).toEqual([]);
+  }
 });
