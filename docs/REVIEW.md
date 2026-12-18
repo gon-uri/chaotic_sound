@@ -1141,3 +1141,33 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
     is yours.
 44. **Not built yet:** a face that draws the spike train, and a lesson ("A neuron that
     keeps time"). Both are sketched in the study.
+
+**Mutual coupling and the phase probe (agent U, ADR 0039).** Study:
+`docs/studies/mutual-coupling.md`. Demos: `25_huygens_clocks`, `26_who_gives_way`.
+
+45. **Two voices can now pull on each other** (each one's Sync into the other's Drive),
+    and rings of three or more work too. The members of a loop are integrated together as
+    one system, with no delay. The agent tried the cheaper schemes and measured why not:
+    a one-sample delay moves the lock threshold and the common pitch by 4–40 cents, and a
+    chunk of delay locks the voices half a period out of phase.
+46. **Huygens' effect is there**: two Rössler loops (route range) 15 cents apart fall into
+    step from a coupling of about 0.05 and settle on one common pitch. With unequal knobs
+    the voice pulled less keeps its pitch (the meeting point follows
+    c_A²/(c_A² + c_B²), measured to about 0.1).
+47. **Where it locks depends on the system.** The route loops of Rössler and Chua give a
+    real tongue (wider detuning needs more coupling: 0.025 at 5 cents, 0.15 at 100).
+    Lorenz, Rucklidge and Moore–Spiegel lock only from 0.2–0.3 almost whatever the
+    detuning. Aizawa locks only in unison. **Avoid in loops:** Sprott's jerk (reset up to
+    770 times in 3 s) and Rikitake (it falls silent).
+48. **Amplitude death is allowed**: 400 cents or more apart with coupling above 0.2–0.3,
+    both voices fall silent. It is real physics. *The faces of phase 3 should say so.*
+49. **Simple ratios lock only narrowly**: an octave or a fifth snaps in near coupling
+    0.125–0.15 and only when the upper voice is a few cents sharp (1208 cents → 1200.0).
+50. **A phase probe** on every driven voice: the frequency ratio to its leader, a
+    coherence in [0, 1], and the phase. It tells three states apart: free, in step
+    (coherence ≥ 0.9 and the ratio within 3 cents of a simple fraction), and copying (in
+    step and the old lock error ≤ 0.03). It exists in the TypeScript probes only, not in
+    the spec or the Python engine, because probes are not part of the spec.
+51. **A loop costs 1.6–2.4 times two free voices** (140–220 µs per quantum for a pair).
+    Hand-written loop kernels per system would bring it down.
+52. Existing patches are bit-identical: no old golden file changed.
