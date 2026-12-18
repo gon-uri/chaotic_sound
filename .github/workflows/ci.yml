@@ -1,8 +1,9 @@
-# Runs both test suites. To save GitHub Actions minutes on this private repository it runs
-# on pull requests and on demand (Actions tab → CI → Run workflow). To run on every push to
-# main, add `push: { branches: [main] }` under `on:`.
+# Runs both test suites on every push to main, on pull requests, and on demand (Actions tab →
+# CI → Run workflow). The repository is public, so GitHub Actions minutes are free.
 name: CI
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
