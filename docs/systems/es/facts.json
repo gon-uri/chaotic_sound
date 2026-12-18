@@ -194,7 +194,7 @@
     "moorespiegel": {
       "who": "Derek W. Moore y Edward A. Spiegel",
       "field": "Astrofísica",
-      "summary": "Una parcela de gas caliente en una estrella sube y baja, ganando y perdiendo calor a su paso. Una de las primeras ecuaciones de las que se supo que oscilan para siempre sin repetirse.",
+      "summary": "Una parcela de fluido sujeta a un resorte sube y baja en una capa inestable a la convección, intercambiando calor: un modelo de juguete de las estrellas pulsantes y una de las primeras ecuaciones que oscilan sin repetirse.",
       "numbers": [
         {
           "label": "año en que Moore y Spiegel publicaron el oscilador"
@@ -230,7 +230,7 @@
       ]
     },
     "aizawa": {
-      "who": "Yoji Aizawa; William F. Langford",
+      "who": "William F. Langford",
       "field": "Teoría de bifurcaciones",
       "summary": "Un punto gira alrededor de un eje vertical a un ritmo perfectamente constante mientras su radio y su elevación crecen y se desploman caóticamente: una altura exacta con un volumen que respira sin control.",
       "numbers": [
@@ -244,7 +244,7 @@
           "label": "dispersión de los picos de x respecto a su media: crecidas fuertes"
         },
         {
-          "label": "Ruelle y Takens: unas pocas frecuencias suelen desembocar en caos"
+          "label": "Ruelle y Takens: un movimiento con pocas frecuencias puede desembocar en caos"
         }
       ],
       "experiments": [
@@ -270,7 +270,7 @@
     "rucklidge": {
       "who": "Alastair M. Rucklidge",
       "field": "Dinámica de fluidos",
-      "summary": "Una convección que se disputan dos efectos: el calor impulsa los rollos y un campo magnético o la sal se resisten. Los rollos se balancean e invierten su sentido de giro al azar.",
+      "summary": "Una convección que se disputan dos efectos: el calor impulsa los rollos y un campo magnético vertical, o la rotación de la capa, los frena. Los rollos se balancean e invierten su sentido de giro al azar.",
       "numbers": [
         {
           "label": "valor de b en el que los rollos estacionarios empiezan a oscilar (una bifurcación de Hopf)"
@@ -308,10 +308,10 @@
     "sprottjerk": {
       "who": "J. C. Sprott",
       "field": "Búsqueda por computadora",
-      "summary": "La respuesta a un acertijo: la ecuación jerk caótica más sencilla, con cinco términos y uno solo al cuadrado. Es caótica solo en una franja estrechísima de su único parámetro.",
+      "summary": "La respuesta a un acertijo: lo que parece ser el flujo caótico más sencillo, con cinco términos y uno solo al cuadrado. Es caótica solo en una franja estrechísima de su único parámetro.",
       "numbers": [
         {
-          "label": "términos de la ecuación, uno de ellos no lineal"
+          "label": "términos al escribirla como tres ecuaciones de primer orden, uno de ellos no lineal"
         },
         {
           "label": "ancho de la franja caótica que abarca la perilla"
