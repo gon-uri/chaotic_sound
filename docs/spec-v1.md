@@ -1,7 +1,9 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.6** (2026-12-18). v0.6 adds three effect boxes, **Filter**, **Delay** and
-  **Reverb** (§4.6–4.9, ADR 0018). v0.5 added the owner's **tonality** knob and input (harmonic
+- Status: **v0.7** (2026-12-18). v0.7 adds playing and "chaos as composer" (ADR 0021): the
+  **gate** convention (§3), key presses as **performance events** (§6), and five boxes:
+  **Keyboard**, **Envelope**, **Chaos**, **Sample & hold** and **Quantizer** (§4.10–4.14).
+  v0.6 added three effect boxes, **Filter**, **Delay** and **Reverb** (§4.6–4.9, ADR 0018). v0.5 added the owner's **tonality** knob and input (harmonic
   resynthesis, §4.2 step 7, ADR 0015) and makes the Output volume perceptual (§4.4). v0.4
   added the live-edit rules, the NaN guards and the document rules found by the TypeScript
   engine review (ADR 0014). v0.3 followed the owner's review, the Phase 1 studies and the
@@ -26,12 +28,19 @@ Formulas are exact and are meant to be implemented literally in IEEE-754 float64
 | **Filter** | `filter` | audio (stereo) | Low-pass, band-pass or high-pass with resonance |
 | **Delay** | `delay` | audio (stereo) | Echo with feedback, tape-like time changes, ping-pong |
 | **Reverb** | `reverb` | audio (stereo) | Room to hall: diffusion and an 8-line feedback delay network |
+| **Keyboard** | `keyboard` | control: pitch and gate | Plays notes from key presses (performance events) |
+| **Envelope** | `envelope` | control in [0, 1] | Attack, decay, sustain, release, started by a gate |
+| **Chaos** | `chaos` | control: x, y, z and a gate | A slow attractor: three modulators and a Poincaré-section clock |
+| **Sample & hold** | `sample_hold` | control in [0, 1] | Takes its input at each rise of a gate and keeps it |
+| **Quantizer** | `quantizer` | control (a pitch) | Rounds a pitch control to the nearest note of a scale |
 
 Systems: **Lorenz, Rössler, Chua, Rikitake dynamo, Duffing (forced)**.
 
-Not in v1 (see the roadmap): chaotic modulators, modulator properties (duty, min/max, phase),
-noise, effects other than the three above (chorus, distortion, …), feedback cables, MIDI,
-oversampling, and languages other than English.
+Not in v1 (see the roadmap): modulator properties (duty, min/max, phase), noise, effects
+other than the three above (chorus, distortion, …), feedback cables, MIDI devices (keys
+arrive as performance events with MIDI note numbers, §6; no velocity, no pitch bend),
+polyphony (one note per Keyboard box), a step sequencer, oversampling, and languages other
+than English.
 
 ## 2. Glossary
 
@@ -63,6 +72,17 @@ oversampling, and languages other than English.
 - **Control** signals are mono, in [0, 1].
 - **Sanitizing.** Before a control value reaches any block input, NaN → 0, +∞ → 1, −∞ → 0,
   then it is clipped to [0, 1]. This applies to **each cable separately**.
+- **Gates.** A gate is a control signal read as off or on; it needs no cable type of its
+  own. A gate g is **high** at sample n when g[n] ≥ 0.5. It **rises** at n when g[n] ≥ 0.5
+  and g[n−1] < 0.5, with g[−1] = 0 at the block's reset: a gate that starts high rises on
+  the first sample. An input without a cable reads as 0 (so a cable connected live while
+  its value is high rises on its first sample). Boxes that make a gate (Keyboard, Chaos)
+  write exactly 0 or 1; a square Modulator is already a gate.
+- **Pitch controls.** A control that carries a pitch maps [0, 1] linearly onto the MIDI
+  range of the box that reads it: m = m_min + q·(m_max − m_min), with m_min, m_max the MIDI
+  numbers of its `pitch_min`, `pitch_max` (§4.2 step 1). The Keyboard and the Quantizer
+  write pitch controls with the same two settings and the same defaults (A1, A5), so their
+  notes land exactly when the ranges agree.
 - **Cables.**
   - One output may feed any number of inputs.
   - Inputs accept **exactly one cable**, except `sum.in` (audio) and `control_sum.in`
@@ -468,6 +488,180 @@ plus a margin).
 **Safety**: if a value written into a line during a chunk is non-finite, or a one-pole state
 is non-finite after it, every line, all-pass and one-pole state is cleared.
 
+### 4.10 Keyboard
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `note` | setting | note name, C0 … C8 (§4.2 grammar) | `A3`: the pitch before any key is pressed |
+| `pitch_min`, `pitch_max` | settings | note names, C0 … C8, pitch_min < pitch_max | `A1`, `A5` |
+| `glide` | knob | [0, 1]: 0 = none, else T_g = 0.002·500^u s (2 ms … 1 s) | 0 |
+| `retrigger` | setting | `true` / `false` | `true` |
+| `pitch` | output | control (a pitch, §3) | |
+| `gate` | output | control (a gate, §3) | |
+
+Keys arrive as **performance events** (§6): `noteOn(m)` and `noteOff(m)`, with m a MIDI
+number, an integer in [0, 127] (other values are ignored). One note sounds at a time.
+
+**State**: the **held keys**, a list of at most K = 16 distinct MIDI numbers in the order
+they were pressed (the last one is "on top"); the target note m_t; the glide state y; a
+**dip** flag; and a **fresh** flag. At reset: no held keys, m_t = the MIDI number of
+`note`, y = q(m_t) (below), dip off, fresh on.
+
+**Events** (they apply before the next sample is rendered):
+
+- `noteOn(m)`. Let *held* be true if any key was held before the event. Remove m from the
+  list if it is there, then append it on top; if the list then holds more than K keys, the
+  oldest (first) one is forgotten. Set m_t = m. If *held* and `retrigger` is true, set
+  dip. If fresh: y = q(m_t) (the first note after a reset jumps, it does not glide from
+  `note`), and clear fresh.
+- `noteOff(m)`. If m is not held, nothing happens. Otherwise remove it; if it was on top
+  and keys remain, m_t = the new top (the most recent key still held; no new rise, no
+  dip). When no key is left, m_t stays, so the pitch stays and a release tail keeps its
+  note.
+
+**Per sample**:
+
+1. The target pitch control q(m_t) = clip((m_t − m_min)/(m_max − m_min), 0, 1), with
+   m_min, m_max the MIDI numbers of `pitch_min`, `pitch_max`: the mapping a Dynamical box
+   reads (§3), so a key m inside the range plays exactly m on a voice with the same range.
+2. Glide: with `glide` = 0, y = q(m_t). Otherwise y ← y + α_g·(q(m_t) − y) with
+   α_g = 1 − exp(−1/(T_g·fs)), T_g = 0.002·500^glide, then flush-to-zero (|y| < 1e-30 → 0).
+   `pitch` = y.
+3. `gate` = 1 if a key is held, else 0. When dip is set, this sample's gate is 0 instead
+   and dip is cleared: a new key pressed over a held one makes the gate drop for exactly
+   one sample, so an Envelope starts again. With `retrigger` false the gate stays high
+   between legato notes.
+
+With no events (an offline render), `pitch` is q(`note`) and `gate` is 0. A key pressed
+and released before a single sample is rendered leaves no trace (an adapter that wants
+every tap heard holds the release back for a few milliseconds).
+
+### 4.11 Envelope
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `gate` | input | control (a gate, §3) | |
+| `attack` | knob | [0, 1] → T_a = 0.001·10000^u s (1 ms … 10 s) | 0.25 (10 ms) |
+| `decay` | knob | same mapping, T_d: the time to fall by 60 dB toward `sustain` | 0.6 (251 ms) |
+| `sustain` | knob | [0, 1]: the level held while the gate is high | 0.6 |
+| `release` | knob | same mapping, T_r: the time to fall by 60 dB toward 0 | 0.65 (398 ms) |
+| `out` | output | control in [0, 1] | |
+
+**Coefficients** (from the knobs; T = 0.001·10000^u for each of the three times):
+a = 1 − exp(−ln 6/(T_a·fs)) for the attack, d = 1 − exp(−ln 1000/(T_d·fs)) and
+r = 1 − exp(−ln 1000/(T_r·fs)), with ln 6 and ln 1000 the float64 logarithms of 6 and
+1000. (A one-pole toward 1.2 started at 0 reaches 1 when 1 − (1 − a)^N = 1/1.2, so after
+N = T_a·fs samples; a one-pole loses 60 dB of its distance to the target in N samples when
+(1 − d)^N = 1/1000.)
+
+**State**: the level y and the stage: 0 = idle, 1 = attack, 2 = decay (sustain is where
+the decay settles), 3 = release; and whether the gate was high on the previous sample. At
+reset y = 0, stage idle, gate low.
+
+**Per sample**, with g the gate input (0 without a cable):
+
+1. If g rises (§3), stage = attack (from the current y: a fast re-trigger does not click).
+   Otherwise, if g is low and the stage is attack or decay, stage = release.
+2. By stage:
+   - attack: y ← y + a·(1.2 − y); if y ≥ 1, then y = 1 and stage = decay (the classic
+     analog shape: fast start, soft landing at 1);
+   - decay: y ← y + d·(`sustain` − y);
+   - release: y ← y + r·(0 − y);
+   - idle: y stays (it is 0).
+3. Flush-to-zero: |y| < 1e-30 → 0. In release, y = 0 makes the stage idle.
+4. `out` = y. It stays in [0, 1].
+
+Without a gate cable the output is 0 (a cable removed live starts the release).
+
+### 4.12 Chaos
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing` | `lorenz` |
+| `period_s` | setting | seconds per loop of the attractor, 0.01 … 600 | 1.0 |
+| `param` | knob + control input | [0, 1] | catalog `u_default` |
+| `section` | setting | the variable the gate watches: `x`, `y` or `z` | `x` |
+| `threshold` | knob | [0, 1]: where the section plane sits | 0.5 |
+| `seed` | setting | integer in [0, 2³¹) | stable hash of the block id |
+| `x`, `y`, `z` | outputs | control in [0, 1] | |
+| `gate` | output | control (a gate, §3) | |
+
+The ODE runs exactly as in a Dynamical box, slowly: one characteristic loop takes
+`period_s` = T seconds whatever `param` does (the analog of pitch lock). Per sample:
+
+1. **Parameter smoothing**: §4.2 step 2's one-pole with y[−1] = the first control value,
+   x the cable if connected, else the knob, and α = 1 − exp(−1/(τ·fs)),
+   τ = min(max(0.005, 2·T), 0.25). (This is §4.2's slew with f = 1/T, capped at 0.25 s so
+   the knob does not feel dead at slow periods.) Flush-to-zero.
+2. **Parameter and time scale**: p = p_min + clip(u_s, 0, 1)·(p_max − p_min), and
+   Δτ = (P(u_s)/T)/fs, evaluated in that order (k = P(u_s)/T).
+3. **Integration, safety and seeding**: exactly §4.2 steps 6, 8 and 9 (n_sub RK4 steps,
+   phase wrapping, the bounding-box reset counted in `safety_resets`, the seeded initial
+   condition). The outputs use the state after the advance.
+4. **Outputs.** For each variable v in {x, y, z}: if v is an audible variable,
+   out_v = clip(0.5 + 0.5·((v − μ_v(u_s))/π_v(u_s)), 0, 1), with μ_v and π_v the catalog's
+   mean and robust peak tables of v, interpolated as in §4.2 step 5. So 0.5 is the
+   variable's mean and 0 and 1 are its robust extremes. A phase variable (Duffing's z)
+   comes out as clip(v/(2π), 0, 1), with 2π = 2·π in float64: a ramp, once per drive
+   period. (`section` is validated against the system's variables; every v1 system has
+   exactly x, y and z.)
+5. **Gate: a Poincaré section with hysteresis.** With s = out_section and θ = `threshold`:
+   if the gate was low, it goes high when s ≥ θ; if it was high, it goes low when
+   s < θ − 0.01 (evaluated as θ − 0.01). The gate is low at reset, so it can rise on the
+   first sample. `gate` = 1 when high, else 0. At θ = 0.5 the plane sits at the variable's
+   mean; near 1 only the largest excursions fire; below 0.01 the gate never falls. The
+   small hysteresis (1% of the range) makes one clean edge even when the orbit grazes the
+   plane, the parameter moves fast, or the knob is turned across the orbit.
+
+### 4.13 Sample & hold
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `in` | input | control | |
+| `gate` | input | control (a gate, §3) | |
+| `out` | output | control | |
+
+State: the held value h (0 at reset) and the gate's previous sample (low at reset). Per
+sample, with x = `in` (0 without a cable):
+
+- With a gate cable: if the gate rises (§3), or this is the first sample since the reset,
+  h = x. `out` = h. (So a melody does not start from 0.)
+- Without a gate cable: h = x and `out` = x (it follows its input), and the gate reads 0.
+
+### 4.14 Quantizer
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `in` | input | control (a pitch) | |
+| `scale` | setting | see below | `pentatonic_minor` |
+| `root` | setting | `C`, `C#`, `D`, `D#`, `E`, `F`, `F#`, `G`, `G#`, `A`, `A#`, `B` | `A` |
+| `low`, `high` | knobs | [0, 1]: the part of the pitch range the melody uses | 0.25, 0.75 |
+| `pitch_min`, `pitch_max` | settings | note names, C0 … C8, pitch_min < pitch_max | `A1`, `A5` |
+| `out` | output | control (a pitch, §3) | |
+
+Scales, as semitones above the root: `chromatic` 0 1 2 3 4 5 6 7 8 9 10 11, `major`
+0 2 4 5 7 9 11, `minor` 0 2 3 5 7 8 10, `pentatonic_major` 0 2 4 7 9, `pentatonic_minor`
+0 3 5 7 10, `blues` 0 3 5 6 7 10, `dorian` 0 2 3 5 7 9 10, `phrygian` 0 1 3 5 7 8 10,
+`lydian` 0 2 4 6 7 9 11, `mixolydian` 0 2 4 5 7 9 10, `harmonic_minor` 0 2 3 5 7 8 11,
+`whole_tone` 0 2 4 6 8 10, `fifths` 0 7, `octaves` 0.
+
+The **allowed notes** are the integers k in [m_min, m_max] (the MIDI numbers of
+`pitch_min`, `pitch_max`) with (k − r) mod 12 in the scale, r = the root's pitch class
+(C = 0 … B = 11). If no note of the scale lies in the range, every integer in it is
+allowed (the chromatic scale), so the output is always a note inside the range.
+
+Per sample, with x_in = `in` (0 without a cable):
+
+1. x = `low` + x_in·(`high` − `low`), then m = m_min + x·(m_max − m_min) (both in this
+   order; `low` above `high` turns the melody upside down). With the defaults a full swing
+   of the input covers two octaves, A2 … A4.
+2. L = the largest allowed note ≤ m and U = the smallest allowed note ≥ m (one may not
+   exist). The note is n = L if U does not exist or m − L ≤ U − m (a tie goes to the lower
+   note), else U.
+3. `out` = (n − m_min)/(m_max − m_min).
+
+The output jumps from note to note; the voice that reads it smooths the jump (§4.2 step 1).
+
 ## 5. Patch format (JSON, version 0)
 
 ```json
@@ -495,7 +689,7 @@ is non-finite after it, every line, all-pass and one-pole state is cleared.
 - **Defaults.** An omitted param takes its default, and `null` means the same as omission.
   Writers omit defaulted values and never write `null`.
 - **Types are checked.** Numbers may be integers or decimals (not booleans), settings are
-  strings, `pitch_lock` is a boolean, and `seed` is an integer. JSON has a single number
+  strings, `pitch_lock`, `ping_pong` and `retrigger` are booleans, and `seed` is an integer. JSON has a single number
   type, so an integer may be written `7` or `7.0` (not `7.5`).
 - **Unknown keys are errors:**
   - at the top level (allowed: `format`, `version`, `blocks`, `cables`, `ui`);
@@ -542,6 +736,18 @@ is non-finite after it, every line, all-pass and one-pole state is cleared.
     ago), and c_i, b_i and c_in are blended the same way from their values for n and n'.
     After the F-th sample n ← n'. A size change during a fade starts when it ends. Moving a
     tap instead of resampling the lines keeps the pitch and does not click.
+  - **Playing boxes** (§4.10–4.14). Every setting of the Keyboard, the Envelope, the
+    Sample & hold and the Quantizer is live, and so are the Chaos box's `period_s`,
+    `param`, `section` and `threshold`. They apply from the next chunk and keep the block's
+    state (held keys, envelope level and stage, held value, ODE state). None of them
+    clicks: the Keyboard's `glide` changes the coefficient of the glide in progress; its
+    `pitch_min` and `pitch_max` move the target, which the pitch then glides (or jumps,
+    with `glide` 0) to; its `note` moves the pitch only while no key has been pressed since
+    the reset. An Envelope knob changes a coefficient or the sustain level, which the
+    one-poles approach smoothly. A Chaos `param` moves through its step 1 smoother;
+    `period_s` only changes how fast the ODE runs (and its smoother's τ); a `threshold`
+    or `section` change can flip the gate once. The Quantizer's settings change which
+    note comes out, which the voice smooths.
   - Other settings (`system`, `observable`, `observable_right`, `seed`, modulator settings)
     recreate the block from t = 0. Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
   - Blocks that are not edited are never reset.
@@ -552,7 +758,7 @@ is non-finite after it, every line, all-pass and one-pole state is cleared.
     settings instead of being changed live.
 - **Performance state** (real-time engines). Some things a player does while a patch runs
   are not part of the patch: they are not stored in the document, not undone, and absent
-  from offline renders.
+  from offline renders (except scripted key events, below).
   - **Mute** (`EnginePort.setMuted(id, muted)`). A muted block keeps running, so its state
     moves on exactly as if it were heard. Each sample of its audio outputs is multiplied by
     a gain g that moves in a straight line toward 0 (muted) or 1 (not muted) by
@@ -561,6 +767,19 @@ is non-finite after it, every line, all-pass and one-pole state is cleared.
     block, blocks without an audio output and unknown ids are ignored. A mute belongs to
     the block id: edits and resets keep it (also when the block is rebuilt), removing the
     block forgets it, and a load starts with nothing muted.
+  - **Key events** (`EnginePort.noteOn(id, note)` and `noteOff(id, note)`, with `note` a
+    MIDI number). They go to a Keyboard box (§4.10); an unknown id or a block without keys
+    ignores them. An event has no time stamp: it applies from the next sample the engine
+    renders (a real-time engine applies messages between its 128-sample quanta). The held
+    keys belong to the running block: edits that keep the block keep them (every Keyboard
+    setting is live), while `reset`, a load and an edit that rebuilds the block forget
+    them, so a key still held then sounds again only when it is pressed again.
+  - **Offline renders** have no performance state, except that a renderer may place key
+    events on exact frames, for tests and fixtures: an event at frame f applies before
+    sample f is rendered (the renderer splits its chunks there), events at the same frame
+    apply in their listed order, and an unknown id is ignored as above. Because output does
+    not depend on the chunk size, this is the same as a real-time engine receiving the
+    event just before sample f.
 - **Across engines:**
   - the first samples agree to about 1e-9. In the golden configurations (48 kHz, the
     fixture notes) that holds for about 2000 samples; the window shrinks roughly with f/fs,
