@@ -22,13 +22,13 @@ import { getProbe, onProbeFrame } from "../../audio/probes.ts";
 import { systemName } from "../../i18n/strings.ts";
 import { prepareCanvas, type Tokens, useTokens } from "../../learn/look.ts";
 import { usePatchStore } from "../../store/patchStore.ts";
-import { NO_STEP, partnerOf, type StepMachine, stepUpdate } from "../../ui/mutual.ts";
+import { NO_STEP, partnerOf, readingOf, type StepMachine, stepUpdate } from "../../ui/mutual.ts";
 import { stateWord } from "../../ui/stepWords.ts";
 import { rs } from "../strings-rail.ts";
 
-/** The picture's reach: 0–100 cents across, 0–50 % up (the lesson lives at 15 cents, ≤ 20 %). */
+/** The picture's reach: 0–100 cents across, 0–30 % up (the lesson lives at 15 cents, ≤ 20 %). */
 const MAX_CENTS = 100;
-const MAX_C = 0.5;
+const MAX_C = 0.3;
 
 /** The table's level at `cents` (linear between measured detunings; null: beyond the top). */
 export function edgeAt(levels: readonly (number | null)[], cents: number): number | null {
@@ -69,7 +69,7 @@ function draw(canvas: HTMLCanvasElement, tokens: Tokens, row: TongueRow | null, 
   g.fillStyle = tokens.muted;
   g.textAlign = "right";
   g.textBaseline = "middle";
-  for (const c of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) {
+  for (const c of [0, 0.1, 0.2, 0.3]) {
     const yy = Math.round(y(c)) + 0.5;
     g.beginPath();
     g.moveTo(left, yy);
@@ -172,16 +172,7 @@ export function TongueWidget(props: { a: string; b: string }): ReactNode {
       const now = performance.now();
       const va = getProbe(a)?.values;
       const vb = getProbe(b)?.values;
-      m = stepUpdate(
-        m,
-        {
-          ratio: va?.ratio,
-          coherence: va?.coherence,
-          syncError: va?.sync_error,
-          loopHz: va?.loop_hz,
-        },
-        now - last,
-      );
+      m = stepUpdate(m, readingOf(va), now - last);
       last = now;
       let dot: Dot | null = null;
       if (fin(va?.hz) && fin(vb?.hz) && fin(va?.coupling) && fin(vb?.coupling)) {

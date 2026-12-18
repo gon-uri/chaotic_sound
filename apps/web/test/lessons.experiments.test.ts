@@ -781,13 +781,14 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
       let m = NO_STEP;
       const seen = new Set<string>();
       s.until({ when: "played", seconds: 1e9 }, 4, (probe) => {
+        const v = ["ratio", "coherence", "sync_error", "loop_hz"].map((n) => probe("left", n));
         m = stepUpdate(
           m,
           {
-            ratio: probe("left", "ratio"),
-            coherence: probe("left", "coherence"),
-            syncError: probe("left", "sync_error"),
-            loopHz: probe("left", "loop_hz"),
+            ratio: v[0] ?? NaN,
+            coherence: v[1] ?? NaN,
+            syncError: v[2] ?? NaN,
+            loopHz: v[3] ?? NaN,
           },
           1000 / 30,
         );

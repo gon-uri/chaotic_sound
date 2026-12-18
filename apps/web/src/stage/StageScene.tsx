@@ -16,7 +16,13 @@ import { getProbe, probeFrame } from "../audio/probes.ts";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
 import { meterPosition } from "../ui/lock.ts";
-import { NO_STEP, type StepMachine, type StepReading, stepUpdate } from "../ui/mutual.ts";
+import {
+  NO_STEP,
+  readingOf,
+  type StepMachine,
+  type StepReading,
+  stepUpdate,
+} from "../ui/mutual.ts";
 import { viewOf } from "../ui/projection.ts";
 import { useSystems } from "../ui/SystemPending.tsx";
 import { type Axes, Bounds, pickAxes } from "./bounds.ts";
@@ -243,15 +249,7 @@ function SyncLinks(props: {
       pos.setXYZ(0, a.position.x, a.position.y, a.position.z);
       pos.setXYZ(1, b.position.x, b.position.y, b.position.z);
       pos.needsUpdate = true;
-      const read = (id: string): StepReading => {
-        const v = getProbe(id)?.values;
-        return {
-          ratio: v?.ratio,
-          coherence: v?.coherence,
-          syncError: v?.sync_error,
-          loopHz: v?.loop_hz,
-        };
-      };
+      const read = (id: string): StepReading => readingOf(getProbe(id)?.values);
       l.b = stepUpdate(l.b, read(p.follower), delta * 1000);
       if (p.mutual) l.a = stepUpdate(l.a, read(p.leader), delta * 1000);
       const rank = (m: StepMachine): number =>

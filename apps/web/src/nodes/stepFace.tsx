@@ -27,6 +27,7 @@ import {
   nearestFraction,
   nearestNote,
   type Partner,
+  readingOf,
   type StepMachine,
   type StepState,
   stepUpdate,
@@ -53,7 +54,8 @@ const fin = (v: number | undefined): v is number => v !== undefined && Number.is
 function noteText(hz: number): string {
   const n = nearestNote(hz);
   if (n.cents === 0) return midiToNote(n.midi);
-  return `${midiToNote(n.midi)} ${n.cents > 0 ? "+" : "−"}${Math.abs(n.cents)} ¢`;
+  // No-break spaces: "A3 +8 ¢" never splits across two lines.
+  return `${midiToNote(n.midi)}\u00a0${n.cents > 0 ? "+" : "−"}${Math.abs(n.cents)}\u00a0¢`;
 }
 
 /** The detail line: the interval, or the common pitch, or what stopped. */
@@ -161,16 +163,7 @@ export function LockAndStep(props: {
       lastFrame = frame;
       if (fresh) {
         const was = m.state;
-        m = stepUpdate(
-          m,
-          {
-            ratio: v?.ratio,
-            coherence: v?.coherence,
-            syncError: v?.sync_error,
-            loopHz: v?.loop_hz,
-          },
-          now - lastFresh,
-        );
+        m = stepUpdate(m, readingOf(v), now - lastFresh);
         lastFresh = now;
         // One sentence per real change (the hysteresis keeps it rare); none on Stop.
         if (m.state !== was && m.state !== "none" && was !== "none") {
@@ -203,7 +196,8 @@ export function LockAndStep(props: {
       if (hint.current) hint.current.textContent = h;
       if (step.current) {
         step.current.dataset.state = m.state;
-        step.current.setAttribute("aria-label", cs.stepLabel(w, h === "" ? d : `${d}. ${h}`));
+        const said = h === "" ? d : `${d}. ${h}`;
+        step.current.setAttribute("aria-label", m.state === "none" ? d : cs.stepLabel(w, said));
       }
     });
   }, [id, partnerKey]);
@@ -237,7 +231,7 @@ export function LockAndStep(props: {
             className="step-face"
             role="img"
             data-state="none"
-            aria-label={cs.stepLabel(cs.noSignal, cs.waiting(partner.id))}
+            aria-label={cs.waiting(partner.id)}
           >
             <Pendulums swing={swing} />
             <span className="step-text" aria-hidden="true">

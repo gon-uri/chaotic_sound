@@ -50,6 +50,23 @@ export interface StepReading {
   readonly loopHz: number | undefined;
 }
 
+/**
+ * The reading of one probe frame of a voice (`values`: its probe, undefined when it is not
+ * playing). The probe frame leaves out NaN values (the worklet protocol), so a value missing
+ * from a voice that plays is NaN here: "no loops" is not "not playing".
+ */
+export function readingOf(values: Readonly<Record<string, number>> | undefined): StepReading {
+  if (values === undefined) {
+    return { ratio: undefined, coherence: undefined, syncError: undefined, loopHz: undefined };
+  }
+  return {
+    ratio: values.ratio ?? Number.NaN,
+    coherence: values.coherence ?? Number.NaN,
+    syncError: values.sync_error ?? Number.NaN,
+    loopHz: values.loop_hz ?? Number.NaN,
+  };
+}
+
 export interface StepMachine {
   readonly state: StepState;
   /** In step (with the hysteresis of STEP_ON / STEP_OFF). */

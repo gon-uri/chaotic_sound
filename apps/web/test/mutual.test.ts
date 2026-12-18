@@ -4,8 +4,10 @@
  * The measured behaviour on a real pair is in lessons.experiments.test.ts ("Huygens' clocks").
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import { Catalog, type CatalogDocument, Engine, type PatchDocument } from "@chaotic-sound/engine";
+import { decodeProbeFrame } from "@chaotic-sound/engine/worklet/protocol";
 import { describe, expect, test } from "vitest";
+import catalogJson from "../../../catalog/systems.json";
 import { edgeAt } from "../src/lessons/widgets/Tongue.tsx";
 import {
   centsBetween,
@@ -14,6 +16,7 @@ import {
   nearestFraction,
   nearestNote,
   partnerOf,
+  readingOf,
   SILENT_HOLD_MS,
   STEP_HOLD_MS,
   type StepMachine,
@@ -213,5 +216,61 @@ describe("who keeps step with whom", () => {
       ],
     );
     expect(partnerOf(pair, "a")).toMatchObject({ system: "lorenz", range: "chaos" });
+  });
+});
+
+describe("on the engine's probes (ADR 0039's study numbers)", () => {
+  const catalog = new Catalog(catalogJson as unknown as CatalogDocument);
+
+  /** The states `a` passes through in its last `keep` seconds of `seconds`. */
+  function statesOf(doc: PatchDocument, seconds: number, keep: number): Set<string> {
+    const e = new Engine({ maxFrames: 128 });
+    e.load(doc, catalog, 48_000);
+    e.setProbing(true);
+    const l = new Float64Array(128);
+    const r = new Float64Array(128);
+    const buf = new Float64Array(e.probeLayout().length);
+    let m = NO_STEP;
+    const seen = new Set<string>();
+    for (let n = 0, k = 0; n < seconds * 48_000; n += 128, k++) {
+      e.process(128, l, r);
+      if (k % 12 !== 0) continue;
+      e.readProbes(buf);
+      const v = decodeProbeFrame(e.probeLayout(), buf).get("a")!.values;
+      m = stepUpdate(m, readingOf(v), 12 * (128 / 48));
+      if (n / 48_000 > seconds - keep) seen.add(m.state);
+    }
+    return seen;
+  }
+
+  const pair = (params: Record<string, unknown>, cents: number): PatchDocument => ({
+    format: "chaotic-sound-patch",
+    version: 0,
+    blocks: [
+      { id: "a", type: "dynamical", params: params as Record<string, never> },
+      { id: "b", type: "dynamical", params: { ...params, cents } as unknown as Record<string, never> },
+      { id: "out", type: "output" },
+    ],
+    cables: [
+      { from: "a.sync", to: "b.drive" },
+      { from: "b.sync", to: "a.drive" },
+      { from: "a.out", to: "out.in" },
+    ],
+  });
+
+  test("Rössler 400 cents apart pulled at 25 %: silent (amplitude death)", {
+    timeout: 30_000,
+  }, () => {
+    // 400 cents apart (a major third; 500 would lock 4:3): both stop at c = 0.25; from 0.3
+    // they are dragged into unison (measured: 229 Hz both at 0.3).
+    const doc = pair({ coupling: 0.25 }, 0);
+    doc.blocks[1]!.params = { coupling: 0.25, note: "C#4" };
+    expect(statesOf(doc, 3, 1)).toEqual(new Set(["silent"]));
+  });
+
+  test("Lorenz in unison pulled at 50 %: copying", { timeout: 30_000 }, () => {
+    expect(statesOf(pair({ system: "lorenz", coupling: 0.5, seed: 3 }, 0), 3, 1)).toEqual(
+      new Set(["copying"]),
+    );
   });
 });

@@ -6,7 +6,7 @@ import type { CouplingStrings } from "./strings-coupling.ts";
 export const coupling: Shape<CouplingStrings> = {
   coupling: "Acoplamiento",
   couplingTitle:
-    "Con qué fuerza el líder arrastra a esta voz: κ tirones por vuelta (20 × Acoplamiento²). Casi todos los pares se enganchan desde un 30 %.",
+    "Con qué fuerza el líder arrastra a esta voz: κ tirones por vuelta (20 × Acoplamiento²). Casi todos los pares copian desde un 30 %.",
   pulls: (k: string) => `${k}/vuelta`,
   variable: "Variable",
   variableTitle: "La variable de la que tira el líder (el catálogo elige y)",
@@ -28,8 +28,9 @@ export const coupling: Shape<CouplingStrings> = {
   stepLabel: (state: string, detail: string) => `Compás: ${state}. ${detail}`,
   announceStep: (id: string, state: string) => `${id}: ${state}`,
   beats: (cents: number, partner: string) =>
-    `batido: ${Math.abs(cents)} ¢ ${cents >= 0 ? "por encima de" : "por debajo de"} ${partner}`,
-  nearFraction: (fraction: string, cents: number) => `cerca de ${fraction}, a ${Math.abs(cents)} ¢`,
+    `batido: ${Math.abs(cents)}\u00a0¢ ${cents >= 0 ? "por encima de" : "por debajo de"} ${partner}`,
+  nearFraction: (fraction: string, cents: number) =>
+    `cerca de ${fraction}, a ${Math.abs(cents)}\u00a0¢`,
   stepAt: (fraction: string, partner: string) => `${fraction} con ${partner}`,
   bothOn: (partner: string, note: string) => `1:1 con ${partner} · las dos en ${note}`,
   stoppedPair: "las dos voces se detuvieron: el tirón las sujeta (muerte de amplitud)",
@@ -45,17 +46,17 @@ export const coupling: Shape<CouplingStrings> = {
   ghostPartner: "┄ pareja",
   hintTitle: "Medido con el Param por defecto, nota A3 (docs/studies/coupling.md)",
   hint: {
-    locksFrom: (p: number) => `se engancha desde un ${p} %`,
-    band: (lo: number, hi: number) => `puede engancharse entre ${lo} % y ${hi} %, nunca más arriba`,
+    locksFrom: (p: number) => `copia desde un ${p} %`,
+    band: (lo: number, hi: number) => `puede copiar entre ${lo} % y ${hi} %, nunca más arriba`,
     late: (p: number) => `desvía la voz por debajo de ${p} %`,
-    never: "nunca se engancha",
+    never: "nunca copia",
     mirror: "a veces a su imagen especular (la lámpara queda apagada)",
     tryVar: (v: string) => `prueba con ${v}`,
     aboveDefault: (p: number) => `más que el ${p} % por defecto`,
     fades: (lo: number, hi: number, half: number) =>
-      `se engancha entre un ${lo} % y un ${hi} %; desde un ${half} %, solo la mitad de las voces`,
+      `copia entre un ${lo} % y un ${hi} %; desde un ${half} %, solo la mitad de las voces`,
     escapes: "desvía la voz con cualquier tirón",
-    locksAtTop: "solo se engancha con la perilla al máximo",
+    locksAtTop: "solo copia con la perilla al máximo",
     ownKind:
       "Solo sigue a un líder de su misma clase por Sync: cualquier otra guía lo desvía una y otra vez, con chasquidos",
   },

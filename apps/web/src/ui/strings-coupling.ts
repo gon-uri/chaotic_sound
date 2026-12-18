@@ -10,7 +10,7 @@ import type { HintWords } from "./lock.ts";
 const en = {
   coupling: "Coupling",
   couplingTitle:
-    "How hard the leader pulls this voice: κ pulls per loop (20 × Coupling²). Most pairs lock from about 30 %.",
+    "How hard the leader pulls this voice: κ pulls per loop (20 × Coupling²). Most pairs copy from about 30 %.",
   pulls: (k: string) => `${k} pulls/loop`,
   variable: "Variable",
   variableTitle: "The variable the leader pulls (the catalog's choice is y)",
@@ -34,9 +34,10 @@ const en = {
   announceStep: (id: string, state: string) => `${id}: ${state}`,
   /** Free, near unison: how far apart, and which way. */
   beats: (cents: number, partner: string) =>
-    `beating: ${Math.abs(cents)} ¢ ${cents >= 0 ? "above" : "below"} ${partner}`,
+    `beating: ${Math.abs(cents)}\u00a0¢ ${cents >= 0 ? "above" : "below"} ${partner}`,
   /** Free, near another fraction. */
-  nearFraction: (fraction: string, cents: number) => `near ${fraction}, ${Math.abs(cents)} ¢ off`,
+  nearFraction: (fraction: string, cents: number) =>
+    `near ${fraction}, ${Math.abs(cents)}\u00a0¢ off`,
   /** In step at a fraction other than 1:1. */
   stepAt: (fraction: string, partner: string) => `${fraction} with ${partner}`,
   /** In step in unison: the pitch both play. */
@@ -53,17 +54,17 @@ const en = {
   ghostPartner: "┄ partner",
   hintTitle: "Measured at the default Param, note A3 (docs/studies/coupling.md)",
   hint: {
-    locksFrom: (p: number) => `locks from about ${p} %`,
-    band: (lo: number, hi: number) => `may lock between ${lo} % and ${hi} %, never above`,
+    locksFrom: (p: number) => `copies from about ${p} %`,
+    band: (lo: number, hi: number) => `may copy between ${lo} % and ${hi} %, never above`,
     late: (p: number) => `throws the voice out below ${p} %`,
-    never: "never locks",
+    never: "never copies",
     mirror: "sometimes onto its mirror image (the lamp stays dark)",
     tryVar: (v: string) => `try ${v}`,
     aboveDefault: (p: number) => `more than the default ${p} %`,
     fades: (lo: number, hi: number, half: number) =>
-      `locks between ${lo} % and ${hi} %; from ${half} % only half the voices do`,
+      `copies between ${lo} % and ${hi} %; from ${half} % only half the voices do`,
     escapes: "throws the voice out at any pull",
-    locksAtTop: "locks only with the knob at the top",
+    locksAtTop: "copies only with the knob at the top",
     ownKind:
       "It follows only a leader of its own kind through Sync: any other drive keeps throwing it out, with clicks",
   } satisfies HintWords,
