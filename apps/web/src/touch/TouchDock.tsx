@@ -14,7 +14,7 @@ import { useEditorStore } from "../editor/editorStore.ts";
 import { deleteEdits } from "../editor/fragment.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
-import { cancelTap } from "./portActions.ts";
+import { cancelTap, portName } from "./portActions.ts";
 import { tt } from "./strings.ts";
 
 /** Delete the selected boxes and cables (one undo step), as the Delete key does. */
@@ -31,7 +31,8 @@ export function TouchDock(): ReactNode {
   const selection = useEditorStore((s) => s.selection);
   const doc = usePatchStore((s) => s.doc);
   const selected = selection.size > 0 ? deleteEdits(doc, selection).length : 0;
-  const pending = useEditorStore((s) => s.pending !== null);
+  const pendingRef = useEditorStore((s) => s.pending?.ref ?? null);
+  const pending = pendingRef !== null;
   const openPalette = usePaletteOpener();
 
   const add = (): void => {
@@ -43,6 +44,11 @@ export function TouchDock(): ReactNode {
 
   return (
     <nav className="touch-dock" aria-label={tt.dock}>
+      {pendingRef !== null && (
+        <p className="dock-hint">
+          <b>{portName(pendingRef)}</b> {tt.tapHint}
+        </p>
+      )}
       {pending && (
         <button type="button" className="dock-button" onClick={cancelTap}>
           {tt.cancelShort}

@@ -204,8 +204,11 @@ body {
     right: max(var(--space-4), env(safe-area-inset-right));
     bottom: calc(28px + var(--space-6) + env(safe-area-inset-bottom));
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-3);
+    max-width: calc(100vw - 2 * var(--space-4) - 60px); /* clear of the zoom buttons */
   }
   .dock-button {
     min-width: 52px;
@@ -219,6 +222,17 @@ body {
     font-size: var(--text-xs);
     letter-spacing: var(--label-tracking);
     text-transform: uppercase;
+  }
+  .dock-hint {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    flex-basis: 100%;
+    text-align: right;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--panel-raised);
+    font-size: var(--text-xs);
+    color: var(--ink);
   }
   .dock-add {
     padding: 0;

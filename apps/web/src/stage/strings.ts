@@ -15,6 +15,8 @@ export const ts = {
   focusAll: "All voices",
   focusHint: "← → one voice at a time",
   hintPlay: "Press Space to play",
+  hintPlayTouch: "Tap ▶ to play",
+  hintTouch: "One finger turns the view · two fingers pinch to zoom · × leaves",
   hintKeys: "S or Esc leave · H hides the labels · F full screen · ← → one voice at a time",
   empty: "No orbits to show yet.",
   emptyMore: "Add a Dynamical box to the patch, and its attractor will appear here.",

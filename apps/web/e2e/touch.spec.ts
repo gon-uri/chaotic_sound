@@ -29,7 +29,7 @@ async function touchDrag(page: Page, target: Locator, dy: number): Promise<void>
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, py: number) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", py: number) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: type === "touchEnd" ? [] : [{ x, y: py }],
@@ -55,7 +55,10 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   // Ten seconds in: a welcome card plays a preset with one tap.
   const welcome = page.getByTestId("welcome");
   await expect(welcome).toBeVisible();
-  await welcome.getByRole("button", { name: /^play /i }).first().tap();
+  await welcome
+    .getByRole("button", { name: /^play /i })
+    .first()
+    .tap();
   await expect(welcome).toBeHidden();
   const stop = page.getByRole("button", { name: /^stop$/i });
   await expect(stop).toBeVisible(); // the dock's Play turned into Stop
@@ -132,7 +135,10 @@ test("a phone: the port's Connect-to menu makes and removes a cable", async ({ p
   const menu = page.getByRole("menu", { name: /connect/i });
   await expect(menu).toBeVisible();
   // osc1 is already plugged into the Output: the first line disconnects it.
-  await menu.getByRole("menuitem", { name: /disconnect/i }).first().click();
+  await menu
+    .getByRole("menuitem", { name: /disconnect/i })
+    .first()
+    .click();
   await expect(page.getByText(/0 cables/)).toBeAttached();
   await expect(port).toBeFocused();
   await page.keyboard.press("Enter");

@@ -9,6 +9,7 @@ export const tt = {
   deleteShort: "Delete",
   cancelCable: "Cancel the cable",
   cancelShort: "Cancel",
+  tapHint: "→ tap a lit port",
   fit: "Fit the patch in view",
   // Ports
   portInput: "input",
