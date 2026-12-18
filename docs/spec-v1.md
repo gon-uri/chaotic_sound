@@ -4,7 +4,9 @@
   box's `range` setting can be `route`, where the knob travels from a period-1 limit cycle
   through the period-doubling cascade into chaos, with the note held (§4.2 "Range"), from
   the catalog's new per-system `route` object (§7). With the default `range` (`chaos`) every
-  v0.8 patch renders bit-identically. v0.8 added **coupling** (ADR 0026): one Dynamical box can
+  v0.8 patch renders bit-identically. v0.9 also adds a tenth system that only the Chaos box
+  runs, the **Hindmarsh–Rose** bursting neuron (ADR 0038): the catalog's `boxes` field says
+  which boxes may use a system, and its period is the time between bursts (`burst`, §7). v0.8 added **coupling** (ADR 0026): one Dynamical box can
   pull another onto its orbit through a `drive` input, a `sync` output, a `coupling` knob and
   a `couple` setting (§4.2), with the catalog field `default_coupling` (§7); and two boxes,
   **Noise** and **Ring modulator** (§4.15, §4.16). A box without a `drive` cable is
@@ -143,7 +145,7 @@ and output shape(φ):
 
 | Name | Kind | Values | Default |
 |---|---|---|---|
-| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` | `rossler` |
+| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` (the systems whose `boxes` include `dynamical`, §7; naming another, such as `hindmarshrose`, is an error) | `rossler` |
 | `range` | setting (v0.9) | `chaos` (the chaotic range) or `route` (the route to chaos) | `chaos` |
 | `note` | setting | note name, C0 … C8 (grammar below) | `A3` (220 Hz) |
 | `cents` | setting | −100 … +100 | 0 |
@@ -648,8 +650,8 @@ Without a gate cable the output is 0 (a cable removed live starts the release).
 
 | Name | Kind | Values | Default |
 |---|---|---|---|
-| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk` | `lorenz` |
-| `period_s` | setting | seconds per loop of the attractor, 0.01 … 600 | 1.0 |
+| `system` | setting | `lorenz`, `rossler`, `chua`, `rikitake`, `duffing`, `moorespiegel`, `aizawa`, `rucklidge`, `sprottjerk`, (v0.9) `hindmarshrose` (the systems whose `boxes` include `chaos`, §7) | `lorenz` |
+| `period_s` | setting | seconds per loop of the attractor (for `hindmarshrose`: per burst), 0.01 … 600 | 1.0 |
 | `param` | knob + control input | [0, 1] | catalog `u_default` |
 | `section` | setting | the variable the gate watches: `x`, `y` or `z` | `x` |
 | `threshold` | knob | [0, 1]: where the section plane sits | 0.5 |
@@ -683,6 +685,15 @@ The ODE runs exactly as in a Dynamical box, slowly: one characteristic loop take
    mean; near 1 only the largest excursions fire; below 0.01 the gate never falls. The
    small hysteresis (1% of the range) makes one clean edge even when the orbit grazes the
    plane, the parameter moves fast, or the knob is turned across the orbit.
+
+**A bursting neuron** (v0.9, ADR 0038). `hindmarshrose` runs exactly as above; only its
+catalog differs. Its P is the mean time between burst onsets (§7 `burst`), so `period_s` = T
+is the time from one burst to the next (on average: the bursts of a chaotic neuron vary in
+length), with a handful of fast, unevenly spaced spikes inside each. Its variables: x is the
+membrane potential (one gate per spike with `section` = `x`), y a fast recovery current, and
+z the slow adaptation current, which rises during a burst and falls in the silence. With
+`section` = `z` and `threshold` ≈ 0.3 the gate rises once per burst (measured 0.96–1.01
+times, `docs/studies/bursting.md` Q5).
 
 ### 4.13 Sample & hold
 
@@ -975,6 +986,47 @@ them. Engines read only `u_grid`, `p`, `u_default`, `period`, `observables`, `h_
 `bounds` and `initial_condition` (§4.2 "Range"). How the route is found:
 `math/tuning.md` §9.
 
+**Which boxes, and bursts** (v0.9, ADR 0038; `docs/studies/bursting.md`). An entry may carry
+
+```json
+"boxes": ["chaos"]
+```
+
+the box types that may run the system: `"dynamical"`, `"chaos"` or both. Without the field
+(every system before ADR 0038) both may. A Dynamical box whose `system` is not served by
+`"dynamical"` is an error of the document, and so is a Chaos box whose `system` is not served
+by `"chaos"`. Engines must know the list without the catalog (to check a document before the
+tables load), so each engine's system registry holds the same list and checks it against the
+catalog's. The one such system is `hindmarshrose`, `boxes` = `["chaos"]`: its spikes slow
+down by one to two octaves inside every burst, so no note fits a voice of it.
+
+Its `period_method` is **`burst`**: P is the mean interval between burst onsets of the
+`period_observable` (x, the membrane potential), in system time. The bursts of a record of
+x sampled every Δ:
+
+1. **Spikes**: the maxima whose prominence is at least 0.25 of the record's range (max −
+   min), each time refined by the parabola through the three samples around it.
+2. **Troughs**: the minimum of x between each pair of consecutive spikes (samples nearest
+   the two spike times, inclusive of the first).
+3. **Gaps**: Otsu's two-class split of the troughs (the split maximizing the between-class
+   variance, halfway between the two sorted values it separates). x bursts when the two
+   class means are more than 0.03 of the spike height apart (median spike value minus
+   median trough) and there are at least 3 deep troughs; an interval whose trough lies
+   below the split is a gap. The depth, not the length, of an interval tells a gap: near
+   the end of a burst the orbit passes a saddle and the last intervals stretch to a third
+   of the silence.
+4. A burst starts at the first spike after a gap; P is the mean of the intervals between
+   consecutive onsets. A record that does not burst has no P (the builder treats the point
+   as unsafe).
+
+For such a system the builder counts a point as chaotic when λ·P_burst > 0.1, with P_burst
+measured at the reference value (`info.chaos_period`, `info.chaos_threshold`); skips the
+musicality rule (spectral prominence ≥ 0.15), which concerns voices only; records four
+times longer (a burst lasts about seven spike times); and tolerates 10 % (not 3 %) between
+the up and down sweeps' P in the hysteresis test, because the mean of chaotic burst
+intervals is a noisy number. Engines only read `period` as for any entry: the Chaos box's
+k = P(u_s)/T (§4.12) then makes T the time from burst to burst.
+
 Engines read all these values from the catalog and never hard-code them. The current
 catalog (details in `math/tuning.md` §4, ADR 0012):
 
@@ -989,6 +1041,7 @@ catalog (details in `math/tuning.md` §4, ADR 0012):
 | Aizawa | x, y, z | e | [0.1267, 0.2508] | 0.1867 (0.25) | x | peak centroid (= 2π/d exactly) | z |
 | Rucklidge | x, y, z | b | [4.6, 7.6] | 6.1 (6.7) | z | peak centroid | y |
 | Sprott's jerk | x, y, z | μ | [2.0263, 2.055] | 2.0413 (2.017, below the knob) | x | peak centroid | y |
+| Hindmarsh–Rose (v0.9; Chaos box only) | x, y, z | I | [3.0375, 3.1833] | 3.1083 (3.25, above the knob) | x | burst (P 152–177) | y |
 
 Routes to chaos (v0.9, ADR 0033; `docs/studies/route-to-chaos.md`): knob 0 → 1, and the
 parameter at the landmarks.
