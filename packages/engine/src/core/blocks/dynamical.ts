@@ -22,6 +22,7 @@ import {
   onePoleVarying,
 } from "../dsp/filters.ts";
 import { type TunedRenderer, tunedRenderer } from "../dsp/kernels.ts";
+import type { LoopMember } from "../dsp/loop.ts";
 import { midiToHz, NOTE_MAX, NOTE_MIN, noteToHz, noteToMidi } from "../dsp/pitch.ts";
 import { makeRk4Scratch, type TunedRenderArgs } from "../dsp/rk4.ts";
 import { Mulberry32, stableSeed } from "../dsp/rng.ts";
@@ -85,6 +86,29 @@ function syncSignal(
   for (let i = 0; i < n; i++) {
     const scale = Math.min(RMS_TARGET / sigma[i]!, PEAK_TARGET / peak[i]!);
     out[i] = scale * (traj[i * dim + j]! - mu[i]!);
+  }
+}
+
+/**
+ * v★ of a loop member from its drive cable after the loop's chunk (for the probe only: the
+ * kernel computed its own at every stage): δ = clip(0.5·(L + R)/s_v, ±B), v★ = μ_v + δ.
+ */
+function loopVstar(
+  dl: Float64Array,
+  dr: Float64Array,
+  scale: Float64Array,
+  bound: Float64Array,
+  mu: Float64Array,
+  vstar: Float64Array,
+  n: number,
+): void {
+  for (let i = 0; i < n; i++) {
+    let d = 0.5 * (dl[i]! + dr[i]!);
+    if (Number.isNaN(d)) d = 0;
+    const b = bound[i]!;
+    let delta = d / scale[i]!;
+    delta = delta < -b ? -b : delta > b ? b : delta;
+    vstar[i] = mu[i]! + delta;
   }
 }
 
@@ -241,6 +265,11 @@ export class Dynamical implements BlockRuntime {
   private readonly eps: Float64Array;
   private readonly vstar: Float64Array;
   private readonly sync: Float64Array;
+  /** Drive loops: s_v and B = 1.2·π_v of the couple variable per sample. */
+  private readonly cScale: Float64Array;
+  private readonly cBound: Float64Array;
+  /** This member's arrays for the drive-loop kernel (dsp/loop.ts), built once. */
+  readonly loopMember: LoopMember;
   /** [index of the coupled variable, or −1 when the term is skipped for this chunk]. */
   private readonly couple1 = new Int32Array(1);
   /** Whether the latest chunk had a drive cable (for the probe). */
@@ -371,6 +400,8 @@ export class Dynamical implements BlockRuntime {
     this.eps = new Float64Array(m);
     this.vstar = new Float64Array(m);
     this.sync = new Float64Array(m);
+    this.cScale = new Float64Array(m);
+    this.cBound = new Float64Array(m);
     // `sync` is one buffer on both channels (the same value left and right).
     this.outputs = [
       [this.left, this.right],
@@ -395,6 +426,27 @@ export class Dynamical implements BlockRuntime {
       vstar: this.vstar,
     };
     this.integrate = tunedRenderer(system);
+    const loopScratch = makeRk4Scratch(this.dim);
+    this.loopMember = {
+      rhs: system.rhs,
+      x: this.x,
+      xReset: this.xReset,
+      p: this.p,
+      modIndex: this.modIndex,
+      pValues: this.pValues,
+      dtau: this.dtau,
+      hMax: entry.hMax,
+      phaseIndices: system.phaseIndices,
+      lo: entry.boundsLo,
+      hi: entry.boundsHi,
+      out: this.traj,
+      couple: this.couple1,
+      eps: this.eps,
+      scale: this.cScale,
+      mean: this.cMu,
+      bound: this.cBound,
+      ...loopScratch, // `...` copies the fields k1 … k4 and tmp into this object
+    };
     this.trail = new Trail(this.dim, TRAIL_CAPACITY);
     this.probeInfo = {
       names: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
@@ -451,14 +503,19 @@ export class Dynamical implements BlockRuntime {
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
     if (n === 0) return;
+    this.begin(n, inputs);
+    // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
+    this.resets += this.advance(n, inputs[4] ?? null, inputs[5]?.[0] ?? null);
+    this.finish(n, inputs[3]?.[0] ?? null);
+  }
+
+  /** Steps 1–5 of a chunk: frequency, smoothed controls, parameter and Δτ per sample. */
+  private begin(n: number, inputs: readonly (PortSignal | null)[]): void {
     const e = this.entry;
     const fs = this.sampleRate;
     const uIn = inputs[0]?.[0] ?? null;
     const aIn = inputs[1]?.[0] ?? null;
     const qIn = inputs[2]?.[0] ?? null;
-    const tIn = inputs[3]?.[0] ?? null;
-    const dIn = inputs[4] ?? null;
-    const cIn = inputs[5]?.[0] ?? null;
 
     // 1. Frequency: the note, or the smoothed pitch input mapped A1..A5 (spec §4.2 step 1).
     if (qIn === null) {
@@ -509,10 +566,10 @@ export class Dynamical implements BlockRuntime {
     }
     // Route (spec v0.9 §4.2 step 4): p = interp(clip(u_s), u_grid, p table) instead.
     if (e.paramTable !== null) interpInto(this.u, e.uGrid, e.paramTable, this.pValues, n);
+  }
 
-    // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
-    this.resets += this.advance(n, dIn, cIn);
-
+  /** Step 7 of a chunk, from the trajectory: the level-normalized signals, tonality, amp, DC. */
+  private finish(n: number, tIn: Float64Array | null): void {
     // 7. Level-normalized signal, tonality mix, amp curve, then the DC blocker.
     const tRaw = tIn ?? setAll(this.tRaw, this.knobTonality, n);
     if (!this.tInit) {
@@ -625,6 +682,57 @@ export class Dynamical implements BlockRuntime {
       this.eps[i] = (COUPLING_C * (c * c)) / this.periodU[i]!;
     }
     this.couple1[0] = on ? this.coupleIndex : -1;
+  }
+
+  // -- Drive loops (spec v0.9 §4.2 step 6 "Drive loops", ADR 0039) -------------------
+  // A DriveLoop calls, for every member: loopBegin; then renderLoop on all members; then
+  // loopSync on every member; then loopEnd on every member (which may read the others'
+  // fresh `sync` through its drive cable, for the probe).
+
+  /** Steps 1–5 and the coupling terms of a chunk (the skip rule does not apply in a loop). */
+  loopBegin(n: number, inputs: readonly (PortSignal | null)[]): void {
+    this.begin(n, inputs);
+    this.driven = true;
+    this.loopTerms(n, inputs[5]?.[0] ?? null);
+    this.couple1[0] = this.coupleIndex;
+  }
+
+  /**
+   * ε, s_v, μ_v and B per sample for a loop member: as prepareDrive, but the smoother runs in
+   * every chunk (a knob at 0 gives ε = 0) and v★ is left to the kernel, which computes it at
+   * every RK4 stage from the source's state.
+   */
+  private loopTerms(n: number, cIn: Float64Array | null): void {
+    const t = this.coupleTable;
+    const grid = this.entry.uGrid;
+    interpInto(this.u, grid, t.std, this.cSigma, n);
+    interpInto(this.u, grid, t.peak, this.cPeak, n);
+    interpInto(this.u, grid, t.mean, this.cMu, n);
+    const cRaw = cIn ?? setAll(this.cRaw, this.knobCoupling, n);
+    onePole(cRaw, this.cState, this.alpha, this.cs, n);
+    for (let i = 0; i < n; i++) {
+      this.cScale[i] = Math.min(RMS_TARGET / this.cSigma[i]!, PEAK_TARGET / this.cPeak[i]!);
+      this.cBound[i] = DRIVE_LIMIT * this.cPeak[i]!;
+      const c = this.cs[i]!;
+      this.eps[i] = (COUPLING_C * (c * c)) / this.periodU[i]!;
+    }
+  }
+
+  /** After the loop kernel: the safety resets of this member and its `sync` output. */
+  loopSync(n: number, resets: number): void {
+    this.resets += resets;
+    for (let i = 0; i < n; i++) {
+      this.sync[i] = this.cScale[i]! * (this.traj[i * this.dim + this.coupleIndex]! - this.cMu[i]!);
+    }
+  }
+
+  /** Step 7 of a chunk in a loop; v★ for the probe is read from the (now fresh) drive cable. */
+  loopEnd(n: number, inputs: readonly (PortSignal | null)[]): void {
+    const dIn = inputs[4] ?? null;
+    if (this.probing && dIn !== null) {
+      loopVstar(dIn[0]!, dIn[1]!, this.cScale, this.cBound, this.cMu, this.vstar, n);
+    }
+    this.finish(n, inputs[3]?.[0] ?? null);
   }
 
   /** Probe work for the chunk just rendered (only while probing). */

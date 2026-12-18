@@ -13,7 +13,7 @@ import {
   type CatalogEntry,
 } from "./catalog.ts";
 import { getSystem } from "./dsp/systems.ts";
-import { type CompiledGraph, compileGraph, prepareInput } from "./graph.ts";
+import { type CompiledGraph, compileGraph, type LoopStep, prepareInput } from "./graph.ts";
 import {
   applyEdit,
   type BlockJson,
@@ -295,10 +295,14 @@ export class Engine implements EnginePort {
       const n = Math.min(this.maxFrames, frames - pos);
       for (let s = 0; s < steps.length; s++) {
         const step = steps[s]!;
-        const wiring = step.wiring;
-        const ins = step.inputs;
-        for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n);
-        step.block.process(n, ins);
+        if (step.loop === null) {
+          const wiring = step.wiring;
+          const ins = step.inputs;
+          for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n);
+          step.block.process(n, ins);
+        } else if (step.loopLead) {
+          processLoop(step.loop, n); // a drive loop: all its members at once (ADR 0039)
+        }
         // An unmuted block (gain 1, wanted 1) is not touched at all, so its samples stay
         // bit-identical to an engine without mutes.
         const mute = stepMutes[s]!; // `!`: stepMutes has one entry per step (it may be null)
@@ -331,6 +335,17 @@ export class Engine implements EnginePort {
   block(id: string): BlockRuntime | undefined {
     return this.blocks.get(id);
   }
+}
+
+/** Prepare every member's inputs, then process the drive loop (spec v0.9 §4.2 step 6). */
+function processLoop(ls: LoopStep, n: number): void {
+  const steps = ls.steps;
+  for (let k = 0; k < steps.length; k++) {
+    const wiring = steps[k]!.wiring;
+    const ins = steps[k]!.inputs;
+    for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n);
+  }
+  ls.loop.process(n);
 }
 
 /** A mute fades a block's audio out, and back in, over this many seconds (spec §6). */
