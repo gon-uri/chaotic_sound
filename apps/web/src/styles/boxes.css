@@ -360,9 +360,16 @@
   color: var(--muted);
 }
 
-/* The long names of some systems ("Rikitake dynamo") fit with a tighter tracking. */
+/* The long names of some systems ("Rikitake dynamo") need the whole title strip: a voice
+   shows its id in its foot instead (DynamicalBox.tsx), and a slightly tighter tracking. */
+.box-dynamical .box-title .box-id {
+  display: none;
+}
 .box-dynamical .select.title-select {
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
+}
+.box-foot .box-id {
+  margin-left: auto;
 }
 
 /* A box a shortcut acted on (paste, duplicate, mute…) flashes once. */

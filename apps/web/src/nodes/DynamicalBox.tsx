@@ -299,6 +299,10 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
             {resets} {t.resets}
           </span>
         )}
+        {/* The id lives here: the title strip needs its width for long system names. */}
+        <span className="box-id" title={id}>
+          {id}
+        </span>
       </div>
     </BoxFrame>
   );

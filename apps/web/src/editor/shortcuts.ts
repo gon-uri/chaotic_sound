@@ -83,7 +83,8 @@ export function withShortcut(text: string, id: ShortcutId): string {
 export function isTextField(target: EventTarget | null): boolean {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
-  if (target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
+  // A <select> is not a text field: ⌘C, ⌘D… mean nothing to it (letters do: isKeyedControl).
+  if (target.tagName === "TEXTAREA") return true;
   if (target.tagName !== "INPUT") return false;
   const type = (target as HTMLInputElement).type;
   return !["button", "checkbox", "radio", "range", "submit", "reset", "file"].includes(type);

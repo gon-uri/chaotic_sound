@@ -38,6 +38,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import { candidatePorts } from "./editor/cableRules.ts";
 import { type CableStart, useEditorStore } from "./editor/editorStore.ts";
@@ -90,6 +91,11 @@ export function Canvas(): ReactNode {
   }, [loads, fitView]);
 
   const positions = useMemo(() => layout(doc), [doc]);
+  // The boxes' measured sizes, as React Flow reports them. A controlled flow must hand them
+  // back on its nodes (`measured`), or the minimap draws nothing.
+  const [sizes, setSizes] = useState<ReadonlyMap<string, { width: number; height: number }>>(
+    new Map(),
+  );
 
   // Box data is cached per box and rebuilt only when that box's block or cables change, so
   // turning one knob re-renders one box, not the whole patch.
@@ -126,11 +132,12 @@ export function Canvas(): ReactNode {
         selected: selected.has(block.id),
         deletable: block.type !== "output",
         ...(expanded.has(block.id) ? { zIndex: EXPANDED_Z } : {}),
+        ...(sizes.has(block.id) ? { measured: sizes.get(block.id) } : {}),
       };
     });
     for (const id of cache.keys()) if (!live.has(id)) cache.delete(id);
     return result;
-  }, [doc, selected, positions, expanded]);
+  }, [doc, selected, positions, expanded, sizes]);
 
   const edges: CableEdgeType[] = useMemo(
     () =>
@@ -155,11 +162,14 @@ export function Canvas(): ReactNode {
     const editor = useEditorStore.getState();
     // Dragging several boxes reports one change per box: move them all in one store update.
     const moved = new Map<string, Position>();
+    const measured = new Map<string, { width: number; height: number }>();
     for (const ch of changes) {
       if (ch.type === "position" && ch.position) moved.set(ch.id, ch.position);
       if (ch.type === "select") editor.toggleSelected(ch.id, ch.selected);
+      if (ch.type === "dimensions" && ch.dimensions) measured.set(ch.id, ch.dimensions);
     }
     if (moved.size > 0) usePatchStore.getState().moveBlocks(moved);
+    if (measured.size > 0) setSizes((prev) => new Map([...prev, ...measured]));
   }, []);
 
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {

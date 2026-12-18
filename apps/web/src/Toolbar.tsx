@@ -62,7 +62,8 @@ function RecordButton(): ReactNode {
     >
       <span className="record-dot" aria-hidden="true" />
       <span className="record-time">
-        {on ? `${formatElapsed(seconds)} / ${formatElapsed(RECORD_CAP_S)}` : t.record}
+        {on ? formatElapsed(seconds) : t.record}
+        {on && <span className="record-cap"> / {formatElapsed(RECORD_CAP_S)}</span>}
       </span>
     </button>
   );

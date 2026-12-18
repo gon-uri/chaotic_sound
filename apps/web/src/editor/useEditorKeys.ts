@@ -36,6 +36,10 @@ function spaceIsTaken(target: EventTarget | null): boolean {
   );
 }
 
+function isSelect(target: EventTarget | null): boolean {
+  return target instanceof HTMLSelectElement;
+}
+
 /** The canvas element's rectangle on the screen. */
 function canvasRect(): DOMRect {
   return (
@@ -97,8 +101,11 @@ export function useEditorKeys(keyboardTaken: () => boolean): void {
         ed.setHelpOpen(!ed.helpOpen);
         return;
       }
-      // Plain letters and arrows: not while a control that uses them has the focus.
-      if (isKeyedControl(e.target) || (e.repeat && !e.key.startsWith("Arrow"))) return;
+      // Plain letters: not in a text field or a <select> (letters pick an option there).
+      // Arrows: not on a control that uses them (a knob, a radio group, a menu…).
+      const isArrow = e.key.startsWith("Arrow");
+      if (isArrow ? isKeyedControl(e.target) : isTextField(e.target) || isSelect(e.target)) return;
+      if (e.repeat && !isArrow) return;
       const arrows: Record<string, [number, number]> = {
         ArrowLeft: [-1, 0],
         ArrowRight: [1, 0],
