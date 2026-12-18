@@ -12,7 +12,7 @@ from chaotic_sound.dsp import pink_coefficients
 from chaotic_sound.integrate import render_coupled, render_tuned
 from chaotic_sound.patch import Patch
 from chaotic_sound.rng import Mulberry32
-from chaotic_sound.systems import get_system, list_systems
+from chaotic_sound.systems import get_system, list_systems, systems_for
 
 FS = 48_000
 
@@ -129,7 +129,7 @@ def test_sync_is_the_normalized_couple_variable(catalog: Catalog) -> None:
     assert sync[-1, 0] == pytest.approx(expected, rel=1e-12, abs=1e-15)
 
 
-@pytest.mark.parametrize("name", list_systems())
+@pytest.mark.parametrize("name", systems_for("dynamical"))
 def test_identical_follower_locks_with_the_default_coupling(catalog: Catalog, name: str) -> None:
     """Same system, note and knob, different seeds: free they differ, coupled they agree."""
     lead = {"system": name, "seed": 1}
@@ -197,7 +197,7 @@ resets to a leader of their own kind through its ``sync`` output
 (:func:`test_thin_basin_locks_to_its_own_kind`)."""
 
 
-@pytest.mark.parametrize("name", [n for n in list_systems() if n not in THIN_BASIN])
+@pytest.mark.parametrize("name", [n for n in systems_for("dynamical") if n not in THIN_BASIN])
 def test_full_scale_square_into_drive_never_resets_the_default_variable(
     catalog: Catalog, name: str
 ) -> None:

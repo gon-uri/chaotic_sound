@@ -33,7 +33,8 @@ CATALOG_VERSION = 2
 CATALOG_ENV_VAR = "CHAOTIC_SOUND_CATALOG"
 
 PeriodMethod = str
-"""How P was obtained: ``"peak_centroid"``, ``"return_time"`` or ``"drive"`` (ADR 0010)."""
+"""How P was obtained: ``"peak_centroid"``, ``"return_time"`` or ``"drive"`` (ADR 0010),
+``"section_return_time"`` (a route, ADR 0033) or ``"burst"`` (a bursting neuron, ADR 0038)."""
 
 
 def _arr(values: ArrayLike) -> NDArray[np.float64]:
@@ -183,6 +184,9 @@ class CatalogEntry:
     info: dict[str, Any] = field(default_factory=dict, compare=False)
     route: RouteTables | None = None
     """The route to chaos (ADR 0033), or ``None`` for a system without one."""
+    boxes: tuple[str, ...] | None = None
+    """The boxes that may run the system (spec v0.9 §7, ADR 0038), e.g. ``("chaos",)``;
+    ``None`` (no field in the JSON): every box. Copied from ``SystemDef.boxes``."""
     param_table: NDArray[np.float64] | None = field(default=None, compare=False)
     """Only in the view :meth:`for_range` returns for the route: p(u) on ``u_grid``."""
     knob_default: float | None = field(default=None, compare=False)
@@ -238,6 +242,7 @@ class CatalogEntry:
             bounds_hi=r.bounds_hi,
             initial_condition=r.initial_condition,
             info=r.info,
+            boxes=self.boxes,
             param_table=r.p_table,
             knob_default=r.u_default,
         )
@@ -275,6 +280,8 @@ class CatalogEntry:
             problems.append(f"observables {sorted(self.observables)} != {system.audio_variables}")
         if self.default_observable not in self.observables:
             problems.append(f"default observable {self.default_observable!r} has no table")
+        if self.boxes != getattr(system, "boxes", None):
+            problems.append(f"boxes {self.boxes} != the system's {system.boxes}")
         if self.default_coupling not in self.observables:
             problems.append(f"default coupling {self.default_coupling!r} is not audible")
         g = self.u_grid
@@ -331,6 +338,7 @@ class CatalogEntry:
             "initial_condition": self.initial_condition.tolist(),
             "info": self.info,
             **({} if self.route is None else {"route": self.route.to_dict()}),
+            **({} if self.boxes is None else {"boxes": list(self.boxes)}),
         }
 
     @classmethod
@@ -357,6 +365,7 @@ class CatalogEntry:
             initial_condition=_arr(d["initial_condition"]),
             info=dict(d.get("info", {})),
             route=RouteTables.from_dict(d["route"]) if "route" in d else None,
+            boxes=tuple(str(b) for b in d["boxes"]) if "boxes" in d else None,
         )
 
 

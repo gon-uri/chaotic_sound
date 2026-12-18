@@ -63,6 +63,8 @@ class ChaosParams(BlockParams):
         self.check_types()
         if self.system not in SYSTEMS:
             raise ValueError(f"unknown system {self.system!r}; available: {sorted(SYSTEMS)}")
+        if not SYSTEMS[self.system].serves("chaos"):  # spec v0.9 §7 `boxes`, ADR 0038
+            raise ValueError(f"{self.system} does not run in a Chaos box (its catalog `boxes`)")
         if not CHAOS_PERIOD_MIN <= self.period_s <= CHAOS_PERIOD_MAX:
             raise ValueError(
                 f"period_s must be in [{CHAOS_PERIOD_MIN}, {CHAOS_PERIOD_MAX}], got {self.period_s}"

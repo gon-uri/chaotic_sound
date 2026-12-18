@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from chaotic_sound.analysis.bursts import burst_stats
 from chaotic_sound.analysis.spectrum import (
     mean_return_time,
     section_return_time,
@@ -101,6 +102,9 @@ class VariableStats:
     """Robust peak: 99.9th percentile of ``|x − mean|`` (for the level normalization)."""
     section_time: float = math.nan
     """Mean time between upward crossings of the mean (the route's loop time, ADR 0033)."""
+    burst_period: float = math.nan
+    """Mean interval between burst onsets (ADR 0038): measured only on the
+    ``period_observable`` of a system with ``period_method = "burst"``, else NaN."""
 
 
 @dataclass(frozen=True)
@@ -180,6 +184,11 @@ def _measure(
             drift=drift,
             peak=float(np.percentile(np.abs(s - mean), 99.9)),
             section_time=section_time,
+            burst_period=(
+                burst_stats(s, dt).period
+                if system.period_method == "burst" and name == system.period_observable
+                else math.nan
+            ),
         )
     lyap = max_lyapunov(
         system,

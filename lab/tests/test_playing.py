@@ -43,7 +43,7 @@ from chaotic_sound.dsp import (
     schmitt_gate,
 )
 from chaotic_sound.patch import KeyEvent, Patch, PatchError
-from chaotic_sound.systems import list_systems
+from chaotic_sound.systems import list_systems, systems_for
 
 FS = 48_000
 
@@ -320,7 +320,7 @@ def test_envelope_without_a_gate_is_zero_and_never_exceeds_one() -> None:
 SYSTEM_NAMES = tuple(list_systems())
 
 
-@pytest.mark.parametrize("system", SYSTEM_NAMES)
+@pytest.mark.parametrize("system", systems_for("dynamical"))
 def test_chaos_seeds_like_a_dynamical_box(system: str, catalog: Catalog) -> None:
     c = Chaos("same_id", system=system)
     d = Dynamical("same_id", system=system)

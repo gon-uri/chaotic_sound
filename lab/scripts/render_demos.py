@@ -26,7 +26,7 @@ from chaotic_sound.blocks import Dynamical
 from chaotic_sound.catalog import load_default_catalog
 from chaotic_sound.patch import KeyEvent, Patch
 from chaotic_sound.pitch import cents_between, note_to_hz
-from chaotic_sound.systems import list_systems
+from chaotic_sound.systems import systems_for
 from chaotic_sound.wav import write_wav
 
 LAB = Path(__file__).resolve().parents[1]
@@ -462,7 +462,7 @@ def keyboard_events(block_id: str = "keys", fs: float = FS) -> list[KeyEvent]:
 DEMOS: list[Demo] = [
     *[
         Demo(f"01_voice_{s}", f"{s} alone at A3, default parameter", 6.0, voice(s))
-        for s in list_systems()
+        for s in systems_for("dynamical")  # the voices (ADR 0038: not the neuron)
     ],
     Demo("02_owner_example", "LFO→Rössler param, LFO→Lorenz amp, Sum, Output", 20.0, owner_example),
     Demo("03_lorenz_sweep_locked", "Lorenz ρ ramps across its range in 20 s; pitch lock ON",
