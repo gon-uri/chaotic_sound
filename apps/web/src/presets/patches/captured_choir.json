@@ -12,7 +12,7 @@
     { "id": "voice_3", "type": "dynamical", "params": { "system": "lorenz", "note": "A2" } },
     { "id": "mix", "type": "sum", "params": { "gain": 0.22 } },
     { "id": "hall", "type": "reverb", "params": { "size": 0.6 } },
-    { "id": "out", "type": "output", "params": { "volume": 1 } }
+    { "id": "out", "type": "output", "params": { "volume": 0.9 } }
   ],
   "cables": [
     { "from": "tide.out", "to": "pull_1.in" },
