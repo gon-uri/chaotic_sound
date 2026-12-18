@@ -21,7 +21,7 @@ variable, level-normalized, so that another box can be driven by this one.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -51,10 +51,10 @@ from chaotic_sound.dsp import (
     tonal,
     tonal_state,
 )
-from chaotic_sound.integrate import render_coupled, render_tuned
+from chaotic_sound.integrate import make_rhs_dispatch, render_coupled, render_loop, render_tuned
 from chaotic_sound.pitch import NOTE_MAX, NOTE_MIN, midi_to_hz, note_to_hz, note_to_midi
 from chaotic_sound.rng import Mulberry32, stable_seed
-from chaotic_sound.systems import SYSTEMS, SystemDef, get_system
+from chaotic_sound.systems import SYSTEMS, SystemDef, get_system, list_systems
 
 RMS_TARGET = 0.25
 """RMS of a dynamical block at amp = 1 (≈ −12 dBFS), spec §3."""
@@ -159,6 +159,20 @@ class DynamicalParams(BlockParams):
         _check_unit("amp", self.amp)
         _check_unit("tonality", self.tonality)
         _check_unit("coupling", self.coupling)
+
+
+@dataclass(frozen=True)
+class _Chunk:
+    """Per-sample values of steps 1–5 of one chunk, handed from the start to the end."""
+
+    n: int
+    freq: Signal
+    u: Signal
+    gain: Signal
+    p_values: Signal
+    period_u: Signal
+    dtau: Signal
+    t_in: Signal | None
 
 
 class Dynamical(Block):
@@ -274,12 +288,27 @@ class Dynamical(Block):
         """Next ``n`` samples of stereo audio (spec §4.2 steps 1–9)."""
         if n == 0:
             return {"out": np.zeros((0, 2)), "sync": np.zeros((0, 2))}
+        chunk = self._begin(n, inputs)
+        d_in = check_signal("drive", inputs.get("drive"), n)
+        c_in = check_signal("coupling", inputs.get("coupling"), n)
+        traj = np.empty((n, self.system.dim))
+        s = self.system
+        args = (s.rhs, self._x, self._p, s.modulated_index, chunk.p_values, chunk.dtau,
+                self.entry.h_max, self._wrap, self.entry.bounds_lo, self.entry.bounds_hi,
+                self._x_reset, traj)  # fmt: skip
+        drive = self._drive(n, d_in, c_in, chunk.u, chunk.period_u)
+        if drive is None:
+            self.resets += int(render_tuned(*args))
+        else:
+            self.resets += int(render_coupled(*args, self._couple_index, *drive))
+        return self._end(chunk, traj)
+
+    def _begin(self, n: int, inputs: Mapping[str, Signal | None]) -> _Chunk:
+        """Run steps 1–5 of a chunk: frequency, smoothed controls, parameter and Δτ per sample."""
         u_in = check_signal("param", inputs.get("param"), n)
         a_in = check_signal("amp", inputs.get("amp"), n)
         q_in = check_signal("pitch", inputs.get("pitch"), n)
         t_in = check_signal("tonality", inputs.get("tonality"), n)
-        d_in = check_signal("drive", inputs.get("drive"), n)
-        c_in = check_signal("coupling", inputs.get("coupling"), n)
 
         freq = self._frequency(n, q_in)
         u_raw = np.full(n, self.knob_param) if u_in is None else u_in
@@ -301,16 +330,12 @@ class Dynamical(Block):
         period_u = entry.period(u)
         period = period_u if self.params.pitch_lock else np.full(n, self._period_unlocked)
         dtau = period * freq / self.sample_rate
-        traj = np.empty((n, self.system.dim))
-        s = self.system
-        args = (s.rhs, self._x, self._p, s.modulated_index, p_values, dtau, entry.h_max,
-                self._wrap, entry.bounds_lo, entry.bounds_hi, self._x_reset, traj)  # fmt: skip
-        drive = self._drive(n, d_in, c_in, u, period_u)
-        if drive is None:
-            self.resets += int(render_tuned(*args))
-        else:
-            self.resets += int(render_coupled(*args, self._couple_index, *drive))
+        return _Chunk(n, freq, u, gain, p_values, period_u, dtau, t_in)
 
+    def _end(self, chunk: _Chunk, traj: Signal) -> dict[str, Signal]:
+        """Step 7 of a chunk, from the trajectory ``traj`` (n × dim): ``out`` and ``sync``."""
+        n, freq, u, gain, t_in = chunk.n, chunk.freq, chunk.u, chunk.gain, chunk.t_in
+        entry = self.entry
         # Tonality: smoothed like amp, but it starts at its first value (no initial glide).
         t_raw = np.full(n, self.params.tonality) if t_in is None else t_in
         if self._t_state is None:
@@ -347,6 +372,25 @@ class Dynamical(Block):
                 self.resets += 1
         sync = self._normalized(traj, self.couple, u)  # the raw orbit (spec §4.2 step 7)
         return {"out": out, "sync": np.column_stack((sync, sync))}
+
+    def _loop_terms(
+        self, n: int, c_in: Signal | None, u: Signal, period_u: Signal
+    ) -> tuple[Signal, Signal, Signal, Signal]:
+        """(ε, s_v, μ_v, B) per sample for a member of a drive loop (spec §4.2 step 6).
+
+        As :meth:`_drive`, but the term is never skipped (the smoother runs in every chunk,
+        so a knob at 0 gives ε = 0) and v★ is left to the loop kernel, which computes it at
+        every RK4 stage from the source's state.
+        """
+        c_raw = np.full(n, self.params.coupling) if c_in is None else c_in
+        c = np.empty(n)
+        one_pole(c_raw, self._c_state, self._alpha, c)
+        e, v = self.entry, self.couple
+        scale = np.minimum(RMS_TARGET / e.std(v, u), PEAK_TARGET / e.peak(v, u))
+        mean = e.mean(v, u)
+        bound = DRIVE_LIMIT * e.peak(v, u)
+        eps = COUPLING_C * (c * c) / period_u
+        return eps, scale, mean, bound
 
     def _drive(
         self, n: int, d_in: Signal | None, c_in: Signal | None, u: Signal, period_u: Signal
@@ -389,3 +433,80 @@ class Dynamical(Block):
         period = float(self.entry.period(u)) if self.params.pitch_lock else self._period_unlocked
         fs = self.sample_rate or 48_000.0
         return max(1, math.ceil(period * f / fs / self.entry.h_max))
+
+
+_RHS_ANY: Any = None
+"""The RHS dispatcher of every registered system (built on first use: it compiles them)."""
+
+
+def _rhs_any() -> Any:
+    global _RHS_ANY
+    if _RHS_ANY is None:
+        _RHS_ANY = make_rhs_dispatch(tuple(SYSTEMS[name] for name in list_systems()))
+    return _RHS_ANY
+
+
+def process_loop(
+    members: Sequence[Dynamical],
+    sources: Sequence[int],
+    n: int,
+    inputs: Sequence[Mapping[str, Signal | None]],
+) -> list[dict[str, Signal]]:
+    """Process a drive loop: Dynamical boxes that drive each other (spec §4.2 step 6, ADR 0039).
+
+    ``members[m]`` is driven by the ``sync`` of ``members[sources[m]]``; ``inputs[m]`` holds
+    member m's other inputs (its ``drive`` is that cable and is not read). Each member runs
+    steps 1–5 alone, then :func:`render_loop` integrates all of them together, sample by
+    sample and stage by stage, and each member finishes step 7 alone. Returns each member's
+    outputs, as :meth:`Dynamical.process` would.
+    """
+    if n == 0:
+        return [m.process(0, {}) for m in members]
+    count = len(members)
+    chunks = [m._begin(n, ins) for m, ins in zip(members, inputs, strict=True)]
+    width = max(m.system.dim for m in members)
+    n_params = max(m._p.shape[0] for m in members)
+    names = list_systems()
+    sid = np.array([names.index(m.system.name) for m in members], dtype=np.int64)
+    dims = np.array([m.system.dim for m in members], dtype=np.int64)
+    mod = np.array([m.system.modulated_index for m in members], dtype=np.int64)
+    ci = np.array([m._couple_index for m in members], dtype=np.int64)
+    src = np.asarray(sources, dtype=np.int64)
+    x = np.zeros((count, width))
+    p = np.zeros((count, n_params))
+    x_reset = np.zeros((count, width))
+    lo = np.zeros((count, width))
+    hi = np.zeros((count, width))
+    wrap = np.zeros((count, width), dtype=np.bool_)
+    h_max = np.empty(count)
+    p_values = np.empty((count, n))
+    dtau = np.empty((count, n))
+    eps = np.empty((count, n))
+    scale = np.empty((count, n))
+    mean = np.empty((count, n))
+    bound = np.empty((count, n))
+    for k, (m, chunk, ins) in enumerate(zip(members, chunks, inputs, strict=True)):
+        d = m.system.dim
+        x[k, :d] = m._x
+        p[k, : m._p.shape[0]] = m._p
+        x_reset[k, :d] = m._x_reset
+        lo[k, :d] = m.entry.bounds_lo
+        hi[k, :d] = m.entry.bounds_hi
+        wrap[k, :d] = m._wrap
+        h_max[k] = m.entry.h_max
+        p_values[k] = chunk.p_values
+        dtau[k] = chunk.dtau
+        c_in = check_signal("coupling", ins.get("coupling"), n)
+        eps[k], scale[k], mean[k], bound[k] = m._loop_terms(n, c_in, chunk.u, chunk.period_u)
+    out = np.empty((count, n, width))
+    resets = np.zeros(count, dtype=np.int64)
+    render_loop(_rhs_any(), sid, dims, x, p, mod, p_values, dtau, h_max, wrap, lo, hi, x_reset,
+                out, ci, src, eps, scale, mean, bound, resets)  # fmt: skip
+    results = []
+    for k, (m, chunk) in enumerate(zip(members, chunks, strict=True)):
+        d = m.system.dim
+        m._x[:] = x[k, :d]
+        m._p[:] = p[k, : m._p.shape[0]]
+        m.resets += int(resets[k])
+        results.append(m._end(chunk, np.ascontiguousarray(out[k, :, :d])))
+    return results
