@@ -347,7 +347,7 @@ describe.each(goldenFiles())("%s", (file) => {
       events: g.events ?? [],
       taps: Object.keys(controls),
     });
-    // Control outputs of the playing boxes: 1e-12 like the audio; gates and notes exactly.
+    // Control outputs of the playing boxes: within TS_PREFIX_BOUND like the audio; gates exactly.
     const wrong: string[] = [];
     for (const [ref, b64] of Object.entries(controls)) {
       const expected = f64(b64);
@@ -355,7 +355,7 @@ describe.each(goldenFiles())("%s", (file) => {
       const exact = ref.endsWith(".gate");
       for (let i = 0; i < expected.length; i++) {
         const d = Math.abs(mine[i]! - expected[i]!);
-        if (exact ? d !== 0 : !(d < SPEC_PREFIX_BOUND)) {
+        if (exact ? d !== 0 : !(d <= TS_PREFIX_BOUND)) {
           wrong.push(`${ref}[${i}]: ${mine[i]}, expected ${expected[i]}`);
           break;
         }

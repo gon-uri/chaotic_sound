@@ -12,7 +12,10 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     `filters.ts` (smoothers, DC blocker, soft clip, `Glide` for live knobs), `effects.ts`
     (the Filter, Delay and Reverb kernels and their state, spec §4.7-4.9, and their control
     mappings as functions, e.g. `filterCutoffHz` and `filterGain`, for the editor's readouts
-    and screens), `tonal.ts`
+    and screens), `playing.ts` (the playing boxes' kernels and mappings, spec §4.10–4.14:
+    `envelopeKernel`, `sampleHoldKernel`, `quantizeKernel`, `schmittGate`, and the helpers
+    the editor uses for readouts: `envelopeSeconds`, `glideSeconds`, `SCALES`,
+    `quantizeMidi`, `chaosOutput`, …), `tonal.ts`
     (the tonality resynthesis), `pitch.ts`, `rng.ts`.
   - `catalog.ts` (catalog model, numpy-compatible `interp`), `patch.ts` (document rules,
     defaults, edits), `graph.ts` (cable rules, ordering, input preparation), `blocks/`,
@@ -31,12 +34,14 @@ This package implements `docs/spec-v1.md` identically to the Python reference in
     (V8's sampling heap profiler; budget 32 bytes per quantum; also with live probes on).
   - `probe.test.ts`: the live probes (values against the real signals, trails, bit-identical
     audio with probes on or off, load/edit/reset, the worklet frame protocol).
-  - `rules-*.test.ts`: one spec rule each (`rules-effects.test.ts`: the effect boxes).
+  - `rules-*.test.ts`: one spec rule each (`rules-effects.test.ts`: the effect boxes;
+    `rules-playing.test.ts`: Keyboard, Envelope, Chaos, Sample & hold, Quantizer and key
+    events).
   - `documents.test.ts`: the shared document rules.
   - `kernels.test.ts`, `tonality.test.ts`, `diff.test.ts`, `engine.test.ts`, `dsp.test.ts`,
     `patch.test.ts`.
 - `bench/kernels.ts`: integrator and box timings (`node packages/engine/bench/kernels.ts`);
-  `bench/effects.ts`: the effect boxes.
+  `bench/effects.ts`: the effect boxes; `bench/playing.ts`: the playing boxes.
 
 ## Commands (from the repository root)
 
@@ -76,6 +81,11 @@ parameter properties.
 - **Live settings** go through `BlockRuntime.setParam`, return `false` for settings that need
   a new block, and must not click: smooth them (step 2 smoothers or `Glide`) unless they only
   change the ODE's speed. A steady value must give bit-identical output.
+- **Key events** (ADR 0021) are performance state, not patch state: `EnginePort.noteOn/noteOff`
+  call the optional `noteOn`/`noteOff` hooks of a block between chunks. They must not
+  allocate in `process()`; a held-key list lives in a typed array.
+- **Golden files** may carry `events` (key events on exact frames) and `controls` (prefixes
+  of every playing box output); `renderOffline` takes `events` and `taps` for them.
 - **Live probes** (ADR 0017) only read signals: never let them change a sample. A block
   reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
   without them is simply left out of the frames. Keep probe work behind one
