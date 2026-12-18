@@ -70,7 +70,7 @@ the row of the control it drives; output ports sit on the right edge, beside the
 
 | Box | Screen | Rows (port ● on the left) | Folded under "More" |
 |---|---|---|---|
-| Dynamical | the attractor as a phase portrait: still at the knob's value when stopped, the live trail with an afterglow while playing | ● pitch: note picker with Hz (live Hz and the pitch range when a cable drives it); ● param knob (`ρ = 48.03`, a tick at the classic value); ● amp knob; ● tonality knob | cents, heard variable left and right ("Same" = mono), pitch lock, amp curve, pitch range |
+| Dynamical | the attractor as a phase portrait: still at the knob's value when stopped, the live trail with an afterglow while playing; a follower of a leader of the same system also draws the leader's trail, dashed (the ghost); outputs out and sync labelled | ● pitch: note picker with Hz (live Hz and the pitch range when a cable drives it); ● param knob (`ρ = 48.03`, a tick at the classic value); ● amp knob; ● tonality knob; ● drive: "no cable" or "from X". With a drive cable the row opens (ADR 0031): ● coupling knob (`45 % · 4.1 pulls/loop`); variable (x, y, z) with a one-line hint from the study; the lock meter (log bar, LOCKED lamp) | cents, heard variable left and right ("Same" = mono), pitch lock, amp curve, pitch range |
 | Modulator | the shape when stopped; a chart-recorder trace of the live output while playing | shape (five icons); period knob (logarithmic, 50 ms to 10 min) with loop / once | |
 | Sum, Control Sum | a segmented meter (level, or the control value) | ● in (square jack: many cables); gain knob | |
 | Output | scope of the master output and a stereo meter | ● in; volume knob; Export WAV | |
@@ -82,6 +82,8 @@ the row of the control it drives; output ports sit on the right edge, beside the
 | Chaos | the live phase portrait in the cool colour, the section plane at the threshold with a dot per crossing, a flash per rise; outputs x, y, z (mini meters) and gate (lamp) | ● param knob (classic tick, live value); period knob (10 ms to 10 min); section (x, y, z) with a one-line hint; threshold knob | |
 | Sample & hold | input (thin line), held output (staircase), a tick at each rise | ● in; ● gate (lamp) | |
 | Quantizer | one octave with the scale lit and the played note bright; the note | ● in; scale and root pickers; low and high knobs shown as notes | pitch range |
+| Noise | its spectrum on a log frequency axis, flat for white and tilting to −3 dB per octave for pink as `color` turns; the live level as a bar; outputs out and rand labelled | ● color knob (white … pink); ● amp knob; seed | |
+| Ring mod | 20 ms of A (faint) and of the mix of A and A·B, drawn from the source voices' live pitches | ● a; ● b; ● mix knob | |
 | Any other type | a meter of its first output | generic controls from `BLOCK_SPECS` (knob, select, switch, number or text field) | |
 
 - The system picker is the box's title. "Learn more" sits at the foot of a dynamical box.
@@ -107,6 +109,10 @@ the row of the control it drives; output ports sit on the right edge, beside the
   plain letters play instead of running the single-letter shortcuts; Esc disarms. Held
   notes stop on Stop, blur, a hidden tab, a load, or when the box is removed.
 - The playing faces load in their own chunk after the first paint (generic face meanwhile).
+  The voice's open Drive row, the ghost, the Noise and Ring mod faces and the words for a
+  refused coupling loop ("a voice cannot drive itself", "two voices cannot drive each
+  other") come from the same chunk. The Stage links each leader to its followers with a
+  line that brightens as they lock.
 - **Development flags** in the address: `?mute` (silent speakers), `?fakeprobes` (simulated
   live data for the screens; `=always` without Play, `=slow` for slow trails),
   `?genericfaces` (every box with the generic face).

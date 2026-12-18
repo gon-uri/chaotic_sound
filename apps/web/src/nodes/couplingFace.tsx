@@ -17,6 +17,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { getProbe, probeFrame } from "../audio/probes.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
+import { announce } from "../touch/announce.tsx";
 import { Segmented } from "../ui/controls.tsx";
 import { onFrame } from "../ui/frameLoop.ts";
 import { Knob, type KnobLive } from "../ui/Knob.tsx";
@@ -130,8 +131,13 @@ export function LockMeter({ id }: { id: string }): ReactNode {
       if (frame === lastFrame) return;
       lastFrame = frame;
       const error = getProbe(id)?.values.sync_error;
+      const was = state.locked;
       state = lockStep(state, error, now - lastTime);
       lastTime = now;
+      // The lamp's hysteresis keeps this to one sentence per real change (never per frame).
+      if (state.locked !== was && error !== undefined) {
+        announce(state.locked ? cs.announceLocked(id) : cs.announceFree(id));
+      }
       bar.current?.style.setProperty("--v", (1 - meterPosition(error)).toFixed(3));
       const text = error === undefined ? cs.noSignal : state.locked ? cs.locked : cs.free;
       const key = `${text}|${formatError(error)}`;

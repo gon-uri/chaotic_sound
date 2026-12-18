@@ -20,6 +20,8 @@ export const cs = {
     "How far this voice is from the leader's orbit, on a log scale: lit when it copies the leader (error under 3 %)",
   lockLabel: (state: string, error: string) => `Lock meter: ${state}, error ${error}`,
   noSignal: "silent",
+  announceLocked: (id: string) => `${id} locked onto its leader`,
+  announceFree: (id: string) => `${id} let go of its leader`,
   hintTitle: "Measured at the default Param, note A3 (docs/studies/coupling.md)",
   hint: {
     locksFrom: (p: number) => `locks from about ${p} %`,
