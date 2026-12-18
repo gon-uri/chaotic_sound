@@ -1171,3 +1171,15 @@ Rössler, Chua or Sprott's jerk on a voice and press Route.
 51. **A loop costs 1.6–2.4 times two free voices** (140–220 µs per quantum for a pair).
     Hand-written loop kernels per system would bring it down.
 52. Existing patches are bit-identical: no old golden file changed.
+
+#### Your answers during batch 4 (2026-12-18)
+
+- **Aizawa keeps its name** (point 22). The page already says the equations are
+  Langford's.
+- **Sprott's jerk stays** (batch 3, G4), with its warnings.
+- **The quiet presets are to be reworked** (point 15), and **the first preset a visitor
+  hears should be engaging**: not very complex, so the visitor can relate to what is
+  going on, but with elements that make the sound engaging and show what the instrument
+  can do. Done in batch 4 (ADR 0043).
+- **Order from here:** phase 3 lands, you listen (the booth), I act on your notes, then we
+  merge.
