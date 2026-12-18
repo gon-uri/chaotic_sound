@@ -22,10 +22,11 @@ musicians curious about math.
   `docs/design/visual-identity.md`), Learn more as an exhibit with an Atlas of the systems
   (ADR 0020; Three.js, KaTeX), the editor's palette, clipboard, shortcuts, mute/solo and
   recording (ADR 0022), a welcome, a preset gallery, share links and a poster (ADR 0023),
-  and the Stage, end-to-end tests and an offline, installable build (ADR 0024).
+  the Stage, end-to-end tests and an offline, installable build (ADR 0024), and the faces
+  of the playing boxes with computer keys and MIDI (ADR 0025).
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
-  batch 1). Neither is merged into `main`.
+  batch 1). Neither is merged into `main`. Batch 3 is proposed in the roadmap.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map

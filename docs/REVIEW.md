@@ -1,6 +1,6 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-12-18: section G, the improvement push (batch 1 done, batch 2 in progress).
+- Last updated: 2026-12-18: section G, the improvement push (batches 1 and 2 done; batch 3 proposed in the roadmap).
 - Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
@@ -475,11 +475,11 @@ it on its own branch. `main` is untouched.
 6. **The app has one slot per new feature** (`welcome/`, `presets/`, `share/`, `stage/`,
    `pwa/`), so each agent owns its files. Nothing to decide; it explains the new folders.
 
-#### Results so far (four agents merged; the faces of the new boxes are being built)
+#### Results (five agents merged)
 
-Checked together on the merged branch: `npm run check` clean, 939 engine tests and 232 web
-tests, 663 Python tests, the production build inside its size budget, and 7 end-to-end
-browser tests. Every golden file that existed before is byte-identical.
+Checked together on the merged branch: `npm run check` clean, 939 engine tests and 289 web
+tests, 663 Python tests, the production build inside its size budget (293 of 300 kB), and
+11 end-to-end browser tests. Every golden file that existed before is byte-identical.
 
 **How to try it:** `npm run web`, then http://localhost:5174. New address flags: `?nowelcome`
 (skip the welcome) and `?nosw` (no offline worker). `npm run e2e` runs the browser tests.
@@ -588,6 +588,45 @@ and works offline after one visit. Choices to check:
 6. Not checked: the new CI job on GitHub's Linux runner (it has no sound card), the
    browser's install prompt, the update toast across a real redeploy.
 
+##### Faces of the playing boxes, keys and MIDI (agent I, ADR 0025)
+
+Every new box has its face: a playable piano on the Keyboard, the envelope's curve with a
+dot that rides it, the Chaos box's live orbit **with its section plane drawn in it** and a
+lamp at each crossing, a staircase scope on the Sample & hold, and a lit scale on the
+Quantizer. The computer's letter keys, the on-screen keys and MIDI play the instrument.
+Five new presets use the boxes, and the welcome's first card is now playable. Choices to
+check:
+
+1. **One Keyboard box is "armed" at a time** (the Keys button on the box; a status-bar
+   light shows it). A new Keyboard box is armed, and so is the only Keyboard of a loaded
+   patch. Esc disarms.
+2. **While armed, every plain letter plays or is ignored**, so the one-letter shortcuts (A
+   add, M mute, N minimap, R record, F fit, S Stage) wait until Esc. Space, undo and the
+   ⌘/Ctrl shortcuts keep working.
+3. **Key map**: A W S E D F T G Y H U J K O L P ; ' run from C up to the F above the next
+   C; Z and X shift the octave; A is C3 at first. The map follows the position of the keys,
+   not their letters, so other keyboard layouts get the same piano.
+4. **A key pressed while stopped starts Play.** Every held note is released on Stop, when
+   the window loses focus, and when the box is removed. Keys never create undo steps.
+5. **MIDI**: the MIDI button asks the browser for access only when pressed. Every device
+   and channel plays the armed box. Velocity is ignored (the engine has no velocity yet).
+   *Not tested with a real device; only the message parser is.*
+6. **The Chaos face says what its section does** ("Lorenz · x: an irregular trigger…"),
+   from a copy of the study's table. If the study is redone the table must be updated by
+   hand (a test pins it).
+7. **New presets, designed without listening**: Play Me (the playable lead), Melody and
+   Weather (a fast Chua orbit writes notes, a slow Lorenz moves the timbre), Dynamo
+   Drummer (Rikitake's reversals), Clock and Trigger (a Duffing clock against a Lorenz
+   kick), Weather Pad (one orbit moves three things). *They need your ear.*
+8. **The welcome's four cards** are now Play Me, Strange Attractor Choir, Endless Melody
+   and Butterfly Twins.
+9. **The faces of the five boxes load a moment after the first paint**, to keep the first
+   load small.
+10. **Preset pictures draw 250 loops** instead of 100. The stray loop on the Choir card was
+    not a start-up transient: it is one of Rikitake's field reversals, about one every 12
+    loops. With more loops it is part of the shape. I lowered the line's opacity to match,
+    because the longer orbit had turned the pictures into solid blobs.
+
 ##### Things I found while merging
 
 1. **One browser test broke as expected** when the File menu became the preset gallery; I
@@ -596,5 +635,10 @@ and works offline after one visit. Choices to check:
    patch first starts clipping, V8 re-compiles the loop and for some seconds it creates
    garbage (about 1 KB per 128 samples); then it creates none. A new test pins the steady
    state. Warming every code path before Play would remove the transient; not done.
-3. **The Filter allocated about 85 bytes per chunk** since batch 1 (agent E found and fixed
+3. **A stale test cache hid new presets.** Vitest 5 keeps compiled modules on disk between
+   runs; the file that lists the presets did not change when a preset was added, so the
+   tests saw the old list. The on-disk cache is now off for the web tests (they take 8 s).
+4. **Space does not start Play right after a toolbar button was clicked**: the button
+   still has the focus, and Space presses it again. Standard browser behaviour; not changed.
+5. **The Filter allocated about 85 bytes per chunk** since batch 1 (agent E found and fixed
    it; the test that should have caught it only failed when run alone).

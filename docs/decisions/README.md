@@ -38,6 +38,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0022](0022-editor-ergonomics.md) | Editor ergonomics: quick-add palette, clipboard, shortcuts, mute and solo, minimap, export length, recording | Proposed |
 | [0023](0023-first-run-presets-and-sharing.md) | First run and sharing: welcome, preset gallery, a patch in a link, attractor poster | Proposed |
 | [0024](0024-stage-e2e-and-pwa.md) | The Stage, end-to-end browser tests, installable and offline (PWA), an initial-load budget | Proposed |
+| [0025](0025-playing-faces-and-key-input.md) | Faces of the playing boxes; computer keys, on-screen keys and MIDI play one armed Keyboard box | Proposed |
 
 Template:
 

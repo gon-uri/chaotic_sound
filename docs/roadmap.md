@@ -129,7 +129,7 @@ Done: improvements 1.1, 1.2, 1.3, 2.1, 3.1, 3.2 and 4.1, plus faces for the effe
 an Add menu that finds a free spot, the 96 kHz cap on the engine's rate, and CI on every
 push to `main`. Results and the choices to check: `REVIEW.md` section G.
 
-### Batch 2 (in progress, 2026-12-18; branch `improve/batch-2`)
+### Batch 2 (done, 2026-12-18; branch `improve/batch-2`)
 
 Four agents, one per row, on shared contracts that went in first: a mute on the engine port
 (spec §6, "Performance state") and one slot per feature in the app, so that no two agents
@@ -146,9 +146,10 @@ All four are merged (2026-12-18): improvements 1.4, 1.5, 2.2 (engine side), 2.3,
 3.5, 4.2 and 4.3 (installable, offline, a size budget, a first accessibility check).
 Results and the choices to check: `REVIEW.md` section G3.
 
-Second phase, one agent (ADR 0025): the **faces** of the five new boxes (on-screen keys,
-computer keys and Web MIDI; the envelope's curve; the Chaos box's live orbit with its
-section plane; the scale display), and presets that use them.
+Second phase, one agent (I, ADR 0025), also merged: the **faces** of the five new boxes
+(on-screen keys, computer keys and Web MIDI; the envelope's curve; the Chaos box's live
+orbit with its section plane; the scale display), five presets that use them, and a
+playable first card on the welcome. That completes 2.2.
 
 Waiting for the owner: historical photographs (3.4) need a yes to bundle third-party
 images; deploying the site stays a manual step.
