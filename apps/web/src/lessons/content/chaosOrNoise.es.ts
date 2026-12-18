@@ -18,11 +18,11 @@ export const chaosOrNoise: LessonText = {
       choice: [
         {
           label: "Melodía A",
-          reply: "A son los dados. De oído, las dos son muy difíciles de distinguir.",
+          reply: "A es la de los dados. De oído es muy difícil distinguirlas.",
         },
         {
           label: "Melodía B",
-          reply: "B es la órbita. De oído, las dos son muy difíciles de distinguir.",
+          reply: "B es la de la órbita. De oído es muy difícil distinguirlas.",
         },
       ],
     },

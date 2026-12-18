@@ -25,12 +25,12 @@ export const inTune: LessonText = {
         "Eso hace Nota fija: el módulo sigue la nueva duración de la vuelta, así que la nota se queda en su lugar.",
     },
     raw: {
-      text: "Baja Tonalidad del todo. Oyes la órbita en bruto, un zumbido áspero.",
+      text: "Baja la Tonalidad del todo. Oyes la órbita en bruto, un zumbido áspero.",
     },
     tone: {
       text: "Ahora súbela del todo. Los mismos armónicos se vuelven un tono estable.",
       after:
-        "Tonalidad lleva cada banda armónica de la órbita a un parcial limpio, sin cambiar su equilibrio.",
+        "La Tonalidad lleva cada banda armónica de la órbita a un parcial limpio, sin cambiar su equilibrio.",
     },
   },
 };
