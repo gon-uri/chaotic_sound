@@ -44,6 +44,13 @@ flowchart LR
   are a stack of documents.
 - **The UI never touches audio directly.** It only talks to the adapters, so swapping the
   engine for a C++/WASM core later does not touch the UI (ADR 0011).
+- **The catalog loads per system (ADR 0032).** The first load holds a small index (each
+  system's parameter, range and defaults: what faces and menus need). Each system's tables
+  are a chunk of their own, downloaded when a patch, a picture or a page needs them. A
+  change that names a system not downloaded yet waits for it, in order; a screen whose
+  system is still downloading says "Loading…" (or offers Retry). Code that shows a system
+  the patch does not use asks for it: `useSystems([name])` in a component,
+  `loadSystem(name)` elsewhere.
 - **3D trajectories come from the core.** The core's RK4 kernel already integrates the
   systems, so a Web Worker computes about 20 000 points of the attractor at the box's current
   parameter. No precomputed data is needed, and the view follows the knob.
@@ -115,7 +122,9 @@ the row of the control it drives; output ports sit on the right edge, beside the
   line that brightens as they lock.
 - **Development flags** in the address: `?mute` (silent speakers), `?fakeprobes` (simulated
   live data for the screens; `=always` without Play, `=slow` for slow trails),
-  `?genericfaces` (every box with the generic face).
+  `?genericfaces` (every box with the generic face), `?slowcatalog=<ms>` (each system's
+  tables arrive that much later) and `?failcatalog` (each system's first download fails;
+  Retry works). The last two exist only in the dev server.
 
 ## 4b. Words and languages (ADR 0030)
 
