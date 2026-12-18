@@ -611,6 +611,27 @@ const GAP_Y = 40;
 /** A column of boxes taller than this wraps into a second column (two dynamical boxes fit). */
 const MAX_COLUMN = 1040; // two voices (2 × 495 + 40)
 
+const isLoopCable = (x: { from: string; to: string }): boolean =>
+  x.from.endsWith(".sync") && x.to.endsWith(".drive");
+
+/**
+ * Is cable `c` part of a drive loop (spec v0.9, ADR 0039): a `sync → drive` cable whose
+ * leader is driven, through a chain of such cables, by its follower? A `drive` takes one
+ * cable, so the chain is followed backward from the leader without branching.
+ */
+export function inDriveLoop(doc: PatchDocument, c: { from: string; to: string }): boolean {
+  if (!isLoopCable(c)) return false;
+  const follower = c.to.slice(0, c.to.indexOf("."));
+  let at = c.from.slice(0, c.from.indexOf("."));
+  for (let k = 0; k < doc.blocks.length; k++) {
+    const into = doc.cables.find((x) => isLoopCable(x) && x.to === `${at}.drive`);
+    if (into === undefined) return false;
+    at = into.from.slice(0, into.from.indexOf("."));
+    if (at === follower) return true;
+  }
+  return false;
+}
+
 /**
  * Positions for every block: its saved `ui` position, or an automatic left-to-right layout
  * by signal flow (column = longest path from a source block), for patches without positions.
@@ -621,6 +642,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
   const depth = new Map<string, number>();
   const parents = new Map<string, string[]>(doc.blocks.map((b) => [b.id, []]));
   for (const c of doc.cables) {
+    if (inDriveLoop(doc, c)) continue; // voices that pull each other share a column
     const src = c.from.slice(0, c.from.indexOf("."));
     const dst = c.to.slice(0, c.to.indexOf("."));
     parents.get(dst)?.push(src);
@@ -628,7 +650,7 @@ export function layout(doc: PatchDocument): Map<string, Position> {
   const visit = (id: string, seen: Set<string>): number => {
     const known = depth.get(id);
     if (known !== undefined) return known;
-    if (seen.has(id)) return 0; // cycles are rejected elsewhere; be safe
+    if (seen.has(id)) return 0; // cycles are rejected elsewhere (drive loops are skipped); be safe
     seen.add(id);
     const d = Math.max(-1, ...(parents.get(id) ?? []).map((p) => visit(p, seen))) + 1;
     depth.set(id, d);

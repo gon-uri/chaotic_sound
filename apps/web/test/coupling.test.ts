@@ -250,10 +250,29 @@ describe("refused coupling loops, in words", () => {
     expect(refusal(d, "a.sync", "a.drive")).toBe(t.couplingLoopSelf);
   });
 
-  test("two voices driving each other", () => {
-    const d = doc([voice("a"), voice("b")], [["a.sync", "b.drive"]]);
-    expect(couplingLoop(d, "b.sync", "a.drive")).toBe("mutual");
-    expect(refusal(d, "b.sync", "a.drive")).toBe(t.couplingLoopMutual);
+  test("two voices may drive each other (a drive loop, ADR 0039): no words", () => {
+    const out = { id: "out", type: "output" as const, params: {} };
+    const d = doc(
+      [voice("a"), voice("b"), out],
+      [
+        ["a.sync", "b.drive"],
+        ["a.out", "out.in"],
+      ],
+    );
+    expect(refusal(d, "b.sync", "a.drive")).toBeNull();
+  });
+
+  test("a voice's sound back into its leader's drive through other boxes", () => {
+    const d = doc(
+      [voice("a"), voice("b"), voice("c")],
+      [
+        ["a.sync", "b.drive"],
+        ["b.sync", "c.drive"],
+      ],
+    );
+    // c.out → a.drive closes a → b → c → a, but through c's out: not a drive loop.
+    expect(couplingLoop(d, "c.out", "a.drive")).toBe("feedback");
+    expect(refusal(d, "c.out", "a.drive")).toBe(t.couplingLoopFeedback);
   });
 
   test("an allowed cable has no words", () => {

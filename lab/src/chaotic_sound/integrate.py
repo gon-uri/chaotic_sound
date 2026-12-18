@@ -256,6 +256,185 @@ def render_coupled(  # type: ignore[no-untyped-def]
     return resets
 
 
+# --------------------------------------------------------------------------------------
+# Drive loops (spec v0.9 §4.2 step 6 "Drive loops", ADR 0039)
+# --------------------------------------------------------------------------------------
+
+
+def make_rhs_dispatch(systems: tuple[SystemDef, ...]) -> Any:
+    """One numba function that runs the RHS of ``systems[sid]``: ``rhs_any(sid, x, p, out)``.
+
+    The members of a drive loop may run different systems, and numba cannot index a tuple of
+    different functions at run time, so the loop kernel calls this dispatcher with each
+    member's system index (its position in ``systems``). The source is generated once per
+    tuple of systems: an ``if``/``elif`` chain over the indices.
+    """
+    names = {f"rhs_{i}": s.rhs for i, s in enumerate(systems)}
+    lines = ["def rhs_any(sid, x, p, out):"]
+    for i in range(len(systems)):
+        lines.append(f"    {'if' if i == 0 else 'elif'} sid == {i}:")
+        lines.append(f"        rhs_{i}(x, p, out)")
+    scope: dict[str, Any] = dict(names)
+    exec("\n".join(lines), scope)  # generated from the registry
+    return njit(scope["rhs_any"])
+
+
+@njit
+def _loop_drive(m, pt, ci, src, sc, mu, bd):  # type: ignore[no-untyped-def]
+    """v★ of member ``m`` at the stage points ``pt`` (spec §4.2 step 6, items 2–3).
+
+    The cable carries the source's ``sync`` = s_src·(v_src − μ_src) (step 7), and both
+    channels are equal, so their mean d is that value; then δ = clip(d/s_m, ±B_m) and
+    v★ = μ_m + δ, exactly as for a one-way drive.
+    """
+    s = src[m]
+    d = sc[s] * (pt[s, ci[s]] - mu[s])
+    if math.isnan(d):
+        d = 0.0
+    delta = d / sc[m]
+    b = bd[m]
+    if delta < -b:
+        delta = -b
+    elif delta > b:
+        delta = b
+    return mu[m] + delta
+
+
+@njit
+def rk4_step_loop(  # type: ignore[no-untyped-def]
+    rhs_any, sid, dims, x, p, h, ci, src, e, sc, mu, bd, k1, k2, k3, k4, tmp
+):
+    """One classical RK4 step of the joint system of a drive loop (all members at once).
+
+    Member ``m`` advances by ``h[m]`` of its own system time; the steps of all members span
+    the same real time (h_m = k_m·dt), so this is RK4 on the joint system in real time. In
+    every stage all right-hand sides are evaluated first, then each member's coupled
+    component gains ε_m·(v★_m − point_m[ci_m]), where v★_m comes from its source's point of
+    the **same stage**: the exchange has no delay at all. Rows of ``x``, ``k*`` and ``tmp``
+    are members; the arithmetic per member is that of :func:`rk4_step_coupled`.
+    """
+    nm = x.shape[0]
+    for m in range(nm):
+        rhs_any(sid[m], x[m], p[m], k1[m])
+    for m in range(nm):
+        c = ci[m]
+        k1[m, c] = k1[m, c] + e[m] * (_loop_drive(m, x, ci, src, sc, mu, bd) - x[m, c])
+    for m in range(nm):
+        for i in range(dims[m]):
+            tmp[m, i] = x[m, i] + 0.5 * h[m] * k1[m, i]
+    for m in range(nm):
+        rhs_any(sid[m], tmp[m], p[m], k2[m])
+    for m in range(nm):
+        c = ci[m]
+        k2[m, c] = k2[m, c] + e[m] * (_loop_drive(m, tmp, ci, src, sc, mu, bd) - tmp[m, c])
+    for m in range(nm):
+        for i in range(dims[m]):
+            tmp[m, i] = x[m, i] + 0.5 * h[m] * k2[m, i]
+    for m in range(nm):
+        rhs_any(sid[m], tmp[m], p[m], k3[m])
+    for m in range(nm):
+        c = ci[m]
+        k3[m, c] = k3[m, c] + e[m] * (_loop_drive(m, tmp, ci, src, sc, mu, bd) - tmp[m, c])
+    for m in range(nm):
+        for i in range(dims[m]):
+            tmp[m, i] = x[m, i] + h[m] * k3[m, i]
+    for m in range(nm):
+        rhs_any(sid[m], tmp[m], p[m], k4[m])
+    for m in range(nm):
+        c = ci[m]
+        k4[m, c] = k4[m, c] + e[m] * (_loop_drive(m, tmp, ci, src, sc, mu, bd) - tmp[m, c])
+    for m in range(nm):
+        hm = h[m]
+        for i in range(dims[m]):
+            x[m, i] += (hm / 6.0) * (k1[m, i] + 2.0 * k2[m, i] + 2.0 * k3[m, i] + k4[m, i])
+
+
+@njit
+def render_loop(  # type: ignore[no-untyped-def]
+    rhs_any, sid, dims, x, p, mod_index, p_values, dtau, h_max, wrap, lo, hi, x_reset, out,
+    ci, src, eps, scale, mean, bound, resets,
+):  # fmt: skip
+    """Audio-rate integration of a drive loop: :func:`render_coupled` for all members at once.
+
+    Per sample ``i``: every member sets its parameter; the loop takes
+    n = max over the members of clamp(⌈Δτ_m/h_max,m⌉, 1, MAX_SUBSTEPS) joint RK4 steps
+    (:func:`rk4_step_loop`), member m with h_m = Δτ_m/n (h_m = 0 for a member whose Δτ is
+    non-finite or negative: it holds and is reset); then each member wraps its phases, runs
+    its own safety check (and reset) and records its state.
+
+    Parameters
+    ----------
+    rhs_any
+        The dispatcher of :func:`make_rhs_dispatch`; ``sid[m]`` is member m's system index.
+    dims : int64[N]
+        State dimension per member (rows are padded to the largest).
+    x, x_reset, lo, hi : float64[N, D]; wrap : bool[N, D]
+        States (updated in place), reset states, bounds and phase masks.
+    p : float64[N, P]
+        Parameter vectors (padded); entry ``mod_index[m]`` of row m is set every sample.
+    p_values, dtau, eps, scale, mean, bound : float64[N, n]
+        Per member and sample: the parameter, Δτ, ε (1/system time), and the coupled
+        variable's s_v, μ_v and B = 1.2·π_v (spec §4.2 step 6).
+    h_max : float64[N]
+    out : float64[N, n, D]
+        State of each member after each sample.
+    ci, src : int64[N]
+        Index of each member's coupled variable, and the member whose ``sync`` drives it.
+    resets : int64[N]
+        Safety resets, incremented in place.
+    """
+    nm = x.shape[0]
+    width = x.shape[1]
+    k1 = np.zeros((nm, width))
+    k2 = np.zeros((nm, width))
+    k3 = np.zeros((nm, width))
+    k4 = np.zeros((nm, width))
+    tmp = np.zeros((nm, width))
+    h = np.zeros(nm)
+    e = np.zeros(nm)
+    sc = np.zeros(nm)
+    mu = np.zeros(nm)
+    bd = np.zeros(nm)
+    ok = np.zeros(nm, dtype=np.bool_)
+    for i in range(p_values.shape[1]):
+        n_sub = 1
+        for m in range(nm):
+            p[m, mod_index[m]] = p_values[m, i]
+            d = dtau[m, i]
+            ok[m] = math.isfinite(d) and d >= 0.0
+            if ok[m]:
+                q = d / h_max[m]
+                if q > 1.0:
+                    k = MAX_SUBSTEPS if q >= MAX_SUBSTEPS else math.ceil(q)
+                    if k > n_sub:
+                        n_sub = k
+        for m in range(nm):
+            h[m] = dtau[m, i] / n_sub if ok[m] else 0.0
+            e[m] = eps[m, i]
+            sc[m] = scale[m, i]
+            mu[m] = mean[m, i]
+            bd[m] = bound[m, i]
+        for _ in range(n_sub):
+            rk4_step_loop(rhs_any, sid, dims, x, p, h, ci, src, e, sc, mu, bd,
+                          k1, k2, k3, k4, tmp)  # fmt: skip
+        for m in range(nm):
+            good = ok[m]
+            if good:
+                for j in range(dims[m]):
+                    if wrap[m, j]:
+                        x[m, j] = x[m, j] % TWO_PI
+            for j in range(dims[m]):
+                v = x[m, j]
+                if not math.isfinite(v) or v < lo[m, j] or v > hi[m, j]:
+                    good = False
+            if not good:
+                for j in range(dims[m]):
+                    x[m, j] = x_reset[m, j]
+                resets[m] += 1
+            for j in range(dims[m]):
+                out[m, i, j] = x[m, j]
+
+
 @njit
 def max_lyapunov_kernel(  # type: ignore[no-untyped-def]
     rhs, x, p, h, n_transient, n_renorm, steps_per_renorm, d0, wrap

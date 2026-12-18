@@ -30,6 +30,7 @@ from numpy.typing import NDArray
 
 from chaotic_sound.blocks import BLOCK_TYPES, Block, BlockContext, SignalType
 from chaotic_sound.blocks.base import check_block_id
+from chaotic_sound.blocks.dynamical import Dynamical, process_loop
 from chaotic_sound.catalog import Catalog
 
 PATCH_FORMAT = "chaotic-sound-patch"
@@ -281,26 +282,110 @@ class Patch:
     def order(self) -> list[str]:
         """Block ids in processing order (Kahn's algorithm, ties broken by insertion order).
 
-        Raises :class:`PatchError` if the cables form a cycle (feedback is not in v1).
+        The members of a drive loop (:meth:`units`) come one after the other. Raises
+        :class:`PatchError` if the cables form any other cycle (feedback is not in v1).
         """
-        indegree = dict.fromkeys(self.blocks, 0)
-        children: dict[str, list[str]] = {bid: [] for bid in self.blocks}
+        return [bid for unit in self.units() for bid in unit]
+
+    def units(self) -> list[tuple[str, ...]]:
+        """Return the processing order as units: one block id, or the members of a drive loop.
+
+        A **drive loop** (spec v0.9 §3 and §4.2 step 6, ADR 0039) is a cycle of Dynamical
+        boxes joined only by ``sync`` → ``drive`` cables: two voices driving each other, or a
+        ring of three or more. It is processed as one unit (:func:`process_loop`). The
+        order is Kahn's algorithm on the graph where each loop is one node, placed at its
+        first member in insertion order; without loops it is the plain block order. Any
+        other cycle, and a box driving itself, raise :class:`PatchError`.
+        """
+        ids = list(self.blocks)
+        comp = self._components(ids)
+        units: dict[int, list[str]] = {}
+        for bid in ids:  # insertion order: a unit's position is its first member's
+            units.setdefault(comp[bid], []).append(bid)
         for c in self.cables:
-            indegree[c.dst_block] += 1
-            children[c.src_block].append(c.dst_block)
-        ready = [bid for bid in self.blocks if indegree[bid] == 0]
-        ordered: list[str] = []
+            inside = comp[c.src_block] == comp[c.dst_block]
+            if not inside or (c.src_block != c.dst_block and self._loop_cable(c)):
+                continue
+            members = sorted(units[comp[c.dst_block]])
+            raise PatchError(
+                f"cables form a cycle through {members} (feedback is not supported; only "
+                "dynamical boxes may drive each other, sync into drive)"
+            )
+        indegree = dict.fromkeys(units, 0)
+        children: dict[int, list[int]] = {k: [] for k in units}
+        for c in self.cables:
+            a, b = comp[c.src_block], comp[c.dst_block]
+            if a != b:
+                indegree[b] += 1
+                children[a].append(b)
+        ready = [k for k in units if indegree[k] == 0]
+        ordered: list[tuple[str, ...]] = []
         while ready:
-            bid = ready.pop(0)
-            ordered.append(bid)
-            for child in children[bid]:
+            k = ready.pop(0)
+            ordered.append(tuple(units[k]))
+            for child in children[k]:
                 indegree[child] -= 1
                 if indegree[child] == 0:
                     ready.append(child)
-        if len(ordered) != len(self.blocks):
-            stuck = sorted(set(self.blocks) - set(ordered))
-            raise PatchError(f"cables form a cycle through {stuck} (feedback is not supported)")
         return ordered
+
+    def _loop_cable(self, c: Cable) -> bool:
+        """Return whether a drive loop may contain ``c`` (a voice's ``sync`` into a ``drive``)."""
+        src, dst = self.blocks[c.src_block], self.blocks[c.dst_block]
+        return (
+            src.type_name == "dynamical"
+            and dst.type_name == "dynamical"
+            and c.src_port == "sync"
+            and c.dst_port == "drive"
+        )
+
+    def _components(self, ids: list[str]) -> dict[str, int]:
+        """Strongly connected component of each block (Kosaraju's algorithm, iterative)."""
+        nxt: dict[str, list[str]] = {bid: [] for bid in ids}
+        prv: dict[str, list[str]] = {bid: [] for bid in ids}
+        for c in self.cables:
+            nxt[c.src_block].append(c.dst_block)
+            prv[c.dst_block].append(c.src_block)
+        finished: list[str] = []
+        seen: set[str] = set()
+        for root in ids:
+            if root in seen:
+                continue
+            seen.add(root)
+            stack = [(root, iter(nxt[root]))]
+            while stack:
+                node, it = stack[-1]
+                child = next(it, None)
+                if child is None:
+                    stack.pop()
+                    finished.append(node)
+                elif child not in seen:
+                    seen.add(child)
+                    stack.append((child, iter(nxt[child])))
+        comp: dict[str, int] = {}
+        count = 0
+        for root in reversed(finished):
+            if root in comp:
+                continue
+            comp[root] = count
+            count += 1
+            todo = [root]
+            while todo:
+                node = todo.pop()
+                for parent in prv[node]:
+                    if parent not in comp:
+                        comp[parent] = comp[root]
+                        todo.append(parent)
+        return comp
+
+    def loop_sources(self, unit: tuple[str, ...]) -> list[int]:
+        """For a drive loop ``unit``: the index (in ``unit``) of the member driving each member."""
+        index = {bid: k for k, bid in enumerate(unit)}
+        src = [-1] * len(unit)
+        for c in self.cables:
+            if c.dst_block in index and c.src_block in index:
+                src[index[c.dst_block]] = index[c.src_block]
+        return src
 
     def validate(self) -> None:
         """Check the whole patch (one output, acyclic)."""
@@ -339,7 +424,8 @@ class Patch:
         if block_size < 1:
             raise ValueError("block_size must be ≥ 1")
         self.validate()
-        order = self.order()
+        units = self.units()
+        loops = {unit: self.loop_sources(unit) for unit in units if len(unit) > 1}
         output_id = self.output.id
         incoming: dict[tuple[str, str], list[tuple[str, str]]] = {}
         for c in self.cables:
@@ -369,23 +455,20 @@ class Patch:
             if next_event < len(pending):
                 n = min(n, pending[next_event].frame - pos)
             signals: dict[tuple[str, str], NDArray[np.float64]] = {}
-            for bid in order:
-                block = self.blocks[bid]
-                inputs: dict[str, NDArray[np.float64] | None] = {}
-                for port in block.INPUTS:
-                    sources = incoming.get((bid, port.name), [])
-                    if not sources:
-                        inputs[port.name] = None
-                        continue
-                    # Each control cable is sanitized on its own; a multi-cable control input
-                    # (control_sum.in) receives the raw sum and applies its own gain and clip.
-                    clean = sanitize_control if port.type is SignalType.CONTROL else np.copy
-                    total = clean(signals[sources[0]])
-                    for src in sources[1:]:
-                        total = total + clean(signals[src])
-                    inputs[port.name] = total
-                for name, signal in block.process(n, inputs).items():
-                    signals[(bid, name)] = signal
+            for unit in units:
+                if len(unit) == 1:
+                    bid = unit[0]
+                    inputs = self._inputs(bid, incoming, signals, set())
+                    for name, signal in self.blocks[bid].process(n, inputs).items():
+                        signals[(bid, name)] = signal
+                    continue
+                # A drive loop: its members' drive cables are computed inside the loop.
+                members = [typing.cast(Dynamical, self.blocks[bid]) for bid in unit]
+                loop_inputs = [self._inputs(bid, incoming, signals, {"drive"}) for bid in unit]
+                results = process_loop(members, loops[unit], n, loop_inputs)
+                for bid, result in zip(unit, results, strict=True):
+                    for name, signal in result.items():
+                        signals[(bid, name)] = signal
             out[pos : pos + n] = signals[(output_id, "main")]
             for ref, key in zip(taps, tapped, strict=True):
                 tap_chunks[ref].append(np.array(signals[key], copy=True))
@@ -398,6 +481,29 @@ class Patch:
         diagnostics = {b.id: d for b in self.blocks.values() if (d := b.diagnostics())}
         self.last_render = RenderStats(sample_rate, n_total, diagnostics)
         return out
+
+    def _inputs(
+        self,
+        bid: str,
+        incoming: dict[tuple[str, str], list[tuple[str, str]]],
+        signals: dict[tuple[str, str], NDArray[np.float64]],
+        skip: set[str],
+    ) -> dict[str, NDArray[np.float64] | None]:
+        """Return the prepared inputs of ``bid`` (spec §3); ports in ``skip`` read ``None``."""
+        inputs: dict[str, NDArray[np.float64] | None] = {}
+        for port in self.blocks[bid].INPUTS:
+            sources = incoming.get((bid, port.name), [])
+            if not sources or port.name in skip:
+                inputs[port.name] = None
+                continue
+            # Each control cable is sanitized on its own; a multi-cable control input
+            # (control_sum.in) receives the raw sum and applies its own gain and clip.
+            clean = sanitize_control if port.type is SignalType.CONTROL else np.copy
+            total = clean(signals[sources[0]])
+            for src in sources[1:]:
+                total = total + clean(signals[src])
+            inputs[port.name] = total
+        return inputs
 
     def _apply_event(self, event: KeyEvent) -> None:
         """Send a key event to its block; an unknown id or a block without keys ignores it."""

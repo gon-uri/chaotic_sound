@@ -349,9 +349,9 @@ const en = {
   ghostLegend: "┄ leader",
   ghostScreen: (system: string, axes: string, leader: string): string =>
     `${system}'s orbit, ${axes}, with the orbit of its leader ${leader} drawn faintly behind it`,
-  couplingLoopSelf: "A voice cannot drive itself: coupling goes from a leader to a follower.",
-  couplingLoopMutual:
-    "Two voices cannot drive each other: coupling goes one way, from the leader to the follower.",
+  couplingLoopSelf: "A voice cannot drive itself: coupling goes from one voice to another.",
+  couplingLoopFeedback:
+    "Voices may pull each other only directly, sync into drive: this cable would bring a voice's own sound back through other boxes.",
   armedStatusTitle:
     "The letters play notes; ⌘ / Ctrl shortcuts, Space and the arrows still work. Click or press Esc to stop.",
 } as const;

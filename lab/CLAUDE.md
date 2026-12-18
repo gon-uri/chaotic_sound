@@ -77,3 +77,16 @@ This package (`chaotic_sound`, `src/` layout) is the reference implementation of
 - Generated WAVs, plots and caches go in `lab/outputs/` (gitignored).
 - Generated catalog data goes in `../catalog/` (committed). Never hand-edit it.
 - Adding a new system: follow the project skill `/add-dynamical-system`.
+
+## Drive loops (spec v0.9, ADR 0039)
+
+- `Patch.units()` returns the order as units: a drive loop (a cycle of Dynamical boxes
+  joined `sync → drive`) is one unit, processed by `blocks.dynamical.process_loop`, which
+  calls `integrate.render_loop` (joint RK4 over the members; right-hand sides through
+  `make_rhs_dispatch`, a numba `if/elif` chain over the registered systems, built once).
+  Keep `render_loop` with ε = 0 and equal sub-step counts equal to `render_tuned` (`tests/test_mutual.py`) and the
+  order of loop-free patches unchanged. A new system joins the dispatch by itself.
+- The study is `scripts/studies/mutual.py` (+ `mutual_core.py`), write-up
+  `../docs/studies/mutual-coupling.md`; part `g` writes `../docs/studies/mutual-tongues.json`,
+  which the TypeScript table `core/mutual.ts` must equal (rerun the study and update both
+  when the coupling rule changes).

@@ -1,4 +1,4 @@
-<!-- Written by an AI agent (batch 3, 2026-12-18) for spec v0.8 and ADR 0026; needs owner review. -->
+<!-- Written by an AI agent (batch 3, 2026-12-18) for spec v0.8 and ADR 0026; section 6 added in batch 4 for spec v0.9 drive loops and ADR 0039; needs owner review. -->
 
 # Synchronization of chaos: the math behind Coupling
 
@@ -121,13 +121,65 @@ catalog's `default_coupling` is y everywhere, and C = 20 puts the threshold at c
   and the smoother at 0, the engines run the plain v0.7 kernel, so an uncoupled box is
   bit-identical to v0.7. The coupling smoother starts at 0 and is set back to 0 whenever
   the drive cable is gone, so a new cable always fades in over about 5 ms.
-- **One way only.** A follower is computed after its leader in the same chunk (the graph
-  orders boxes by their cables), so the drive is sample-exact. Mutual coupling needs a cycle
-  and therefore a delay of a chunk (128 samples, a quarter of a loop at A3), which destroys
-  the effect and makes the sound depend on the chunk size; it would need both systems in
-  one kernel.
+- **One way, then both ways.** A follower is computed after its leader in the same chunk
+  (the graph orders boxes by their cables), so a one-way drive is sample-exact. Two voices
+  that drive each other form a cycle; with a chunk of delay (128 samples, a quarter of a
+  loop at A3) the pair would meet at the wrong pitch, half a period out of phase, and the
+  sound would depend on the chunk size (`docs/studies/mutual-coupling.md` §c). So spec v0.9
+  integrates a drive loop as one system (section 6).
+
+## 6. Two voices that pull each other (spec v0.9, ADR 0039)
+
+When a cycle of cables is made only of Dynamical boxes joined `sync → drive` (a **drive
+loop**: a pair, or a ring), the members are integrated together. With N_m the sub-step
+count of member m, N = max N_m, and every member steps by h_m = Δτ_m/N in its own time.
+One RK4 step of the joint system:
+
+  for each stage s: evaluate every member's right-hand side at its stage point, then add
+  ε_m·(v★_m − point_m[j_m]) to component j_m, with v★_m computed from its source's point
+  **of the same stage**.
+
+This is exactly RK4 on the 3N-dimensional system
+
+  dx_m/dτ_m = f_m(x_m) + ε_m·(v★_m(x_src(m)) − x_m[j_m])·e_{j_m},
+
+so its error is RK4's own (checked against DOP853 on the joint system; the lock thresholds
+agree to the last bisection step). Each member keeps its own time scale, knob, sync scale
+and coupling variable; if every ε is 0, a member whose sub-step count is the loop's N is bit-identical to a lone
+voice (the others take more, smaller steps).
+
+What happens (`docs/studies/mutual-coupling.md`):
+
+- **Arnold tongues.** Two voices Δ cents apart keep step when the pull is strong enough.
+  For periodic orbits the phase difference ψ follows Adler's equation
+  dψ/dt = Δω − K·sin ψ, which has a fixed point (a lock) when K ≥ |Δω|: the coupling
+  needed grows with the detuning, and K ∝ κ ∝ c². At the edge of the tongue the locked
+  phase offset approaches a quarter turn. Rössler and the route cycles of Rössler and Chua
+  have clean tongues (c ≈ 0.025 at 5 cents, 0.1 at 50, 0.2 at 200); Lorenz, Rucklidge and
+  Moore–Spiegel lock from a threshold (c ≈ 0.2–0.3) almost regardless of Δ, by complete
+  synchronization.
+- **A common pitch.** A locked pair meets between its notes, at a fraction
+  λ ≈ c_A²/(c_A² + c_B²) of the way from A: the voice pulled less keeps its pitch. A one-way
+  leader is the limit c_A = 0.
+- **Amplitude death.** Far apart and pulled hard, both voices fall onto a steady state and
+  stop (Bar-Eli 1985; Aronson, Ermentrout and Kopell 1990): each pull cancels the other's
+  motion. Rössler, Lorenz and Chua die at 400–700 cents from c ≈ 0.2–0.3; Rikitake almost
+  everywhere above c ≈ 0.1.
+- **Simple ratios.** A pair a few cents sharp of an octave or a fifth can lock 2:1 or 3:2,
+  narrowly (c ≈ 0.125–0.15); a flat pair does not. Stronger pulls drag the interval into
+  death and then into unison.
+- **Rings.** Three voices each pulling the next lock together from c ≈ 0.1 at ±20 cents.
+
+The phase probe (ADR 0039) shows the state live: the frequency ratio of a voice to the voice
+that drives it, and the coherence of their phases over the last half second.
 
 ## References
+
+- R. Adler, Proc. IRE 34, 351 (1946).
+- K. Bar-Eli, Physica D 14, 242 (1985).
+- D. G. Aronson, G. B. Ermentrout and N. Kopell, Physica D 41, 403 (1990).
+- M. Bennett, M. F. Schatz, H. Rockwood and K. Wiesenfeld, Proc. R. Soc. Lond. A 458, 563
+  (2002) (Huygens's clocks).
 
 - L. M. Pecora and T. L. Carroll, Phys. Rev. Lett. 64, 821 (1990).
 - H. D. I. Abarbanel, N. F. Rulkov and M. M. Sushchik, Phys. Rev. E 53, 4528 (1996).

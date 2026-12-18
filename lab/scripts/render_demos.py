@@ -454,6 +454,59 @@ KEYBOARD_MELODY = [
 render and the golden vectors play it, since a patch alone holds no key presses (spec §6)."""
 
 
+# -- drive loops (spec v0.9, ADR 0039; docs/studies/mutual-coupling.md) ---------------------
+
+
+def huygens_clocks() -> Patch:
+    """Huygens' clocks: two Rössler cycles 15 cents apart pull each other.
+
+    One slow triangle turns both Coupling knobs from 0 to 0.1 and back every 24 s. Apart, the
+    two pitches beat about twice a second; from c ≈ 0.05 (the Arnold tongue at 15 cents,
+    study part a) they keep step and the beating stops; as the knobs fall it starts again.
+    Lesson-ready: short ids, nothing else in the patch.
+    """
+    p = Patch()
+    p.add_block("modulator", "swing", shape="triangle", period_s=24.0)
+    p.add_block("control_sum", "knob", gain=0.1)
+    p.add_block("dynamical", "left", system="rossler", range="route", param=0.0, note="A3")
+    p.add_block(
+        "dynamical", "right", system="rossler", range="route", param=0.0, note="A3", cents=15
+    )
+    p.add_block("sum", "mix", gain=0.6)
+    p.add_block("output", "out", volume=0.9)
+    p.connect("left.sync", "right.drive")
+    p.connect("right.sync", "left.drive")
+    p.connect("swing.out", "knob.in")
+    p.connect("knob.out", "left.coupling")
+    p.connect("knob.out", "right.coupling")
+    p.connect("left.out", "mix.in")
+    p.connect("right.out", "mix.in")
+    p.connect("mix.out", "out.in")
+    return p
+
+
+def who_gives_way() -> Patch:
+    """Unequal pulls: two Rössler cycles 40 cents apart, Coupling 0.1 and 0.4.
+
+    They keep step at a common pitch close to the voice that is pulled less (about
+    c_B²/(c_A² + c_B²) of the way from it, study part b): the stubborn voice wins.
+    Lesson-ready: turn either knob to hear the meeting point move.
+    """
+    p = Patch()
+    p.add_block("dynamical", "stubborn", system="rossler", range="route", param=0.0,
+                note="A3", coupling=0.1)  # fmt: skip
+    p.add_block("dynamical", "pliant", system="rossler", range="route", param=0.0,
+                note="A3", cents=40, coupling=0.4)  # fmt: skip
+    p.add_block("sum", "mix", gain=0.6)
+    p.add_block("output", "out", volume=0.9)
+    p.connect("stubborn.sync", "pliant.drive")
+    p.connect("pliant.sync", "stubborn.drive")
+    p.connect("stubborn.out", "mix.in")
+    p.connect("pliant.out", "mix.in")
+    p.connect("mix.out", "out.in")
+    return p
+
+
 def keyboard_events(block_id: str = "keys", fs: float = FS) -> list[KeyEvent]:
     """:data:`KEYBOARD_MELODY` as key events on exact frames."""
     return [KeyEvent(round(t * fs), kind, block_id, m) for t, kind, m in KEYBOARD_MELODY]
@@ -509,6 +562,12 @@ DEMOS: list[Demo] = [
     Demo("24_route_to_chaos",
          "Route to chaos: one ramp takes Rössler A2 through period doubling into chaos",
          45.0, route_to_chaos),
+    Demo("25_huygens_clocks",
+         "Drive loop: two Rössler cycles 15 cents apart fall into step and out again", 48.0,
+         huygens_clocks),
+    Demo("26_who_gives_way",
+         "Drive loop: unequal pulls; the voice pulled less sets the common pitch", 12.0,
+         who_gives_way),
 ]  # fmt: skip
 
 

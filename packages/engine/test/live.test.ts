@@ -1164,6 +1164,18 @@ describe("real-time safety: no allocation in process()", () => {
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   }, 30_000);
 
+  test("drive loops (ADR 0039) allocate (almost) nothing, with probes off and on", async () => {
+    const loops = [
+      loadPatch("golden/patches/f30_mutual.json"),
+      loadPatch("golden/patches/f31_mutual_44k1.json"),
+    ];
+    for (const probing of [false, true]) {
+      const bytes = await allocationsPerQuantum(loops, undefined, probing);
+      for (const [where, b] of bytes)
+        expect(b, `${where} (probes ${probing})`).toBeLessThan(ALLOCATION_BUDGET);
+    }
+  }, 60_000);
+
   test("with live probes on, coupled voices allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(COUPLED_PATCHES(), undefined, true);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);

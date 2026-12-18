@@ -1,0 +1,141 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "h1",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "coupling": 0.3
+      }
+    },
+    {
+      "id": "h2",
+      "type": "dynamical",
+      "params": {
+        "range": "route",
+        "cents": 30,
+        "coupling": 0.3
+      }
+    },
+    {
+      "id": "lz",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "couple": "x",
+        "coupling": 0.6
+      }
+    },
+    {
+      "id": "ro",
+      "type": "dynamical",
+      "params": {
+        "note": "E4",
+        "coupling": 0.2
+      }
+    },
+    {
+      "id": "c1",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "C5"
+      }
+    },
+    {
+      "id": "c2",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "C5",
+        "cents": 15,
+        "coupling": 0
+      }
+    },
+    {
+      "id": "c3",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "C5",
+        "cents": -15,
+        "tonality": 0
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.3
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "h1.sync",
+      "to": "h2.drive"
+    },
+    {
+      "from": "h2.sync",
+      "to": "h1.drive"
+    },
+    {
+      "from": "lz.sync",
+      "to": "ro.drive"
+    },
+    {
+      "from": "ro.sync",
+      "to": "lz.drive"
+    },
+    {
+      "from": "c1.sync",
+      "to": "c2.drive"
+    },
+    {
+      "from": "c2.sync",
+      "to": "c3.drive"
+    },
+    {
+      "from": "c3.sync",
+      "to": "c1.drive"
+    },
+    {
+      "from": "h1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "h2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "lz.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "ro.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "c1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "c2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "c3.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "out.in"
+    }
+  ]
+}

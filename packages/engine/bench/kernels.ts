@@ -9,7 +9,8 @@
  * - box: `Dynamical.process` in 128-sample quanta (everything a box does per quantum), in µs
  *   per quantum. The "generic" box is the same block with `renderTuned` swapped in.
  *
- * A last table (ADR 0026) times a coupled voice (a drive cable at the default coupling 0.5)
+ * A last table (ADR 0039) times a drive loop of two voices against two free voices. Before
+ * it, a table (ADR 0026) times a coupled voice (a drive cable at the default coupling 0.5)
  * against the same voice without a drive, at A3 and the default knob, and the Noise and Ring
  * modulator boxes.
  *
@@ -38,6 +39,8 @@ import {
   type TunedRenderArgs,
 } from "../src/core/dsp/rk4.ts";
 import { getSystem, SYSTEMS, type SystemDef } from "../src/core/dsp/systems.ts";
+import { Engine } from "../src/core/engine.ts";
+import type { PatchDocument } from "../src/core/patch.ts";
 
 const FS = 48_000;
 const QUANTUM = 128;
@@ -310,6 +313,48 @@ console.log("");
 console.log(
   `Noise (color 0.5): ${tn.toFixed(2)} µs/quantum; Ring modulator: ${tr.toFixed(2)} µs/quantum.`,
 );
+
+// ---------------------------------------------------------------- drive loops (ADR 0039)
+
+/** Two voices of `system` at A3 and A3 + 30 cents, pulling each other or not, into a Sum. */
+function pairDoc(system: string, loop: boolean): PatchDocument {
+  const cables = [
+    { from: "a.out", to: "mix.in" },
+    { from: "b.out", to: "mix.in" },
+    { from: "mix.out", to: "out.in" },
+  ];
+  if (loop) cables.push({ from: "a.sync", to: "b.drive" }, { from: "b.sync", to: "a.drive" });
+  return {
+    format: "chaotic-sound-patch",
+    version: 0,
+    blocks: [
+      { id: "a", type: "dynamical", params: { system, coupling: 0.3 } },
+      { id: "b", type: "dynamical", params: { system, cents: 30, coupling: 0.3 } },
+      { id: "mix", type: "sum", params: { gain: 0.5 } },
+      { id: "out", type: "output", params: { volume: 0.5 } },
+    ],
+    cables,
+  };
+}
+
+console.log("");
+console.log(
+  "| System (pair, A3 / +30 cents, c = 0.3) | Two free µs/quantum | Drive loop µs/quantum | Cost |",
+);
+console.log("|---|---|---|---|");
+for (const system of systems) {
+  const times = [false, true].map((loop) => {
+    const e = new Engine({ maxFrames: QUANTUM });
+    e.load(pairDoc(system.name, loop), catalog, FS);
+    const l = new Float64Array(QUANTUM);
+    const r = new Float64Array(QUANTUM);
+    return timedQuanta(() => e.process(QUANTUM, l, r));
+  });
+  const [tf, tl] = times as [number, number];
+  console.log(
+    `| ${system.name} | ${tf.toFixed(1)} | ${tl.toFixed(1)} | ${(tl / tf).toFixed(2)}× |`,
+  );
+}
 
 if (mismatches > 0) {
   console.log(`MISMATCH: ${mismatches} case(s) differ between the generic and the kernel path`);

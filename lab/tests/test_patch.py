@@ -62,6 +62,42 @@ def test_block_size_independence(catalog: Catalog) -> None:
     np.testing.assert_array_equal(a[:300], p.render(n_samples=300, block_size=1))
 
 
+def drive_loops(catalog: Catalog) -> Patch:
+    """A mutual pair (Lorenz ↔ Rössler route, controls on a cable), a ring of three
+    Rössler voices with a one-way follower, all mixed (spec v0.9 §4.2 step 6, ADR 0039)."""
+    p = Patch(catalog=catalog)
+    p.add_block("modulator", "lfo", shape="triangle", period_s=0.3)
+    p.add_block("dynamical", "a", system="lorenz", note="A3", coupling=0.3)
+    p.add_block("dynamical", "b", system="rossler", range="route", note="E4", couple="x")
+    p.add_block("dynamical", "r1", note="C5", coupling=0.2)
+    p.add_block("dynamical", "r2", note="C5", cents=30)
+    p.add_block("dynamical", "r3", note="C5", cents=-30, tonality=0.0)
+    p.add_block("dynamical", "fol", system="lorenz", note="A2")
+    p.add_block("sum", "mix", gain=0.5)
+    p.add_block("output", "out")
+    for src, dst in [
+        ("lfo.out", "a.coupling"), ("lfo.out", "b.param"),
+        ("a.sync", "b.drive"), ("b.sync", "a.drive"),
+        ("r1.sync", "r2.drive"), ("r2.sync", "r3.drive"), ("r3.sync", "r1.drive"),
+        ("r2.sync", "fol.drive"),
+        ("a.out", "mix.in"), ("b.out", "mix.in"), ("r1.out", "mix.in"), ("r3.out", "mix.in"),
+        ("fol.out", "mix.in"), ("mix.out", "out.in"),
+    ]:  # fmt: skip
+        p.connect(src, dst)
+    return p
+
+
+def test_block_size_independence_with_drive_loops(catalog: Catalog) -> None:
+    """Loops are integrated sample by sample: the chunk size never enters (spec §6)."""
+    p = drive_loops(catalog)
+    assert p.units()[:3] == [("lfo",), ("r1", "r2", "r3"), ("a", "b")]  # Kahn, loops as units
+    a = p.render(seconds=0.3, block_size=128)
+    np.testing.assert_array_equal(a, p.render(seconds=0.3, block_size=4096))
+    np.testing.assert_array_equal(a, p.render(seconds=0.3, block_size=1001))
+    np.testing.assert_array_equal(a[:300], p.render(n_samples=300, block_size=1))
+    assert p.last_render is not None and set(p.last_render.safety_resets.values()) == {0}
+
+
 def test_block_order_in_json_does_not_matter(catalog: Catalog) -> None:
     p = example_patch(catalog)
     d = p.to_dict()
@@ -291,6 +327,26 @@ def test_cycles_are_rejected(catalog: Catalog) -> None:
     with pytest.raises(PatchError, match="cycle"):
         p.connect("s2.out", "s1.in")
     assert len(p.cables) == 1  # the rejected cable is not kept
+
+
+def test_only_drive_loops_may_close_a_cycle(catalog: Catalog) -> None:
+    """sync → drive cables between voices may close a loop; nothing else may (ADR 0039)."""
+    p = Patch(catalog=catalog)
+    for bid in ("a", "b", "c"):
+        p.add_block("dynamical", bid)
+    with pytest.raises(PatchError, match="cycle"):
+        p.connect("a.sync", "a.drive")  # a voice driving itself
+    p.connect("a.sync", "b.drive")
+    p.connect("b.sync", "a.drive")  # a mutual pair
+    assert p.units() == [("a", "b"), ("c",)]
+    assert p.loop_sources(("a", "b")) == [1, 0]
+    p.disconnect("b.sync", "a.drive")
+    with pytest.raises(PatchError, match="cycle"):
+        p.connect("b.out", "a.drive")  # out carries the sound, not the orbit
+    p.add_block("sum", "s")
+    p.connect("b.sync", "s.in")
+    with pytest.raises(PatchError, match="cycle"):
+        p.connect("s.out", "a.drive")  # a loop through a Sum is feedback
 
 
 def test_unknown_things_are_errors(catalog: Catalog) -> None:

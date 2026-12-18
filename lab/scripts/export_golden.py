@@ -11,7 +11,7 @@ Sources:
   defaults (a patch with only ``system`` and cables), stereo, other sample rates, the linear
   amp curve, cents, an explicit seed, a pitch cable that starts high, a short ``once``
   envelope, the output soft clip, the effect boxes (static and with moving knobs), the
-  playing boxes, coupling, Noise and the Ring modulator. The
+  playing boxes, coupling, Noise and the Ring modulator, routes and drive loops. The
   script writes their patches to ``../examples/golden/patches/`` so that any engine can
   load them like any other patch.
 
@@ -1043,6 +1043,116 @@ FIXTURES = [
                 ("v.out", "out.in"),
             ],
         ),
+    ),
+    # -- drive loops (spec v0.9 §4.2 step 6 "Drive loops", ADR 0039) -------------------
+    Fixture(
+        "f30_mutual",
+        "Drive loops (spec v0.9, ADR 0039): two Rössler cycles (route, knob 0) 30 cents "
+        "apart pulling each other at 0.3 (Huygens' clocks); a Lorenz A3 and a Rössler E4 "
+        "(chaos) with unequal knobs, the Lorenz pulled through x; a ring of three Chua voices "
+        "at C5, one of them with coupling 0 (it pulls the next but is not pulled).",
+        patch_doc(
+            [
+                {"id": "h1", "type": "dynamical", "params": {"range": "route", "coupling": 0.3}},
+                {
+                    "id": "h2",
+                    "type": "dynamical",
+                    "params": {"range": "route", "cents": 30, "coupling": 0.3},
+                },
+                {
+                    "id": "lz",
+                    "type": "dynamical",
+                    "params": {"system": "lorenz", "couple": "x", "coupling": 0.6},
+                },
+                {"id": "ro", "type": "dynamical", "params": {"note": "E4", "coupling": 0.2}},
+                {"id": "c1", "type": "dynamical", "params": {"system": "chua", "note": "C5"}},
+                {
+                    "id": "c2",
+                    "type": "dynamical",
+                    "params": {"system": "chua", "note": "C5", "cents": 15, "coupling": 0},
+                },
+                {
+                    "id": "c3",
+                    "type": "dynamical",
+                    "params": {"system": "chua", "note": "C5", "cents": -15, "tonality": 0},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.3}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("h1.sync", "h2.drive"),
+                ("h2.sync", "h1.drive"),
+                ("lz.sync", "ro.drive"),
+                ("ro.sync", "lz.drive"),
+                ("c1.sync", "c2.drive"),
+                ("c2.sync", "c3.drive"),
+                ("c3.sync", "c1.drive"),
+                ("h1.out", "mix.in"),
+                ("h2.out", "mix.in"),
+                ("lz.out", "mix.in"),
+                ("ro.out", "mix.in"),
+                ("c1.out", "mix.in"),
+                ("c2.out", "mix.in"),
+                ("c3.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+    ),
+    Fixture(
+        "f31_mutual_44k1",
+        "Drive loops at 44.1 kHz with blocks of 100: a Duffing (a phase variable) and a "
+        "Rikitake at different notes pull each other, the Duffing's knob on a triangle; a "
+        "Rössler pair whose coupling a square switches, with a pitch cable on one member and "
+        "a one-way follower of the other; a Lorenz pair a semitone apart.",
+        patch_doc(
+            [
+                {
+                    "id": "tri",
+                    "type": "modulator",
+                    "params": {"shape": "triangle", "period_s": 0.02},
+                },
+                {"id": "sq", "type": "modulator", "params": {"shape": "square", "period_s": 0.016}},
+                {"id": "duf", "type": "dynamical", "params": {"system": "duffing", "note": "E3"}},
+                {
+                    "id": "rik",
+                    "type": "dynamical",
+                    "params": {"system": "rikitake", "note": "B3", "coupling": 0.4},
+                },
+                {"id": "r1", "type": "dynamical", "params": {"note": "G3"}},
+                {"id": "r2", "type": "dynamical", "params": {"note": "G3", "coupling": 0.15}},
+                {"id": "fol", "type": "dynamical", "params": {"system": "lorenz", "note": "G2"}},
+                {"id": "l1", "type": "dynamical", "params": {"system": "lorenz", "note": "C6"}},
+                {
+                    "id": "l2",
+                    "type": "dynamical",
+                    "params": {"system": "lorenz", "note": "C#6", "coupling": 0.35},
+                },
+                {"id": "mix", "type": "sum", "params": {"gain": 0.35}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("tri.out", "duf.coupling"),
+                ("sq.out", "r1.coupling"),
+                ("tri.out", "r2.pitch"),
+                ("duf.sync", "rik.drive"),
+                ("rik.sync", "duf.drive"),
+                ("r1.sync", "r2.drive"),
+                ("r2.sync", "r1.drive"),
+                ("r1.sync", "fol.drive"),
+                ("l1.sync", "l2.drive"),
+                ("l2.sync", "l1.drive"),
+                ("duf.out", "mix.in"),
+                ("rik.out", "mix.in"),
+                ("r1.out", "mix.in"),
+                ("r2.out", "mix.in"),
+                ("fol.out", "mix.in"),
+                ("l1.out", "mix.in"),
+                ("l2.out", "mix.in"),
+                ("mix.out", "out.in"),
+            ],
+        ),
+        sample_rate=44_100,
+        block_size=100,
     ),
 ]
 

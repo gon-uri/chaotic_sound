@@ -22,12 +22,14 @@ import {
   onePoleVarying,
 } from "../dsp/filters.ts";
 import { type TunedRenderer, tunedRenderer } from "../dsp/kernels.ts";
+import type { LoopMember } from "../dsp/loop.ts";
 import { midiToHz, NOTE_MAX, NOTE_MIN, noteToHz, noteToMidi } from "../dsp/pitch.ts";
 import { makeRk4Scratch, type TunedRenderArgs } from "../dsp/rk4.ts";
 import { Mulberry32, stableSeed } from "../dsp/rng.ts";
 import { audioVariables, getSystem, type SystemDef, servesBox } from "../dsp/systems.ts";
 import { TonalChannel, tonal } from "../dsp/tonal.ts";
 import { BLOCK_SPECS, defaultParam, type ParamValue, PatchError, withDefaults } from "../patch.ts";
+import { comparePhases, LoopClock, PhaseScratch, trackLoops } from "../phase.ts";
 import {
   PeakMeter,
   type ProbeBuffer,
@@ -85,6 +87,29 @@ function syncSignal(
   for (let i = 0; i < n; i++) {
     const scale = Math.min(RMS_TARGET / sigma[i]!, PEAK_TARGET / peak[i]!);
     out[i] = scale * (traj[i * dim + j]! - mu[i]!);
+  }
+}
+
+/**
+ * v★ of a loop member from its drive cable after the loop's chunk (for the probe only: the
+ * kernel computed its own at every stage): δ = clip(0.5·(L + R)/s_v, ±B), v★ = μ_v + δ.
+ */
+function loopVstar(
+  dl: Float64Array,
+  dr: Float64Array,
+  scale: Float64Array,
+  bound: Float64Array,
+  mu: Float64Array,
+  vstar: Float64Array,
+  n: number,
+): void {
+  for (let i = 0; i < n; i++) {
+    let d = 0.5 * (dl[i]! + dr[i]!);
+    if (Number.isNaN(d)) d = 0;
+    const b = bound[i]!;
+    let delta = d / scale[i]!;
+    delta = delta < -b ? -b : delta > b ? b : delta;
+    vstar[i] = mu[i]! + delta;
   }
 }
 
@@ -241,6 +266,11 @@ export class Dynamical implements BlockRuntime {
   private readonly eps: Float64Array;
   private readonly vstar: Float64Array;
   private readonly sync: Float64Array;
+  /** Drive loops: s_v and B = 1.2·π_v of the couple variable per sample. */
+  private readonly cScale: Float64Array;
+  private readonly cBound: Float64Array;
+  /** This member's arrays for the drive-loop kernel (dsp/loop.ts), built once. */
+  readonly loopMember: LoopMember;
   /** [index of the coupled variable, or −1 when the term is skipped for this chunk]. */
   private readonly couple1 = new Int32Array(1);
   /** Whether the latest chunk had a drive cable (for the probe). */
@@ -259,6 +289,18 @@ export class Dynamical implements BlockRuntime {
   private readonly trail: Trail;
   /** Probe sums since the last read: [Σ|v★ − v|/π, samples with a drive, peak |d|]. */
   private readonly syncStats = new Float64Array(3);
+  /**
+   * The phase probe (ADR 0039, core/phase.ts): this voice's loop crossings, and the clock of
+   * the voice whose `sync` drives it (set by the engine; null without one).
+   */
+  readonly loopClock = new LoopClock();
+  private leaderClock: LoopClock | null = null;
+  private readonly phaseScratch = new PhaseScratch();
+  /** The loop variable (the catalog's period observable), its table and μ, σ per sample. */
+  private readonly loopIndex: number;
+  private readonly loopTable: ObservableTable;
+  private readonly loopMu: Float64Array;
+  private readonly loopSigma: Float64Array;
 
   constructor(id: string, given: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
@@ -375,6 +417,8 @@ export class Dynamical implements BlockRuntime {
     this.eps = new Float64Array(m);
     this.vstar = new Float64Array(m);
     this.sync = new Float64Array(m);
+    this.cScale = new Float64Array(m);
+    this.cBound = new Float64Array(m);
     // `sync` is one buffer on both channels (the same value left and right).
     this.outputs = [
       [this.left, this.right],
@@ -399,9 +443,46 @@ export class Dynamical implements BlockRuntime {
       vstar: this.vstar,
     };
     this.integrate = tunedRenderer(system);
+    const loopScratch = makeRk4Scratch(this.dim);
+    this.loopMember = {
+      rhs: system.rhs,
+      x: this.x,
+      xReset: this.xReset,
+      p: this.p,
+      modIndex: this.modIndex,
+      pValues: this.pValues,
+      dtau: this.dtau,
+      hMax: entry.hMax,
+      phaseIndices: system.phaseIndices,
+      lo: entry.boundsLo,
+      hi: entry.boundsHi,
+      out: this.traj,
+      couple: this.couple1,
+      eps: this.eps,
+      scale: this.cScale,
+      mean: this.cMu,
+      bound: this.cBound,
+      ...loopScratch, // `...` copies the fields k1 … k4 and tmp into this object
+    };
     this.trail = new Trail(this.dim, TRAIL_CAPACITY);
+    this.loopIndex = system.variables.indexOf(entry.periodObservable);
+    this.loopTable = entry.tables(entry.periodObservable);
+    this.loopMu = new Float64Array(m);
+    this.loopSigma = new Float64Array(m);
     this.probeInfo = {
-      names: ["param", "amp", "tonality", "hz", "level", "coupling", "sync_error", "drive"],
+      names: [
+        "param",
+        "amp",
+        "tonality",
+        "hz",
+        "level",
+        "coupling",
+        "sync_error",
+        "drive",
+        "ratio",
+        "coherence",
+        "phase",
+      ],
       trailDim: this.dim,
       trailCapacity: TRAIL_CAPACITY,
     };
@@ -444,7 +525,16 @@ export class Dynamical implements BlockRuntime {
     this.lastN = 0;
     this.meter.clear();
     this.trail.clear();
+    this.loopClock.clear(sampleRate);
     if (this.probing) this.startTrail();
+  }
+
+  /**
+   * The clock of the voice whose `sync` drives this one, for the phase probe (the engine
+   * calls this after every load and edit; null when the drive is not a voice's `sync`).
+   */
+  setLeader(clock: LoopClock | null): void {
+    this.leaderClock = clock;
   }
 
   /** At t = 0 the trail starts at the initial state; the next point comes one stride later. */
@@ -455,14 +545,19 @@ export class Dynamical implements BlockRuntime {
 
   process(n: number, inputs: readonly (PortSignal | null)[]): void {
     if (n === 0) return;
+    this.begin(n, inputs);
+    // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
+    this.resets += this.advance(n, inputs[4] ?? null, inputs[5]?.[0] ?? null);
+    this.finish(n, inputs[3]?.[0] ?? null);
+  }
+
+  /** Steps 1–5 of a chunk: frequency, smoothed controls, parameter and Δτ per sample. */
+  private begin(n: number, inputs: readonly (PortSignal | null)[]): void {
     const e = this.entry;
     const fs = this.sampleRate;
     const uIn = inputs[0]?.[0] ?? null;
     const aIn = inputs[1]?.[0] ?? null;
     const qIn = inputs[2]?.[0] ?? null;
-    const tIn = inputs[3]?.[0] ?? null;
-    const dIn = inputs[4] ?? null;
-    const cIn = inputs[5]?.[0] ?? null;
 
     // 1. Frequency: the note, or the smoothed pitch input mapped A1..A5 (spec §4.2 step 1).
     if (qIn === null) {
@@ -513,10 +608,10 @@ export class Dynamical implements BlockRuntime {
     }
     // Route (spec v0.9 §4.2 step 4): p = interp(clip(u_s), u_grid, p table) instead.
     if (e.paramTable !== null) interpInto(this.u, e.uGrid, e.paramTable, this.pValues, n);
+  }
 
-    // 6. Coupling (ε and v★ per sample, or the term skipped), then integrate.
-    this.resets += this.advance(n, dIn, cIn);
-
+  /** Step 7 of a chunk, from the trajectory: the level-normalized signals, tonality, amp, DC. */
+  private finish(n: number, tIn: Float64Array | null): void {
     // 7. Level-normalized signal, tonality mix, amp curve, then the DC blocker.
     const tRaw = tIn ?? setAll(this.tRaw, this.knobTonality, n);
     if (!this.tInit) {
@@ -631,6 +726,57 @@ export class Dynamical implements BlockRuntime {
     this.couple1[0] = on ? this.coupleIndex : -1;
   }
 
+  // -- Drive loops (spec v0.9 §4.2 step 6 "Drive loops", ADR 0039) -------------------
+  // A DriveLoop calls, for every member: loopBegin; then renderLoop on all members; then
+  // loopSync on every member; then loopEnd on every member (which may read the others'
+  // fresh `sync` through its drive cable, for the probe).
+
+  /** Steps 1–5 and the coupling terms of a chunk (the skip rule does not apply in a loop). */
+  loopBegin(n: number, inputs: readonly (PortSignal | null)[]): void {
+    this.begin(n, inputs);
+    this.driven = true;
+    this.loopTerms(n, inputs[5]?.[0] ?? null);
+    this.couple1[0] = this.coupleIndex;
+  }
+
+  /**
+   * ε, s_v, μ_v and B per sample for a loop member: as prepareDrive, but the smoother runs in
+   * every chunk (a knob at 0 gives ε = 0) and v★ is left to the kernel, which computes it at
+   * every RK4 stage from the source's state.
+   */
+  private loopTerms(n: number, cIn: Float64Array | null): void {
+    const t = this.coupleTable;
+    const grid = this.entry.uGrid;
+    interpInto(this.u, grid, t.std, this.cSigma, n);
+    interpInto(this.u, grid, t.peak, this.cPeak, n);
+    interpInto(this.u, grid, t.mean, this.cMu, n);
+    const cRaw = cIn ?? setAll(this.cRaw, this.knobCoupling, n);
+    onePole(cRaw, this.cState, this.alpha, this.cs, n);
+    for (let i = 0; i < n; i++) {
+      this.cScale[i] = Math.min(RMS_TARGET / this.cSigma[i]!, PEAK_TARGET / this.cPeak[i]!);
+      this.cBound[i] = DRIVE_LIMIT * this.cPeak[i]!;
+      const c = this.cs[i]!;
+      this.eps[i] = (COUPLING_C * (c * c)) / this.periodU[i]!;
+    }
+  }
+
+  /** After the loop kernel: the safety resets of this member and its `sync` output. */
+  loopSync(n: number, resets: number): void {
+    this.resets += resets;
+    for (let i = 0; i < n; i++) {
+      this.sync[i] = this.cScale[i]! * (this.traj[i * this.dim + this.coupleIndex]! - this.cMu[i]!);
+    }
+  }
+
+  /** Step 7 of a chunk in a loop; v★ for the probe is read from the (now fresh) drive cable. */
+  loopEnd(n: number, inputs: readonly (PortSignal | null)[]): void {
+    const dIn = inputs[4] ?? null;
+    if (this.probing && dIn !== null) {
+      loopVstar(dIn[0]!, dIn[1]!, this.cScale, this.cBound, this.cMu, this.vstar, n);
+    }
+    this.finish(n, inputs[3]?.[0] ?? null);
+  }
+
   /** Probe work for the chunk just rendered (only while probing). */
   private probeChunk(n: number): void {
     if (this.driven) this.probeSync(n);
@@ -642,6 +788,10 @@ export class Dynamical implements BlockRuntime {
       ? this.freq[last]!
       : (this.freq[last]! * this.periodUnlocked) / this.periodU[last]!;
     this.trail.capture(this.traj, n, trailStride(this.sampleRate, hz));
+    const grid = this.entry.uGrid;
+    interpInto(this.u, grid, this.loopTable.mean, this.loopMu, n);
+    interpInto(this.u, grid, this.loopTable.std, this.loopSigma, n);
+    trackLoops(this.loopClock, this.traj, this.dim, this.loopIndex, this.loopMu, this.loopSigma, n);
   }
 
   /** Sums for `sync_error` and `drive` (they only read the chunk's signals). */
@@ -669,6 +819,7 @@ export class Dynamical implements BlockRuntime {
       this.meter.clear();
       this.syncStats.fill(0);
       this.trail.clear();
+      this.loopClock.clear(this.sampleRate);
       if (this.lastN === 0) this.startTrail(); // nothing rendered since the reset: t = 0
     }
     this.probing = on;
@@ -680,8 +831,10 @@ export class Dynamical implements BlockRuntime {
    * (peak of |out| since the last read); `coupling` (the smoothed coupling c_s in use, 0
    * without a drive cable), `sync_error` (the mean of |v★ − v|/π_v since the last read: about
    * 0.003–0.02 when locked, 0.3–1 when free; NaN when no drive cable was connected) and
-   * `drive` (the peak of |d| since the last read, after the clip); then the trail. NaN before
-   * the first chunk.
+   * `drive` (the peak of |d| since the last read, after the clip); `ratio`, `coherence` and
+   * `phase` (the phase probe against the voice whose `sync` drives this one, over the last
+   * 0.5 s, core/phase.ts; NaN without such a drive or with fewer than 3 loops of either);
+   * then the trail. NaN before the first chunk.
    */
   readProbe(out: ProbeBuffer, offset: number): void {
     const n = this.lastN;
@@ -705,7 +858,14 @@ export class Dynamical implements BlockRuntime {
     out[offset + 6] = s[1]! > 0 ? s[0]! / s[1]! : Number.NaN;
     out[offset + 7] = s[2]!;
     s.fill(0);
-    this.trail.write(out, offset + 8);
+    // The phase probe: ratio, coherence and phase against the leader over the last 0.5 s.
+    const lead = this.leaderClock;
+    if (lead !== null && this.driven) {
+      comparePhases(this.loopClock, lead, this.phaseScratch, out, offset + 8);
+    } else {
+      for (let k = 8; k < 11; k++) out[offset + k] = Number.NaN;
+    }
+    this.trail.write(out, offset + 11);
   }
 
   /** g(a) per sample: a^1.661 (perceptual), a (linear), or a blend while the law glides. */

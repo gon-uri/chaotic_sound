@@ -3,7 +3,14 @@
 import type { BlockType, PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES } from "../src/examples.ts";
-import { blockSize, boxSize, freeSpot, freshId, layout } from "../src/store/patchStore.ts";
+import {
+  blockSize,
+  boxSize,
+  freeSpot,
+  freshId,
+  inDriveLoop,
+  layout,
+} from "../src/store/patchStore.ts";
 
 const EXAMPLES_FOR_TEST: [string, PatchDocument][] = EXAMPLES.map((e) => [e.name, e.patch]);
 
@@ -74,9 +81,28 @@ describe("automatic layout", () => {
       for (const c of doc.cables) {
         const src = c.from.split(".")[0]!;
         const dst = c.to.split(".")[0]!;
+        // Voices that pull each other (a drive loop, ADR 0039) share a depth: neither feeds
+        // the other first (two driven voices are too tall for one column, so it may wrap).
+        if (inDriveLoop(doc, c)) continue;
         expect(pos.get(dst)!.x).toBeGreaterThan(pos.get(src)!.x);
       }
     }
+  });
+
+  test("inDriveLoop: the cables of a ring of voices, not a one-way drive", () => {
+    const v = (id: string) => ({ id, type: "dynamical" as const, params: {} });
+    const doc: PatchDocument = {
+      format: "chaotic-sound-patch",
+      version: 0,
+      blocks: [v("a"), v("b"), v("c"), v("d")],
+      cables: [
+        { from: "a.sync", to: "b.drive" },
+        { from: "b.sync", to: "c.drive" },
+        { from: "c.sync", to: "a.drive" },
+        { from: "a.sync", to: "d.drive" },
+      ],
+    };
+    expect(doc.cables.map((c) => inDriveLoop(doc, c))).toEqual([true, true, true, false]);
   });
 
   test("saved positions are kept", () => {
