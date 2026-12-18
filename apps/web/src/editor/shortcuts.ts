@@ -3,6 +3,7 @@
  * the Help panel both read it), and small helpers for platform names and focus.
  */
 
+import { xt } from "../i18n/strings.ts";
 import type { t } from "../strings.ts";
 
 export type ShortcutId = keyof typeof t.shortcutNames;
@@ -60,9 +61,9 @@ function navigatorPlatform(): string {
 /** One key as shown on this platform. */
 export function keyLabel(key: string, mac: boolean = isMac()): string {
   if (key === "Mod") return mac ? "⌘" : "Ctrl";
-  if (key === "Shift") return mac ? "⇧" : "Shift";
-  if (key === "Delete") return mac ? "⌫" : "Delete";
-  return key;
+  if (key === "Shift") return mac ? "⇧" : (xt.keyNames.Shift ?? key);
+  if (key === "Delete") return mac ? "⌫" : (xt.keyNames.Delete ?? key);
+  return xt.keyNames[key] ?? key;
 }
 
 /** A whole shortcut as text, e.g. "⇧⌘Z" on a Mac and "Shift+Ctrl+Z" elsewhere. */

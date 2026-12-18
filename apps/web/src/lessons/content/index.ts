@@ -1,6 +1,8 @@
 /** Every lesson, by id (the list in ../catalog.ts gives their order, titles and lengths). */
 
+import { deferred, PACK } from "../../i18n/index.ts";
 import type { Lesson } from "../format.ts";
+import { localizeLesson } from "../localize.ts";
 import { chaosOrNoise } from "./chaosOrNoise.ts";
 import { inTune } from "./inTune.ts";
 import { order } from "./order.ts";
@@ -8,7 +10,8 @@ import { section } from "./section.ts";
 import { twoBecomeOne } from "./twoBecomeOne.ts";
 import { whatIsChaos } from "./whatIsChaos.ts";
 
-export const LESSONS: Readonly<Record<string, Lesson>> = {
+/** Every lesson in English, by id (the source; the tests check these). */
+export const EN_LESSONS: Readonly<Record<string, Lesson>> = {
   [whatIsChaos.id]: whatIsChaos,
   [inTune.id]: inTune,
   [section.id]: section,
@@ -16,3 +19,13 @@ export const LESSONS: Readonly<Record<string, Lesson>> = {
   [twoBecomeOne.id]: twoBecomeOne,
   [chaosOrNoise.id]: chaosOrNoise,
 };
+
+/** Every lesson in the reader's language (localize.ts; English for a lesson the pack lacks). */
+export const LESSONS: Readonly<Record<string, Lesson>> = deferred(
+  EN_LESSONS,
+  () =>
+    Object.fromEntries(
+      Object.entries(EN_LESSONS).map(([id, l]) => [id, localizeLesson(l, PACK?.lessons[id])]),
+    ),
+  "lessons",
+);

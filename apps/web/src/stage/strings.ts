@@ -1,6 +1,8 @@
 /** Every string of the Stage, in one place (see ../strings.ts for the app's own). */
 
-export const ts = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   button: "Stage",
   buttonTitle: "Stage: every voice's orbit in 3D, full screen (S)",
   region: "Stage: the live orbits of the patch",
@@ -22,3 +24,8 @@ export const ts = {
   emptyMore: "Add a Dynamical box to the patch, and its attractor will appear here.",
   loading: "Setting up the stage…",
 } as const;
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type StageStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ts = localized(en, "stage");

@@ -15,6 +15,7 @@
 import { getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef } from "react";
 import { getProbe, probeFrame } from "../audio/probes.ts";
+import { shortSystemName } from "../i18n/strings.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
 import { announce } from "../touch/announce.tsx";
@@ -66,7 +67,7 @@ export function CouplingRows(props: {
   const live: KnobLive | null = signal ? { blockId: id, name: "coupling", signal } : null;
   let name = system;
   try {
-    name = getSystem(system).displayName.split(/[ (]/)[0] ?? system;
+    name = shortSystemName(getSystem(system));
   } catch {
     // an unknown system: keep its id
   }

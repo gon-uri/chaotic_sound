@@ -1,6 +1,8 @@
 /** UI text of the Share button, the patch links and the poster. Plain, short sentences. */
 
-export const ss = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   share: "Share",
   shareTitle: "Copy a link that carries this patch",
   linkLabel: "Link to this patch",
@@ -40,3 +42,8 @@ export const ss = {
   posterCreditRight: "Drawn by code · AGPL-3.0",
   close: "Close",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type ShareStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ss = localized(en, "share");

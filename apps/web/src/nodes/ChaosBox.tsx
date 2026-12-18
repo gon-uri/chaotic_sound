@@ -14,6 +14,8 @@ import { defaultParam, getSystem, SYSTEMS } from "@chaotic-sound/engine";
 import type { NodeProps } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
+import { deferred } from "../i18n/index.ts";
+import { shortSystemName, systemName } from "../i18n/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -44,10 +46,12 @@ type Section = (typeof SECTIONS)[number];
  * The Chaos box offers the systems whose variables are x, y and z (all five in v1), by the
  * first word of their name ("Duffing (forced)" → "Duffing"): the title strip is short.
  */
-const SYSTEM_OPTIONS = SYSTEMS.filter((s) => s.variables.join() === "x,y,z").map((s) => ({
-  value: s.name,
-  label: s.displayName.split(/[ (]/)[0] ?? s.displayName,
-}));
+const XYZ_SYSTEMS = SYSTEMS.filter((s) => s.variables.join() === "x,y,z");
+const SYSTEM_OPTIONS = deferred(
+  XYZ_SYSTEMS.map((s) => ({ value: s.name, label: s.name })),
+  () => XYZ_SYSTEMS.map((s) => ({ value: s.name, label: shortSystemName(s) })),
+  "system names",
+);
 
 /** "Lorenz · x: an irregular trigger, about one rise every 4 loops (0.40 s)". */
 function sectionHint(system: string, section: Section, periodS: number): string | null {
@@ -56,7 +60,7 @@ function sectionHint(system: string, section: Section, periodS: number): string 
   const { count, perLoop } = loopsText(facts.loops);
   let name = system;
   try {
-    name = getSystem(system).displayName;
+    name = systemName(getSystem(system));
   } catch {
     // keep the id
   }
@@ -81,7 +85,7 @@ export function ChaosBox({ id, data, selected }: BoxProps): ReactNode {
     paramOf<number>(b, "threshold") ?? (defaultParam("chaos", "threshold") as number);
   const resets = useAudioStore((s) => s.diagnostics[id]?.safety_resets ?? 0);
   const live = driven(data, "param");
-  const displayName = getSystem(system).displayName;
+  const displayName = systemName(getSystem(system));
 
   // Param as the system's own parameter, with its classic value from the literature.
   const pOf = (v: number): string => `${symbol} = ${roundSig(entry.paramValue(v), 4)}`;

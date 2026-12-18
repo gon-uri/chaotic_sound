@@ -1,0 +1,36 @@
+/* The language switch (ADR 0030): two small letters, drawn like the theme switch. */
+
+.lang-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.lang-switch button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+.lang-switch button:hover {
+  color: var(--ink);
+}
+.lang-switch button.on {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+@media (pointer: coarse) {
+  .lang-switch button {
+    min-width: 44px;
+    height: 38px;
+  }
+}

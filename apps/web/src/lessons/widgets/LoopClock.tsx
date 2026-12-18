@@ -8,6 +8,8 @@
 
 import { getSystem, noteToHz } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useRef } from "react";
+import { formatInteger } from "../../i18n/index.ts";
+import { shortSystemName } from "../../i18n/strings.ts";
 import { prepareCanvas, type Tokens, useTokens } from "../../learn/look.ts";
 import { heardVariable } from "../../learn/model.ts";
 import { catalog } from "../../store/catalog.ts";
@@ -119,7 +121,7 @@ export function LoopClock({ box }: { box: string }): ReactNode {
 
   if (voice === null) return null;
   const P = catalog.get(voice.system).period(voice.u);
-  const name = getSystem(voice.system).displayName.split(/[ (]/)[0] ?? voice.system;
+  const name = shortSystemName(getSystem(voice.system));
   return (
     <figure className="lesson-widget">
       <figcaption className="lesson-widget-title">
@@ -131,7 +133,7 @@ export function LoopClock({ box }: { box: string }): ReactNode {
         {rs.clockLoop((1000 / voice.hz).toFixed(2), voice.hz.toFixed(1), voice.note)}
       </p>
       <p className="lesson-readout">
-        {rs.clockSystem(name, P.toFixed(3), Math.round(P * voice.hz).toLocaleString("en"))}
+        {rs.clockSystem(name, P.toFixed(3), formatInteger(P * voice.hz))}
       </p>
     </figure>
   );

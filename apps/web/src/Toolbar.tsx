@@ -27,6 +27,7 @@ import { RECORD_CAP_S } from "./audio/recording.ts";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { boxTypeOrder } from "./editor/palette.ts";
 import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
+import { LanguageSwitch } from "./i18n/LanguageSwitch.tsx";
 import { LessonButton } from "./lessons/LessonSlot.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
@@ -411,6 +412,7 @@ export function Toolbar(): ReactNode {
           <span className="atlas-label">{t.atlas}</span>
         </button>
         <ThemeSwitch />
+        <LanguageSwitch />
         <MenuButton
           label="?"
           kind="dialog"

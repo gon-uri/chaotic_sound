@@ -5,6 +5,8 @@ import type { NodeProps } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
+import { deferred } from "../i18n/index.ts";
+import { systemName } from "../i18n/strings.ts";
 import { catalog } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -65,7 +67,11 @@ export const PARAM_SYMBOLS: Readonly<Record<string, string>> = {
   gamma: "γ",
 };
 
-const SYSTEM_OPTIONS = SYSTEMS.map((s) => ({ value: s.name, label: s.displayName }));
+const SYSTEM_OPTIONS = deferred(
+  SYSTEMS.map((s) => ({ value: s.name, label: s.displayName })),
+  () => SYSTEMS.map((s) => ({ value: s.name, label: systemName(s) })),
+  "system names",
+);
 
 const two = (v: number): string => v.toFixed(2);
 const percent = (v: number): string => `${Math.round(v * 100)} %`;
@@ -146,7 +152,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
         <SelectField
           label={t.system}
           className="title-select"
-          title={sys.displayName}
+          title={systemName(sys)}
           value={system}
           options={SYSTEM_OPTIONS}
           onChange={(v) => set("system", v)}
@@ -163,8 +169,8 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
             label={axesLabel(system)}
             ariaLabel={
               leader === null
-                ? tt.orbitScreen(sys.displayName, axesLabel(system))
-                : t.ghostScreen(sys.displayName, axesLabel(system), leader)
+                ? tt.orbitScreen(systemName(sys), axesLabel(system))
+                : t.ghostScreen(systemName(sys), axesLabel(system), leader)
             }
             overlay={ghost}
           />

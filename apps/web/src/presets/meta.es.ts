@@ -1,0 +1,276 @@
+/**
+ * Spanish for the presets (meta.ts), by preset id (the patch file's name), and for the tags.
+ * A preset missing here shows in English (test/i18n.test.ts lists the ones missing).
+ * Types only: part of the Spanish pack.
+ */
+
+import type { PresetText } from "../i18n/pack.ts";
+import type { Tag } from "./meta.ts";
+
+export const tags: Readonly<Record<Tag, string>> = {
+  "start here": "para empezar",
+  playable: "para tocar",
+  generative: "generativo",
+  voice: "voz",
+  chord: "acorde",
+  drone: "drone",
+  rhythm: "ritmo",
+  movement: "movimiento",
+  effects: "efectos",
+  stereo: "estéreo",
+  science: "ciencia",
+};
+
+export const presets: Readonly<Record<string, PresetText>> = {
+  play_me: {
+    title: "Tócame",
+    description:
+      "Una voz solista de Lorenz con glide, un filtro que se abre con cada nota, y ecos.",
+    tryThis:
+      "Toca con A S D F G H J K (W E T Y U para los sostenidos); Z y X cambian la octava. Mantén una tecla y pulsa otra para oír el glide.",
+  },
+  strange_attractor_choir: {
+    title: "Coro de atractores extraños",
+    description: "Los cinco sistemas cantan un acorde de La menor en una sala grande.",
+    tryThis: "Baja la Tonalidad de una voz a 0: su tono limpio vuelve a ser caos en bruto.",
+  },
+  butterfly_wings: {
+    title: "Alas de mariposa",
+    description:
+      "Lorenz en estéreo: x en el oído izquierdo, y en el derecho, y el clima que cambia despacio.",
+    tryThis: "Pon el canal derecho en z: un oído oye a las alas dar la vuelta; el otro, su altura.",
+  },
+  double_scroll_echoes: {
+    title: "Ecos de la doble espiral",
+    description:
+      "El circuito de Chua pulsado dos veces por segundo, con sus ecos rebotando de izquierda a derecha.",
+    tryThis: "Sube despacio el feedback del Delay: los ecos se apilan en una nube.",
+  },
+  "07_twins": {
+    title: "Gemelos mariposa",
+    description:
+      "Dos voces idénticas cuyos comienzos difieren en una millonésima. No siguen siendo una.",
+    tryThis:
+      "Empiezan como una sola voz y se separan en una fracción de segundo: el efecto mariposa. Pulsa Parar y luego Tocar para volver a oír el comienzo.",
+  },
+  "16_endless_melody": {
+    title: "Melodía sin fin",
+    description:
+      "Una órbita lenta de Rössler escribe una melodía: x, muestreada una vez por vuelta, llevada a una escala.",
+    tryThis:
+      "Cambia la escala del Cuantizador mientras suena, o pon la sección del módulo Caos en x: todas las notas se vuelven iguales (el plano corta x siempre en el mismo valor).",
+  },
+  melody_and_weather: {
+    title: "Melodía y clima",
+    description:
+      "Dos órbitas: un Chua rápido escribe las notas; un Lorenz lento, el brillo y el timbre.",
+    tryThis: "Cambia el período del módulo Caos lento de 20 s a 2 s: el clima se vuelve tormenta.",
+  },
+  dynamo_drummer: {
+    title: "La dinamo baterista",
+    description:
+      "La dinamo de Rikitake toca un golpe en cada inversión de su campo: ráfagas y después largos silencios.",
+    tryThis: "Pon la sección del módulo Caos en z: las inversiones dan paso a un pulso regular.",
+  },
+  clock_and_trigger: {
+    title: "Reloj y disparo",
+    description:
+      "Un reloj de Duffing marca cuatro golpes por segundo contra un bombo de Lorenz que nunca se repite.",
+    tryThis: "Sube el umbral del módulo Lorenz al 70 %: el bombo se vuelve más denso e irregular.",
+  },
+  weather_pad: {
+    title: "Colchón de clima",
+    description:
+      "Un acorde cuyo filtro, tiempo de eco y timbre siguen a x, y y z de una órbita lenta de Chua.",
+    tryThis: "Acorta el período del módulo Caos a 1 s: el clima lento se vuelve un temblor.",
+  },
+  "19_two_become_one": {
+    title: "Dos se vuelven una",
+    description:
+      "Un triángulo lento arrastra una voz de Lorenz a la órbita de otra, y luego la suelta.",
+    tryThis:
+      "Mira la lámpara de enganche del seguidor: se enciende a los 3 s de cada ciclo de 20 s, cuando el tirón pasa del 30 %, y se apaga a los 17 s, cuando vuelve a bajar.",
+  },
+  held_unison: {
+    title: "Unísono sostenido",
+    description:
+      "Dos voces de Lorenz en las teclas: mantén una tecla y se vuelven una; suéltala y se separan.",
+    tryThis:
+      "Mantén A dos segundos y suéltala: el batido se detiene al medio segundo y vuelve cuando la nota se apaga.",
+  },
+  captured_choir: {
+    title: "Coro capturado",
+    description:
+      "Tres seguidores de Lorenz, capturados uno a uno por una marea lenta y soltados por turno.",
+    tryThis: "Baja la ganancia de pull_3 al 40 %: la tercera voz nunca se une al coro.",
+  },
+  "20_leader_and_choir": {
+    title: "Líder y coro",
+    description:
+      "Un líder de Lorenz guía a un Rössler, un Chua y un Duffing: tres sistemas respiran juntos.",
+    tryThis:
+      "Los sistemas distintos nunca copian al líder (sus lámparas quedan apagadas), pero siguen su ritmo: desconecta un cable de Guía y oye cómo se aleja.",
+  },
+  "21_captured": {
+    title: "Capturada",
+    description:
+      "Una voz de Rössler en E4 es arrastrada hacia un líder en A3 hasta que abandona su propia nota.",
+    tryThis:
+      "Cuando termine la rampa de 12 s, cambia la nota del seguidor: ya casi no importa; el líder fija la altura.",
+  },
+  "22_noise_or_chaos": {
+    title: "Ruido o caos",
+    description:
+      "Un bajo hecho con los valores al azar de Ruido contra una voz solista de una órbita caótica, con un solo reloj.",
+    tryThis:
+      "La voz solista repite una nota: su módulo Caos muestrea x en la sección x. Pon la sección en y y aparece la melodía caótica.",
+  },
+  "23_ring_of_two": {
+    title: "Anillo de dos",
+    description:
+      "Un modulador en anillo multiplica un Lorenz y un Rössler a una quinta de distancia: campanas y metal.",
+    tryThis:
+      "Detén el fundido (desconecta la mezcla del modulador en anillo) y gira Mezcla a mano: 0 es el Lorenz solo; 100 %, solo el producto.",
+  },
+  "18_keyboard_voice": {
+    title: "Voz de teclado",
+    description:
+      "El patch tocable más pequeño: teclas, una envolvente, una voz de Duffing, una sala.",
+    tryThis: "Sube el glide del Teclado y toca dos teclas ligadas.",
+  },
+  "15_lorenz_drummer": {
+    title: "Lorenz baterista",
+    description:
+      "La x de Lorenz cruza su media en cada cambio de ala: un golpe de batería, nunca a tiempo.",
+    tryThis: "Pon la sección del módulo Caos en z: el baterista encuentra un pulso (tembloroso).",
+  },
+  "17_one_orbit_three_hands": {
+    title: "Una órbita, tres manos",
+    description:
+      "Una órbita lenta de Lorenz mueve a la vez un filtro, un eco y el parámetro de una voz.",
+    tryThis:
+      "Reduce a la mitad el período del módulo Caos y oye cómo las tres manos se aceleran juntas.",
+  },
+  dynamo_reversals: {
+    title: "Inversiones de la dinamo",
+    description:
+      "El modelo de Rikitake del campo magnético de la Tierra, grave y oscuro, en una cueva.",
+    tryThis: "Abre el corte del Filtro: el rumor se vuelve un gruñido.",
+  },
+  windows_of_order: {
+    title: "Ventanas de orden",
+    description:
+      "Un ascenso de un minuto por la perilla de Rössler, oído en bruto (Tonalidad en 0).",
+    tryThis:
+      "Atento a los momentos en que el zumbido se vuelve un tono limpio: ventanas de orden dentro del caos.",
+  },
+  tidal_drone: {
+    title: "Drone de marea",
+    description:
+      "Dos voces de Rössler a 12 cents de distancia baten despacio sobre un bajo de Duffing.",
+    tryThis: "Pon los cents de las dos voces en 0: el batido lento se detiene.",
+  },
+  clockwork_polyrhythm: {
+    title: "Polirritmo de relojería",
+    description: "Tres sistemas con gates de tres contra dos contra uno.",
+    tryThis: "Cambia el período de un Modulador a 0.5 s y oye cómo se desplaza el patrón.",
+  },
+  pendulum_swing: {
+    title: "Vaivén del péndulo",
+    description:
+      "El péndulo forzado de Duffing, pulsado, con su forzamiento empujado por dos LFO lentos.",
+    tryThis:
+      "Quita el cable de la entrada Param del forzamiento: el vaivén se asienta en un solo timbre.",
+  },
+  "01_voice_lorenz": {
+    title: "Voz de Lorenz",
+    description: "El modelo del clima de Lorenz, de 1963, tocando una nota.",
+    tryThis: "Gira Param despacio y oye cómo se pliega el timbre.",
+  },
+  "01_voice_rossler": {
+    title: "Voz de Rössler",
+    description: "El flujo caótico más simple que Rössler pudo encontrar, como una nota.",
+    tryThis: "Lleva Tonalidad de 0 a 1: del atractor en bruto a un tono armónico limpio.",
+  },
+  "01_voice_chua": {
+    title: "Voz de Chua",
+    description: "Un circuito electrónico hecho para ser caótico: la doble espiral.",
+    tryThis: "Gira Param despacio de un extremo al otro.",
+  },
+  "01_voice_rikitake": {
+    title: "Voz de Rikitake",
+    description:
+      "Dos dinamos de disco acopladas: un modelo de juguete de las inversiones del campo terrestre.",
+    tryThis: "Cambia la variable que suena de z a x.",
+  },
+  "01_voice_duffing": {
+    title: "Voz de Duffing",
+    description: "Un péndulo con un resorte rígido, empujado de un lado a otro.",
+    tryThis: "Gira Param (el empuje) despacio y escucha dónde se asienta el tono.",
+  },
+  "02_owner_example": {
+    title: "Dos voces, dos LFO",
+    description: "Rössler recorrido por un LFO lento y Lorenz pulsado por otro, mezclados.",
+    tryThis: "Acorta el período del LFO lento para oír cómo se acelera el barrido.",
+  },
+  "03_lorenz_sweep_locked": {
+    title: "Barrido de Lorenz, nota fija",
+    description:
+      "Una rampa de 20 segundos recorre la perilla de Lorenz; Nota fija mantiene la nota.",
+    tryThis: "Carga después la versión sin nota fija y compara.",
+  },
+  "03_lorenz_sweep_free": {
+    title: "Barrido de Lorenz, nota libre",
+    description:
+      "El mismo barrido con Nota fija apagada: la duración de cada vuelta de la órbita, y la altura, se desplazan.",
+    tryThis: "Enciende Nota fija mientras suena.",
+  },
+  "04_chua_square": {
+    title: "Chua conmutado",
+    description: "Una onda cuadrada alterna la perilla de Chua entre dos valores.",
+    tryThis: "Cambia el período de la onda cuadrada.",
+  },
+  "05_duffing_drive": {
+    title: "Forzamiento de Duffing",
+    description: "Un LFO lento sube y baja el empuje del péndulo.",
+    tryThis: "Sube Tonalidad para oír el mismo movimiento como un tono más limpio.",
+  },
+  "06_chaotic_chord": {
+    title: "Acorde caótico",
+    description: "Los cinco sistemas en un acorde, con Lorenz recorrido despacio.",
+    tryThis: "Silencia las voces una a una con sus perillas Amp.",
+  },
+  "09_pitch_glide": {
+    title: "Deslizamiento de la dinamo",
+    description: "Un LFO triangular desliza la altura de Rikitake a lo largo de cuatro octavas.",
+    tryThis: "Estrecha el registro en el módulo.",
+  },
+  "10_control_sum": {
+    title: "Dos LFO, una perilla",
+    description:
+      "Una Suma de control suma un LFO lento y uno rápido para mover la perilla de Chua.",
+    tryThis: "Baja la ganancia de la Suma de control.",
+  },
+  "11_amp_envelope": {
+    title: "Lorenz que se apaga",
+    description: "Una rampa de una sola vez apaga una nota de Lorenz en seis segundos.",
+    tryThis: "Pon la rampa en modo bucle.",
+  },
+  "12_filter_sweep": {
+    title: "Barrido de filtro",
+    description:
+      "Un LFO triangular recorre un pasa bajos resonante sobre la doble espiral de Chua.",
+    tryThis: "Pon el Filtro en pasa banda.",
+  },
+  "13_ping_pong_echo": {
+    title: "Eco ping-pong",
+    description: "Pulsos de Lorenz que rebotan entre la izquierda y la derecha.",
+    tryThis: "Apaga el ping-pong y compara.",
+  },
+  "14_chord_reverb": {
+    title: "Acorde en una sala",
+    description:
+      "Cinco sistemas sostenidos durante ocho segundos, y luego una cola de reverb larga.",
+    tryThis: "Sube la caída de la Reverb antes de pulsar Tocar.",
+  },
+};

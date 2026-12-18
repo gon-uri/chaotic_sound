@@ -3,6 +3,8 @@
  * in ../strings.ts). Plain, short sentences. Functions build the sentences that carry numbers.
  */
 
+import { localized } from "../i18n/index.ts";
+
 const fmt = (v: number, digits = 3): string => {
   if (!Number.isFinite(v)) return "–";
   const a = Math.abs(v);
@@ -10,7 +12,7 @@ const fmt = (v: number, digits = 3): string => {
   return Number(v.toPrecision(digits)).toString();
 };
 
-export const ls = {
+const en = {
   fmt,
   close: "Close",
   draft: "Draft, under review",
@@ -100,3 +102,8 @@ export const ls = {
   plainWords: "In plain words",
   history: "History",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type LearnStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const ls = localized(en, "learn");

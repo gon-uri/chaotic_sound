@@ -5,6 +5,7 @@
  */
 
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { xt } from "./i18n/strings.ts";
 import { useModal } from "./presets/modal.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
@@ -66,28 +67,29 @@ function AboutDialog(): ReactNode {
         </p>
         <h2>{t.aboutLicense}</h2>
         <p>
-          This program is free software: you can redistribute it and/or modify it under the terms of
-          the{" "}
+          {xt.aboutLicense1}{" "}
           <ExternalLink href="https://www.gnu.org/licenses/agpl-3.0.html">
             GNU Affero General Public License
           </ExternalLink>{" "}
-          version 3 or later, with an attribution term (see{" "}
+          {xt.aboutLicense2}{" "}
           <ExternalLink href={`${REPOSITORY}/blob/main/NOTICE.md`}>NOTICE.md</ExternalLink>
-          ). It comes with <strong>no warranty</strong>. The source code is at{" "}
+          {xt.aboutLicense3} <strong>{xt.aboutNoWarranty}</strong>
+          {xt.aboutLicense4}{" "}
           <ExternalLink href={REPOSITORY}>{REPOSITORY.replace("https://", "")}</ExternalLink>.
         </p>
         <p>
-          The texts of the Learn-more pages are licensed under{" "}
+          {xt.aboutTexts1}{" "}
           <ExternalLink href="https://creativecommons.org/licenses/by-sa/4.0/">
             CC BY-SA 4.0
           </ExternalLink>
-          . The sounds and music you make with chaotic_sound are yours, for any use.
+          {xt.aboutTexts2}
         </p>
+        {xt.aboutLicenseNote && <p className="about-note">{xt.aboutLicenseNote}</p>}
         <h2>{t.aboutCredits}</h2>
         <p>
-          System definitions and parameters from{" "}
-          <ExternalLink href="https://github.com/GilpinLab/dysts">dysts</ExternalLink> (W. Gilpin).
-          Built with React, React Flow, Zustand, three.js and KaTeX.
+          {xt.aboutCredits1}{" "}
+          <ExternalLink href="https://github.com/GilpinLab/dysts">dysts</ExternalLink> (W. Gilpin).{" "}
+          {xt.aboutCredits2}
         </p>
       </dialog>
     </div>

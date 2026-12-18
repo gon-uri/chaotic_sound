@@ -14,6 +14,7 @@ import processorUrl from "@chaotic-sound/engine/worklet?worker&url";
 import { create } from "zustand";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { effectiveMutes } from "../editor/mutes.ts";
+import { xt } from "../i18n/strings.ts";
 import { catalogDocument } from "../store/catalog.ts";
 import { onEngineMessage, usePatchStore } from "../store/patchStore.ts";
 import { clearProbes, publishProbes } from "./probes.ts";
@@ -266,7 +267,7 @@ export async function play(): Promise<void> {
         clearProbes();
         useAudioStore.setState({
           playing: false,
-          error: "The audio engine stopped. Press Play to restart it.",
+          error: xt.audioStopped,
         });
       };
       node.port.onmessage = (e: MessageEvent<FromWorklet>) => {

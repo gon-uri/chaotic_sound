@@ -3,7 +3,9 @@
  * so it costs nothing on the first load. The menu's text is in strings.ts.
  */
 
-export const rs = {
+import { localized } from "../i18n/index.ts";
+
+const en = {
   rail: (title: string) => `Lesson: ${title}`,
   kicker: (n: number, minutes: number) => `Lesson ${n} · ${minutes} min`,
   leave: "Leave",
@@ -71,3 +73,8 @@ export const rs = {
     `Peaks of the orbit for each position of Param; the knob is at ${symbol} = ${value}`,
   stripComputing: "Computing…",
 };
+
+/** The type of the English table: its translations (strings.*.ts beside it) must match it. */
+export type RailStrings = typeof en;
+/** The table in the reader's language (i18n/index.ts). */
+export const rs = localized(en, "rail");
