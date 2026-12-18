@@ -1099,6 +1099,8 @@ const COUPLED_PATCHES = (): PatchDocument[] => [
   loadPatch("21_captured.json"),
   loadPatch("22_noise_or_chaos.json"),
   loadPatch("23_ring_of_two.json"),
+  loadPatch("24_route_to_chaos.json"), // a route voice (spec v0.9): the knob table per chunk
+  loadPatch("golden/patches/f28_route.json"), // a route leader and a chaos follower
 ];
 
 /** Sites (file (function): bytes per quantum) whose file matches `files`. */

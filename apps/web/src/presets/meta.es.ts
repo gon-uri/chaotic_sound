@@ -297,6 +297,13 @@ export const presets: Readonly<Record<string, PresetText>> = {
     description: "El jerk de Sprott, el caos más simple: un líder arrastra a un gemelo al unísono.",
     tryThis: "Desconecta el cable de Guía del gemelo y oye cómo el unísono se separa.",
   },
+  "24_route_to_chaos": {
+    title: "Ruta al caos",
+    description:
+      "Una rampa lleva a Rössler de un solo bucle, por la duplicación de período, al caos.",
+    tryThis:
+      "Desconecta la rampa y gira Param a mano: en un cuarto aparece una octava por debajo; en la mitad, otra.",
+  },
   "01_voice_moorespiegel": {
     title: "Voz de Moore–Spiegel",
     description:
