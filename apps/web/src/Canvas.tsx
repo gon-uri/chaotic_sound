@@ -47,12 +47,14 @@ import { isMutedInUi } from "./editor/mutes.ts";
 import { setPointer } from "./editor/pointer.ts";
 import { withShortcut } from "./editor/shortcuts.ts";
 import { xt } from "./i18n/strings.ts";
+import { ls } from "./lessons/strings.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
+import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
 import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
 import { useFocusGesture } from "./touch/useFocusGesture.ts";
@@ -86,6 +88,9 @@ export function Canvas(): ReactNode {
   const selected = useEditorStore((s) => s.selection);
   const expanded = useEditorStore((s) => s.expanded);
   const minimap = useEditorStore((s) => s.minimap);
+  // The curtain (teach/curtain.ts): lettered covers instead of boxes, and no cables.
+  const curtain = useCurtainStore((s) => s.phase);
+  const pins = useCurtainStore((s) => s.pins);
   const { fitView } = useReactFlow();
   const openPalette = usePaletteOpener();
   // Touch screens: double-tap a box to zoom it to the screen, tap outside to zoom back.
@@ -107,6 +112,19 @@ export function Canvas(): ReactNode {
   // Box data is cached per box and rebuilt only when that box's block or cables change, so
   // turning one knob re-renders one box, not the whole patch.
   const dataCache = useRef(new Map<string, { key: string; data: BoxData }>());
+  const letters = useMemo(
+    () =>
+      curtain === "up"
+        ? null
+        : curtainLetters(
+            doc.blocks.map((b) => b.id),
+            pins,
+          ),
+    [curtain, pins, doc.blocks],
+  );
+  useEffect(() => {
+    if (curtain === "down") useEditorStore.getState().setSelection([]);
+  }, [curtain]);
   const nodes: Node<BoxData>[] = useMemo(() => {
     const cablesIn = new Map<string, Record<string, number>>();
     const outConnected = new Map<string, string[]>();
@@ -131,6 +149,23 @@ export function Canvas(): ReactNode {
         entry = { key, data: { block, cablesIn: cin, outConnected: cout, muted } };
         cache.set(block.id, entry);
       }
+      const letter = letters?.get(block.id);
+      if (letter !== undefined) {
+        // Under the curtain: a cover that cannot be selected, deleted or wired, and whose
+        // name for a screen reader is its letter only.
+        const order = [...letters!.values()].sort().indexOf(letter);
+        return {
+          id: block.id,
+          type: "curtain",
+          ariaLabel: ls.curtainBox(letter),
+          position: positions.get(block.id)!,
+          data: { ...entry.data, letter, order, lifting: curtain === "lifting" },
+          selectable: false,
+          deletable: false,
+          connectable: false,
+          ...(sizes.has(block.id) ? { measured: sizes.get(block.id) } : {}),
+        };
+      }
       return {
         id: block.id,
         type: `box_${block.type}`, // prefixed: React Flow has built-in 'input'/'output' types
@@ -146,11 +181,12 @@ export function Canvas(): ReactNode {
     });
     for (const id of cache.keys()) if (!live.has(id)) cache.delete(id);
     return result;
-  }, [doc, selected, positions, expanded, sizes]);
+  }, [doc, selected, positions, expanded, sizes, letters, curtain]);
 
+  const hideCables = curtain === "down";
   const edges: CableEdgeType[] = useMemo(
     () =>
-      doc.cables.map((c) => {
+      (hideCables ? [] : doc.cables).map((c) => {
         const [source, sourceHandle] = splitRef(c.from);
         const [target, targetHandle] = splitRef(c.to);
         return {
@@ -165,7 +201,7 @@ export function Canvas(): ReactNode {
           selected: selected.has(cableId(c.from, c.to)),
         };
       }),
-    [doc, selected],
+    [doc, selected, hideCables],
   );
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
@@ -330,7 +366,7 @@ export function Canvas(): ReactNode {
           </svg>
         </ControlButton>
       </Controls>
-      {minimap && (
+      {minimap && curtain === "up" && (
         <MiniMap
           pannable
           zoomable

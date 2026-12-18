@@ -25,6 +25,7 @@ import { linearScale, logScale } from "../ui/knobMath.ts";
 import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
 import { WaveScreen } from "../ui/screens/WaveScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
+import { CurtainNode } from "./CurtainCover.tsx";
 import { DynamicalBox } from "./DynamicalBox.tsx";
 import { DelayBox, FilterBox, ReverbBox } from "./EffectBoxes.tsx";
 
@@ -354,9 +355,13 @@ const CUSTOM_FACES: Readonly<Record<string, (p: BoxProps) => ReactNode>> = {
  * React Flow node types, built from the engine's list of block types. Names are prefixed
  * ("box_output") because React Flow has built-in types called "input" and "output".
  */
-export const nodeTypes: NodeTypes = Object.fromEntries(
-  Object.keys(BLOCK_SPECS).map((type) => [
-    `box_${type}`,
-    (GENERIC_ONLY ? undefined : CUSTOM_FACES[type]) ?? GenericBox,
-  ]),
-) as NodeTypes;
+export const nodeTypes: NodeTypes = {
+  ...Object.fromEntries(
+    Object.keys(BLOCK_SPECS).map((type) => [
+      `box_${type}`,
+      (GENERIC_ONLY ? undefined : CUSTOM_FACES[type]) ?? GenericBox,
+    ]),
+  ),
+  // Any box while the curtain is down (teach/curtain.ts, ADR 0035).
+  curtain: CurtainNode,
+} as NodeTypes;

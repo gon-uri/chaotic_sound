@@ -8,6 +8,7 @@ import { play, stop } from "../audio/engineBridge.ts";
 import { useStageStore } from "../stage/stageStore.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { useCurtainStore } from "../teach/curtain.ts";
 import type { Action, Lesson } from "./format.ts";
 
 export function runAction(lesson: Lesson, a: Action): void {
@@ -37,6 +38,10 @@ export function runAction(lesson: Lesson, a: Action): void {
       return;
     case "exhibit":
       useUiStore.getState().openLearnMore(a.box);
+      return;
+    case "curtain":
+      if (a.down) useCurtainStore.getState().drop(a.labels);
+      else useCurtainStore.getState().lift();
       return;
   }
 }

@@ -10,6 +10,7 @@
 import type { PatchDocument } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { usePatchStore } from "../store/patchStore.ts";
+import { useCurtainStore } from "../teach/curtain.ts";
 import { lessonMeta } from "./catalog.ts";
 import type { Place } from "./player.ts";
 import { inProgress, loadProgress, type ProgressMap, saveProgress } from "./progress.ts";
@@ -88,6 +89,8 @@ export const useLessonStore = create<LessonState>((set, get) => ({
       writeStash(usePatchStore.getState().doc);
       set({ stashed: true });
     }
+    // A lesson starts with the wiring shown; a step that wants the curtain drops it.
+    useCurtainStore.getState().lift(false);
     const saved = progress[id];
     const resume = from === "saved" && inProgress(saved) && saved !== undefined;
     set({
@@ -100,6 +103,8 @@ export const useLessonStore = create<LessonState>((set, get) => ({
   },
 
   leave: () => {
+    // Leaving a lesson reveals whatever it hid (with the covers rolling up, the reveal).
+    useCurtainStore.getState().lift();
     if (get().active !== null) write(LEFT_KEY, JSON.stringify(usePatchStore.getState().doc));
     set({ active: null, entry: null });
   },
@@ -124,6 +129,7 @@ export const useLessonStore = create<LessonState>((set, get) => ({
   started: () => set({ entry: null }),
 
   restoreStash: () => {
+    useCurtainStore.getState().lift(false);
     const doc = readStash();
     if (doc !== null) usePatchStore.getState().load(doc);
     writeStash(null);

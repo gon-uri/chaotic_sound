@@ -10,6 +10,10 @@
  * each is plotted against the next (lesson 3's test; here: neighbours jump by 0.27 of the
  * spread for B and 1.2 for A). Measured in test/lessons.experiments.test.ts.
  *
+ * The wiring would give the answer away (a Noise box feeds melody A), so the first step drops
+ * the curtain (teach/curtain.ts, ADR 0035) with the voices' covers lettered A and B, and the
+ * step that shows the maps lifts it: the reveal comes with the pictures.
+ *
  * The example 22_noise_or_chaos samples Lorenz's x at its own section (x), so its high voice
  * repeats one note; this lesson uses its own patch (lessons/patches/chaos_or_noise.json).
  */
@@ -26,8 +30,11 @@ export const chaosOrNoise: Lesson = {
   steps: [
     {
       id: "a",
-      text: "One clock plays two melodies, A and B, in turn. Press Play and listen to melody A.",
-      enter: [{ do: "load" }],
+      text: "One clock plays two melodies, A and B, in turn; a curtain hides the wiring. Press Play and listen to melody A.",
+      enter: [
+        { do: "load" },
+        { do: "curtain", down: true, labels: { voice_a: "A", voice_b: "B" } },
+      ],
       target: { ui: "play" },
       until: { when: "played", seconds: 6 },
     },
@@ -59,8 +66,11 @@ export const chaosOrNoise: Lesson = {
     },
     {
       id: "maps",
-      text: "Look instead of listening. Each dot is one note plotted against the next, for A and for B.",
-      enter: [{ do: "mute", box: "voice_a", muted: false }],
+      text: "Look instead of listening: the curtain lifts. Each dot is one note plotted against the next, for A and for B.",
+      enter: [
+        { do: "mute", box: "voice_a", muted: false },
+        { do: "curtain", down: false },
+      ],
       until: { when: "played", seconds: 10 },
       widget: {
         kind: "returnMaps",
@@ -73,6 +83,7 @@ export const chaosOrNoise: Lesson = {
     },
     {
       id: "cloud",
+      target: { box: "dice" },
       text: "The dice fill their square with a cloud: one note says nothing about the next. The orbit's notes fall on a thin curve: each note decides the next.",
       widget: {
         kind: "returnMaps",

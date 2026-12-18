@@ -1,0 +1,137 @@
+/* The curtain (teach/curtain.ts, ADR 0035): covers, the bar, and the lift. First load. */
+
+.curtain-cover {
+  position: relative;
+  width: 132px;
+  height: 104px;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  /* Pleats: a curtain, drawn with the theme's own colours. */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 9px,
+      color-mix(in oklab, var(--ink) 7%, transparent) 9px 11px,
+      transparent 11px 20px
+    ),
+    linear-gradient(var(--panel-raised), var(--panel));
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.curtain-letter {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 1;
+}
+.curtain-cover.silent .curtain-letter {
+  opacity: 0.42;
+}
+.curtain-hint {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.curtain-switches {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+/* Bigger switches on a touch screen (ADR 0028). */
+@media (pointer: coarse) {
+  .curtain-switches .ms-button {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* The lift: the real box is drawn, and its cover rolls up over it, one after another. */
+.curtain-lifting {
+  position: relative;
+}
+.curtain-cover.rolling {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: top center;
+  animation: curtain-roll 520ms var(--ease) calc(var(--order, 0) * 45ms) both;
+}
+@keyframes curtain-roll {
+  from {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleY(0.04);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curtain-cover.rolling {
+    animation: none;
+    display: none;
+  }
+}
+
+/* While the curtain is down: what it means, and the button that lifts it. */
+.curtain-bar {
+  position: fixed;
+  left: 12px;
+  top: 64px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: min(520px, calc(100vw - 24px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-family: var(--font-text);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.curtain-bar-mark {
+  color: var(--control);
+}
+.curtain-bar-lift {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.curtain-bar-lift:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.teach-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

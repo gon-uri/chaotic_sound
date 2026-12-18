@@ -123,6 +123,16 @@ function afterAction(lesson: Lesson, doc: PatchDocument, a: Action): PatchDocume
     case "mute":
     case "exhibit":
       return boxType(doc, a.box) === undefined ? null : doc;
+    case "curtain": {
+      // Pinned letters: real boxes, one capital letter each, no letter twice.
+      const pins = Object.entries(a.labels ?? {});
+      const letters = pins.map(([, l]) => l);
+      const ok =
+        pins.every(([box, l]) => boxType(doc, box) !== undefined && /^[A-Z]$/.test(l)) &&
+        new Set(letters).size === letters.length &&
+        (a.down || pins.length === 0);
+      return ok ? doc : null;
+    }
     default:
       return doc;
   }
@@ -271,6 +281,7 @@ export function validateLesson(lesson: Lesson): string[] {
   if (lesson.exhibit !== undefined && boxType(doc, lesson.exhibit) === undefined) {
     problems.push(`${lesson.id}: no box ${lesson.exhibit} for the exhibit`);
   }
+  let curtain = false; // is the curtain down at this step (teach/curtain.ts)?
   lesson.steps.forEach((step, i) => {
     const where = `${lesson.id} step ${i + 1} (${step.id})`;
     if (ids.has(step.id)) problems.push(`${where}: duplicate id`);
@@ -280,6 +291,15 @@ export function validateLesson(lesson: Lesson): string[] {
       const next = afterAction(lesson, doc, a);
       if (next === null) problems.push(`${where}: the action ${JSON.stringify(a)} fails`);
       else doc = next;
+      if (a.do === "curtain") curtain = a.down;
+    }
+    for (const a of step.button?.actions ?? []) {
+      if (a.do === "curtain") problems.push(`${where}: a button cannot move the curtain`);
+    }
+    // Under the curtain a box is a cover: there is no row or control inside it to point at.
+    const t = step.target;
+    if (curtain && t !== undefined && "box" in t && (t.row ?? t.css) !== undefined) {
+      problems.push(`${where}: the curtain is down, so the target can only be a whole box`);
     }
     checkText(where, step.text, LIMITS.textChars, problems);
     if (step.after !== undefined)

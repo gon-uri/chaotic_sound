@@ -17,6 +17,7 @@ import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { togglePlay } from "../Toolbar.tsx";
+import { curtainLetters, useCurtainStore } from "../teach/curtain.ts";
 import { useCoarse } from "../touch/layout.ts";
 import { formatElapsed } from "../ui/format.ts";
 import { type Cell, stageLayout } from "./layout.ts";
@@ -118,6 +119,9 @@ export function Stage(): ReactNode {
   const fullscreen = useFullscreen(root);
   const idle = useIdle(root);
   const seen = useTrailIds();
+  // Under the curtain (teach/curtain.ts) a voice is named by its cover's letter only.
+  const curtain = useCurtainStore((s) => s.phase === "down");
+  const pins = useCurtainStore((s) => s.pins);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
 
   const voices = useMemo(
@@ -145,7 +149,15 @@ export function Stage(): ReactNode {
   );
   // Many small orbits: the short system id ("rikitake") keeps the labels apart.
   const nameOf = voices.length > 8 ? (id: string) => id : systemName;
-  const labels = voices.map((v) => (clean ? null : voiceLabel(v, nameOf)));
+  const letters = curtain
+    ? curtainLetters(
+        doc.blocks.map((b) => b.id),
+        pins,
+      )
+    : null;
+  const labels = voices.map((v) =>
+    clean ? null : letters !== null ? (letters.get(v.id) ?? "?") : voiceLabel(v, nameOf),
+  );
 
   useEffect(() => {
     const onResize = (): void => setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -180,7 +192,9 @@ export function Stage(): ReactNode {
   }, [root, voiceCount]);
 
   const focusLabel =
-    focused >= 0 ? `${focused + 1} / ${voices.length} · ${voices[focused]!.id}` : ts.focusAll;
+    focused >= 0
+      ? `${focused + 1} / ${voices.length} · ${letters?.get(voices[focused]!.id) ?? voices[focused]!.id}`
+      : ts.focusAll;
 
   return (
     <section

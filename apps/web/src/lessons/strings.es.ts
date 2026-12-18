@@ -18,4 +18,21 @@ export const lessonMenu: Shape<LessonMenuStrings> = {
   entryTitle: "Una lección guiada: oye el efecto mariposa con tus propias manos",
   entryKicker: "Empieza aquí",
   loading: "Cargando la lección…",
+
+  teachers: "Para docentes",
+  teachersTitle:
+    "Planes de clase, fichas para imprimir y un recorrido: da una clase con la aplicación",
+  curtainDrop: "Ocultar el cableado",
+  curtainLift: "Mostrar el cableado",
+  curtainTitle:
+    "El telón: los módulos se vuelven tapas con letras y los cables desaparecen, pero el patch sigue sonando. Para jugar a adivinar cuál es cuál.",
+  curtainBox: (letter: string) => `Módulo oculto ${letter}`,
+  curtainHidden: "oculto",
+  curtainMute: (letter: string) => `Silenciar ${letter}`,
+  curtainSolo: (letter: string) => `Solo ${letter}`,
+  curtainBar: "El cableado está oculto: escucha y adivina cuál es cuál.",
+  curtainLiftButton: "Levantar el telón",
+  curtainDropped:
+    "El telón está bajado: los módulos solo muestran letras y los cables están ocultos.",
+  curtainLifted: "El telón se levantó: se ven otra vez todos los módulos y cables.",
 };
