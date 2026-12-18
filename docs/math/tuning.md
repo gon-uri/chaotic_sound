@@ -55,6 +55,10 @@ and at the catalog v2 default:
 | Rikitake | z | 0.54 (μ = 1) | 0.53 (μ = 1.1533) |
 | Lorenz | z | 0.43 (ρ = 28) | 0.43 (ρ = 48.03) |
 | Duffing | y | 0.24 (γ = 0.35) | 0.30 (γ = 0.44708) |
+| Sprott's jerk (ADR 0029) | x | (μ = 2.017, not measured) | 0.91 (μ = 2.04125) |
+| Moore–Spiegel (ADR 0029) | x | (a = 10, not measured) | 0.77 (a = 13.698) |
+| Aizawa (ADR 0029) | x (z peaks higher at the default, 0.74, but falls to 0.13 elsewhere on the knob) | (e = 0.25, not measured) | 0.56 (e = 0.18667) |
+| Rucklidge (ADR 0029) | z | (b = 6.7, not measured) | 0.49 (b = 6.1) |
 
 The same variable is the most pitched at both points. Catalog v1 also had Thomas, whose
 variables all had a prominence of about 0.1–0.25. It was dropped (ADR 0012).
@@ -126,6 +130,10 @@ tables:
 | Chua | −0.9 | −1.5 | −2.6 (α ≈ 17.91, in a window) to +0.5 (α ≈ 14.86) |
 | Rikitake | +6.4 | −4.3 | the ends (span 10.7) |
 | Duffing | 0 | 0 | 0 (the drive period is exact) |
+| Moore–Spiegel | −5.95 | +2.7 | the ends (span 8.7) |
+| Aizawa | 0 | 0 | 0 (the period is 2π/d exactly) |
+| Rucklidge | −4.77 | +2.46 | the ends (span 7.2) |
+| Sprott's jerk | −0.17 | −0.11 | within ±0.5 (span 53 cents) |
 
 The **pitch input** (ADR 0013) moves f itself: k(t) = P(u)·f(t). The time scale simply
 follows, and `09_pitch_glide.wav` glides Rikitake over four octaves.
@@ -177,6 +185,10 @@ count over the range, at A4 and 48 kHz.
 | Chua | α | [13.7, 18.05] | 15.8 (15.6) | 0.48 | y | peak centroid | 1.409–1.684 | 91% | 7 | 0.24 | 3 |
 | Rikitake | μ | [0.51333, 1.8] | 1.1533 (1) | 0.50 | z | peak centroid | 3.785–7.016 | 98% | 2 | 0.46 | 5 |
 | Duffing | γ | [0.38583, 0.50833] | 0.44708 (0.35) | 0.50 | y | drive 2π/ω | 4.488 (exact) | 98% | 2 | 0.26 | 3 |
+| Moore–Spiegel | a | [7.5, 19.948] | 13.698 (10) | 0.50 | x | peak centroid | 0.8561–1.4145 | 92% | 10 | 0.32 | 9 |
+| Aizawa | e | [0.12667, 0.25083] | 0.18667 (0.25) | 0.48 | x | peak centroid | 1.7952 (= 2π/d) | 75% | 7 | 0.35 | 3 |
+| Rucklidge | b | [4.6, 7.6] | 6.1 (6.7) | 0.50 | z | peak centroid | 3.1745–4.8203 | 100% | 0 | 0.29 | 4 |
+| Sprott's jerk | μ | [2.02625, 2.055] | 2.04125 (2.017) | 0.52 | x | peak centroid | 11.752–12.115 | 89% | 5 | 0.84 | 4 |
 
 Why each range ends where it does:
 
@@ -198,6 +210,17 @@ Why each range ends where it does:
   1.8, because the screening found quiet spells on the attractor from μ ≈ 2.1.
 - **Duffing.** The hysteresis test found coexisting attractors near γ ≈ 0.381 and 0.514. The
   range [0.386, 0.508] is direction-independent and 98% chaotic.
+- **Moore–Spiegel** (ADR 0029). Chaos begins near a ≈ 5.1, but there x's fundamental sits next
+  to the spectral cut-off f_min = 0.25/P_ref and the engine played −150 cents, so the candidate
+  range starts at 7.5 by hand. The top is the first periodic point of the table pass.
+- **Aizawa** (ADR 0029). Below e ≈ 0.126 the hysteresis test found direction-dependent
+  behaviour; the top is periodic just above 0.2508. The period never moves.
+- **Rucklidge** (ADR 0029). Both ends are set by hand from the fifth-system screening: below
+  b ≈ 4.4 the pitch is an octave off and different starts give different periods; above
+  b ≈ 7.6 the prominence of z falls below 0.3.
+- **Sprott's jerk** (ADR 0029). Below μ ≈ 2.0167 orbits escape to infinity (a boundary
+  crisis); the escape margin (3% of the candidate range (2.0, 2.3)) puts the bottom at
+  2.02625. The top is periodic just above 2.055. The knob spans only 1.4% of μ.
 
 Diagnostic figures (Lyapunov exponent, tuning curve, levels, crest factor, attractor) are in
 `docs/figures/catalog_<system>.png`.
@@ -242,6 +265,13 @@ gives their range over the six cases.
 | Lorenz | +0.7 … +1.4 c | 0.6–1.7 c | 3.3 c | 2.5 / 5 c |
 | Chua | −3.8 … −0.7 c | 2.1–3.3 c | 7.0 c | 5 / 11 c |
 | Rikitake | −0.3 … +1.3 c | 2.1–2.6 c | 5.5 c | 5 / 12 c |
+| Moore–Spiegel | −3.5 … −2.7 c | 1.2–2.8 c | 8.3 c | 5.5 / 12.5 c |
+| Aizawa | −0.05 … 0.00 c | ≤ 0.01 c | 0.07 c | 1 / 2 c |
+| Rucklidge | −5.1 … −2.4 c | 1.4–3.4 c | 8.9 c | 7.5 / 13.5 c |
+| Sprott's jerk | −0.04 … +0.35 c | 0.3–0.45 c | 1.2 c | 1 / 2 c |
+
+(The last four rows: ADR 0029, measured 2026-12-18 the same way, catalog v2 with the four new
+entries.)
 
 About 5–10 cents is close to the smallest pitch difference listeners can notice. For a
 chaotic signal the pitch is inherently a little blurred: it is the centre of a broad peak.

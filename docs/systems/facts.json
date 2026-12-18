@@ -225,6 +225,189 @@
           "set": { "observable": "x" }
         }
       ]
+    },
+    "moorespiegel": {
+      "who": "Derek W. Moore and Edward A. Spiegel",
+      "year": 1966,
+      "field": "Astrophysics",
+      "summary": "A parcel of hot gas in a star bobs up and down, gaining and losing heat as it goes. One of the early equations found to swing forever without repeating.",
+      "summaryRefs": [1],
+      "referenceLabel": "dysts",
+      "numbers": [
+        { "value": "1966", "label": "year Moore and Spiegel published the oscillator", "refs": [1] },
+        { "value": "869", "label": "cents the pitch would move across the knob without pitch lock", "section": "In chaotic_sound" },
+        { "value": "0.12", "label": "largest Lyapunov exponent at the default, per swing", "section": "In chaotic_sound" },
+        { "value": "9", "label": "integration steps per sample at A4, the most in the catalog", "section": "In chaotic_sound" }
+      ],
+      "experiments": [
+        {
+          "id": "moorespiegel-height",
+          "label": "Hear the parcel's height",
+          "text": "x is the height of the parcel. Its swing is clearly pitched; the chaos shows as a slow wobble in shape and loudness.",
+          "prediction": "a steady, pitched tone that wobbles a little from swing to swing.",
+          "section": "In chaotic_sound",
+          "set": { "observable": "x" }
+        },
+        {
+          "id": "moorespiegel-dysts",
+          "label": "Go to the dysts value",
+          "text": "a = 10 is the value dysts uses. Here the swing is slower: the note drops about 3.2 semitones if pitch lock is off.",
+          "section": "The parameter you control",
+          "set": { "p": 10.0 }
+        },
+        {
+          "id": "moorespiegel-strong",
+          "label": "The strongest chaos",
+          "text": "Near a ≈ 18.3 the Lyapunov exponent is highest, 0.28 per time unit. Release the twins there.",
+          "section": "Properties",
+          "set": { "p": 18.3 }
+        },
+        {
+          "id": "moorespiegel-sweep",
+          "label": "Unlock the pitch and sweep",
+          "text": "Without pitch lock, the note is about 6 semitones flat at the bottom of the knob and 2.7 sharp at the top.",
+          "section": "In chaotic_sound",
+          "set": { "pitch_lock": false },
+          "sweep": 10
+        }
+      ]
+    },
+    "aizawa": {
+      "who": "Yoji Aizawa; William F. Langford",
+      "year": 1982,
+      "field": "Bifurcation theory",
+      "summary": "A point circles a vertical axis at a perfectly steady rate while its radius and height swell and collapse chaotically: an exact pitch with a wildly breathing loudness.",
+      "summaryRefs": [10],
+      "referenceLabel": "dysts",
+      "numbers": [
+        { "value": "2π/d", "label": "the period at every knob position: exactly 1.7952", "section": "Properties" },
+        { "value": "< 0.1", "label": "cents of tuning error, the most accurate system in the catalog", "section": "In chaotic_sound" },
+        { "value": "0.86", "label": "spread of the peaks of x relative to their mean: strong swells", "section": "Properties" },
+        { "value": "1971", "label": "Ruelle and Takens: a few frequencies typically break into chaos", "refs": [3] }
+      ],
+      "experiments": [
+        {
+          "id": "aizawa-swell",
+          "label": "Hear the swells",
+          "text": "x is the shadow of the circling point. Its pitch cannot move, but its loudness rises and collapses irregularly.",
+          "prediction": "a fixed pitch with strong, irregular swells of loudness.",
+          "section": "Properties",
+          "set": { "observable": "x" }
+        },
+        {
+          "id": "aizawa-height",
+          "label": "Listen to the height",
+          "text": "z is the height of the point, the part that is chaotic. It moves more slowly and more roughly than x.",
+          "section": "Equations",
+          "set": { "observable": "z" }
+        },
+        {
+          "id": "aizawa-window",
+          "label": "Find the wide window",
+          "text": "Between e ≈ 0.221 and 0.240 the height repeats: the swells turn into a regular pattern.",
+          "section": "The parameter you control",
+          "set": { "p": 0.23 }
+        },
+        {
+          "id": "aizawa-sweep",
+          "label": "Sweep with pitch lock off",
+          "text": "The period does not depend on e, so even without pitch lock the note never moves.",
+          "section": "In chaotic_sound",
+          "set": { "pitch_lock": false },
+          "sweep": 10
+        }
+      ]
+    },
+    "rucklidge": {
+      "who": "Alastair M. Rucklidge",
+      "year": 1992,
+      "field": "Fluid dynamics",
+      "summary": "Convection that two effects fight over: heat drives the rolls and a magnetic field or salt resists. The rolls rock and flip their sense of turning at random.",
+      "summaryRefs": [1],
+      "referenceLabel": "dysts",
+      "numbers": [
+        { "value": "3", "label": "value of b where steady rolls start to oscillate (a Hopf bifurcation)", "section": "Properties" },
+        { "value": "100%", "label": "of the knob is chaotic: no periodic windows", "section": "In chaotic_sound" },
+        { "value": "0.57", "label": "largest Lyapunov exponent per rock at the default", "section": "In chaotic_sound" },
+        { "value": "1.4", "label": "rocks the rolls keep turning the same way, on average", "section": "Properties" }
+      ],
+      "experiments": [
+        {
+          "id": "rucklidge-flips",
+          "label": "Hear the rolls flip",
+          "text": "y is the strength and sense of the overturning. Its sign flips every one or two rocks, at random.",
+          "prediction": "a rough, barely pitched sound that keeps reversing.",
+          "section": "Equations",
+          "set": { "observable": "y" }
+        },
+        {
+          "id": "rucklidge-pulse",
+          "label": "The steady pulse",
+          "text": "z rises and falls once per rock whichever way the rolls turn: the pitched voice of the system.",
+          "section": "In chaotic_sound",
+          "set": { "observable": "z" }
+        },
+        {
+          "id": "rucklidge-dysts",
+          "label": "Go to the dysts value",
+          "text": "b = 6.7 is the value dysts uses, a little above the default.",
+          "section": "The parameter you control",
+          "set": { "p": 6.7 }
+        },
+        {
+          "id": "rucklidge-sweep",
+          "label": "Unlock the pitch and sweep",
+          "text": "Without pitch lock the note is 4.8 semitones flat at the bottom of the knob and 2.5 sharp at the top.",
+          "section": "In chaotic_sound",
+          "set": { "pitch_lock": false },
+          "sweep": 10
+        }
+      ]
+    },
+    "sprottjerk": {
+      "who": "J. C. Sprott",
+      "year": 1997,
+      "field": "Computer search",
+      "summary": "The answer to a puzzle: the simplest chaotic jerk equation, with five terms and one squared term. It is chaotic only in a sliver of its one parameter.",
+      "summaryRefs": [1],
+      "referenceLabel": "dysts",
+      "numbers": [
+        { "value": "5", "label": "terms in the equation, one of them nonlinear", "refs": [1] },
+        { "value": "1.4%", "label": "width of the chaotic sliver the knob spans", "section": "In chaotic_sound" },
+        { "value": "0.91", "label": "prominence of x: the most clearly pitched voice in the catalog", "section": "In chaotic_sound" },
+        { "value": "2.0167", "label": "value of μ below which orbits escape to infinity", "section": "The parameter you control" }
+      ],
+      "experiments": [
+        {
+          "id": "sprottjerk-pure",
+          "label": "The purest tone",
+          "text": "x, the position, has the sharpest spectral peak of any voice in the catalog: chaos shows only as a slow, gentle wobble.",
+          "prediction": "an almost pure, steady tone.",
+          "section": "In chaotic_sound",
+          "set": { "observable": "x" }
+        },
+        {
+          "id": "sprottjerk-accel",
+          "label": "Hear the acceleration",
+          "text": "z is the acceleration, the jerkiest of the three: same pitch, more edge.",
+          "section": "Equations",
+          "set": { "observable": "z" }
+        },
+        {
+          "id": "sprottjerk-edge",
+          "label": "Near the edge",
+          "text": "At the bottom of the knob the system sits close to the crisis where the attractor disappears. Release the twins there.",
+          "section": "The parameter you control",
+          "set": { "p": 2.027 }
+        },
+        {
+          "id": "sprottjerk-window",
+          "label": "A periodic window",
+          "text": "Around μ ≈ 2.029 the motion repeats: the wobble stops.",
+          "section": "The parameter you control",
+          "set": { "p": 2.029 }
+        }
+      ]
     }
   }
 }
