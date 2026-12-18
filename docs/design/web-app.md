@@ -54,7 +54,9 @@ flowchart LR
   change that names a system not downloaded yet waits for it, in order; a screen whose
   system is still downloading says "Loading…" (or offers Retry). Code that shows a system
   the patch does not use asks for it: `useSystems([name])` in a component,
-  `loadSystem(name)` elsewhere.
+  `loadSystem(name)` elsewhere. A playing engine is handed a new system with an
+  `addSystems` message just before the edit that uses it (ADR 0034): nothing restarts,
+  only the box whose system changed gets a new block.
 - **3D trajectories come from the core.** The core's RK4 kernel already integrates the
   systems, so a Web Worker computes about 20 000 points of the attractor at the box's current
   parameter. No precomputed data is needed, and the view follows the knob.

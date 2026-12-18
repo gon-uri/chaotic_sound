@@ -99,8 +99,7 @@ test("a share link naming a system not loaded yet loads it", async ({ page }) =>
     ],
     cables: [{ from: "osc.out", to: "out.in" }],
   };
-  // "1u:" is the link format without compression: base64url of the patch JSON.
-  const link = `1u:${Buffer.from(JSON.stringify(patch)).toString("base64url")}`;
+  const link = shareLink(patch);
   const { release } = await holdSystems(page);
   await page.goto(`./?mute&nowelcome&nosw#patch=${link}`);
   await expect(page.getByRole("status").filter({ hasText: "Loading Aizawa…" })).toBeVisible();
@@ -108,6 +107,79 @@ test("a share link naming a system not loaded yet loads it", async ({ page }) =>
   await expect(page.getByRole("combobox", { name: /system/i })).toHaveValue("aizawa");
   await expect(page.locator(".screen-pending")).toHaveCount(0);
   await expect(page.getByText(/loaded from the link/i)).toBeVisible();
+});
+
+/** A share link ("1u:" is the format without compression: base64url of the patch JSON). */
+const shareLink = (patch: object): string =>
+  `1u:${Buffer.from(JSON.stringify(patch)).toString("base64url")}`;
+
+test("a voice switched to a system not loaded yet does not restart the other voice", async ({
+  page,
+}) => {
+  // Two Rössler voices; the store and the worklet hold Rössler alone.
+  const patch = {
+    format: "chaotic-sound-patch",
+    version: 0,
+    blocks: [
+      { id: "steady", type: "dynamical", params: { system: "rossler", note: "A3" } },
+      { id: "moved", type: "dynamical", params: { system: "rossler", note: "E3" } },
+      { id: "mix", type: "sum", params: {} },
+      { id: "out", type: "output", params: {} },
+    ],
+    cables: [
+      { from: "steady.out", to: "mix.in" },
+      { from: "moved.out", to: "mix.in" },
+      { from: "mix.out", to: "out.in" },
+    ],
+  };
+  await page.goto(`./?mute&nowelcome&nosw#patch=${shareLink(patch)}`);
+  await expect(page.locator(".screen-pending")).toHaveCount(0);
+  await playButton(page).click();
+  await expect(playing(page)).toBeVisible();
+
+  // Record, at every probe frame, how many trail points each voice has. A voice whose block
+  // is new (a restart) starts with an empty trail; a running one keeps it full.
+  await page.evaluate(() => {
+    type Probe = { trail: Float32Array | null; dim: number };
+    const hook = (globalThis as unknown as Record<string, unknown>).chaoticSoundProbes as {
+      getProbe(id: string): Probe | undefined;
+      onProbeFrame(fn: () => void): () => void;
+    };
+    const record: Record<string, number[]> = { steady: [], moved: [] };
+    (globalThis as unknown as Record<string, unknown>).trailRecord = record;
+    hook.onProbeFrame(() => {
+      for (const id of ["steady", "moved"]) {
+        const p = hook.getProbe(id);
+        if (p?.trail) record[id]!.push(p.trail.length / p.dim);
+      }
+    });
+  });
+  await page.waitForTimeout(500);
+
+  // Switch one voice to a system that is not downloaded; it waits for it (held), then plays.
+  const held = await holdSystems(page);
+  const system = page
+    .locator('.react-flow__node[data-id="moved"]')
+    .getByRole("combobox", { name: /system/i });
+  await system.selectOption("lorenz");
+  await expect(page.getByRole("status").filter({ hasText: "Loading Lorenz…" })).toBeVisible();
+  await page.waitForTimeout(300);
+  held.release();
+  await expect(system).toHaveValue("lorenz");
+  await page.waitForTimeout(800);
+
+  const record = (await page.evaluate(
+    () => (globalThis as unknown as Record<string, unknown>).trailRecord,
+  )) as Record<string, number[]>;
+  expect(held.asked).toEqual(["lorenz"]);
+  expect(record.steady!.length).toBeGreaterThan(30); // about 30 frames a second
+  // A trail only grows (up to its capacity) until its block is new: count the drops.
+  const drops = (counts: number[]) => counts.filter((c, i) => i > 0 && c < counts[i - 1]!).length;
+  // The steady voice never restarted.
+  expect(drops(record.steady!), record.steady!.join(" ")).toBe(0);
+  // The positive control: the switched voice got a new block, and its trail started again.
+  expect(drops(record.moved!), record.moved!.join(" ")).toBe(1);
+  await playButton(page).click();
 });
 
 // A failed download logs "Failed to load resource" in the console, on purpose: this test
