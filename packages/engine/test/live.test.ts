@@ -1077,6 +1077,17 @@ const ALLOCATION_PATCHES = (): PatchDocument[] => [
   loadPatch("09_pitch_glide.json"),
   loadPatch("10_control_sum.json"),
 ];
+/**
+ * The playing boxes (ADR 0021): Chaos, Envelope, Sample & hold, Quantizer, Keyboard. They
+ * join the budgeted tests below. The strict "nothing at all" test keeps the four patches
+ * above: its few-bytes noise from V8's inlining choices depends on which patches ran.
+ */
+const PLAYING_PATCHES = (): PatchDocument[] => [
+  loadPatch("15_lorenz_drummer.json"),
+  loadPatch("16_endless_melody.json"),
+  loadPatch("17_one_orbit_three_hands.json"),
+  loadPatch("18_keyboard_voice.json"),
+];
 
 /** Sites (file (function): bytes per quantum) whose file matches `files`. */
 function sites(bytes: Map<string, number>, files: RegExp): Record<string, number> {
@@ -1114,15 +1125,49 @@ describe("real-time safety: no allocation in process()", () => {
   // bytes per quantum, from V8 sometimes boxing a number passed to a call it did not inline:
   // about 1.5 KB per second per box, far below anything a garbage collector notices. The
   // budget catches any real per-sample allocation (≥ 16 B × 128 samples = 2 KB).
-  test("steady state: the oscillators and modulators allocate (almost) nothing", async () => {
-    const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES());
+  test("steady state: the oscillators, modulators and playing boxes allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum([...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()]);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
 
   test("with live probes on: process() and readProbes() allocate (almost) nothing", async () => {
-    const bytes = await allocationsPerQuantum(ALLOCATION_PATCHES(), undefined, true);
+    const bytes = await allocationsPerQuantum(
+      [...ALLOCATION_PATCHES(), ...PLAYING_PATCHES()],
+      undefined,
+      true,
+    );
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
     expect(sites(bytes, /core\/(engine|graph|probe|blocks\/mixers|dsp\/filters)\.ts/)).toEqual({});
+  });
+
+  // Key events and live settings of the playing boxes run between quanta: they may allocate
+  // a little there, but the boxes' process() must stay clean while keys come and go.
+  test("while keys are played and playing knobs move, the playing boxes allocate (almost) nothing", async () => {
+    const bytes = await allocationsPerQuantum(
+      [loadPatch("18_keyboard_voice.json"), loadPatch("16_endless_melody.json")],
+      (e, i) => {
+        // Unknown ids are ignored by noteOn/noteOff; setParam needs a box that exists.
+        if (i % 7 === 0) e.noteOn("keys", 48 + (i % 24));
+        if (i % 11 === 0) e.noteOff("keys", 48 + ((i + 3) % 24));
+        if (i % 50 !== 0) return;
+        const up = i % 100 === 0;
+        e.setParam("env", "attack", up ? 0.2 : 0.4);
+        if (e.block("keys") !== undefined) e.setParam("keys", "glide", up ? 0.4 : 0.1);
+        if (e.block("composer") !== undefined) {
+          e.setParam("composer", "param", up ? 0.3 : 0.7);
+          e.setParam("composer", "threshold", up ? 0.4 : 0.6);
+          e.setParam("composer", "period_s", up ? 0.3 : 0.5);
+          e.setParam("scale", "high", up ? 0.1 : 0.2);
+        }
+      },
+      true,
+    );
+    const playing = sites(
+      bytes,
+      /core\/(blocks\/(keyboard|envelope|chaos|sample-hold|quantizer)|dsp\/playing)\.ts/,
+    );
+    for (const [where, b] of Object.entries(playing))
+      expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
   });
 
   // Fixed 2026-10-26: glides fill a per-chunk array from locals, and the amp-curve blend uses

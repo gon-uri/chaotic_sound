@@ -16,6 +16,9 @@ import { BLOCK_SPECS, defaultParam, type ParamValue, withDefaults } from "../pat
 import type { ProbeBuffer, ProbeInfo } from "../probe.ts";
 import type { BlockContext, BlockRuntime, PortSignal } from "./block.ts";
 
+/** The knobs in `knobs` order (a constant, so setParam allocates nothing). */
+const KNOBS: readonly string[] = ["attack", "decay", "sustain", "release"];
+
 export class Envelope implements BlockRuntime {
   readonly type = "envelope" as const;
   readonly spec = BLOCK_SPECS.envelope;
@@ -83,7 +86,7 @@ export class Envelope implements BlockRuntime {
   }
 
   setParam(name: string, value: ParamValue | undefined): boolean {
-    const k = ["attack", "decay", "sustain", "release"].indexOf(name);
+    const k = KNOBS.indexOf(name);
     if (k < 0) return false;
     this.knobs[k] = (value ?? defaultParam("envelope", name)) as number;
     this.updateCoefficients();

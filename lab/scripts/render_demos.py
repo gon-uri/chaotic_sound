@@ -273,7 +273,7 @@ def one_orbit_three_hands() -> Patch:
     p.add_block("dynamical", "drone", system="rossler", note="A2")
     p.add_block("filter", "filter", resonance=0.6)
     p.add_block("delay", "echo", feedback=0.5, mix=0.4)
-    p.add_block("output", "out", volume=1.0)
+    p.add_block("output", "out")  # the default volume: the resonant filter is loud enough
     p.connect("orbit.x", "filter.cutoff")
     p.connect("orbit.y", "echo.time")
     p.connect("orbit.z", "drone.param")

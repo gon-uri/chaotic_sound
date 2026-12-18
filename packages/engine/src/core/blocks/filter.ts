@@ -79,7 +79,11 @@ export class Filter implements BlockRuntime {
     for (let k = 0; k < 3; k++) this.weights[k]!.fill(this.wBuf[k]!, n);
     const xl = x ? x[0]! : this.zeros;
     const xr = x ? x[1]! : this.zeros;
-    const [wLp, wBp, wHp] = this.wBuf as [Float64Array, Float64Array, Float64Array];
+    // Indexing, not `const [a, b, c] = …`: array destructuring runs the iterator protocol,
+    // which V8 does not always optimize away (it allocated about 85 bytes per quantum).
+    const wLp = this.wBuf[0]!;
+    const wBp = this.wBuf[1]!;
+    const wHp = this.wBuf[2]!;
     svfFilter(xl, xr, u, r, wLp, wBp, wHp, this.sampleRate, this.st, this.left, this.right, n);
     if (!allFinite(this.st.state)) {
       this.st.state.fill(0); // defense in depth (spec §4.6)
