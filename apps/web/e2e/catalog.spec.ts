@@ -171,7 +171,11 @@ test("a lesson, the Stage and undo work when the catalog arrives late", async ({
 
   // Switch a box to a system not loaded yet (held), undo after it arrives, open the Stage.
   const held = await holdSystems(page);
-  const system = page.getByRole("combobox", { name: /system/i }).first();
+  // One named box: React Flow may add the boxes to the page in another order while the
+  // view settles, so "the first System menu" is not always the same box.
+  const system = page
+    .locator('.react-flow__node[data-id="voice_a"]')
+    .getByRole("combobox", { name: /system/i });
   const before = await system.inputValue();
   const other = SYSTEMS.find((s) => s !== before && s !== "lorenz" && s !== "rossler")!;
   await system.selectOption(other);
