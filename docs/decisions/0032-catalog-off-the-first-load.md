@@ -96,7 +96,7 @@ precached at install: the installed app works offline with all systems.
 
 ### Budget
 
-The JS budget is back at 300 kB. Measured: 206.0 kB gzip (from 375.8). A tenth system adds
+The JS budget is back at 300 kB. Measured: 206.3 kB gzip (from 375.8). A tenth system adds
 about 0.1 kB gzip to the first load (its facts and its loader line) and one chunk of about
 21 kB, downloaded only by visitors who use it.
 
