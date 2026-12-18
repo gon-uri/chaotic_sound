@@ -9,6 +9,10 @@
  * - box: `Dynamical.process` in 128-sample quanta (everything a box does per quantum), in µs
  *   per quantum. The "generic" box is the same block with `renderTuned` swapped in.
  *
+ * A last table (ADR 0026) times a coupled voice (a drive cable at the default coupling 0.5)
+ * against the same voice without a drive, at A3 and the default knob, and the Noise and Ring
+ * modulator boxes.
+ *
  * Both variants start from the same state and the benchmark checks that they end bit-identical.
  * Timings are wall clock, the minimum over the repeats, after a warm-up of every case.
  *
@@ -22,6 +26,8 @@
 import { cpus } from "node:os";
 import { readCatalog } from "../src/adapters/node/catalog-file.ts";
 import { Dynamical } from "../src/core/blocks/dynamical.ts";
+import { Noise } from "../src/core/blocks/noise.ts";
+import { RingMod } from "../src/core/blocks/ringmod.ts";
 import { Catalog, type CatalogEntry } from "../src/core/catalog.ts";
 import { type TunedRenderer, tunedRenderer } from "../src/core/dsp/kernels.ts";
 import { noteToHz } from "../src/core/dsp/pitch.ts";
@@ -248,6 +254,63 @@ console.log("");
 console.log(
   "ns/step = ns/sample ÷ sub-steps (it includes the per-sample work). × real time = how many such boxes one core runs.",
 );
+// ---------------------------------------------------------------- coupling, noise, ring
+
+/** A drive: a 220 Hz sine at the level of a voice's sync (an audio pair, the same buffer). */
+const driveBuf = new Float64Array(QUANTUM);
+const drive = [driveBuf, driveBuf];
+let phase = 0;
+function nextDrive(): void {
+  for (let i = 0; i < QUANTUM; i++) {
+    driveBuf[i] = 0.5 * Math.sin(phase);
+    phase += (2 * Math.PI * 220) / FS;
+  }
+}
+
+function timedQuanta(step: () => void): number {
+  let best = Infinity;
+  for (let r = 0; r < REPEATS + 1; r++) {
+    const t = time(() => {
+      for (let k = 0; k < QUANTA; k++) step();
+    });
+    if (r > 0) best = Math.min(best, t); // the first run is the warm-up
+  }
+  return (best * 1e3) / QUANTA;
+}
+
+console.log("");
+console.log("| System (A3, default knob) | Free µs/quantum | Coupled µs/quantum | Cost |");
+console.log("|---|---|---|---|");
+const ctx = { catalog, maxFrames: QUANTUM };
+for (const system of systems) {
+  const free = new Dynamical("free", { system: system.name }, ctx);
+  const coupled = new Dynamical("coupled", { system: system.name }, ctx);
+  free.reset(FS);
+  coupled.reset(FS);
+  const noInputs = [null, null, null, null, null, null];
+  const withDrive = [null, null, null, null, drive, null];
+  const tf = timedQuanta(() => free.process(QUANTUM, noInputs));
+  const tc = timedQuanta(() => {
+    nextDrive();
+    coupled.process(QUANTUM, withDrive);
+  });
+  const row = [system.name, tf.toFixed(1), tc.toFixed(1), `${(tc / tf).toFixed(2)}×`];
+  console.log(`| ${row.join(" | ")} |`);
+}
+const noise = new Noise("n", { color: 0.5 }, ctx);
+noise.reset(FS);
+const ring = new RingMod("r", {}, ctx);
+ring.reset(FS);
+const tn = timedQuanta(() => noise.process(QUANTUM, [null, null]));
+const tr = timedQuanta(() => {
+  nextDrive();
+  ring.process(QUANTUM, [drive, drive, null]);
+});
+console.log("");
+console.log(
+  `Noise (color 0.5): ${tn.toFixed(2)} µs/quantum; Ring modulator: ${tr.toFixed(2)} µs/quantum.`,
+);
+
 if (mismatches > 0) {
   console.log(`MISMATCH: ${mismatches} case(s) differ between the generic and the kernel path`);
   process.exitCode = 1;
