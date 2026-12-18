@@ -1079,3 +1079,36 @@ the agents (each is easy to undo while the batch is open):
     intervals that vary by 29–58 %: a chaotic beat. The integration is in phase 2.
 27. It needs one new rule in the spec: a catalog field saying which boxes may use a
     system.
+
+#### Phase 2 results
+
+**The face of the route (agent F, ADR 0040).** Try `?lesson=road-to-chaos`, or pick
+Rössler, Chua or Sprott's jerk on a voice and press Route.
+
+28. **A live bifurcation diagram on the voice**, under the Param knob: a cursor at the
+    knob, the landmarks named, the present stretch in words ("Two loops: an octave below
+    joins"), and a small ladder of the tones under the note (¼, ⅓, ½ of f₀) that light
+    up. The diagram is itself a slider: drag it, or PageUp/PageDown to jump between
+    landmarks. I tried it in the browser: the orbit showed two loops at c = 3.455 and
+    three in the period-3 window at c = 5.345.
+29. **Lesson 7, "The road to chaos"**, with its plan and worksheet in both languages. It
+    ends on the period-3 window: after chaos, order returns. **Wording to check by ear:**
+    four loops are "you may see it better than hear it" (two octaves below sits 35–48 dB
+    under the note); Rössler's chaos just past the onset is "a breath of noise", not
+    "rough" (88 % of the power is still on the lines). The third-of-the-note tone in the
+    window (18–24 dB under) should be clearly audible.
+30. **Feigenbaum is not named in the lesson**: no page in `docs/` has a source for what
+    could be said about him (ADR 0037). *A sourced paragraph would let the lesson name
+    the number 4.669.*
+31. **Changing the range resets the knob** to that range's default (0 on the route: one
+    loop). Changing to a system without a route keeps `route` in the patch and shows the
+    ordinary knob.
+32. **The switch appears only once the system's tables have loaded** (the small index
+    does not say which systems have a route).
+33. **Three presets**: Doubling Staircase, Chord on the Route, Road on the Keys, all at
+    −16 LUFS. The teacher's course now has a four-class cut.
+34. **System files are slimmer for every system** (about 21 → 17 kB; the routed three
+    42 → 34 kB): the app no longer downloads catalog fields it never reads. First load
+    210.0 kB (budget 300).
+35. I gave the two tests that render every preset a 30 s timeout: they had crept to 4–5 s
+    against a 5 s limit and failed whenever the machine was busy.

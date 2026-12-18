@@ -52,6 +52,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0036](0036-an-ear-by-numbers.md) | An ear by numbers: every patch rendered and measured (`npm run audit`), a loudness window for presets with a guard test, and a listening booth for the owner (`?booth`, development only) | Proposed |
 | [0037](0037-sources-for-the-history.md) | Sources for the history: no open "needs checking" marks, a Sources section per system page, a test that keeps it so | Proposed |
 | [0038](0038-a-bursting-voice.md) | A bursting neuron (Hindmarsh–Rose) as a system of the Chaos box, tuned on the burst period; not a voice | Proposed |
+| [0040](0040-the-face-of-the-route.md) | The face of the route: a chaos/route switch, a live bifurcation diagram that is a slider, the ladder of sub-tones, the lesson "The road to chaos", slimmer system chunks | Proposed |
 
 Template:
 
