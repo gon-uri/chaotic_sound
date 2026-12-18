@@ -25,7 +25,7 @@ describe("document rules (spec §5)", () => {
         cables: [{ from: "s.out", to: "s.in", x: 1 }],
       }),
     ).toThrow(/bad cable/);
-    expect(() => normalizePatch({ ...base, blocks: [{ id: "s", type: "reverb" }] })).toThrow(
+    expect(() => normalizePatch({ ...base, blocks: [{ id: "s", type: "chorus" }] })).toThrow(
       /unknown block type/,
     );
     expect(() =>

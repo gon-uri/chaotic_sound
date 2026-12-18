@@ -3,7 +3,7 @@
  * Platform adapters live under `adapters/` and are imported from their own entry points.
  */
 
-export { Dynamical, Modulator, shapeValue } from "./core/blocks/index.ts";
+export { Delay, Dynamical, Filter, Modulator, Reverb, shapeValue } from "./core/blocks/index.ts";
 export {
   Catalog,
   type CatalogDocument,
@@ -11,6 +11,13 @@ export {
   CatalogError,
   interp,
 } from "./core/catalog.ts";
+export {
+  delayBufferLength,
+  diffuserLengths,
+  FILTER_MODES,
+  type FilterMode,
+  reverbLengths,
+} from "./core/dsp/effects.ts";
 export { centsBetween, midiToHz, noteToHz, noteToMidi } from "./core/dsp/pitch.ts";
 export { crc32, Mulberry32, stableSeed } from "./core/dsp/rng.ts";
 export { audioVariables, getSystem, SYSTEMS, type SystemDef } from "./core/dsp/systems.ts";

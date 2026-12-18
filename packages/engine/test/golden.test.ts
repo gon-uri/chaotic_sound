@@ -332,7 +332,7 @@ describe.each(goldenFiles())("%s", (file) => {
       }
     }
     expect(wrong).toEqual([]);
-  });
+  }, 60_000); // the chord through the reverb renders its solos for about 6 s
 });
 
 describe("modulator phase (spec §4.1; ports of lab/tests/test_modulator.py)", () => {

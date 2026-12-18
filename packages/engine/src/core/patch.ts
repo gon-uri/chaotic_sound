@@ -7,7 +7,15 @@
 export const PATCH_FORMAT = "chaotic-sound-patch";
 export const PATCH_VERSION = 0;
 
-export type BlockType = "modulator" | "dynamical" | "sum" | "control_sum" | "output";
+export type BlockType =
+  | "modulator"
+  | "dynamical"
+  | "sum"
+  | "control_sum"
+  | "output"
+  | "filter"
+  | "delay"
+  | "reverb";
 export type SignalType = "audio" | "control";
 export type ParamValue = number | string | boolean;
 
@@ -130,6 +138,47 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
     outputs: [],
     params: { volume: unit(0.8) },
     sink: true,
+  },
+  // Effect boxes (spec §4.6–4.9, ADR 0018): stereo in and out, every setting live.
+  filter: {
+    inputs: [
+      { name: "in", type: "audio", multi: false },
+      { name: "cutoff", type: "control", multi: false },
+      { name: "resonance", type: "control", multi: false },
+    ],
+    outputs: [{ name: "out", type: "audio", multi: false }],
+    params: {
+      mode: { kind: "enum", values: ["lowpass", "bandpass", "highpass"], default: "lowpass" },
+      cutoff: unit(0.6), // f = 20·1000^u Hz: 1.26 kHz
+      resonance: unit(0.3), // Q = 0.5·24^r: 1.3
+    },
+  },
+  delay: {
+    inputs: [
+      { name: "in", type: "audio", multi: false },
+      { name: "time", type: "control", multi: false },
+      { name: "mix", type: "control", multi: false },
+    ],
+    outputs: [{ name: "out", type: "audio", multi: false }],
+    params: {
+      time: unit(0.55), // T = 0.01·300^u s: 230 ms
+      feedback: unit(0.4), // loop gain 0.9·u
+      mix: unit(0.35),
+      ping_pong: { kind: "boolean", default: false },
+    },
+  },
+  reverb: {
+    inputs: [
+      { name: "in", type: "audio", multi: false },
+      { name: "mix", type: "control", multi: false },
+    ],
+    outputs: [{ name: "out", type: "audio", multi: false }],
+    params: {
+      size: unit(0.5), // line lengths 40–80 ms
+      decay: unit(0.5), // T60 = 0.3·100^u s: 3 s
+      damping: unit(0.4), // T60 at Nyquist = 10^(−u)·T60
+      mix: unit(0.3),
+    },
   },
 };
 
