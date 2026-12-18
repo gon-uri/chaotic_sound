@@ -2,7 +2,8 @@
  * Design tokens: the single source of every colour, font, size and glow in the app
  * (docs/design/visual-identity.md, ADR 0019). Components use these variables and never
  * hard-code a colour or a font. A theme is one block below that redefines the colours;
- * `html[data-theme="…"]` selects it (theme.ts).
+ * `html[data-theme="…"]` selects it (theme.ts). An element with `data-theme-preview="…"`
+ * gets that theme's colours locally (the swatches of the theme switch).
  *
  * The idea: a laboratory instrument from the years chaos was discovered. Flat dark panels,
  * silkscreened labels, and phosphor screens that show each signal in the colour of its
@@ -40,7 +41,8 @@
 
 /* Phosphor (default): amber and turquoise traces on green-black glass. */
 :root,
-:root[data-theme="phosphor"] {
+:root[data-theme="phosphor"],
+[data-theme-preview="phosphor"] {
   color-scheme: dark;
   --bg: #090c0b;
   --bg-grid: rgb(120 255 200 / 6%);
@@ -63,7 +65,8 @@
 }
 
 /* Neon: magenta and cyan on deep indigo. */
-:root[data-theme="neon"] {
+:root[data-theme="neon"],
+[data-theme-preview="neon"] {
   color-scheme: dark;
   --bg: #080511;
   --bg-grid: rgb(170 120 255 / 8%);
@@ -85,7 +88,8 @@
 }
 
 /* Paper: a chart recorder. Vermilion and blueprint-blue ink on warm paper, no glow. */
-:root[data-theme="paper"] {
+:root[data-theme="paper"],
+[data-theme-preview="paper"] {
   color-scheme: light;
   --bg: #ece6d8;
   --bg-grid: rgb(60 50 30 / 9%);

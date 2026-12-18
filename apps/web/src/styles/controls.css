@@ -1,0 +1,378 @@
+/* Controls on the boxes: knob, note picker, segmented choices, switch and fields. */
+
+/* Knob (ui/Knob.tsx) */
+.knob {
+  --live: var(--control);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+.knob[data-signal="audio"] {
+  --live: var(--audio);
+}
+.knob-focus {
+  position: relative;
+  flex: none;
+  line-height: 0;
+  border-radius: 50%;
+}
+.knob-dial {
+  cursor: ns-resize;
+  /* touch-action: none lets a finger drag the knob instead of scrolling the page. */
+  touch-action: none;
+  overflow: visible;
+}
+.knob-track,
+.knob-arc,
+.knob-live,
+.knob-live-glow {
+  fill: none;
+  stroke-linecap: round;
+}
+.knob-track {
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+}
+.knob-arc {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  opacity: 0.85;
+  transition: opacity var(--dur) var(--ease);
+}
+.knob-body {
+  fill: var(--panel-raised);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.knob-pointer {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: opacity var(--dur) var(--ease);
+}
+.knob-live {
+  stroke: var(--live);
+  stroke-width: 3;
+}
+.knob-live-glow {
+  stroke: var(--live);
+  stroke-width: 8;
+  opacity: calc(var(--glow) * 0.28);
+}
+/* A cable replaces the knob's value: the hand-set pointer dims, the live arc leads. */
+.knob.driven .knob-arc,
+.knob.driven .knob-pointer {
+  opacity: 0.28;
+}
+.knob-focus:hover .knob-body {
+  stroke: var(--muted);
+}
+.knob-tick {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  padding: 0;
+  border: 1.5px solid var(--panel);
+  border-radius: 50%;
+  background: var(--muted);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+.knob-tick:hover,
+.knob-tick:focus-visible {
+  background: var(--ink);
+  transform: scale(1.35);
+}
+.knob-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.knob-value {
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+button.knob-value {
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: text;
+  border-bottom: 1px dotted transparent;
+}
+button.knob-value:hover {
+  border-bottom-color: var(--line-strong);
+}
+.knob-livevalue {
+  color: var(--live);
+}
+.knob-livevalue:empty {
+  display: none;
+}
+.knob[data-live="on"] .knob-manual {
+  display: none;
+}
+.knob-note {
+  font-size: var(--text-xs);
+  color: var(--live);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+.knob[data-live="on"] .knob-note {
+  display: none;
+}
+.knob-input {
+  width: 7em;
+  padding: 1px 4px;
+  font-size: var(--text-md);
+  background: var(--screen-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+/* Note picker (ui/NotePicker.tsx) */
+.note-button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 4px var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--screen-bg);
+  font-family: var(--font-ui);
+}
+.note-button:hover {
+  border-color: var(--muted);
+}
+.note-name {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  min-width: 2.2ch;
+}
+.note-hz {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.note-button.compact {
+  padding: 2px 6px;
+}
+.note-button.compact .note-name {
+  font-size: var(--text-sm);
+}
+.note-popover {
+  padding: var(--space-2);
+  width: 244px;
+}
+.octave-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.octave-row button {
+  width: 26px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: var(--text-xs);
+}
+.octave-label {
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* A flat, one-octave keyboard. light-dark() picks the first value in light themes and the
+   second in dark ones (each theme sets color-scheme), so the keys read as a keyboard. */
+.piano {
+  position: relative;
+  display: flex;
+  height: 78px;
+  gap: 2px;
+}
+.pkey {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  font-size: 9px;
+  color: var(--muted);
+}
+.pkey.white {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3px;
+  border-radius: 0 0 3px 3px;
+  background: light-dark(var(--panel-raised), color-mix(in oklab, var(--ink) 82%, var(--panel)));
+  color: light-dark(var(--muted), var(--panel));
+}
+.pkey.black {
+  position: absolute;
+  top: 0;
+  width: 9%;
+  height: 58%;
+  z-index: 1;
+  border-radius: 0 0 2px 2px;
+  background: light-dark(var(--ink), var(--bg));
+}
+.pkey:hover:not(:disabled) {
+  border-color: var(--audio);
+}
+.pkey.on {
+  background: var(--audio);
+  border-color: var(--audio);
+  color: var(--accent-ink);
+}
+.note-popover-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* Segmented choice (radio group) */
+.segmented {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.segmented button {
+  min-width: 26px;
+  padding: 3px 7px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.segmented button + button {
+  border-left: 1px solid var(--line);
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button.on {
+  background: color-mix(in oklab, var(--ink) 13%, transparent);
+  color: var(--ink);
+}
+.segmented.shapes {
+  width: 100%;
+}
+.segmented.shapes button {
+  flex: 1;
+  padding: 4px 0;
+  line-height: 0;
+}
+/* Variable names (x, y, z) keep their case. */
+.segmented.vars button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--text-sm);
+}
+.segmented.vertical {
+  flex-direction: column;
+  margin-left: auto;
+}
+.segmented.vertical button + button {
+  border-left: none;
+  border-top: 1px solid var(--line);
+}
+.shape-icon polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.segmented.shapes button.on {
+  color: var(--control);
+}
+
+/* Switch */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: none;
+  background: none;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+.switch-track {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  transition: background var(--dur-fast) var(--ease);
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.switch.on {
+  color: var(--ink);
+}
+.switch.on .switch-track {
+  background: color-mix(in oklab, var(--ink) 14%, var(--bg));
+}
+.switch.on .switch-thumb {
+  transform: translateX(12px);
+  background: var(--ink);
+}
+
+/* Fields */
+.select,
+.numfield input,
+.textfield {
+  min-width: 0;
+  padding: 3px 6px;
+  background: var(--screen-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.numfield {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.numfield input {
+  width: 7em;
+}
+.numfield-unit {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.live-text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mathematical symbols keep their case inside upper-case labels (c is not C). */
+.symbol {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--text-sm);
+}
