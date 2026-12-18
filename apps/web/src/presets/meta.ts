@@ -489,4 +489,13 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "sprottjerk",
     tryThis: "Move Tonality to 0 and listen for the slow wobble.",
   },
+  // ADR 0038: the Hindmarsh–Rose neuron, which only the Chaos box runs.
+  {
+    file: "neuron_drummer",
+    title: "Neuron Drummer",
+    description: "A model neuron fires in bursts: a drum on each burst, a tick on each spike.",
+    tags: ["rhythm", "generative", "science"],
+    system: "hindmarshrose",
+    tryThis: "Turn the neuron's Param: the bursts grow longer and the silences change.",
+  },
 ];

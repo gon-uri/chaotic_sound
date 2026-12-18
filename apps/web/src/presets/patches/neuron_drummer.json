@@ -1,0 +1,121 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "neuron",
+      "type": "chaos",
+      "params": {
+        "system": "hindmarshrose",
+        "period_s": 0.6,
+        "section": "z",
+        "threshold": 0.3,
+        "seed": 38
+      }
+    },
+    {
+      "id": "spikes",
+      "type": "chaos",
+      "params": {
+        "system": "hindmarshrose",
+        "period_s": 0.6,
+        "section": "x",
+        "threshold": 0.7,
+        "seed": 38
+      }
+    },
+    {
+      "id": "kick",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.85,
+        "sustain": 0.4,
+        "release": 0.75
+      }
+    },
+    {
+      "id": "tick",
+      "type": "envelope",
+      "params": {
+        "attack": 0.0,
+        "decay": 0.55,
+        "sustain": 0.0,
+        "release": 0.5
+      }
+    },
+    {
+      "id": "drum",
+      "type": "dynamical",
+      "params": {
+        "system": "duffing",
+        "note": "A1",
+        "tonality": 0.2
+      }
+    },
+    {
+      "id": "hat",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A5",
+        "tonality": 0.0,
+        "amp": 1.0
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum"
+    },
+    {
+      "id": "room",
+      "type": "reverb",
+      "params": {
+        "size": 0.25,
+        "decay": 0.3,
+        "mix": 0.25
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 1.0
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "neuron.gate",
+      "to": "kick.gate"
+    },
+    {
+      "from": "kick.out",
+      "to": "drum.amp"
+    },
+    {
+      "from": "spikes.gate",
+      "to": "tick.gate"
+    },
+    {
+      "from": "tick.out",
+      "to": "hat.amp"
+    },
+    {
+      "from": "drum.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "hat.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "room.in"
+    },
+    {
+      "from": "room.out",
+      "to": "out.in"
+    }
+  ]
+}

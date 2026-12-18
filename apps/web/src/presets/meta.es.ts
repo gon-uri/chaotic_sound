@@ -329,4 +329,10 @@ export const presets: Readonly<Record<string, PresetText>> = {
       "La que parece ser la ecuación jerk caótica más simple: el tono más puro del catálogo.",
     tryThis: "Lleva la Tonalidad a 0 y escucha el vaivén lento.",
   },
+  neuron_drummer: {
+    title: "La neurona baterista",
+    description:
+      "Una neurona modelo dispara en ráfagas: un golpe de tambor en cada ráfaga y un tic en cada disparo.",
+    tryThis: "Gira el Param de la neurona: las ráfagas se alargan y los silencios cambian.",
+  },
 };
