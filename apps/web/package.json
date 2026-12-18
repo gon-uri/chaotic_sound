@@ -15,6 +15,9 @@
   },
   "dependencies": {
     "@chaotic-sound/engine": "0.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/michroma": "5.3.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@xyflow/react": "12.12.0",

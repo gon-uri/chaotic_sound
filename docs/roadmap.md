@@ -62,6 +62,82 @@ Goal: prove that "tuned chaos" works and sounds interesting before building any 
 - [ ] Equations (KaTeX), highlighted modulated parameter, properties, history (from
       `docs/systems/`, reviewed by the owner).
 
+## Improvement plan (2026-12-18)
+
+The owner asked for a push on four fronts: design, content, functionality and technique.
+This is the evaluation and the order of work. Each batch is a set of parallel agents on
+separate branches, merged and verified together. Decisions land in ADRs and `REVIEW.md`.
+
+**Where the project stood:** the engine is solid (two engines in lockstep, 1000+ tests), but
+the editor is a form with sliders, nothing moves on screen while sound plays, the only sound
+sources are raw voices with no effects and no way to play notes, and a Learn-more page is a
+3000-word text under a small 3D view.
+
+### Goal 1: it feels like an instrument (design, UX)
+
+| # | Improvement | Batch |
+|---|---|---|
+| 1.1 | Visual identity: a lab instrument with phosphor screens; three themes (`docs/design/visual-identity.md`) | 1 |
+| 1.2 | Instrument boxes: rotary knobs, each port beside its control, advanced settings folded away | 1 |
+| 1.3 | Everything alive: the attractor drawn live on each box, knobs that show their modulated value, meters and a master scope | 1 |
+| 1.4 | Editor ergonomics: quick-add palette (double-click, or drop a cable on empty space), shortcuts, copy/paste, mute and solo, minimap | 2 |
+| 1.5 | First run: a welcome with playable presets, a one-minute tour, a named and described preset gallery | 2 |
+| 1.6 | Touch and mobile layout | 3 |
+
+### Goal 2: it sounds like music (functionality)
+
+| # | Improvement | Batch |
+|---|---|---|
+| 2.1 | Effects boxes: filter, delay, reverb | 1 |
+| 2.2 | Play it: a keyboard box (computer keys, on-screen keys, Web MIDI), an envelope with a gate, glide | 2 |
+| 2.3 | **Chaos as composer** (new): slow attractors as modulators; a *Poincaré trigger* that fires each time the orbit crosses a plane (Lorenz's wing switches as a drummer); a scale quantizer that turns a chaotic control into a melody; a step sequencer | 2–3 |
+| 2.4 | **Coupling** (new): let one attractor drive another, to hear and see chaos synchronize; feedback cables | 3 |
+| 2.5 | Voice upgrades: stereo in the UI (batch 1), brightness knob, noise and ring-modulation boxes, quiet-trap guard, oversampling for the top octave | 1–3 |
+| 2.6 | Record a live performance to WAV; choose the export length | 2 |
+
+### Goal 3: learning is irresistible (content)
+
+| # | Improvement | Batch |
+|---|---|---|
+| 3.1 | Learn-more as an **exhibit**: a large glowing 3D attractor with a live tracer, the butterfly effect shown with twin orbits, the knob as a scrubber over an orbit diagram, the waveform and spectrum of what you hear, the text split into Story / Equations / Deep dive, and "Try it" experiments that act on the box | 1 |
+| 3.2 | **Atlas**: a gallery of every system, each with a live miniature | 1 |
+| 3.3 | **Stage** (new): a full-screen performance view, every voice's live orbit in 3D, for projecting in a talk or a concert | 2 |
+| 3.4 | Historical photographs and figures (free licences only, credit and licence recorded per image) | 2 |
+| 3.5 | Share: a patch in a link, and an attractor poster export | 2 |
+| 3.6 | Guided lessons that drive the patch ("What is chaos?", "Why is it in tune?", "The route to chaos") | 3 |
+| 3.7 | More systems (Moore–Spiegel, Halvorsen, Rucklidge); Spanish | 3 |
+
+### Goal 4: technical excellence
+
+| # | Improvement | Batch |
+|---|---|---|
+| 4.1 | A data-only **probe** on the engine port (live displays now; the open golden checks and a C++ core later) | 1 |
+| 4.2 | An end-to-end browser test; CI on every push; deploy from `main` | 2 |
+| 4.3 | Installable and offline (PWA); a performance budget; an accessibility pass | 2–3 |
+| 4.4 | A WebAssembly core: not needed for speed (`docs/studies/cost.md`); revisit for phones | later |
+
+### Batch 1 (in progress)
+
+| Agent | Work | ADR |
+|---|---|---|
+| A | Engine probe, worklet streaming, live-data store | 0017 |
+| D | Filter, delay and reverb boxes in both engines, spec, golden vectors | 0018 |
+| B | Instrument UI: themes, knobs, live screens, cables, layout | 0019 |
+| C | Learn-more exhibit and the Atlas | 0020 |
+
+### Verdict on the ideas recorded below
+
+- **Do, promoted:** MIDI/keyboard (2.2), chaotic modulators (2.3), route to chaos (3.6, with
+  a study of the tuning first), more boxes (2.1, 2.5), feedback cables (2.4).
+- **Do:** brightness knob, relative pitch input (with 2.2), quiet-trap guard, modulator
+  properties (with 2.2 and 2.3), more systems, languages, oversampling (low priority).
+- **Parked:** the standalone Harmonizer box (the filter plus the tonality knob cover most of
+  it; worth it once external audio can enter a patch); one symbolic source for the systems
+  (worth it beyond about ten systems).
+- **Dropped for now:** per-system resolution (CPU is not a constraint: more than 100 boxes
+  run in real time); tuning by unstable periodic orbits (a research risk with no audible gain
+  over the peak centroid).
+
 ## Future ideas (recorded at the owner's request)
 
 - **Brightness knob** for the tonality resynthesis (re-weight the harmonics); see

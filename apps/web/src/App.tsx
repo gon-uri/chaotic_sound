@@ -45,7 +45,10 @@ function StatusBar(): ReactNode {
 }
 
 function LearnMoreSlot(): ReactNode {
-  const open = useUiStore((s) => s.learnMoreBlock !== null);
+  // One lazy chunk serves the Learn-more page (from a box or by system) and the Atlas.
+  const open = useUiStore(
+    (s) => s.learnMoreBlock !== null || s.learnMoreSystem !== null || s.atlasOpen,
+  );
   return open ? (
     <Suspense fallback={<div className="modal-backdrop" />}>
       <LearnMore />

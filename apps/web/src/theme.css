@@ -1,0 +1,123 @@
+/*
+ * Design tokens: the single source of every colour, font, size and glow in the app
+ * (docs/design/visual-identity.md, ADR 0019). Components use these variables and never
+ * hard-code a colour or a font. A theme is one block below that redefines the colours;
+ * `html[data-theme="…"]` selects it (theme.ts).
+ *
+ * The idea: a laboratory instrument from the years chaos was discovered. Flat dark panels,
+ * silkscreened labels, and phosphor screens that show each signal in the colour of its
+ * cable: warm for audio, cool for control.
+ */
+
+:root {
+  /* Type. Display: panel lettering (Microgramma-like). UI: labels and numbers. Text: reading. */
+  --font-display: "Michroma", "Eurostile", "Microgramma", system-ui, sans-serif;
+  --font-ui: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-text: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-md: 13px;
+  --text-lg: 16px;
+  --text-xl: 22px;
+  --text-2xl: 34px;
+  /* Silkscreen labels: small, upper case, widely spaced. */
+  --label-tracking: 0.12em;
+
+  /* Space (a 4 px grid), corners, motion. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 240ms;
+}
+
+/* Phosphor (default): amber and turquoise traces on green-black glass. */
+:root,
+:root[data-theme="phosphor"] {
+  color-scheme: dark;
+  --bg: #090c0b;
+  --bg-grid: rgb(120 255 200 / 6%);
+  --panel: #111615;
+  --panel-raised: #18201e;
+  --line: #25312e;
+  --line-strong: #3d4f4a;
+  --ink: #dfe9e4;
+  --muted: #7f8f89;
+  --audio: #ffb238;
+  --control: #5df2d6;
+  --accent: #ffb238;
+  --accent-ink: #1a1203;
+  --warn: #ff6b5e;
+  --screen-bg: #040706;
+  --screen-grid: rgb(140 255 210 / 9%);
+  /* 1 = traces glow (additive light on glass); 0 = ink on paper. Read by the canvases too. */
+  --glow: 1;
+  --shadow: 0 8px 28px rgb(0 0 0 / 55%);
+}
+
+/* Neon: magenta and cyan on deep indigo. */
+:root[data-theme="neon"] {
+  color-scheme: dark;
+  --bg: #080511;
+  --bg-grid: rgb(170 120 255 / 8%);
+  --panel: #110c21;
+  --panel-raised: #1a1333;
+  --line: #2c2250;
+  --line-strong: #4a3a85;
+  --ink: #ece8ff;
+  --muted: #8d84b8;
+  --audio: #ff4fa3;
+  --control: #35e0ff;
+  --accent: #ff4fa3;
+  --accent-ink: #1c0311;
+  --warn: #ffa31c;
+  --screen-bg: #04020a;
+  --screen-grid: rgb(170 120 255 / 12%);
+  --glow: 1;
+  --shadow: 0 8px 28px rgb(0 0 0 / 60%);
+}
+
+/* Paper: a chart recorder. Vermilion and blueprint-blue ink on warm paper, no glow. */
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #ece6d8;
+  --bg-grid: rgb(60 50 30 / 9%);
+  --panel: #f8f4ea;
+  --panel-raised: #fffdf6;
+  --line: #d6cdb8;
+  --line-strong: #a89f8a;
+  --ink: #1f1d1a;
+  --muted: #6f6a5e;
+  --audio: #c8461b;
+  --control: #1f5fbf;
+  --accent: #c8461b;
+  --accent-ink: #fffdf6;
+  --warn: #b3261e;
+  --screen-bg: #f4eedf;
+  --screen-grid: rgb(60 50 30 / 13%);
+  --glow: 0;
+  --shadow: 0 6px 20px rgb(60 50 30 / 18%);
+}
+
+/* Derived tokens (the same in every theme). */
+:root {
+  --audio-soft: color-mix(in oklab, var(--audio) 22%, transparent);
+  --control-soft: color-mix(in oklab, var(--control) 22%, transparent);
+  --glow-audio: 0 0 calc(var(--glow) * 10px) color-mix(in oklab, var(--audio) 65%, transparent);
+  --glow-control: 0 0 calc(var(--glow) * 10px) color-mix(in oklab, var(--control) 65%, transparent);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+  }
+}

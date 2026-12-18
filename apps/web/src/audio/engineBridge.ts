@@ -28,6 +28,21 @@ export const useAudioStore = create<AudioState>(() => ({
 
 let ctx: AudioContext | null = null;
 let node: AudioWorkletNode | null = null;
+let analyser: AnalyserNode | null = null;
+
+/**
+ * `?mute` in the page address keeps the engine running but sends silence to the speakers
+ * (the analyser and the probes still see the sound). For tests and unattended checks.
+ */
+const MUTED = new URLSearchParams(globalThis.location?.search ?? "").has("mute");
+
+/**
+ * The master output as the Web Audio analyser sees it (waveform and spectrum of the final
+ * mix), or `null` before the first Play. Displays poll it inside requestAnimationFrame.
+ */
+export function getAnalyser(): AnalyserNode | null {
+  return analyser;
+}
 /** Set when the processor crashed: the next Play builds a new context and node. */
 let dead = false;
 
@@ -44,13 +59,21 @@ export async function play(): Promise<void> {
       void ctx.close(); // the old node can never play again
       ctx = null;
       node = null;
+      analyser = null;
       dead = false;
     }
     if (ctx === null) {
       ctx = new AudioContext({ latencyHint: "interactive" });
       await ctx.audioWorklet.addModule(processorUrl);
       node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
-      node.connect(ctx.destination);
+      // engine → analyser (a pass-through tap) → master gain → speakers
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      const master = ctx.createGain();
+      master.gain.value = MUTED ? 0 : 1;
+      node.connect(analyser);
+      analyser.connect(master);
+      master.connect(ctx.destination);
       // An exception inside the processor stops it for good (the engine guards against this).
       node.onprocessorerror = () => {
         dead = true;

@@ -1,23 +1,46 @@
-/** UI-only state: which Learn-more page is open, the About dialog, and transient messages. */
+/**
+ * UI-only state: which Learn-more page is open, the Atlas, the About dialog, the theme and
+ * transient messages.
+ */
 
 import { create } from "zustand";
+import { applyTheme, savedTheme, type ThemeName } from "../theme.ts";
 
 export interface UiState {
+  /** Learn-more opened from a box: the page follows that box's system and knob. */
   learnMoreBlock: string | null;
+  /** Learn-more opened without a box (from the Atlas): the system's name. */
+  learnMoreSystem: string | null;
+  /** The Atlas: the gallery of all systems. */
+  atlasOpen: boolean;
   aboutOpen: boolean;
+  theme: ThemeName;
   toast: string | null;
   openLearnMore: (blockId: string) => void;
+  openLearnMoreSystem: (system: string) => void;
+  /** Closes the Learn-more page (the Atlas, if open, stays). */
   closeLearnMore: () => void;
+  setAtlas: (open: boolean) => void;
   setAbout: (open: boolean) => void;
+  setTheme: (theme: ThemeName) => void;
   notify: (message: string | null) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
   learnMoreBlock: null,
+  learnMoreSystem: null,
+  atlasOpen: false,
   aboutOpen: false,
+  theme: savedTheme(),
   toast: null,
-  openLearnMore: (blockId) => set({ learnMoreBlock: blockId }),
-  closeLearnMore: () => set({ learnMoreBlock: null }),
+  openLearnMore: (blockId) => set({ learnMoreBlock: blockId, learnMoreSystem: null }),
+  openLearnMoreSystem: (system) => set({ learnMoreSystem: system, learnMoreBlock: null }),
+  closeLearnMore: () => set({ learnMoreBlock: null, learnMoreSystem: null }),
+  setAtlas: (open) => set({ atlasOpen: open }),
   setAbout: (open) => set({ aboutOpen: open }),
+  setTheme: (theme) => {
+    applyTheme(theme);
+    set({ theme });
+  },
   notify: (message) => set({ toast: message }),
 }));
