@@ -1,6 +1,7 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.5** (2026-10-26). v0.5 adds the owner's **tonality** knob and input (harmonic
+- Status: **v0.6** (2026-12-18). v0.6 adds three effect boxes, **Filter**, **Delay** and
+  **Reverb** (§4.6–4.9, ADR 0018). v0.5 added the owner's **tonality** knob and input (harmonic
   resynthesis, §4.2 step 7, ADR 0015) and makes the Output volume perceptual (§4.4). v0.4
   added the live-edit rules, the NaN guards and the document rules found by the TypeScript
   engine review (ADR 0014). v0.3 followed the owner's review, the Phase 1 studies and the
@@ -22,12 +23,15 @@ Formulas are exact and are meant to be implemented literally in IEEE-754 float64
 | **Sum** | `sum` | audio (stereo) | Adds audio signals |
 | **Control Sum** | `control_sum` | control in [0, 1] | Adds control signals explicitly |
 | **Output** | `output` | speakers / WAV | Final volume, play/stop, WAV export |
+| **Filter** | `filter` | audio (stereo) | Low-pass, band-pass or high-pass with resonance |
+| **Delay** | `delay` | audio (stereo) | Echo with feedback, tape-like time changes, ping-pong |
+| **Reverb** | `reverb` | audio (stereo) | Room to hall: diffusion and an 8-line feedback delay network |
 
 Systems: **Lorenz, Rössler, Chua, Rikitake dynamo, Duffing (forced)**.
 
 Not in v1 (see the roadmap): chaotic modulators, modulator properties (duty, min/max, phase),
-noise, filters, effects, feedback cables, MIDI, oversampling, and languages other than
-English.
+noise, effects other than the three above (chorus, distortion, …), feedback cables, MIDI,
+oversampling, and languages other than English.
 
 ## 2. Glossary
 
@@ -66,7 +70,8 @@ English.
   - Cables must join ports of the same type.
 - **Override.** A connected cable replaces its knob's value.
 - **Graph.**
-  - It must be acyclic (no feedback in v1).
+  - It must be acyclic (no feedback cables in v1; the Delay and Reverb boxes keep their
+    feedback inside).
   - It has exactly one Output block, which may have no cable, in which case it renders
     silence.
   - Block ids are non-empty strings without `.` that have a UTF-8 encoding (no unpaired
@@ -283,6 +288,184 @@ out = gain · Σ inputs (0 with nothing connected).
 out = clip(gain · Σ inputs, 0, 1), where each input is sanitized first (§3). With nothing
 connected, out = 0. gain = 0.5 averages two inputs.
 
+### 4.6 Effects: common rules
+
+Filter, Delay and Reverb (§4.7–4.9) share these rules (ADR 0018).
+
+- **Ports.** `in` is an audio input (one cable) and `out` an audio output. Without a cable
+  the input is silence, and the box keeps running, so a tail goes on after its cable is
+  removed. A non-finite input sample is read as 0, per channel.
+- **Stereo.** The two channels share every coefficient and have separate states.
+- **Knob smoothing.** Every knob except Delay's `time` and Reverb's `size` goes through the
+  one-pole of §4.2 step 2, y[n] = y[n−1] + α·(x[n] − y[n−1]) with α = 1 − exp(−1/(0.005·fs)),
+  y[−1] = the first control value (no initial glide), and flush-to-zero. Here x is the cable
+  value if connected (sanitized, §3), otherwise the knob. A coefficient that depends on
+  smoothed values is computed on the first sample and recomputed on every sample where one
+  of them differs from the previous sample's value.
+- **Dry/wet mix** (Delay and Reverb), from the smoothed `mix` m:
+  g_dry = sin(h·(1 − m)), g_wet = sin(h·m), with h = 0.5·π, and out = g_dry·x + g_wet·w per
+  channel (x the input, w the wet signal). The law keeps the power of uncorrelated dry and
+  wet signals constant; it gives exactly 1 and 0 at both ends.
+- **Seconds to samples**: n = floor(t·fs + 0.5).
+- **Flush-to-zero**: every filter state and every value written into a delay line is set to 0
+  when its magnitude is below 1e-30.
+- **Order.** Evaluate every expression left to right as written, sums in index order.
+- **Safety.** Each effect reports `safety_resets`, like the dynamical box. When a guard below
+  finds a non-finite state after a chunk, the box's state (filter memories, lines) is
+  cleared to its reset value and the counter is incremented. With finite input this can only
+  happen when the input is close to the float64 limit (about 1e308), where sums overflow.
+
+### 4.7 Filter
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `mode` | setting | `lowpass`, `bandpass`, `highpass` | `lowpass` |
+| `cutoff` | knob + control input | [0, 1]: 20 Hz … 20 kHz, exponential | 0.6 (1262 Hz) |
+| `resonance` | knob + control input | [0, 1]: Q from 0.5 (no peak) to 12 | 0.3 (Q = 1.30) |
+| `in` | input | audio | |
+| `out` | output | audio | |
+
+A 12 dB/octave state-variable filter in trapezoidal (TPT) form, the section of §4.2 step 7
+item 3. Per sample:
+
+1. Smooth the cutoff u and the resonance r (§4.6). Because u is already a logarithmic
+   frequency, a sweep moves evenly in octaves.
+2. Coefficients (recomputed when u_s or r_s changes):
+   - f_c = min(20·1000^u_s, 0.45·fs) and G = tan(π·f_c/fs), evaluated as tan((π·f_c)/fs);
+   - Q = 0.5·24^r_s and κ = 1/Q;
+   - a1 = 1/(1 + G·(G + κ)), a2 = G·a1, a3 = G·a2;
+   - level compensation c = 1/√(max(1, √2·Q)), with √2 the nearest float64.
+3. Per channel, with input x and states (s1, s2) (zero at reset):
+   v3 = x − s2; v1 = a1·s1 + a2·v3; v2 = s2 + a2·s1 + a3·v3; s1 ← 2·v1 − s1;
+   s2 ← 2·v2 − s2 (then flush both). The responses are lp = v2, bp = v1 and
+   hp = x − κ·v1 − v2.
+4. y = c·(w_lp·lp + w_bp·bp + w_hp·hp), with weight 1 for the selected mode and 0 for the
+   others (a live mode change glides them, §6).
+
+The responses are the analog prototypes 1/D, s/D and s²/D, with D = s² + κ·s + 1, mapped by
+the bilinear transform prewarped at f_c (s = (1/G)·(1 − z⁻¹)/(1 + z⁻¹)). At f_c all three
+have gain Q, so without c the peak would reach +21.6 dB at r = 1. The power a 2-pole response passes from white noise grows like Q,
+so c keeps a broadband sound at about the same level through the low-pass and band-pass for
+Q ≥ 1/√2 (within 0.3 dB). The peak is then
+at most 2.92 (+9.3 dB), and the pass band drops by up to 12.3 dB at r = 1, as in analog
+ladder filters. (For the high-pass the same c acts on the band near the cut-off, the mirror
+image in log frequency; one c for all modes keeps the peak the same when the mode changes.)
+
+**Safety**: if a filter state is non-finite after a chunk, both channels' states are set to 0.
+
+### 4.8 Delay
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `time` | knob + control input | [0, 1]: T = 0.01·300^u s (10 ms … 3 s) | 0.55 (230 ms) |
+| `feedback` | knob | [0, 1]: loop gain 0.9·u | 0.4 |
+| `mix` | knob + control input | [0, 1]: dry … wet (§4.6) | 0.35 |
+| `ping_pong` | setting | `true` / `false` | `false` |
+| `in` | input | audio | |
+| `out` | output | audio | |
+
+State: one line per channel (the values written into it, 0 before the start), a delay length
+D in samples (a real number), and the feedback low-pass states f_L, f_R (0 at reset). Per
+sample:
+
+1. **Target.** T = 0.01·300^u from the time control u (the cable if connected, else the
+   knob), and D_t = max(3, T·fs), recomputed when u changes. The 5 ms smoother is not used:
+   step 2 smooths the time instead.
+2. **Tape slew.** D ← D + clip(β·(D_t − D), −0.5, 0.5), with β = 1 − exp(−1/(0.1·fs)) and
+   D[−1] = the first D_t. So D follows the time like a tape head: a 100 ms one-pole whose
+   speed is limited to half a sample per sample. A moving time bends the pitch of the echoes
+   (by a factor between 0.5 and 1.5) instead of clicking.
+3. **Read** each line D samples back with 4-point cubic Hermite (Catmull–Rom)
+   interpolation. With k = floor(D) and φ = D − k: if φ = 0, b = k and t = 0; otherwise
+   b = k + 1 and t = 1 − φ. Let y₋₁, y₀, y₁, y₂ be the values written b + 1, b, b − 1 and
+   b − 2 samples before the current one (b ≥ 3, so all are in the past). Then
+   c1 = 0.5·(y₁ − y₋₁), c2 = y₋₁ − 2.5·y₀ + 2·y₁ − 0.5·y₂,
+   c3 = 0.5·(y₂ − y₋₁) + 1.5·(y₀ − y₁), and v = ((c3·t + c2)·t + c1)·t + y₀. For an integer
+   D, v is exactly the value written D samples ago. (The positions come from D alone, so
+   they do not depend on how long the render has been running.)
+4. **Feedback low-pass**: f_c ← f_c + a·(v_c − f_c), a = 1 − exp((−2π·4000)/fs).
+5. **Line inputs**, with g = 0.9·fb_s (fb the smoothed feedback), p = 1 with ping-pong and 0
+   without, and q = 1 − p:
+   in_L = q·x_L + p·(0.5·(x_L + x_R)) + g·(q·f_L + p·f_R),
+   in_R = q·x_R + g·(q·f_R + p·f_L).
+6. **Write** softclip(in_c) (§4.4) into line c, then flush. (So an input above 0.9 is
+   already gently saturated in its first echo, as on tape.)
+7. **Output**: out_c = g_dry·x_c + g_wet·v_c (§4.6).
+
+So echo k arrives k·T after the sound. Without ping-pong each echo is the previous one times
+g, darkened by one more pass through the 4 kHz low-pass. With ping-pong the mono sum enters
+the left line and the feedback crosses over: the echoes alternate left, right, left. The soft
+clip keeps the lines below 1 whatever the feedback and the input, so a sustained sound that
+resonates with the delay saturates gently instead of growing (the comb's peak gain is
+1/(1 − g) ≤ 10 below the clip). The wet signal stays below 1.25 (the cubic's overshoot).
+
+A line needs at least 3·fs + 4 samples of memory (engines use a ring buffer).
+
+**Safety**: if a value written during a chunk is non-finite, or a low-pass state is
+non-finite after it, both lines and both low-pass states are cleared.
+
+### 4.9 Reverb
+
+| Name | Kind | Values | Default |
+|---|---|---|---|
+| `size` | knob | [0, 1]: line lengths ×2^(2u − 1) (20–40 ms … 80–160 ms) | 0.5 |
+| `decay` | knob | [0, 1]: T60 = 0.3·100^u s (0.3 … 30 s) | 0.5 (3 s) |
+| `damping` | knob | [0, 1]: the T60 at Nyquist is 10^(−u)·T60 | 0.4 |
+| `mix` | knob + control input | [0, 1]: dry … wet (§4.6) | 0.3 |
+| `in` | input | audio | |
+| `out` | output | audio | |
+
+A feedback delay network (FDN, Jot and Chaigne 1991) of eight lines with a Hadamard
+feedback matrix, fed through input diffusion. Constants and lengths (computed at reset, and
+for `size` again on a live change, §6):
+
+- **Diffuser**: four Schroeder all-passes per channel, j = 0 … 3, with lengths
+  M_j = max(1, floor(t_j·fs + 0.5)), t = (0.0048, 0.0036, 0.0127, 0.0093) s, and gains
+  γ = (0.75, 0.75, 0.625, 0.625) (after Dattorro 1997).
+- **Line lengths**: S = 2^(2·size − 1); for i = 0 … 7, d_i = S·(0.040·2^(i/7)) seconds and
+  n_i = max(1, floor(d_i·fs + 0.5)). Then, for i in order, while gcd(n_i, n_j) ≠ 1 for some
+  j < i, n_i ← n_i + 1. The lengths are mutually prime at every sample rate, so the echo
+  patterns of the lines never line up. At 48 kHz and size 0.5: 1920, 2123, 2341, 2587, 2857,
+  3151, 3479, 3847 samples.
+- **Signs**: input σ = (+1, +1, +1, −1, +1, −1, −1, −1); left output τ_L = (+1, −1, +1, −1,
+  +1, −1, +1, −1) and right output τ_R = (+1, +1, −1, −1, +1, +1, −1, −1) (rows 1 and 2 of
+  the Hadamard matrix: the outputs are decorrelated); κ = 1/√8, computed as 1/sqrt(8).
+
+Per sample:
+
+1. Smooth `decay`, `damping` and `mix` (§4.6). **Coefficients** (recomputed when the
+   smoothed decay or damping changes): T = 0.3·100^decay_s and ρ = 10^(−damping_s). For each
+   line, e_i = (−3·n_i)/(fs·T), g0 = 10^(e_i), gN = 10^(e_i/ρ), b_i = (g0 − gN)/(g0 + gN) and
+   c_i = (1 − b_i)·g0. The input gain is c_in = √(1 − ḡ·ḡ), with ḡ = 10^((−3·n̄)/(fs·T)) and
+   n̄ = (Σ n_i)/8.
+2. **Diffuse** each channel: a = x_c; for j = 0 … 3: d = the value stored M_j samples ago in
+   all-pass j, v = a + γ_j·d (flushed) is stored, and a ← d − γ_j·v. This gives a_L and a_R.
+3. **Read** each line: r_i = the value written n_i samples ago; the absorbent one-pole
+   z_i ← c_i·r_i + b_i·z_i (flushed; z_i = 0 at reset), and s_i = z_i.
+4. **Outputs**, from the raw reads: o_L = κ·Σ τ_L,i·r_i and o_R = κ·Σ τ_R,i·r_i.
+5. **Mix** s with the 8×8 Hadamard matrix (fast Walsh–Hadamard transform): for h = 1, 2, 4,
+   for each block start b = 0, 2h, 4h, … < 8, for j = b … b + h − 1:
+   (s_j, s_{j+h}) ← (s_j + s_{j+h}, s_j − s_{j+h}).
+6. **Write** line i: κ·s_i + (c_in·σ_i)·a_c (flushed), with a_c = a_L for even i and a_R for
+   odd i.
+7. **Output**: out_c = g_dry·x_c + g_wet·o_c (§4.6).
+
+The feedback matrix κ·H₈ is orthogonal, so the loop loses energy only through the line
+filters. Line i's one-pole has gain g0 at 0 Hz and gN at Nyquist: every line loses 60 dB in T
+seconds at low frequencies and in ρ·T seconds at Nyquist, whatever its length (Jot's
+absorbent filter), so the decay is smooth and nothing rings. Taking the outputs before the
+line filters and scaling the input by c_in make the tail of a sustained sound as loud as the
+sound itself, whatever the decay (within 1 dB without damping; damping removes highs, so the
+tail is darker and up to a few dB quieter). An impulse's tail is weaker for longer decays,
+and lasts longer. Diffusion and Hadamard mixing
+build up the echo density within about 100 ms.
+
+Each line needs memory for the longest line at any size (engines use the length at size 1
+plus a margin).
+
+**Safety**: if a value written into a line during a chunk is non-finite, or a one-pole state
+is non-finite after it, every line, all-pass and one-pole state is cleared.
+
 ## 5. Patch format (JSON, version 0)
 
 ```json
@@ -334,9 +517,9 @@ connected, out = 0. gain = 0.5 averages two inputs.
   engine.
 - **Live parameter changes** (real-time engines: `EnginePort.setParam`, or an `edit` with
   `op: "setParams"`, which behave identically; ADR 0014):
-  - Knobs (`param`, `amp`, `tonality`, `gain`, `volume`) and the pitch settings (`note`, `cents`,
-    `pitch_min`, `pitch_max`, `pitch_lock`, `amp_curve`) update inside the running block,
-    which keeps its state.
+  - Knobs (`param`, `amp`, `tonality`, `gain`, `volume`, and every knob of the effect boxes)
+    and the pitch settings (`note`, `cents`, `pitch_min`, `pitch_max`, `pitch_lock`,
+    `amp_curve`) update inside the running block, which keeps its state.
   - `param`, `amp` and `tonality` move through the step 2 smoothers. `gain`, `volume` and
     `amp_curve` glide with the same one-pole as `amp` (5 ms); the glide snaps to its target
     within 1e-9, and a steady value is applied exactly (so renders without live changes are
@@ -347,8 +530,18 @@ connected, out = 0. gain = 0.5 averages two inputs.
     once τ_s has reached 0. Turning it up again starts the tonal state from its reset value.
   - `note`, `cents`, `pitch_min`, `pitch_max` and `pitch_lock` take effect from the next
     chunk. They change only how fast the ODE runs, so they do not click.
+  - **Effects** (§4.6–4.9). Their knobs move through the §4.6 smoother; Delay's `time`
+    through the tape slew (§4.8 step 2). Filter `mode` and Delay `ping_pong` are live too:
+    the mode weights w_lp, w_bp, w_hp and the ping-pong blend p glide to their new values
+    (0 or 1) with the 5 ms one-pole of `amp_curve` (snapping within 1e-9), so the responses
+    and the routings cross-fade. Reverb `size` recomputes the line lengths n'_i (§4.9); the
+    read taps then cross-fade linearly over F = max(1, floor(0.05·fs + 0.5)) samples: on
+    the k-th sample (k = 1 … F) with λ = k/F, r_i = (1 − λ)·(value n_i ago) + λ·(value n'_i
+    ago), and c_i, b_i and c_in are blended the same way from their values for n and n'.
+    After the F-th sample n ← n'. A size change during a fade starts when it ends. Moving a
+    tap instead of resampling the lines keeps the pitch and does not click.
   - Other settings (`system`, `observable`, `observable_right`, `seed`, modulator settings)
-    recreate the block from t = 0. An edit that mixes both kinds recreates the block.
+    recreate the block from t = 0. Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
   - Blocks that are not edited are never reset.
   - Loads and edits are atomic: an invalid patch, edit or value raises an error and leaves
     the running patch exactly as it was. A `setParams` edit whose final settings are valid is

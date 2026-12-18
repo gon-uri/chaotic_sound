@@ -30,6 +30,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0014](0014-live-edits-and-robustness.md) | One live-edit path, atomic loads/edits, gliding gain/volume, NaN guards (spec v0.4) | Proposed |
 | [0015](0015-tonality-harmonic-resynthesis.md) | Tonality knob and input: phase-tracked harmonic resynthesis, default 0.3 (spec v0.5) | Accepted |
 | [0016](0016-conformance-kernels-and-document-rules.md) | Golden contract, per-system kernels, shared document rules, real-time budget | Proposed |
+| [0018](0018-effects-filter-delay-reverb.md) | Effect boxes: TPT filter, tape-slewed delay, 8-line Hadamard FDN reverb (spec v0.6) | Proposed |
 
 Template:
 
