@@ -118,7 +118,7 @@ voice pulled less keeps its pitch**: with c_A = 0 it is a one-way leader (λ = 0
 The drive loop integrates the members together: in every RK4 stage, all right-hand sides
 are evaluated first, then every member adds ε·(v★ − v) with v★ from its source's point of
 the same stage (spec §4.2 step 6, "Drive loops"). That is exactly RK4 on the joint system
-of dimension 3N. With ε = 0 it is bit-identical to the single-voice kernel
+of dimension 3N. With ε = 0 and equal sub-step counts it is bit-identical to the single-voice kernel
 (`lab/tests/test_mutual.py`), and against DOP853 on the joint system (rtol 10⁻⁹) it agrees
 within 10⁻⁵ of the bounding box over 2000 samples (the same as RK4's own error).
 

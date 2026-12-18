@@ -108,3 +108,17 @@ parameter properties.
   reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
   without them is simply left out of the frames. Keep probe work behind one
   `if (this.probing)` per chunk, in a separate method, with its state in typed arrays.
+- **Drive loops and the phase probe** (spec v0.9 "Drive loops", ADR 0039). A cycle made
+  only of Dynamical boxes joined `sync → drive` is a drive loop; `orderUnits` (`graph.ts`)
+  returns it as one unit, and `compileGraph` gives its steps one `LoopStep` whose
+  `DriveLoop` (`blocks/drive-loop.ts`) runs `renderLoop` (`dsp/loop.ts`): joint RK4, every
+  stage's right-hand sides first, then each member's pull from its source's point of the
+  same stage. Keep it operation-for-operation equal to Python's `render_loop`; with ε = 0 a
+  member with the loop's sub-step count must equal `renderTuned`. Without loops the order and the audio must not change.
+  The phase probe (`core/phase.ts`: `LoopClock`, `trackLoops`, `comparePhases`) adds
+  `ratio`, `coherence`, `phase` after `drive`; `linkLeaders` gives each voice its leader's
+  clock after every load and edit. `core/mutual.ts` is the study's tongue table
+  (`mutualTongue`), pinned to `docs/studies/mutual-tongues.json`. Tests:
+  `test/rules-mutual.test.ts` (order, refusals, chunk sizes, mutes, live edits, the probe
+  against crossings measured from rendered signals, the table) and the loop allocation test
+  in `live.test.ts`.

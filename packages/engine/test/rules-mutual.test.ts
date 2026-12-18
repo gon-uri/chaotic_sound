@@ -128,6 +128,19 @@ describe("drive loops (spec v0.9 §4.2 step 6, §6)", () => {
     },
   );
 
+  // Equal sub-step counts (same system and note): the loop's N is each member's own n_sub.
+  // With different counts a member takes the loop's N smaller steps (spec), so it differs
+  // from a lone voice by RK4's own error (about 1e-13 here), as in the reference.
+  test("with both knobs at 0 a loop sounds exactly like two lone voices", () => {
+    const loop = two({ coupling: 0 }, { cents: 3, coupling: 0 }, LOOP);
+    const alone = two({ coupling: 0 }, { cents: 3, coupling: 0 }, []);
+    const a = render(loop, 20_000);
+    const b = render(alone, 20_000);
+    // == (not Object.is): adding ε·(v★ − v) = ±0 may turn a +0 into −0, nothing else.
+    expect(a.left.findIndex((v, i) => v !== b.left[i])).toBe(-1);
+    expect(a.left.some((v) => v !== 0)).toBe(true);
+  });
+
   test("a muted member keeps driving: the other member's signals do not change", () => {
     const doc = two(
       { range: "route", coupling: 0.3 },
