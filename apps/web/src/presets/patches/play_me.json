@@ -7,6 +7,10 @@
       "type": "keyboard",
       "params": {
         "glide": 0.3
+      },
+      "ui": {
+        "x": 40,
+        "y": 40
       }
     },
     {
@@ -17,6 +21,10 @@
         "decay": 0.55,
         "sustain": 0.7,
         "release": 0.6
+      },
+      "ui": {
+        "x": 84,
+        "y": 480
       }
     },
     {
@@ -26,6 +34,10 @@
         "system": "lorenz",
         "tonality": 0.7,
         "amp_curve": "linear"
+      },
+      "ui": {
+        "x": 390,
+        "y": 158
       }
     },
     {
@@ -34,6 +46,10 @@
       "params": {
         "cutoff": 0.75,
         "resonance": 0.25
+      },
+      "ui": {
+        "x": 732,
+        "y": 235
       }
     },
     {
@@ -44,6 +60,10 @@
         "feedback": 0.4,
         "mix": 0.3,
         "ping_pong": true
+      },
+      "ui": {
+        "x": 1038,
+        "y": 209
       }
     },
     {
@@ -51,6 +71,10 @@
       "type": "output",
       "params": {
         "volume": 1
+      },
+      "ui": {
+        "x": 1344,
+        "y": 263
       }
     }
   ],

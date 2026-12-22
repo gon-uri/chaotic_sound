@@ -9,12 +9,20 @@
         "system": "chua",
         "period_s": 0.3,
         "section": "y"
+      },
+      "ui": {
+        "x": 40,
+        "y": 40
       }
     },
     {
       "id": "hold",
       "type": "sample_hold",
-      "params": {}
+      "params": {},
+      "ui": {
+        "x": 380,
+        "y": 70
+      }
     },
     {
       "id": "scale",
@@ -24,6 +32,10 @@
         "root": "D",
         "low": 0.3,
         "high": 0.85
+      },
+      "ui": {
+        "x": 380,
+        "y": 330
       }
     },
     {
@@ -34,6 +46,10 @@
         "decay": 0.6,
         "sustain": 0.6,
         "release": 0.5
+      },
+      "ui": {
+        "x": 380,
+        "y": 700
       }
     },
     {
@@ -41,7 +57,11 @@
       "type": "chaos",
       "params": {
         "system": "lorenz",
-        "period_s": 20.0
+        "period_s": 20
+      },
+      "ui": {
+        "x": 40,
+        "y": 550
       }
     },
     {
@@ -51,6 +71,10 @@
         "system": "rossler",
         "tonality": 0.6,
         "amp_curve": "linear"
+      },
+      "ui": {
+        "x": 676,
+        "y": 40
       }
     },
     {
@@ -58,6 +82,10 @@
       "type": "filter",
       "params": {
         "resonance": 0.25
+      },
+      "ui": {
+        "x": 1008,
+        "y": 360
       }
     },
     {
@@ -68,6 +96,10 @@
         "feedback": 0.4,
         "mix": 0.3,
         "ping_pong": true
+      },
+      "ui": {
+        "x": 1304,
+        "y": 334
       }
     },
     {
@@ -77,6 +109,10 @@
         "size": 0.6,
         "decay": 0.55,
         "mix": 0.3
+      },
+      "ui": {
+        "x": 1600,
+        "y": 326
       }
     },
     {
@@ -84,13 +120,21 @@
       "type": "control_sum",
       "params": {
         "gain": 0.6
+      },
+      "ui": {
+        "x": 676,
+        "y": 575
       }
     },
     {
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 1.0
+        "volume": 1
+      },
+      "ui": {
+        "x": 1896,
+        "y": 388
       }
     }
   ],
