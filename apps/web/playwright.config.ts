@@ -11,12 +11,18 @@
  * The tests run against the production build, served by `vite preview` (the `webServer`
  * option below builds it and starts the server first), because that is what users get and
  * the only place where the service worker runs.
+ *
+ * Browsers ("projects"): Chrome runs every file. With E2E_WEBKIT=1, WebKit (Safari's engine,
+ * which Playwright downloads: `npx playwright install webkit`) also runs the smoke test
+ * (ADR 0051). It is off by default, so `npm run e2e` still downloads nothing.
  */
 
 import { defineConfig } from "@playwright/test";
 
 // E2E_PORT: another port, so two checkouts (git worktrees) can run the tests at once.
 const PORT = Number(process.env.E2E_PORT ?? 4190);
+// E2E_BUILT: test the dist/ that is already there, without building it again (pages.yml).
+const serve = `npx vite preview --port ${PORT} --strictPort`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -31,22 +37,32 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}/`,
-    channel: "chrome",
     headless: true,
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: Number(process.env.E2E_DPR ?? 1),
     acceptDownloads: true,
-    launchOptions: {
-      args: [
-        // Let the AudioContext start without waiting for a "real" gesture, and run without a
-        // sound card (CI machines have none): Chrome then plays into a fake output device.
-        "--autoplay-policy=no-user-gesture-required",
-        "--use-fake-ui-for-media-stream",
-      ],
-    },
   },
+  projects: [
+    {
+      name: "chrome",
+      use: {
+        channel: "chrome",
+        launchOptions: {
+          args: [
+            // Let the AudioContext start without waiting for a "real" gesture, and run without a
+            // sound card (CI machines have none): Chrome then plays into a fake output device.
+            "--autoplay-policy=no-user-gesture-required",
+            "--use-fake-ui-for-media-stream",
+          ],
+        },
+      },
+    },
+    ...(process.env.E2E_WEBKIT
+      ? [{ name: "webkit", testMatch: "smoke.spec.ts", use: { browserName: "webkit" as const } }]
+      : []),
+  ],
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    command: process.env.E2E_BUILT ? serve : `npm run build && ${serve}`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: false,
     timeout: 120_000,

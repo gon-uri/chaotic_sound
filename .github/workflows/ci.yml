@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: lab } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run mypy
@@ -22,8 +22,8 @@ jobs:
   typescript:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run check
@@ -34,16 +34,38 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
       - run: npm run e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results
+          path: apps/web/node_modules/.e2e-results/
+          include-hidden-files: true
+          retention-days: 7
+
+  # The smoke test (apps/web/e2e/smoke.spec.ts) in WebKit, the engine of Safari and of every
+  # browser on an iPhone. Playwright brings its own build of it (about 100 MB, with the
+  # system libraries it needs: --with-deps).
+  webkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test smoke --project=webkit
+        working-directory: apps/web
+        env: { E2E_WEBKIT: "1" }
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: webkit-results
           path: apps/web/node_modules/.e2e-results/
           include-hidden-files: true
           retention-days: 7
