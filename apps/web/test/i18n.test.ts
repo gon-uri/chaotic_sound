@@ -15,6 +15,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { eds as editing } from "../src/editor/strings.ts";
 import { PACK as ES } from "../src/i18n/es.ts";
 import { LANG } from "../src/i18n/index.ts";
 import { baseLanguage, chooseLanguage, LANGUAGES } from "../src/i18n/language.ts";
@@ -103,6 +104,7 @@ const ENGLISH = {
   presetUi: ps,
   share: ss,
   more: xt,
+  editing,
 } as const;
 
 type Part = keyof typeof ENGLISH;

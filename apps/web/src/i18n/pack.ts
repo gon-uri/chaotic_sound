@@ -6,6 +6,7 @@
  * Only types here (`import type`, `interface`): this file adds nothing to the build.
  */
 
+import type { EditingStrings } from "../editor/strings.ts";
 import type { LearnStrings } from "../learn/strings.ts";
 import type { LessonMenuStrings } from "../lessons/strings.ts";
 import type { RailStrings } from "../lessons/strings-rail.ts";
@@ -71,6 +72,7 @@ export interface Pack {
   readonly share: Shape<ShareStrings>;
   readonly more: Shape<MoreStrings>;
   readonly catalog: Shape<CatalogStrings>;
+  readonly editing: Shape<EditingStrings>;
   // Texts that live in data. Keyed by id: an id a pack does not know shows in English, so a
   // preset, lesson or system added later still shows (test/i18n.test.ts lists the gaps).
   readonly presets: Readonly<Record<string, PresetText>>;

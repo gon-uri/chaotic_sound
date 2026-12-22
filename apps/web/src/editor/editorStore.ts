@@ -5,6 +5,7 @@
  * remembered in localStorage.
  */
 
+import type { CableJson } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { setOverlayOpen } from "../store/overlays.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -34,6 +35,14 @@ export interface PaletteState {
   flow: Point;
   /** Set when the palette was opened by dropping a cable on empty canvas. */
   from: CableStart | null;
+  /** The cable the new box goes into (selected, or double-clicked), or absent. */
+  into?: CableJson | null;
+}
+
+/** The "Connect to…" menu: a port's, or that of a cable dropped on a box with a choice. */
+export interface PortMenuState extends CableStart {
+  /** Set after a drop: only this box's ports, in a menu at this point of the screen. */
+  drop?: { readonly box: string; readonly at: Point };
 }
 
 export interface EditorState {
@@ -59,9 +68,9 @@ export interface EditorState {
    */
   pending: CableStart | null;
   /** The port whose "Connect to…" menu is open (keyboard and screen readers), or null. */
-  portMenu: CableStart | null;
+  portMenu: PortMenuState | null;
   setPending: (start: CableStart | null, candidates?: ReadonlySet<string>) => void;
-  setPortMenu: (start: CableStart | null) => void;
+  setPortMenu: (start: PortMenuState | null) => void;
   setHelpOpen: (open: boolean) => void;
   setSelection: (ids: Iterable<string>) => void;
   /** Add or remove one id (React Flow reports selection changes one at a time). */
@@ -96,6 +105,14 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
   return next;
 }
 
+/** The cable that is the whole selection ("from->to", fragment.ts `cableId`), or null. */
+function selectedCable(selection: ReadonlySet<string>): CableJson | null {
+  if (selection.size !== 1) return null;
+  const [id] = selection;
+  const cable = usePatchStore.getState().doc.cables.find((c) => `${c.from}->${c.to}` === id);
+  return cable ?? null;
+}
+
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
 export const useEditorStore = create<EditorState>((set, get) => ({
@@ -118,7 +135,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   toggleSolo: (id) => set((s) => ({ solo: withMember(s.solo, id, !s.solo.has(id)) })),
   openPalette: (p) => {
     setOverlayOpen("quick-add", true); // the global shortcuts stay quiet while it is open
-    set({ palette: p });
+    // While one cable is the whole selection, the new box goes into it.
+    const into = p.from !== null ? null : (p.into ?? selectedCable(get().selection));
+    set({ palette: { ...p, into } });
   },
   closePalette: () => {
     setOverlayOpen("quick-add", false);

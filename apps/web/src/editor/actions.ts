@@ -4,11 +4,28 @@
  * undo step). The keyboard handler (useEditorKeys.ts) only maps keys to these.
  */
 
-import type { BlockType } from "@chaotic-sound/engine";
-import { boxSize, layout, type Position, usePatchStore } from "../store/patchStore.ts";
+import {
+  applyEdit,
+  type BlockJson,
+  type BlockType,
+  type CableJson,
+  type PatchDocument,
+  type PatchEdit,
+  splitRef,
+} from "@chaotic-sound/engine";
+import { startParams } from "../store/newBox.ts";
+import {
+  blockSize,
+  freeSpot,
+  freshId,
+  layout,
+  type Position,
+  usePatchStore,
+  type ViewRect,
+} from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
-import { landingPort } from "./cableRules.ts";
+import { cableTo, insertion, landingPort } from "./cableRules.ts";
 import { type CableStart, useEditorStore } from "./editorStore.ts";
 import {
   copyFragment,
@@ -145,47 +162,70 @@ export function nudgeSelection(dx: number, dy: number): boolean {
   return true;
 }
 
+/** Where a box that goes into `cable` should stand: half way between the cable's two boxes. */
+function cableMiddle(doc: PatchDocument, cable: CableJson): Position | null {
+  const placed = layout(doc);
+  const rect = (ref: string) => {
+    const block = doc.blocks.find((b) => b.id === splitRef(ref)[0]);
+    const at = block && placed.get(block.id);
+    return at ? { ...at, ...blockSize(doc, block) } : null;
+  };
+  const a = rect(cable.from);
+  const b = rect(cable.to);
+  return a && b && { x: (a.x + a.width + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
 /**
- * Add a box of `type` from the palette at `flow`, and plug the dragged cable into it if the
- * palette was opened by dropping one. One undo step. Returns the new box's id.
+ * Add a box of `type` from the palette near `flow`, on a spot where it covers no other box
+ * (inside `view`, the part of the patch on screen, if it can). It is plugged into the dragged
+ * cable `from`, or put into the cable `into`. One undo step. Returns the new box's id.
  */
 export function addFromPalette(
   type: BlockType,
   flow: Position,
   from: CableStart | null,
+  into: CableJson | null = null,
+  view?: ViewRect,
 ): string | null {
   const { doc } = patch();
-  const size = boxSize(type);
-  // Put the port the cable lands on near the drop point; a plain add centres the title.
-  const pos =
-    from === null
-      ? { x: flow.x - size.width / 2, y: flow.y - 16 }
-      : from.side === "source"
-        ? { x: flow.x + 12, y: flow.y - 60 }
-        : { x: flow.x - size.width - 12, y: flow.y - 60 };
-  const at = { x: Math.round(pos.x), y: Math.round(pos.y) };
-  const port = from === null ? null : landingPort(doc, from, type);
-  if (from !== null && port === null) return null;
-  const plan = pasteEdits(
-    doc,
-    {
-      format: "chaotic-sound-fragment",
-      version: 0,
-      blocks: [{ id: "new", type, params: {}, ui: at }],
-      cables: [],
-    },
-    { kind: "at", x: at.x, y: at.y },
-  );
-  const id = plan.ids[0]!;
-  const edits = [...plan.edits];
-  if (from !== null && port !== null) {
-    const ref = `${id}.${port}`;
-    edits.push(
-      from.side === "source"
-        ? { op: "connect", from: from.ref, to: ref }
-        : { op: "connect", from: ref, to: from.ref },
-    );
+  const id = freshId(doc, type);
+  const before: PatchEdit[] = [];
+  const cables: PatchEdit[] = [];
+  if (from !== null) {
+    const port = landingPort(doc, from, type);
+    if (port === null) return null;
+    cables.push({ op: "connect", ...cableTo(from, `${id}.${port}`) });
+  } else if (into !== null) {
+    const plan = insertion(doc, into, type);
+    if (plan === null) return null;
+    // The old cable goes first: a control input takes only one.
+    before.push({ op: "disconnect", from: into.from, to: into.to });
+    cables.push(...plan.connect);
   }
+  const block: BlockJson = { id, type, params: startParams(type) };
+  // Some boxes open and grow when a cable lands on them (a voice's Drive), the new one or its
+  // neighbour: measure every box as it will be.
+  let after = doc;
+  for (const e of [...before, { op: "addBlock", block } as const, ...cables]) {
+    after = applyEdit(after, e);
+  }
+  const others = { ...after, blocks: doc.blocks };
+  const size = blockSize(after, block);
+
+  // Put the port the cable lands on near the drop point; a plain add centres the title.
+  const middle = into && cableMiddle(doc, into);
+  const wanted =
+    middle !== null
+      ? { x: middle.x - size.width / 2, y: middle.y }
+      : from === null
+        ? { x: flow.x - size.width / 2, y: flow.y - 16 }
+        : from.side === "source"
+          ? { x: flow.x + 12, y: flow.y - 60 }
+          : { x: flow.x - size.width - 12, y: flow.y - 60 };
+  const corner = { x: Math.round(wanted.x), y: Math.round(wanted.y) };
+  const at = freeSpot(others, type, corner, view, size);
+  const add: PatchEdit = { op: "addBlock", block: { ...block, ui: { x: at.x, y: at.y } } };
+  const edits = [...before, add, ...cables];
   if (!patch().editMany(edits)) return null;
   editor().setSelection([id]);
   editor().flash([id]);

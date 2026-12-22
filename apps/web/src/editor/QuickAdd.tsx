@@ -9,6 +9,7 @@
  */
 
 import { BLOCK_SPECS, type BlockType } from "@chaotic-sound/engine";
+import { useReactFlow } from "@xyflow/react";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -22,10 +23,12 @@ import {
 import { createPortal } from "react-dom";
 import { usePatchStore } from "../store/patchStore.ts";
 import { boxName, labelOf, t } from "../strings.ts";
+import { portName } from "../touch/portActions.ts";
 import { addFromPalette } from "./actions.ts";
-import { landingPort } from "./cableRules.ts";
+import { insertion, landingPort } from "./cableRules.ts";
 import { useEditorStore } from "./editorStore.ts";
 import { boxTypeOrder, searchBoxes } from "./palette.ts";
+import { eds } from "./strings.ts";
 
 interface Entry {
   type: BlockType;
@@ -33,6 +36,8 @@ interface Entry {
   blurb: string;
   /** The port the dropped cable would plug into, or null for a plain add. */
   port: string | null;
+  /** The ports used when the box goes into a cable, or null. */
+  through: { input: string; output: string } | null;
 }
 
 const WIDTH = 300;
@@ -50,6 +55,8 @@ function PalettePanel(): ReactNode {
   const palette = useEditorStore((s) => s.palette)!;
   const close = useEditorStore((s) => s.closePalette);
   const doc = usePatchStore((s) => s.doc);
+  const { screenToFlowPosition } = useReactFlow();
+  const into = palette.into ?? null;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -69,10 +76,14 @@ function PalettePanel(): ReactNode {
       if (type === "output" && hasOutput) continue;
       const port = palette.from ? landingPort(doc, palette.from, type) : null;
       if (palette.from && port === null) continue;
-      all.push({ type, name: boxName(type), blurb: t.boxBlurbs[type] ?? "", port });
+      const through = into && insertion(doc, into, type);
+      if (into && through === null) continue;
+      all.push({ type, name: boxName(type), blurb: t.boxBlurbs[type] ?? "", port, through });
     }
+    // Into a cable, a second voice fits (through its Drive) but is rarely meant: it goes last.
+    if (into) all.sort((a, b) => Number(a.type === "dynamical") - Number(b.type === "dynamical"));
     return all;
-  }, [doc, palette.from]);
+  }, [doc, palette.from, into]);
   const shown = useMemo(() => searchBoxes(entries, query), [entries, query]);
   const current = Math.min(active, Math.max(0, shown.length - 1));
 
@@ -107,7 +118,12 @@ function PalettePanel(): ReactNode {
   const choose = (entry: Entry | undefined): void => {
     if (!entry) return;
     close();
-    addFromPalette(entry.type, palette.flow, palette.from);
+    // The part of the patch on screen, in the patch's own units.
+    const r = document.querySelector(".canvas")?.getBoundingClientRect();
+    const a = r && screenToFlowPosition({ x: r.left, y: r.top });
+    const b = r && screenToFlowPosition({ x: r.right, y: r.bottom });
+    const view = a && b && { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+    addFromPalette(entry.type, palette.flow, palette.from, into, view);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>): void => {
@@ -129,15 +145,17 @@ function PalettePanel(): ReactNode {
     }
   };
 
-  const empty = palette.from ? t.paletteNoFit : t.paletteEmpty;
+  const label = into ? eds.intoCable(portName(into.from), portName(into.to)) : t.paletteLabel;
+  const empty = into ? eds.noneFitsCable : palette.from ? t.paletteNoFit : t.paletteEmpty;
   return createPortal(
     <div
       ref={panel}
       className="quick-add popover"
       role="dialog"
-      aria-label={t.paletteLabel}
+      aria-label={label}
       style={{ ...pos, width: WIDTH, maxHeight: MAX_HEIGHT }}
     >
+      {into && <p className="quick-add-into">{label}</p>}
       <input
         ref={input}
         className="quick-add-input"
@@ -177,7 +195,11 @@ function PalettePanel(): ReactNode {
             >
               <span className="add-name">{entry.name}</span>
               <span className="add-blurb">
-                {entry.port !== null ? `${t.paletteFor}: ${labelOf(entry.port)}` : entry.blurb}
+                {entry.through !== null
+                  ? eds.through(labelOf(entry.through.input), labelOf(entry.through.output))
+                  : entry.port !== null
+                    ? `${t.paletteFor}: ${labelOf(entry.port)}`
+                    : entry.blurb}
               </span>
               <span className="add-ports" aria-hidden="true">
                 {spec.inputs.map((p) => (

@@ -11,7 +11,7 @@
 import { splitRef } from "@chaotic-sound/engine";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef } from "react";
 import { candidatePorts } from "../editor/cableRules.ts";
-import { type CableStart, useEditorStore } from "../editor/editorStore.ts";
+import { type CableStart, type PortMenuState, useEditorStore } from "../editor/editorStore.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { boxName } from "../strings.ts";
 import { Popover } from "../ui/Popover.tsx";
@@ -29,17 +29,28 @@ export function portElement(start: CableStart): HTMLElement | null {
 
 export function PortMenu(): ReactNode {
   const start = useEditorStore((s) => s.portMenu);
-  return start ? <PortMenuPanel key={`${start.side}:${start.ref}`} start={start} /> : null;
+  return start ? (
+    <PortMenuPanel key={`${start.side}:${start.ref}:${start.drop?.box ?? ""}`} start={start} />
+  ) : null;
 }
 
-function PortMenuPanel(props: { start: CableStart }): ReactNode {
+function PortMenuPanel(props: { start: PortMenuState }): ReactNode {
   const { start } = props;
   const doc = usePatchStore((s) => s.doc);
-  const close = (): void => useEditorStore.getState().setPortMenu(null);
-  // The anchor: a ref object that points at the port's element.
-  const anchor = useRef<HTMLElement | null>(portElement(start));
+  const drop = start.drop;
+  /** Close, with the keyboard focus back on the port the cable comes from. */
+  const close = (): void => {
+    useEditorStore.getState().setPortMenu(null);
+    portElement(start)?.focus({ preventScroll: true });
+  };
+  // The anchor: a ref object that points at the port's element, or, after a cable was dropped
+  // on a box, at an invisible mark where it was dropped (drawn below).
+  const anchor = useRef<HTMLElement | null>(drop ? null : portElement(start));
   const list = useRef<HTMLDivElement>(null);
-  const choices = useMemo(() => portChoices(doc, start, candidatePorts(doc, start)), [doc, start]);
+  const choices = useMemo(() => {
+    const all = portChoices(doc, start, candidatePorts(doc, start));
+    return drop ? all.filter((c) => !c.connected && splitRef(c.ref)[0] === drop.box) : all;
+  }, [doc, start, drop]);
 
   // Focus the first item when the menu opens (keyboard users land inside it).
   useEffect(() => {
@@ -71,35 +82,43 @@ function PortMenuPanel(props: { start: CableStart }): ReactNode {
   const label = tt.connectTo(portName(start.ref));
 
   return (
-    <Popover anchor={anchor} open onClose={close} className="port-menu" label={label}>
-      <p className="menu-heading">{label}</p>
-      {choices.length === 0 && <p className="port-menu-empty">{tt.connectNone}</p>}
-      <div
-        ref={list}
-        role="menu"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        hidden={choices.length === 0}
-      >
-        {choices.map((c) => (
-          <button
-            key={`${c.connected}:${c.ref}`}
-            type="button"
-            role="menuitem"
-            className={`menu-item${c.connected ? " port-menu-connected" : ""}`}
-            onClick={() => {
-              toggleCable(c.from, c.to, c.connected);
-              close();
-              anchor.current?.focus();
-            }}
-          >
-            <span className="port-menu-verb">
-              {c.connected ? tt.disconnect(portName(c.ref)) : tt.connect(portName(c.ref))}
-            </span>
-            <span className="port-menu-box">{blockOf(c.ref)}</span>
-          </button>
-        ))}
-      </div>
-    </Popover>
+    <>
+      {drop && (
+        <span
+          ref={anchor}
+          aria-hidden="true"
+          style={{ position: "fixed", left: drop.at.x, top: drop.at.y }}
+        />
+      )}
+      <Popover anchor={anchor} open onClose={close} className="port-menu" label={label}>
+        <p className="menu-heading">{label}</p>
+        {choices.length === 0 && <p className="port-menu-empty">{tt.connectNone}</p>}
+        <div
+          ref={list}
+          role="menu"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          hidden={choices.length === 0}
+        >
+          {choices.map((c) => (
+            <button
+              key={`${c.connected}:${c.ref}`}
+              type="button"
+              role="menuitem"
+              className={`menu-item${c.connected ? " port-menu-connected" : ""}`}
+              onClick={() => {
+                toggleCable(c.from, c.to, c.connected);
+                close();
+              }}
+            >
+              <span className="port-menu-verb">
+                {c.connected ? tt.disconnect(portName(c.ref)) : tt.connect(portName(c.ref))}
+              </span>
+              <span className="port-menu-box">{blockOf(c.ref)}</span>
+            </button>
+          ))}
+        </div>
+      </Popover>
+    </>
   );
 }

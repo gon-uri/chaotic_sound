@@ -26,6 +26,7 @@ import { toggleRecording, useRecorderStore } from "./audio/recorder.ts";
 import { RECORD_CAP_S } from "./audio/recording.ts";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { boxTypeOrder } from "./editor/palette.ts";
+import { RefusedMenuItems } from "./editor/RefusedMenuItems.tsx";
 import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
 import { LanguageMenu } from "./i18n/LanguageSwitch.tsx";
 import { LessonButton } from "./lessons/LessonSlot.tsx";
@@ -348,6 +349,7 @@ export function Toolbar(): ReactNode {
               >
                 {t.save}
               </MenuItem>
+              <RefusedMenuItems close={close} />
               <MenuSeparator />
               <Suspense fallback={null}>
                 <PresetMenuItems close={close} />

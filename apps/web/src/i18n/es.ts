@@ -6,6 +6,7 @@
  * files; from the app, types only (test/i18n.test.ts checks it).
  */
 
+import { editing } from "../editor/strings.es.ts";
 import { learn } from "../learn/strings.es.ts";
 import { lessonList } from "../lessons/catalog.es.ts";
 import { lessons } from "../lessons/content/index.es.ts";
@@ -57,6 +58,7 @@ export const PACK: Pack = {
   share,
   more,
   catalog,
+  editing,
   presets,
   tags,
   lessonList,
