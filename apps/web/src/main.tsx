@@ -12,6 +12,7 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "./theme.css";
 import "./styles.css";
+import { PageGuard } from "./guard/PageGuard.tsx";
 import { loadLanguage } from "./i18n/index.ts";
 import { registerPwa } from "./pwa/register.ts";
 import { startLinkLoading } from "./share/linkStart.ts";
@@ -32,7 +33,9 @@ void (booth ? new Promise<void>(() => {}) : loadLanguage()).then(() => {
   registerPwa();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <App />
+      <PageGuard>
+        <App />
+      </PageGuard>
     </StrictMode>,
   );
 });

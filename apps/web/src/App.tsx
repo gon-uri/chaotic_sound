@@ -5,22 +5,28 @@ import { useAudioStore } from "./audio/engineBridge.ts";
 import { Canvas } from "./Canvas.tsx";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
+import { SlotGuard } from "./guard/SlotGuard.tsx";
 import { LessonSlot } from "./lessons/LessonSlot.tsx";
+import { useLessonStore } from "./lessons/lessonStore.ts";
 import { NowPlaying } from "./nowplaying/NowPlaying.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
+import { useGalleryStore } from "./presets/galleryStore.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
+import { useStageStore } from "./stage/stageStore.ts";
 import { anyOverlayOpen } from "./store/overlays.ts";
 import { usePatchStore } from "./store/patchStore.ts";
 import { ks, systemLabel } from "./store/strings.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { t } from "./strings.ts";
 import { Toolbar } from "./Toolbar.tsx";
-import { TeachSlot } from "./teach/TeachSlot.tsx";
+import { useCurtainStore } from "./teach/curtain.ts";
+import { closeTeach, TeachSlot, useTeachStore } from "./teach/TeachSlot.tsx";
 import { TouchLayer } from "./touch/TouchLayer.tsx";
 import { midiToNote } from "./ui/notes.ts";
 import { Toasts } from "./ui/Toasts.tsx";
 import { WelcomeSlot } from "./welcome/Welcome.tsx";
+import { useWelcomeStore } from "./welcome/welcomeStore.ts";
 
 // Parts that are not needed for the first paint load when first opened (ADR 0028): the
 // quick-add palette and the About dialog. `lazy` + a dynamic `import()` put each in a file
@@ -127,12 +133,18 @@ function StatusBar(): ReactNode {
   );
 }
 
+const useLearnOpen = (): boolean =>
+  useUiStore((s) => s.learnMoreBlock !== null || s.learnMoreSystem !== null || s.atlasOpen);
+
+function closeLearn(): void {
+  useUiStore.getState().closeLearnMore();
+  useUiStore.getState().setAtlas(false);
+}
+
 function LearnMoreSlot(): ReactNode {
   // One lazy chunk serves the Learn-more page (from a box or by system) and the Atlas. It
   // downloads the tables of the system it shows, and nothing else (ADR 0034).
-  const open = useUiStore(
-    (s) => s.learnMoreBlock !== null || s.learnMoreSystem !== null || s.atlasOpen,
-  );
+  const open = useLearnOpen();
   if (!open) return null;
   return (
     <Suspense fallback={<div className="modal-backdrop" />}>
@@ -162,6 +174,70 @@ function EditorKeys(): ReactNode {
   return null;
 }
 
+/**
+ * Everything that opens over the editor, each part in a guard of its own (ADR 0051): a fault
+ * in one closes that one, and the editor and the sound go on.
+ */
+function Overlays(): ReactNode {
+  const palette = useEditorStore((s) => s.palette !== null);
+  const learn = useLearnOpen();
+  const about = useUiStore((s) => s.aboutOpen);
+  const stage = useStageStore((s) => s.open);
+  const lesson = useLessonStore((s) => s.active !== null);
+  const teach = useTeachStore((s) => s.open);
+  const welcome = useWelcomeStore((s) => s.open);
+  const gallery = useGalleryStore((s) => s.open);
+  return (
+    <>
+      <SlotGuard name="nowPlaying">
+        <NowPlaying />
+      </SlotGuard>
+      <SlotGuard name="touch">
+        <TouchLayer />
+      </SlotGuard>
+      <SlotGuard
+        name="quickAdd"
+        open={palette}
+        close={() => useEditorStore.getState().closePalette()}
+      >
+        <QuickAddSlot />
+      </SlotGuard>
+      <SlotGuard name="learn" open={learn} close={closeLearn}>
+        <LearnMoreSlot />
+      </SlotGuard>
+      <SlotGuard name="about" open={about} close={() => useUiStore.getState().setAbout(false)}>
+        <AboutSlot />
+      </SlotGuard>
+      <SlotGuard name="stage" open={stage} close={() => useStageStore.getState().setOpen(false)}>
+        <StageSlot />
+      </SlotGuard>
+      <SlotGuard name="lesson" open={lesson} close={() => useLessonStore.getState().leave()}>
+        <LessonSlot />
+      </SlotGuard>
+      <SlotGuard
+        name="teach"
+        open={teach}
+        close={() => {
+          closeTeach();
+          useCurtainStore.getState().lift(false); // its bar lives in this slot
+        }}
+      >
+        <TeachSlot />
+      </SlotGuard>
+      <SlotGuard
+        name={gallery ? "gallery" : "welcome"}
+        open={welcome || gallery}
+        close={() => {
+          useWelcomeStore.getState().close(false);
+          useGalleryStore.getState().setOpen(false);
+        }}
+      >
+        <WelcomeSlot />
+      </SlotGuard>
+    </>
+  );
+}
+
 export function App(): ReactNode {
   const playing = useAudioStore((s) => s.playing);
   return (
@@ -174,16 +250,8 @@ export function App(): ReactNode {
           <Canvas />
         </main>
         <StatusBar />
-        <NowPlaying />
         <Toasts />
-        <TouchLayer />
-        <QuickAddSlot />
-        <LearnMoreSlot />
-        <AboutSlot />
-        <StageSlot />
-        <LessonSlot />
-        <TeachSlot />
-        <WelcomeSlot />
+        <Overlays />
       </div>
     </ReactFlowProvider>
   );

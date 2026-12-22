@@ -7,6 +7,7 @@ import { BLOCK_SPECS, type BlockType, type ParamSpec } from "@chaotic-sound/engi
 import type { NodeProps, NodeTypes } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { ExportButton } from "../editor/ExportButton.tsx";
+import { guardFace } from "../guard/faceGuard.tsx";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { labelOf, t } from "../strings.ts";
 import {
@@ -359,7 +360,8 @@ export const nodeTypes: NodeTypes = {
   ...Object.fromEntries(
     Object.keys(BLOCK_SPECS).map((type) => [
       `box_${type}`,
-      (GENERIC_ONLY ? undefined : CUSTOM_FACES[type]) ?? GenericBox,
+      // A fault in a face stays in its box (guard/faceGuard.tsx, ADR 0051).
+      guardFace((GENERIC_ONLY ? undefined : CUSTOM_FACES[type]) ?? GenericBox, GenericBox),
     ]),
   ),
   // Any box while the curtain is down (teach/curtain.ts, ADR 0035).

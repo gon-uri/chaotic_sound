@@ -621,3 +621,19 @@
 .route-row-pending {
   height: 144px;
 }
+
+/* Under a box whose own face failed (guard/faceGuard.tsx). */
+.box-fault {
+  /* As wide as the box above it, not as its own text. */
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--warn);
+  background: var(--panel);
+  font: var(--text-sm) / 1.4 var(--font-text);
+}

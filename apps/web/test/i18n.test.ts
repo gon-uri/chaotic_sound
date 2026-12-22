@@ -15,6 +15,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { ex } from "../src/audio/strings.ts";
+import { tg } from "../src/guard/strings.ts";
 import { PACK as ES } from "../src/i18n/es.ts";
 import { LANG } from "../src/i18n/index.ts";
 import { baseLanguage, chooseLanguage, LANGUAGES } from "../src/i18n/language.ts";
@@ -97,6 +99,8 @@ const ENGLISH = {
   touch: tt,
   welcome: ws,
   pwa: tp,
+  exporting: ex,
+  guard: tg,
   lessonMenu,
   rail: rs,
   stage: ts,
