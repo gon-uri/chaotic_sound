@@ -34,9 +34,11 @@ page's WebGL context; the 3D views then stayed black.
 ## Consequences
 
 - Measured with software graphics, 1280 × 800, 4 voices, on a laptop busy with other work:
-  light 11.2 and 12.6 frames per second, full 0.4 in the same minutes. With 16 voices light
-  makes about 2 (on a much busier machine): better, not smooth.
-- With the graphics card nothing changes: 4 voices 60 frames per second, 16 voices 56 to 57
+  light 11.2 and 12.6 frames per second, full 0.4 in the same minutes. When the laptop was
+  about forty times overloaded light made 3 to 7. With 16 voices it made about 2 (overloaded
+  too): better, not smooth. The exhibit's picture made 4 there; on a free machine it was not
+  measured.
+- With the graphics card nothing changes: 4 and 16 voices draw 60 frames per second
   (headless Chrome, 60 at most).
 - Changing the level by hand or by itself restarts the picture: the dust drawn so far is lost.
 - The rest of the page learns that the computer is slow only when a 3D view has been opened

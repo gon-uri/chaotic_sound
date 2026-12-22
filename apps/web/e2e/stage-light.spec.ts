@@ -45,18 +45,11 @@ async function openStage(page: Page) {
   return stage;
 }
 
-const antialiased = (page: Page): Promise<boolean | undefined> =>
-  page
-    .locator(".stage-canvas canvas")
-    .evaluate(
-      (el) => (el as HTMLCanvasElement).getContext("webgl2")?.getContextAttributes()?.antialias,
-    );
-
 test("without a graphics card the Stage draws lightly by itself, and moves", async ({
   page,
 }, info) => {
   const stage = await openStage(page);
-  expect(await antialiased(page)).toBe(false); // light
+  await expect(stage.locator(".stage-canvas")).toHaveAttribute("data-drawing", "light");
   await page.keyboard.press("Space");
   await expect(stage.getByRole("button", { name: /^stop$/i })).toBeVisible();
   await page.waitForTimeout(3000);

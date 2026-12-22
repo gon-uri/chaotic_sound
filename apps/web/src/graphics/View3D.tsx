@@ -38,7 +38,7 @@ function rendererName(): string | null {
 
 /** Inside the canvas: times the frames and listens for a lost context. */
 function Watch(props: { playing: () => boolean; onLost: () => void }): null {
-  const canvas = useThree((st) => st.gl.domElement);
+  const gl = useThree((st) => st.gl);
   const judge = useRef(new FrameJudge());
   const last = useRef(0);
   const { playing, onLost } = props;
@@ -54,10 +54,13 @@ function Watch(props: { playing: () => boolean; onLost: () => void }): null {
       e.preventDefault();
       onLost();
     };
+    const canvas = gl.domElement;
+    // It may be lost already, before anybody listened.
+    if (gl.getContext().isContextLost()) onLost();
     // Removed when the view closes: letting go of the context then is not a loss.
     canvas.addEventListener("webglcontextlost", lost);
     return () => canvas.removeEventListener("webglcontextlost", lost);
-  }, [canvas, onLost]);
+  }, [gl, onLost]);
   return null;
 }
 
@@ -119,6 +122,7 @@ export function View3D(
     <Canvas
       key={`${level} ${epoch}`}
       {...rest}
+      data-drawing={level}
       dpr={light ? 1 : [1, 2]}
       gl={{ powerPreference: "high-performance", ...gl, antialias: !light }}
     >
