@@ -60,7 +60,8 @@
   stroke-dasharray: 4 4;
 }
 
-/* Cables */
+/* Cables: the cable at rest, thin, dim and still. The light of the signal it carries is drawn
+   under it, on a canvas (ui/cables/CableLayer.tsx, ADR 0045). */
 .cable {
   --sig: var(--audio);
 }
@@ -72,62 +73,50 @@
   stroke: var(--sig);
   stroke-width: 9;
   stroke-linecap: round;
-  opacity: calc(var(--glow) * 0.16);
+  opacity: 0;
   pointer-events: none;
 }
 .react-flow__edge .cable-core.react-flow__edge-path {
   stroke: var(--sig);
-  stroke-width: 2.6;
+  stroke-width: 2;
   stroke-linecap: round;
+  opacity: calc(0.75 - var(--glow) * 0.2); /* ink on paper needs more of it to be seen */
 }
 .react-flow__edge .cable-control .cable-core.react-flow__edge-path {
-  stroke-width: 2.2;
-  stroke-dasharray: 7 5;
+  stroke-linecap: butt;
+  stroke-dasharray: 7 5; /* the canvas uses the same dashes (DASH, GAP in cables/flow.ts) */
 }
-.cable-flow {
-  fill: none;
-  stroke: color-mix(in oklab, var(--sig) 50%, var(--ink));
+/* The cable of a muted box is a hollow tube: a wide line with the page's colour inside. */
+.cable-muted .cable-halo {
+  stroke-width: 5;
+  opacity: 0.45;
+}
+.react-flow__edge .cable-muted .cable-core.react-flow__edge-path {
+  stroke: var(--bg);
   stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-dasharray: 1 38;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
 }
 .react-flow__edge.selected .cable-core.react-flow__edge-path,
 .react-flow__edge:focus-visible .cable-core.react-flow__edge-path {
+  stroke: var(--sig);
   stroke-width: 4;
+  opacity: 1;
 }
 .react-flow__edge.selected .cable-halo {
   opacity: calc(0.12 + var(--glow) * 0.2);
   stroke-width: 12;
 }
 .react-flow__edge:hover .cable-halo {
-  opacity: calc(0.08 + var(--glow) * 0.2);
+  opacity: calc(0.12 + var(--glow) * 0.2);
 }
-
-/* While the patch plays: light runs along audio cables; control dashes march. */
-.app[data-playing] .cable-audio .cable-flow {
-  opacity: calc(0.45 + var(--glow) * 0.45);
-  animation: cable-flow 1.8s linear infinite;
-}
-.app[data-playing] .cable-control .cable-core.react-flow__edge-path {
-  animation: cable-march 1.2s linear infinite;
-}
-@keyframes cable-flow {
-  to {
-    stroke-dashoffset: -39;
-  }
-}
-@keyframes cable-march {
-  to {
-    stroke-dashoffset: -12;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app[data-playing] .cable-audio .cable-flow,
-  .app[data-playing] .cable-control .cable-core.react-flow__edge-path {
-    animation: none;
-  }
+/* Over the grid (z-index -1) and under the cables and boxes (React Flow's renderer, 4). */
+.cable-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* The minimap (ADR 0022): the patch in small, boxes in the colour of what they put out. */
