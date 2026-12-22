@@ -108,6 +108,17 @@ the row of the control it drives; output ports sit on the right edge, beside the
   the echoes sit at the delay length the tape slew has reached.
 - **Add** puts a new box on the free spot nearest to the middle of the view (`freeSpot` in
   `store/patchStore.ts`), so it never lands on another box.
+  The quick-add palette does the same, near the pointer.
+- **Undo (ADR 0049).** Loading a preset, a file, a link or New is an undo step that brings back
+  the replaced patch and its source; lessons stay out of the history. One turn of a knob is one
+  step: it ends when the knob is let go, loses the focus, or rests for 600 ms. A saved patch
+  that cannot be read is kept and can be downloaded from the File menu.
+- **A cable lands anywhere on a box**: the box lights with the name of the port it will take.
+  With several free ports a menu asks; with none, a notice says why.
+- **A box goes into a cable**: double-click the cable, or select it and press A. The palette
+  then lists only the types that fit.
+- **New boxes** carry a few settings written by the editor (`store/newBox.ts`): a Filter starts
+  at 451 Hz. The spec's defaults do not change.
 - **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
   double-click resets the default; click the readout to type a value. When a cable drives
   a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.
