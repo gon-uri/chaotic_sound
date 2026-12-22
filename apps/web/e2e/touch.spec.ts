@@ -22,7 +22,12 @@ async function noSideScroll(page: Page): Promise<void> {
   expect(widths.page, "horizontal scroll").toBeLessThanOrEqual(widths.window);
 }
 
-/** A one-finger drag from the middle of `target`, `dy` pixels down (negative = up). */
+/**
+ * A one-finger drag from the middle of `target`, `dy` pixels down (negative = up). The
+ * finger rests a moment before it lifts, as a hand turning a knob does. Lifted at full speed
+ * the drag is a flick, and Chrome on Linux then takes a tap in the next tenths of a second
+ * as "stop the flick": it sends no click (seen on GitHub's machines, 4 times out of 4).
+ */
 async function touchDrag(page: Page, target: Locator, dy: number): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error("nothing to drag");
@@ -36,6 +41,8 @@ async function touchDrag(page: Page, target: Locator, dy: number): Promise<void>
     });
   await touch("touchStart", y);
   for (let i = 1; i <= 8; i++) await touch("touchMove", y + (dy * i) / 8);
+  await page.waitForTimeout(150);
+  await touch("touchMove", y + dy + Math.sign(dy) * 0.5);
   await touch("touchEnd", y + dy);
   await cdp.detach();
 }
