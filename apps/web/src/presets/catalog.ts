@@ -24,6 +24,10 @@ export interface Preset {
   /** That box's range (spec v0.9 §4.2): the miniature reads the route's tables on a route. */
   range: RangeName;
   tryThis: string;
+  /** `tryThis` for a touch screen (the same text when it names no keys). */
+  tryTouch: string;
+  /** The longer text, or "" (nothing more to say). */
+  more: string;
   featured: number | null;
   /** Silent until someone plays its Keyboard box (meta.ts). */
   needsKeys: boolean;
@@ -86,6 +90,8 @@ export function buildCatalog(
       system,
       ...knobOf(patch, system),
       tryThis: m.tryThis,
+      tryTouch: m.tryTouch ?? m.tryThis,
+      more: m.more ?? "",
       featured: m.featured ?? null,
       needsKeys: m.needsKeys ?? false,
       patch,
@@ -103,6 +109,8 @@ export function buildCatalog(
       system: voice.system,
       ...knobOf(p.patch, voice.system),
       tryThis: "",
+      tryTouch: "",
+      more: "",
       featured: null,
       needsKeys: false,
       patch: p.patch,

@@ -13,6 +13,13 @@ const en = {
   cancelShort: "Cancel",
   tapHint: "→ tap a lit port",
   fit: "Fit the patch in view",
+  // The strip of box chips on a phone (BoxChips.tsx)
+  chips: "Boxes, in signal order",
+  allBoxes: "All",
+  allBoxesLabel: "All boxes in view",
+  // The toolbar's menu of settings
+  settings: "Settings",
+  settingsTitle: "Theme, language and About",
   // Ports
   portInput: "input",
   portOutput: "output",
@@ -38,7 +45,7 @@ const en = {
     "Tap a port, then tap one of the ports that light up to connect a cable. Tap the canvas to cancel.",
     "Tap a cable to select it, then Delete in the bottom bar removes it.",
     "Knobs: drag up or down with one finger. Double-tap resets; tap the value to type one.",
-    "Two fingers pinch to zoom and drag to move around. Double-tap a box to zoom it to the screen; double-tap the canvas to see the whole patch.",
+    "Two fingers pinch to zoom and drag to move around. The chips at the top, or a double tap, zoom one box to the screen; All (or a double tap on the canvas) shows the whole patch.",
     "The + button adds a box; Play is at the bottom right.",
   ],
   keyboardHelpItems: [

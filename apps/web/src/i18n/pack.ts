@@ -9,6 +9,7 @@
 import type { LearnStrings } from "../learn/strings.ts";
 import type { LessonMenuStrings } from "../lessons/strings.ts";
 import type { RailStrings } from "../lessons/strings-rail.ts";
+import type { NowPlayingStrings } from "../nowplaying/strings.ts";
 import type { Tag } from "../presets/meta.ts";
 import type { PresetStrings } from "../presets/strings.ts";
 import type { PwaStrings } from "../pwa/strings.ts";
@@ -28,6 +29,9 @@ export interface PresetText {
   readonly title: string;
   readonly description: string;
   readonly tryThis: string;
+  /** Present exactly when the English entry has them (test/i18n.test.ts). */
+  readonly tryTouch?: string;
+  readonly more?: string;
 }
 
 /** A lesson's entry in the menu (lessons/catalog.ts), by lesson id. */
@@ -67,6 +71,7 @@ export interface Pack {
   readonly lessonMenu: Shape<LessonMenuStrings>;
   readonly rail: Shape<RailStrings>;
   readonly stage: Shape<StageStrings>;
+  readonly nowPlaying: Shape<NowPlayingStrings>;
   readonly presetUi: Shape<PresetStrings>;
   readonly share: Shape<ShareStrings>;
   readonly more: Shape<MoreStrings>;

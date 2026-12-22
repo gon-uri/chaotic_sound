@@ -218,6 +218,7 @@ const en = {
   shortcutNames: {
     play: "Play or stop",
     record: "Record or stop recording",
+    browse: "Previous, next preset (not while the keys play notes)",
     mute: "Mute or unmute the selected boxes",
     solo: "Solo the selected voices",
     add: "Quick add a box",

@@ -55,9 +55,11 @@ import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
 import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
-import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
+import { openingBox } from "./touch/boxOrder.ts";
+import { COARSE_QUERY, COMPACT_QUERY, matches, useCoarse, useCompact } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
-import { useFocusGesture } from "./touch/useFocusGesture.ts";
+import { useBoxView, useFocusGesture, useFocusStore } from "./touch/useFocusGesture.ts";
+import { MAX_ZOOM, MIN_ZOOM } from "./touch/viewFit.ts";
 import { CableLayer } from "./ui/cables/CableLayer.tsx";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
@@ -92,16 +94,38 @@ export function Canvas(): ReactNode {
   // The curtain (teach/curtain.ts): lettered covers instead of boxes, and no cables.
   const curtain = useCurtainStore((s) => s.phase);
   const pins = useCurtainStore((s) => s.pins);
-  const { fitView } = useReactFlow();
+  const { fitView, getNodes } = useReactFlow();
   const openPalette = usePaletteOpener();
+  const coarse = useCoarse();
+  const compact = useCompact();
   // Touch screens: double-tap a box to zoom it to the screen, tap outside to zoom back.
   const focus = useFocusGesture();
+  const { focusBox, showAll } = useBoxView();
+  // Where a patch opens (ADR 0050): on a desktop all of it, clear of the now-playing card;
+  // on a phone one box a finger can use (the whole patch is a tap on the canvas away).
   useEffect(() => {
     if (loads === 0) return;
-    // Wait one frame so React Flow has measured the new boxes.
-    const id = requestAnimationFrame(() => void fitView({ maxZoom: 1, padding: 0.12 }));
-    return () => cancelAnimationFrame(id);
-  }, [loads, fitView]);
+    let frame = 0;
+    const t0 = performance.now();
+    const open = (): void => {
+      // Wait until React Flow has measured the new boxes (usually one frame).
+      const measured = getNodes().every((n) => (n.measured?.width ?? 0) > 0);
+      if (!measured && performance.now() - t0 < 1500) {
+        frame = requestAnimationFrame(open);
+        return;
+      }
+      const { doc, source } = usePatchStore.getState();
+      if (source?.kind === "lesson") {
+        void fitView({ maxZoom: 1, padding: 0.12 }); // the lesson rail then fits it beside itself
+        return;
+      }
+      showAll(0);
+      const box = matches(COMPACT_QUERY) ? openingBox(doc) : null;
+      if (box !== null) focusBox(box, 0);
+    };
+    frame = requestAnimationFrame(open);
+    return () => cancelAnimationFrame(frame);
+  }, [loads, fitView, getNodes, showAll, focusBox]);
 
   const positions = useMemo(() => layout(doc), [doc]);
   // The boxes' measured sizes, as React Flow reports them. A controlled flow must hand them
@@ -337,6 +361,12 @@ export function Canvas(): ReactNode {
       onDoubleClick={onDoubleClick}
       onPaneClick={onPaneClick}
       onNodeClick={focus.onNodeTap}
+      // Moved by hand (the event is null when the code moves it): no box is in focus now.
+      onMove={(e) => {
+        if (e !== null && useFocusStore.getState().focused !== null) {
+          useFocusStore.setState({ focused: null, before: null });
+        }
+      }}
       // Cables are made by our own tap-to-connect (touch/connect.ts), not React Flow's.
       connectOnClick={false}
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
@@ -345,30 +375,44 @@ export function Canvas(): ReactNode {
       deleteKeyCode={["Backspace", "Delete"]}
       fitView
       fitViewOptions={{ maxZoom: 1, padding: 0.12 }}
-      minZoom={0.25}
-      maxZoom={2.5}
+      minZoom={MIN_ZOOM}
+      maxZoom={MAX_ZOOM}
       proOptions={{ hideAttribution: false }}
     >
       {/* A lab bench grid: fine dots and a coarser line every five cells. */}
       <Background id="fine" variant={BackgroundVariant.Dots} gap={24} size={1.2} />
       <Background id="coarse" variant={BackgroundVariant.Lines} gap={120} />
       <CableLayer />
-      <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.12 }}>
-        <ControlButton
-          onClick={() => useEditorStore.getState().setMinimap(!minimap)}
-          title={withShortcut(t.minimapTitle, "minimap")}
-          aria-label={t.minimap}
-          aria-pressed={minimap}
-          className={minimap ? "on" : ""}
-        >
-          {/* A small map: a frame with a box in it (drawn, so it takes the theme's colour). */}
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" />
-            <rect x="3" y="4" width="4" height="3" fill="currentColor" />
-          </svg>
-        </ControlButton>
-      </Controls>
-      {minimap && curtain === "up" && (
+      {/* Fingers pinch to zoom, so a touch screen has no zoom buttons; on a phone the strip
+          of chips (touch/BoxChips.tsx) also takes the place of Fit view and the minimap. */}
+      {!(coarse && compact) && (
+        <Controls showInteractive={false} showZoom={!coarse} showFitView={false}>
+          {/* Our own Fit view: React Flow's does not know the now-playing card. */}
+          <ControlButton
+            onClick={() => showAll()}
+            title={withShortcut(xt.flow.fitView, "fit")}
+            aria-label={xt.flow.fitView}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8" fill="none" stroke="currentColor" />
+            </svg>
+          </ControlButton>
+          <ControlButton
+            onClick={() => useEditorStore.getState().setMinimap(!minimap)}
+            title={withShortcut(t.minimapTitle, "minimap")}
+            aria-label={t.minimap}
+            aria-pressed={minimap}
+            className={minimap ? "on" : ""}
+          >
+            {/* A small map: a frame with a box in it (drawn, so it takes the theme's colour). */}
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" />
+              <rect x="3" y="4" width="4" height="3" fill="currentColor" />
+            </svg>
+          </ControlButton>
+        </Controls>
+      )}
+      {minimap && curtain === "up" && !(coarse && compact) && (
         <MiniMap
           pannable
           zoomable

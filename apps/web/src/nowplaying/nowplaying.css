@@ -1,0 +1,165 @@
+/*
+ * The now-playing card (ADR 0050), in the style of the lesson rail. It shares the canvas's
+ * cell of the page's grid (styles/touch.css), so it follows the canvas by itself. The
+ * --np-* sizes come from nowPlayingStore.ts: the canvas keeps boxes clear of that rectangle.
+ */
+.now-playing {
+  grid-area: 2 / 1;
+  align-self: end;
+  justify-self: start;
+  position: relative;
+  z-index: 4; /* above the boxes, below the toolbar's drawer (5) and the dialogs */
+  box-sizing: border-box;
+  width: min(var(--np-width), calc(100% - var(--np-left) - var(--np-bottom)));
+  max-height: calc(100% - 2 * var(--np-bottom));
+  overflow-y: auto;
+  margin: 0 0 var(--np-bottom) var(--np-left);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+}
+.now-playing.folded {
+  width: auto;
+  max-width: calc(100% - var(--np-left) - var(--np-bottom));
+}
+.np-head {
+  display: flex;
+  align-items: center;
+  height: calc(var(--np-folded) - 2px);
+}
+.np-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: none;
+  background: none;
+  text-align: left;
+}
+.np-arrow {
+  color: var(--muted);
+}
+.np-names {
+  min-width: 0;
+  display: grid;
+}
+.np-name,
+.np-peek {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.np-name.changed {
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.np-step {
+  flex: none;
+  width: 32px;
+  height: 100%;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: none;
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+.np-step:last-child {
+  font-size: var(--text-xl);
+}
+.np-step:hover,
+.np-title:hover {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.np-title:focus-visible,
+.np-step:focus-visible {
+  box-shadow: inset var(--focus-ring);
+}
+.np-body {
+  padding: 0 var(--space-3) var(--space-2);
+  font-family: var(--font-text);
+  font-size: var(--text-md);
+  line-height: 1.35;
+}
+.np-body p {
+  margin: 0;
+}
+.np-line {
+  color: var(--muted);
+}
+.np-try b {
+  margin-right: 4px;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--control);
+}
+.np-body .np-more {
+  margin: var(--space-2) 0;
+}
+.np-links {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+.np-links button {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--control);
+}
+.np-links button:hover {
+  text-decoration: underline;
+}
+
+/* On a phone: one line above the dock, as wide as the screen. The same query as touch.css. */
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
+  .now-playing,
+  .now-playing.folded {
+    width: auto;
+    max-width: none;
+    max-height: calc(100% - 160px);
+    justify-self: stretch;
+    margin: 0 max(var(--space-2), env(safe-area-inset-right))
+      calc(96px + env(safe-area-inset-bottom)) max(var(--space-2), env(safe-area-inset-left));
+  }
+  .np-head {
+    height: 44px;
+  }
+  .np-step {
+    width: 44px;
+  }
+  .np-peek {
+    font-family: var(--font-text);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .np-links button {
+    min-height: 44px;
+  }
+}
+/* A phone on its side: no height to spare, so the line sits left of the dock. */
+@media (max-height: 480px) and (max-width: 1024px) {
+  .now-playing,
+  .now-playing.folded {
+    max-height: calc(100% - 16px);
+    margin-bottom: calc(24px + env(safe-area-inset-bottom));
+    margin-right: 160px;
+  }
+}

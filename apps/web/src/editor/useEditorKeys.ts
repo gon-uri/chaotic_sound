@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { togglePlay } from "../audio/engineBridge.ts";
 import { toggleRecording } from "../audio/recorder.ts";
 import { usePatchStore } from "../store/patchStore.ts";
+import { useBoxView } from "../touch/useFocusGesture.ts";
 import {
   copySelection,
   cutSelection,
@@ -56,7 +57,8 @@ const NUDGE_FAR = 50;
  * passes a check of the open overlays and pages); then every editor key stays quiet.
  */
 export function useEditorKeys(keyboardTaken: () => boolean): void {
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition } = useReactFlow();
+  const { showAll } = useBoxView();
 
   useEffect(() => {
     /** The pointer over the canvas in flow units, or null if it is elsewhere. */
@@ -130,7 +132,7 @@ export function useEditorKeys(keyboardTaken: () => boolean): void {
             .getState()
             .openPalette({ screen: p, flow: screenToFlowPosition(p), from: null });
         },
-        f: () => void fitView({ maxZoom: 1, padding: 0.12, duration: 200 }),
+        f: () => showAll(200),
         m: () => (e.shiftKey ? toggleSoloSelection() : toggleMuteSelection()),
         n: () => {
           const ed = useEditorStore.getState();
@@ -179,5 +181,5 @@ export function useEditorKeys(keyboardTaken: () => boolean): void {
       document.removeEventListener("cut", onCopyOrCut);
       document.removeEventListener("paste", onPaste);
     };
-  }, [fitView, screenToFlowPosition, keyboardTaken]);
+  }, [showAll, screenToFlowPosition, keyboardTaken]);
 }

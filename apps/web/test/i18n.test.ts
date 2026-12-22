@@ -28,6 +28,7 @@ import { localizeLesson } from "../src/lessons/localize.ts";
 import { ls as lessonMenu } from "../src/lessons/strings.ts";
 import { rs } from "../src/lessons/strings-rail.ts";
 import { validateLesson } from "../src/lessons/validate.ts";
+import { ns } from "../src/nowplaying/strings.ts";
 import { localizeMeta } from "../src/presets/catalog.ts";
 import { PRESET_META, TAGS } from "../src/presets/meta.ts";
 import { ps } from "../src/presets/strings.ts";
@@ -100,6 +101,7 @@ const ENGLISH = {
   lessonMenu,
   rail: rs,
   stage: ts,
+  nowPlaying: ns,
   presetUi: ps,
   share: ss,
   more: xt,
@@ -275,6 +277,14 @@ describe("the Spanish presets", () => {
         const lost = numbersIn(m[key]).filter((n) => !numbersIn(es[key]).includes(n));
         if (lost.length > 0) problems.push(`${m.file}.${key}: lost ${lost.join(", ")}`);
       }
+      // The optional texts: there in Spanish exactly when they are in English.
+      for (const key of ["tryTouch", "more"] as const) {
+        if ((m[key] === undefined) !== (es[key] === undefined)) {
+          problems.push(`${m.file}.${key}: in one language only`);
+        }
+        const lost = numbersIn(m[key] ?? "").filter((n) => !numbersIn(es[key] ?? "").includes(n));
+        if (lost.length > 0) problems.push(`${m.file}.${key}: lost ${lost.join(", ")}`);
+      }
     }
     expect(problems).toEqual([]);
   });
@@ -287,12 +297,8 @@ describe("the Spanish presets", () => {
   test("localized metadata keeps everything but the words", () => {
     const es = localizeMeta(PRESET_META, ES.presets);
     for (const [i, m] of PRESET_META.entries()) {
-      expect({ ...es[i], title: "", description: "", tryThis: "" }).toEqual({
-        ...m,
-        title: "",
-        description: "",
-        tryThis: "",
-      });
+      const blank = { title: "", description: "", tryThis: "", tryTouch: "", more: "" };
+      expect({ ...es[i], ...blank }).toEqual({ ...m, ...blank });
     }
   });
 });

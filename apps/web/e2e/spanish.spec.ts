@@ -90,14 +90,15 @@ test("the editor and the welcome have no serious accessibility problems in Spani
 test("the language switch goes to Spanish and back, and remembers", async ({ page }) => {
   await openApp(page); // English: the browser's language (en-US), no flag, nothing saved
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  // In the toolbar the switch is a small menu (EN / ES).
-  await page.getByRole("button", { name: /^language: en\b/i }).click();
-  await page.getByRole("menuitem", { name: /español/i }).click();
+  // The switch is in the toolbar's Settings, beside the theme and About (ADR 0050).
+  await page.getByRole("button", { name: /^settings$/i }).click();
+  await page.getByRole("radio", { name: /español/i }).click();
   // The page reloads in Spanish and keeps its other flags.
   await expect(page.getByRole("button", { name: /^tocar\b/i })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   expect(new URL(page.url()).searchParams.has("mute")).toBe(true);
-  await expect(page.getByRole("button", { name: /^idioma: es\b/i })).toBeVisible();
+  await page.getByRole("button", { name: /^ajustes$/i }).click();
+  await expect(page.getByRole("radio", { name: /español/i })).toBeChecked();
 
   // The choice is saved: a plain visit (no flag) opens in Spanish, welcome included.
   await page.goto("./?mute");
@@ -126,7 +127,11 @@ test("the Help, About and the preset gallery speak Spanish", async ({ page }) =>
   await expect(page.getByText(/tocar o parar/i).first()).toBeVisible();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: /^acerca de$/i }).click();
+  await page.getByRole("button", { name: /^ajustes$/i }).click();
+  await page
+    .getByRole("dialog", { name: /ajustes/i })
+    .getByRole("button", { name: /^acerca de$/i })
+    .click();
   const about = page.getByRole("dialog", { name: /acerca de/i });
   await expect(about.getByText(/software libre/i)).toBeVisible();
   // The attribution line stays exactly as NOTICE.md requires it, in every language.

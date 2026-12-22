@@ -94,10 +94,11 @@ for (const theme of ["phosphor", "neon", "paper"] as const) {
     await expect(page.getByRole("dialog", { name: /help/i })).toBeVisible();
     await check("help");
     await page.keyboard.press("Escape");
-    await page
-      .getByRole("button", { name: /^about$/i })
-      .first()
-      .click();
+    await page.getByRole("button", { name: /^settings$/i }).click();
+    const settings = page.getByRole("dialog", { name: /settings/i });
+    await expect(settings).toBeVisible();
+    await check("settings");
+    await settings.getByRole("button", { name: /^about$/i }).click();
     await expect(page.getByRole("dialog", { name: /about/i })).toBeVisible();
     await check("about");
     await page.keyboard.press("Escape");

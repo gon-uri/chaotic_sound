@@ -104,7 +104,8 @@ test("the main journey through the editor", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 
-  // The three themes.
+  // The three themes, in the toolbar's Settings.
+  await page.getByRole("button", { name: /^settings$/i }).click();
   for (const theme of ["Neon", "Paper", "Phosphor"]) {
     await page.getByRole("radio", { name: theme }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme.toLowerCase());
