@@ -112,20 +112,22 @@ body {
   .transport {
     gap: var(--space-2);
   }
-  .play-label {
+  :lang(es) .play-label {
     display: none;
-  }
-  .play-button {
-    min-width: 44px;
-    justify-content: center;
   }
 }
 @media (max-width: 1279px) {
+  .play-label,
   .stage-button-label,
   .lesson-button-label,
   .atlas-label {
     display: none;
   }
+}
+/* Without its word, Play is still a wide button. */
+.play-button {
+  min-width: 44px;
+  justify-content: center;
 }
 @media (max-width: 1100px) {
   .brand-text {

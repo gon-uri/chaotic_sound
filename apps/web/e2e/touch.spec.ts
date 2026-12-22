@@ -92,6 +92,8 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   await page.getByRole("button", { name: /add a box/i }).tap();
   await page.getByRole("option", { name: /modulator/i }).tap();
   await expect.poll(() => boxCount(page)).toBe(3);
+  // It lands beside the others, not on the one that fills the screen, and the view goes there.
+  await expect(page.locator(".react-flow__node-box_modulator")).toBeInViewport({ ratio: 0.9 });
 
   // Connect two ports by two taps: the Modulator's output, then osc1's Param input.
   const mod = page.locator(".react-flow__node-box_modulator");

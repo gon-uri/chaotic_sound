@@ -37,6 +37,18 @@ export function BoxChips(): ReactNode {
     return named.map((c) => ({ ...c, twin: named.some((d) => d !== c && d.name === c.name) }));
   }, [doc]);
 
+  // A box added on a phone is born beside the others, out of sight: go to it. A new patch
+  // (another `loads`) is not an added box; Canvas.tsx opens it.
+  const loads = usePatchStore((s) => s.loads);
+  const before = useRef({ ids: doc.blocks.map((b) => b.id), loads });
+  useEffect(() => {
+    const ids = doc.blocks.map((b) => b.id);
+    const added = ids.filter((id) => !before.current.ids.includes(id));
+    const edit = before.current.loads === loads;
+    before.current = { ids, loads };
+    if (edit && added.length === 1) focusBox(added[0]!);
+  }, [doc, loads, focusBox]);
+
   // Keep the chip of the box on screen in sight (the strip scrolls sideways).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `focused` and `chips` are the triggers
   useEffect(() => {

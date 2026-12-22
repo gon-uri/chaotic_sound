@@ -140,6 +140,8 @@ function Transport(): ReactNode {
         className={`play-button${playing ? " playing" : ""}`}
         data-lesson="play"
         aria-pressed={playing}
+        // On a narrow window the word is hidden: the name must not depend on it.
+        aria-label={playing ? t.stop : t.play}
         title={withShortcut(t.play, "play")}
         onClick={togglePlay}
       >

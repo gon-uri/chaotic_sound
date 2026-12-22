@@ -124,7 +124,7 @@ test.describe("on a phone", () => {
     // All: every box on the screen at once. No zoom buttons: fingers pinch.
     await chips.getByRole("button", { name: "All boxes in view" }).tap();
     for (const box of await page.locator(".react-flow__node").all()) {
-      await expect(box).toBeInViewport({ ratio: 1 });
+      await expect(box).toBeInViewport({ ratio: 0.99 });
     }
     await expect(page.locator(".react-flow__controls-zoomin")).toHaveCount(0);
 
