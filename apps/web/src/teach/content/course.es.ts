@@ -5,7 +5,7 @@ import type { CourseWords } from "./course.ts";
 export const course: CourseWords = {
   title: "El recorrido",
   intro:
-    "Ocho lecciones cortas, cada una una idea que el grupo oye antes de ponerle nombre. Se apoyan unas en otras en este orden, pero cada plan dice qué necesita, así que también se puede elegir una sola.",
+    "{n} lecciones cortas, cada una una idea que el grupo oye antes de ponerle nombre. Se apoyan unas en otras en este orden, pero cada plan dice qué necesita, así que también se puede elegir una sola.",
   pathTitle: "El camino",
   cuts: [
     {

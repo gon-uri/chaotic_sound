@@ -210,7 +210,7 @@ function CourseView({ heading }: { heading: RefObject<HTMLHeadingElement | null>
         {course.title}
       </h2>
       <p className="teach-lead">{s.pageIntro}</p>
-      <p>{course.intro}</p>
+      <p>{course.intro.replace("{n}", String(LESSON_LIST.length))}</p>
 
       <h3 className="teach-h2">{course.pathTitle}</h3>
       <ol className="teach-path">

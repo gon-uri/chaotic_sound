@@ -35,7 +35,7 @@ export const inTune: Lesson = {
     },
     {
       id: "clock",
-      text: "An attractor has no pitch of its own. The box runs Lorenz's clock faster until one loop lasts exactly one period of the note.",
+      text: "The box runs Lorenz's clock faster until an average loop lasts one period of the note. No single loop is exact: that is why the raw voice sounds rough.",
       widget: { kind: "loopClock", box: "voice" },
     },
     {
