@@ -27,7 +27,9 @@ const SLACK = 1;
  * audit report, docs/studies/preset-audit.md).
  */
 const QUIET_BY_DESIGN: Readonly<Record<string, string>> = {
-  // Empty: no preset and no demo is excused. (15_lorenz_drummer was, until its rework.)
+  // The owner compared two rhythms by ear and chose this one (ADR 0044): one Lorenz loop in
+  // 100 ms, about −19.2 LUFS. The faster one (60 ms) sat in the window but lost.
+  "15_lorenz_drummer": "the owner chose this sparser rhythm by ear; its Output volume is already 1",
 };
 
 /** Every patch the gallery shows: the presets, then the demos. */

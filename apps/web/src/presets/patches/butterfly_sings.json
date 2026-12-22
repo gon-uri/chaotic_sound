@@ -7,10 +7,9 @@
       "type": "chaos",
       "params": {
         "system": "lorenz",
-        "period_s": 0.42,
-        "param": 0.8,
-        "section": "x",
-        "threshold": 0.55
+        "period_s": 0.7,
+        "section": "y",
+        "threshold": 0.3
       },
       "ui": {
         "x": 40,
@@ -46,8 +45,8 @@
       "params": {
         "scale": "pentatonic_minor",
         "root": "A",
-        "low": 0,
-        "high": 0.51,
+        "low": 1,
+        "high": 0,
         "pitch_min": "A3",
         "pitch_max": "C8"
       },
@@ -69,10 +68,10 @@
       "id": "breath",
       "type": "envelope",
       "params": {
-        "attack": 0.3,
+        "attack": 0.4,
         "decay": 0.7,
         "sustain": 0.7,
-        "release": 0.72
+        "release": 0.65
       },
       "ui": {
         "x": 348,
@@ -84,7 +83,7 @@
       "type": "dynamical",
       "params": {
         "system": "lorenz",
-        "tonality": 0.8,
+        "tonality": 0.72,
         "amp_curve": "linear",
         "pitch_min": "A2",
         "pitch_max": "C7"
@@ -125,7 +124,7 @@
       "id": "out",
       "type": "output",
       "params": {
-        "volume": 0.98
+        "volume": 0.87
       },
       "ui": {
         "x": 908,

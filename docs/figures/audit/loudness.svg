@@ -61,18 +61,18 @@
 <text x="184" y="212.5" text-anchor="end">Doubling Staircase (preset)</text>
 <line x1="190" x2="532.9" y1="209.5" y2="209.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
 <circle cx="532.9" cy="209.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="225.5" text-anchor="end">Butterfly Sings (preset)</text>
-<line x1="190" x2="531.8" y1="222.5" y2="222.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="531.8" cy="222.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="238.5" text-anchor="end">Dynamo Reversals (preset)</text>
-<line x1="190" x2="531.6" y1="235.5" y2="235.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="531.6" cy="235.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="251.5" text-anchor="end">Rocking Rolls (preset)</text>
-<line x1="190" x2="531.3" y1="248.5" y2="248.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="531.3" cy="248.5" r="3.5" fill="#1d3c6e"/>
-<text x="184" y="264.5" text-anchor="end">Melody and Weather (preset)</text>
-<line x1="190" x2="530.7" y1="261.5" y2="261.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
-<circle cx="530.7" cy="261.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="225.5" text-anchor="end">Dynamo Reversals (preset)</text>
+<line x1="190" x2="531.6" y1="222.5" y2="222.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="531.6" cy="222.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="238.5" text-anchor="end">Rocking Rolls (preset)</text>
+<line x1="190" x2="531.3" y1="235.5" y2="235.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="531.3" cy="235.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="251.5" text-anchor="end">Melody and Weather (preset)</text>
+<line x1="190" x2="530.7" y1="248.5" y2="248.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="530.7" cy="248.5" r="3.5" fill="#1d3c6e"/>
+<text x="184" y="264.5" text-anchor="end">Butterfly Sings (preset)</text>
+<line x1="190" x2="530.3" y1="261.5" y2="261.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
+<circle cx="530.3" cy="261.5" r="3.5" fill="#1d3c6e"/>
 <text x="184" y="277.5" text-anchor="end">Weather Pad (preset)</text>
 <line x1="190" x2="529.6" y1="274.5" y2="274.5" stroke="#1d3c6e" stroke-opacity="0.25"/>
 <circle cx="529.6" cy="274.5" r="3.5" fill="#1d3c6e"/>
@@ -227,7 +227,7 @@
 <line x1="190" x2="524.5" y1="911.5" y2="911.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
 <circle cx="524.5" cy="911.5" r="3.5" fill="#2f7a4f"/>
 <text x="184" y="927.5" text-anchor="end">Lorenz Drummer (demo)</text>
-<line x1="190" x2="521.5" y1="924.5" y2="924.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
-<circle cx="521.5" cy="924.5" r="3.5" fill="#2f7a4f"/>
+<line x1="190" x2="509.0" y1="924.5" y2="924.5" stroke="#2f7a4f" stroke-opacity="0.25"/>
+<circle cx="509.0" cy="924.5" r="3.5" fill="#2f7a4f"/>
 <text x="620" y="959" text-anchor="end" fill="#777">LUFS</text>
 </svg>

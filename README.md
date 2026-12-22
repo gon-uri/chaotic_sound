@@ -11,14 +11,14 @@ chaotic differential equation (Lorenz, Rössler, Chua, …) and is tuned to a mu
 Patching boxes together lets you hear chaos, and each box opens a page on the math and the
 history behind its system.
 
-> Status (2026-10-26):
-> - **Phase 1**, the Python reference engine and analysis, is done: five tuned systems,
->   modulators, mixing, WAV export, and a catalog of playable ranges.
+> Status (2026-12-22):
+> - **Phase 1**, the Python reference engine and analysis, is done: ten systems (nine voices
+>   and a bursting neuron), a catalog of playable ranges, routes to chaos, coupling.
 > - **Phase 2**, the TypeScript engine, runs live in the browser through an AudioWorklet and
->   matches the Python reference (golden tests). There is a developer playground to hear it.
-> - **Phase 3** has started: a first patch editor (`apps/web`) lets you add boxes, draw cables,
->   turn knobs, play live, export WAV and open the Learn-more pages (3D attractor, equations,
->   history).
+>   matches the Python reference (golden tests).
+> - **Phase 3**, the editor (`apps/web`), is live: boxes with live screens, presets, nine
+>   guided lessons, a teacher's page, an Atlas of the systems with their history, English
+>   and Spanish, touch and keyboard access, and an offline, installable build.
 >
 > Open decisions: [`docs/REVIEW.md`](docs/REVIEW.md).
 
@@ -75,7 +75,7 @@ npm run render -- examples/patches/06_chaotic_chord.json chord.wav --seconds 20
 
 ## Hosting the editor
 
-`npm run build:web` writes a static site to `apps/web/dist/` (about 3.3 MB). All synthesis runs
+`npm run build:web` writes a static site to `apps/web/dist/` (about 6 MB). All synthesis runs
 in the visitor's browser, so any static host works. Asset paths are relative, so it also
 works under a sub-path.
 

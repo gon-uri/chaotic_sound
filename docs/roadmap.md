@@ -244,8 +244,8 @@ Batch 4 ends with the owner's listening pass; batch 5 starts from its notes.
    times two free voices today).
 7. **Real devices**: a phone, a MIDI keyboard, a screen reader and a printed worksheet,
    with the owner.
-8. **Release**: merge batches 1 to 4 into `main` and deploy (the owner's step), then the
-   historical photographs if the owner says yes.
+8. **Release**: batches 1 to 4 were merged into `main` and deployed on 2026-12-22, at the
+   owner's request. Still open: the historical photographs, if the owner says yes.
 
 ### Verdict on the ideas recorded below
 

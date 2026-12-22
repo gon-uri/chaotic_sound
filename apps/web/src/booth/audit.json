@@ -26,7 +26,7 @@
       "figure": "demo__04_chua_square.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.016534172233333325,
+      "realtime": 0.01601172083333319,
       "m": {
         "seconds": 30,
         "peak": 0.2941,
@@ -74,7 +74,7 @@
       "figure": "preset__tidal_drone.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.07360154166666664,
+      "realtime": 0.07229140276666658,
       "m": {
         "seconds": 30,
         "peak": 0.6196,
@@ -116,7 +116,7 @@
       "figure": "preset__simplest_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05685456389999987,
+      "realtime": 0.05584429859999994,
       "m": {
         "seconds": 30,
         "peak": 0.3864,
@@ -158,7 +158,7 @@
       "figure": "preset__weather_pad.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.06803433053333331,
+      "realtime": 0.06610186803333297,
       "m": {
         "seconds": 30,
         "peak": 0.6689,
@@ -200,7 +200,7 @@
       "figure": "demo__14_chord_reverb.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.09077549446666672,
+      "realtime": 0.08694458333333362,
       "m": {
         "seconds": 30,
         "peak": 0.5291,
@@ -236,7 +236,7 @@
       "figure": "lesson__section.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.021223211133333583,
+      "realtime": 0.02188638056666629,
       "m": {
         "seconds": 30,
         "peak": 0.5148,
@@ -272,7 +272,7 @@
       "figure": "lesson__neuron.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05125797776666684,
+      "realtime": 0.05212270973333362,
       "m": {
         "seconds": 30,
         "peak": 0.42,
@@ -308,7 +308,7 @@
       "figure": "lesson__huygens_clocks.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04893712780000012,
+      "realtime": 0.04920095279999999,
       "m": {
         "seconds": 30,
         "peak": 0.4576,
@@ -332,6 +332,48 @@
       }
     },
     {
+      "key": "demo/15_lorenz_drummer",
+      "group": "demo",
+      "name": "15_lorenz_drummer",
+      "file": "examples/patches/15_lorenz_drummer.json",
+      "title": "Lorenz Drummer",
+      "waitsForKeys": false,
+      "trouble": 0,
+      "flags": [],
+      "note": "The version the owner chose by ear (ADR 0044): the reworked drum (Chua at A2, Tonality 0.6, linear amp curve, decay 0.74, no cable from z to the drum's parameter) with the first rhythm (one Lorenz loop in 100 ms). About −19.2 LUFS: a little under the window, and excused (QUIET_BY_DESIGN), because the louder, faster variant lost to this one by ear. Listen for: clear hits with pauses, no crispiness.",
+      "figure": "demo__15_lorenz_drummer.svg",
+      "deterministic": true,
+      "safetyResets": 0,
+      "realtime": 0.02876487916666665,
+      "m": {
+        "seconds": 30,
+        "peak": 0.4333,
+        "overKnee": 0,
+        "overFull": 0,
+        "nonFinite": 0,
+        "lufs": -19.2,
+        "lra": 3.265,
+        "dc": 0.000002249,
+        "firstSound": 0.05,
+        "silentShare": 0.01,
+        "longestSilence": 0.1,
+        "clicks": 0,
+        "clickTimes": [],
+        "balanceDb": -0.3608,
+        "correlation": 0.7715,
+        "centroidHz": 108.7,
+        "above16k": 6.699e-13,
+        "trendLu": 0.8246,
+        "pitch": {
+          "expectedHz": 110,
+          "measuredHz": 110.1,
+          "cents": 1.418,
+          "prominence": 0.6291,
+          "strongestCents": 1.418
+        }
+      }
+    },
+    {
       "key": "lesson/chaos_or_noise",
       "group": "lesson",
       "name": "chaos_or_noise",
@@ -344,7 +386,7 @@
       "figure": "lesson__chaos_or_noise.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04287720416666707,
+      "realtime": 0.04373046946666679,
       "m": {
         "seconds": 30,
         "peak": 0.3618,
@@ -380,7 +422,7 @@
       "figure": "preset__ring_of_three.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.08711856390000006,
+      "realtime": 0.0869505972333335,
       "m": {
         "seconds": 30,
         "peak": 0.4638,
@@ -416,7 +458,7 @@
       "figure": "preset__held_unison.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0476616625,
+      "realtime": 0.04514542223333338,
       "m": {
         "seconds": 30,
         "peak": 0.6302,
@@ -452,7 +494,7 @@
       "figure": "preset__windows_of_order.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.00779912916666702,
+      "realtime": 0.007452618066666764,
       "m": {
         "seconds": 30,
         "peak": 0.4031,
@@ -494,7 +536,7 @@
       "figure": "preset__dynamo_drummer.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03345735973333333,
+      "realtime": 0.0317249180666667,
       "m": {
         "seconds": 30,
         "peak": 0.4962,
@@ -524,48 +566,6 @@
       }
     },
     {
-      "key": "demo/15_lorenz_drummer",
-      "group": "demo",
-      "name": "15_lorenz_drummer",
-      "file": "examples/patches/15_lorenz_drummer.json",
-      "title": "Lorenz Drummer",
-      "waitsForKeys": false,
-      "trouble": 0,
-      "flags": [],
-      "note": "Reworked like the drum presets of ADR 0043 (it was −28.6 LUFS, excused from the window; ADR 0044): the Chua drum E2 → A2, Tonality 0 → 0.6, linear amp curve, decay 0.6 → 0.74, the Lorenz loop 100 → 60 ms (about 4 hits a second); the cable from z to the drum's parameter is gone (it put 29 dB more power above 2 kHz: a guess at the owner's 'crispiness'). Now −17.6 LUFS. Listen for: is the crispiness gone, and is it still a drum (the hits' tails now overlap, no long pauses)?",
-      "figure": "demo__15_lorenz_drummer.svg",
-      "deterministic": true,
-      "safetyResets": 0,
-      "realtime": 0.029815091666666557,
-      "m": {
-        "seconds": 30,
-        "peak": 0.462,
-        "overKnee": 0,
-        "overFull": 0,
-        "nonFinite": 0,
-        "lufs": -17.59,
-        "lra": 1.855,
-        "dc": 0.000009952,
-        "firstSound": 0,
-        "silentShare": 0,
-        "longestSilence": 0,
-        "clicks": 0,
-        "clickTimes": [],
-        "balanceDb": -0.4266,
-        "correlation": 0.7636,
-        "centroidHz": 108.7,
-        "above16k": 1.127e-12,
-        "trendLu": -0.4954,
-        "pitch": {
-          "expectedHz": 110,
-          "measuredHz": 110.1,
-          "cents": 1.402,
-          "prominence": 0.6416,
-          "strongestCents": 1.402
-        }
-      }
-    },
-    {
       "key": "preset/pulsating_star",
       "group": "preset",
       "name": "pulsating_star",
@@ -578,7 +578,7 @@
       "figure": "preset__pulsating_star.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.044853419433333326,
+      "realtime": 0.042503302800000045,
       "m": {
         "seconds": 30,
         "peak": 0.4133,
@@ -614,7 +614,7 @@
       "figure": "preset__clock_and_trigger.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.06202933196666666,
+      "realtime": 0.06026011666666666,
       "m": {
         "seconds": 30,
         "peak": 0.697,
@@ -650,7 +650,7 @@
       "figure": "preset__strange_attractor_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0969768402666666,
+      "realtime": 0.09120463333333342,
       "m": {
         "seconds": 30,
         "peak": 0.6463,
@@ -686,7 +686,7 @@
       "figure": "lesson__two_become_one.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.032553861100000116,
+      "realtime": 0.031464536099999774,
       "m": {
         "seconds": 30,
         "peak": 0.4754,
@@ -722,7 +722,7 @@
       "figure": "lesson__what_is_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04518055139999973,
+      "realtime": 0.04358206389999977,
       "m": {
         "seconds": 30,
         "peak": 0.3617,
@@ -758,7 +758,7 @@
       "figure": "demo__18_keyboard_voice.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.028791101399999266,
+      "realtime": 0.02836259166666617,
       "m": {
         "seconds": 30,
         "peak": 0.5316,
@@ -794,7 +794,7 @@
       "figure": "preset__captured_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.07833294583333332,
+      "realtime": 0.07355138613333335,
       "m": {
         "seconds": 30,
         "peak": 0.6339,
@@ -830,7 +830,7 @@
       "figure": "lesson__road_to_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.00981924999999998,
+      "realtime": 0.009720797200000379,
       "m": {
         "seconds": 30,
         "peak": 0.1654,
@@ -872,7 +872,7 @@
       "figure": "demo__01_voice_duffing.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01938176666666647,
+      "realtime": 0.018127144466666505,
       "m": {
         "seconds": 30,
         "peak": 0.3326,
@@ -914,7 +914,7 @@
       "figure": "demo__23_ring_of_two.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.032836277766667386,
+      "realtime": 0.032579533333333285,
       "m": {
         "seconds": 30,
         "peak": 0.7966,
@@ -950,7 +950,7 @@
       "figure": "demo__20_leader_and_choir.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.07542788473333348,
+      "realtime": 0.07255776666666594,
       "m": {
         "seconds": 30,
         "peak": 0.6494,
@@ -986,7 +986,7 @@
       "figure": "demo__11_amp_envelope.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.015218227766666677,
+      "realtime": 0.0158868902666664,
       "m": {
         "seconds": 30,
         "peak": 0.6234,
@@ -1028,7 +1028,7 @@
       "figure": "preset__spindle_clock.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.027370037500000038,
+      "realtime": 0.026212625000000114,
       "m": {
         "seconds": 30,
         "peak": 0.5518,
@@ -1070,7 +1070,7 @@
       "figure": "preset__tug_of_war.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05327307639999975,
+      "realtime": 0.052891320833333394,
       "m": {
         "seconds": 30,
         "peak": 0.2422,
@@ -1106,7 +1106,7 @@
       "figure": "demo__12_filter_sweep.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0196770736000001,
+      "realtime": 0.019063351366666998,
       "m": {
         "seconds": 30,
         "peak": 0.8215,
@@ -1148,7 +1148,7 @@
       "figure": "preset__clockwork_polyrhythm.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.057432097233333354,
+      "realtime": 0.05557561666666661,
       "m": {
         "seconds": 30,
         "peak": 0.7438,
@@ -1184,7 +1184,7 @@
       "figure": "preset__pendulum_swing.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.021000990266666728,
+      "realtime": 0.02008407360000007,
       "m": {
         "seconds": 30,
         "peak": 0.6817,
@@ -1226,7 +1226,7 @@
       "figure": "preset__play_me.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.024193274999999997,
+      "realtime": 0.022757643033333202,
       "m": {
         "seconds": 30,
         "peak": 0.4682,
@@ -1262,7 +1262,7 @@
       "figure": "demo__17_one_orbit_three_hands.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.028513200000000263,
+      "realtime": 0.02709220136666651,
       "m": {
         "seconds": 30,
         "peak": 0.7329,
@@ -1304,7 +1304,7 @@
       "figure": "demo__01_voice_lorenz.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01798671666666681,
+      "realtime": 0.017033388900000133,
       "m": {
         "seconds": 30,
         "peak": 0.3159,
@@ -1346,7 +1346,7 @@
       "figure": "demo__01_voice_sprottjerk.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.009806643066666825,
+      "realtime": 0.009439541666666629,
       "m": {
         "seconds": 30,
         "peak": 0.2825,
@@ -1388,7 +1388,7 @@
       "figure": "preset__double_scroll_echoes.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.020878366666666627,
+      "realtime": 0.019834218066666652,
       "m": {
         "seconds": 30,
         "peak": 0.5061,
@@ -1430,7 +1430,7 @@
       "figure": "demo__01_voice_rossler.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01670769026666676,
+      "realtime": 0.01739450416666708,
       "m": {
         "seconds": 30,
         "peak": 0.2959,
@@ -1472,7 +1472,7 @@
       "figure": "demo__01_voice_moorespiegel.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01868128333333346,
+      "realtime": 0.01739019026666647,
       "m": {
         "seconds": 30,
         "peak": 0.258,
@@ -1502,6 +1502,42 @@
       }
     },
     {
+      "key": "preset/butterfly_sings",
+      "group": "preset",
+      "name": "butterfly_sings",
+      "file": "apps/web/src/presets/patches/butterfly_sings.json",
+      "title": "Butterfly Sings",
+      "waitsForKeys": false,
+      "trouble": 0,
+      "flags": [],
+      "note": "The first welcome card (ADR 0043 and its addendum, ADR 0044): the design the owner chose by ear (variant B). A slow Lorenz orbit (period 0.7 s) crosses a plane on y once per loop of the left wing; a Sample & hold keeps the orbit's height there as one held note, through A minor pentatonic turned upside down (a higher loop sings a lower note, A3 ... E5); on the right wing the last note is held. Listen for: a leap up, short notes stepping down, a long low note.",
+      "figure": "preset__butterfly_sings.svg",
+      "deterministic": true,
+      "safetyResets": 0,
+      "realtime": 0.035871287499999994,
+      "m": {
+        "seconds": 30,
+        "peak": 0.4305,
+        "overKnee": 0,
+        "overFull": 0,
+        "nonFinite": 0,
+        "lufs": -16.48,
+        "lra": 1.366,
+        "dc": 9.227e-7,
+        "firstSound": 0.1,
+        "silentShare": 0.003333,
+        "longestSilence": 0,
+        "clicks": 0,
+        "clickTimes": [],
+        "balanceDb": 0.9256,
+        "correlation": 0.8108,
+        "centroidHz": 425.1,
+        "above16k": 2.337e-12,
+        "trendLu": -0.2916,
+        "pitch": null
+      }
+    },
+    {
       "key": "demo/13_ping_pong_echo",
       "group": "demo",
       "name": "13_ping_pong_echo",
@@ -1514,7 +1550,7 @@
       "figure": "demo__13_ping_pong_echo.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01855084859999964,
+      "realtime": 0.018230399999999886,
       "m": {
         "seconds": 30,
         "peak": 0.6546,
@@ -1556,7 +1592,7 @@
       "figure": "lesson__in_tune.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.016652837500000413,
+      "realtime": 0.02197285973333346,
       "m": {
         "seconds": 30,
         "peak": 0.389,
@@ -1598,7 +1634,7 @@
       "figure": "preset__melody_and_weather.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04602537779999996,
+      "realtime": 0.043870650000000025,
       "m": {
         "seconds": 30,
         "peak": 0.5889,
@@ -1634,7 +1670,7 @@
       "figure": "demo__01_voice_rucklidge.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01708638890000002,
+      "realtime": 0.017409370833333618,
       "m": {
         "seconds": 30,
         "peak": 0.3318,
@@ -1676,7 +1712,7 @@
       "figure": "preset__rocking_rolls.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.04490120973333323,
+      "realtime": 0.04285955553333333,
       "m": {
         "seconds": 30,
         "peak": 0.4743,
@@ -1712,7 +1748,7 @@
       "figure": "demo__16_endless_melody.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.033400706966666624,
+      "realtime": 0.031822163899999575,
       "m": {
         "seconds": 30,
         "peak": 0.5868,
@@ -1748,7 +1784,7 @@
       "figure": "preset__dynamo_reversals.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.027166577766666644,
+      "realtime": 0.02538906389999999,
       "m": {
         "seconds": 30,
         "peak": 0.5751,
@@ -1778,42 +1814,6 @@
       }
     },
     {
-      "key": "preset/butterfly_sings",
-      "group": "preset",
-      "name": "butterfly_sings",
-      "file": "apps/web/src/presets/patches/butterfly_sings.json",
-      "title": "Butterfly Sings",
-      "waitsForKeys": false,
-      "trouble": 0,
-      "flags": [],
-      "note": "The first welcome card (ADR 0043 and its addendum, ADR 0044): a Lorenz orbit (period 0.42 s) opens a gate each time it swings out to the right wing, and a Sample & hold keeps the orbit's height as one held note, through A minor pentatonic (C4 ... C5). Listen for whether it sounds like a song (held notes of three lengths, rests between phrases, leaps and steps) and whether the rasp is gentler than before (Tonality 0.8).",
-      "figure": "preset__butterfly_sings.svg",
-      "deterministic": true,
-      "safetyResets": 0,
-      "realtime": 0.038696476400000006,
-      "m": {
-        "seconds": 30,
-        "peak": 0.4963,
-        "overKnee": 0,
-        "overFull": 0,
-        "nonFinite": 0,
-        "lufs": -16.28,
-        "lra": 4.863,
-        "dc": 0.000001043,
-        "firstSound": 0.25,
-        "silentShare": 0.01,
-        "longestSilence": 0.05,
-        "clicks": 0,
-        "clickTimes": [],
-        "balanceDb": 0.9252,
-        "correlation": 0.8005,
-        "centroidHz": 490.7,
-        "above16k": 1.492e-12,
-        "trendLu": -0.3566,
-        "pitch": null
-      }
-    },
-    {
       "key": "lesson/order",
       "group": "lesson",
       "name": "order",
@@ -1826,7 +1826,7 @@
       "figure": "lesson__order.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0078417319333336,
+      "realtime": 0.00879604026666687,
       "m": {
         "seconds": 30,
         "peak": 0.285,
@@ -1868,7 +1868,7 @@
       "figure": "preset__doubling_staircase.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.018601616666666695,
+      "realtime": 0.018341244433333365,
       "m": {
         "seconds": 30,
         "peak": 0.2671,
@@ -1910,7 +1910,7 @@
       "figure": "demo__21_captured.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03459259583333332,
+      "realtime": 0.0340734235999999,
       "m": {
         "seconds": 30,
         "peak": 0.3649,
@@ -1946,7 +1946,7 @@
       "figure": "demo__01_voice_chua.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.01849444443333341,
+      "realtime": 0.017682404166666672,
       "m": {
         "seconds": 30,
         "peak": 0.2662,
@@ -1988,7 +1988,7 @@
       "figure": "demo__01_voice_aizawa.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019992933333333348,
+      "realtime": 0.019294020833333585,
       "m": {
         "seconds": 30,
         "peak": 0.3289,
@@ -2030,7 +2030,7 @@
       "figure": "demo__01_voice_rikitake.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.017486616666666423,
+      "realtime": 0.016352605566666657,
       "m": {
         "seconds": 30,
         "peak": 0.3298,
@@ -2072,7 +2072,7 @@
       "figure": "preset__butterfly_wings.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.029381306966666673,
+      "realtime": 0.028215220833333342,
       "m": {
         "seconds": 30,
         "peak": 0.6279,
@@ -2114,7 +2114,7 @@
       "figure": "demo__25_huygens_clocks.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0508310639000003,
+      "realtime": 0.050105936100000206,
       "m": {
         "seconds": 30,
         "peak": 0.2398,
@@ -2150,7 +2150,7 @@
       "figure": "demo__26_who_gives_way.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.050664669433333136,
+      "realtime": 0.05192558056666652,
       "m": {
         "seconds": 30,
         "peak": 0.2399,
@@ -2186,7 +2186,7 @@
       "figure": "demo__05_duffing_drive.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.017842644433333773,
+      "realtime": 0.01692421526666682,
       "m": {
         "seconds": 30,
         "peak": 0.4432,
@@ -2228,7 +2228,7 @@
       "figure": "demo__19_two_become_one.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03560134303333373,
+      "realtime": 0.03444635696666665,
       "m": {
         "seconds": 30,
         "peak": 0.4164,
@@ -2264,7 +2264,7 @@
       "figure": "demo__03_lorenz_sweep_locked.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.017052498633333503,
+      "realtime": 0.016334061100000206,
       "m": {
         "seconds": 30,
         "peak": 0.4363,
@@ -2306,7 +2306,7 @@
       "figure": "demo__10_control_sum.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.0182611930666666,
+      "realtime": 0.017593169433333,
       "m": {
         "seconds": 30,
         "peak": 0.3041,
@@ -2348,7 +2348,7 @@
       "figure": "preset__road_on_the_keys.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.012477206933333217,
+      "realtime": 0.01226619166666666,
       "m": {
         "seconds": 30,
         "peak": 0.5221,
@@ -2384,7 +2384,7 @@
       "figure": "demo__09_pitch_glide.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.019351024999999692,
+      "realtime": 0.018578350000000014,
       "m": {
         "seconds": 30,
         "peak": 0.3509,
@@ -2420,7 +2420,7 @@
       "figure": "demo__02_owner_example.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.03404124443333324,
+      "realtime": 0.03290139443333319,
       "m": {
         "seconds": 30,
         "peak": 0.4519,
@@ -2456,7 +2456,7 @@
       "figure": "preset__neuron_drummer.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.049196022233333254,
+      "realtime": 0.04692288056666682,
       "m": {
         "seconds": 30,
         "peak": 0.8063,
@@ -2492,7 +2492,7 @@
       "figure": "demo__06_chaotic_chord.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.08289225280000004,
+      "realtime": 0.08100662916666672,
       "m": {
         "seconds": 30,
         "peak": 0.4777,
@@ -2528,7 +2528,7 @@
       "figure": "demo__03_lorenz_sweep_free.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.017561988866666798,
+      "realtime": 0.016604416666666413,
       "m": {
         "seconds": 30,
         "peak": 0.4237,
@@ -2570,7 +2570,7 @@
       "figure": "demo__22_noise_or_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.05548369719999998,
+      "realtime": 0.05324753193333357,
       "m": {
         "seconds": 30,
         "peak": 0.604,
@@ -2606,7 +2606,7 @@
       "figure": "demo__24_route_to_chaos.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.008433431933333242,
+      "realtime": 0.008109769433333228,
       "m": {
         "seconds": 30,
         "peak": 0.2618,
@@ -2648,7 +2648,7 @@
       "figure": "demo__07_twins.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.032290448633333045,
+      "realtime": 0.031096613900000132,
       "m": {
         "seconds": 30,
         "peak": 0.3786,
@@ -2684,7 +2684,7 @@
       "figure": "preset__chord_on_the_route.svg",
       "deterministic": true,
       "safetyResets": 0,
-      "realtime": 0.033618272233333295,
+      "realtime": 0.03241242223333332,
       "m": {
         "seconds": 30,
         "peak": 0.4483,

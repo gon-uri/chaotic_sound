@@ -264,13 +264,16 @@ def lorenz_drummer() -> Patch:
 
     Reworked like the drum presets of ADR 0043 (it was −28.6 LUFS, excused from the window):
     the drum at A2 (was E2) with Tonality 0.6 (was 0) and a linear amp curve, a longer decay
-    (0.74, a knob position: about 0.9 s to fall 60 dB) and a faster butterfly (one loop in
-    60 ms, was 100 ms: about 4 hits a second). The cable from the butterfly's z to the drum's
-    parameter is gone: it moved the parameter of an 82 Hz voice at the speed of the loops and
-    put 30 dB more power above 2 kHz (the owner heard "crispiness").
+    (0.74, a knob position: about 0.9 s to fall 60 dB). The cable from the butterfly's z to
+    the drum's parameter is gone: it moved the parameter of an 82 Hz voice at the speed of
+    the loops and put 30 dB more power above 2 kHz (the owner heard "crispiness").
+
+    The butterfly keeps its first rhythm, one loop in 100 ms: the owner compared it by ear
+    with a faster one (60 ms, about 4 hits a second, 1.6 dB louder) and chose this (ADR 0044).
+    It measures about −19.2 LUFS, a little under the loudness window, and is excused there.
     """
     p = Patch()
-    p.add_block("chaos", "lorenz", system="lorenz", period_s=0.06, section="x")
+    p.add_block("chaos", "lorenz", system="lorenz", period_s=0.1, section="x")
     p.add_block("envelope", "hit", attack=0.0, decay=0.74, sustain=0.0, release=0.6)
     p.add_block("dynamical", "drum", system="chua", note="A2", tonality=0.6,
                 amp_curve="linear")  # fmt: skip

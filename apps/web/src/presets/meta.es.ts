@@ -25,9 +25,9 @@ export const presets: Readonly<Record<string, PresetText>> = {
   butterfly_sings: {
     title: "La mariposa canta",
     description:
-      "Una mariposa de Lorenz canta: cada vez que sale hacia la derecha, sostiene una nota.",
+      "Una mariposa de Lorenz canta: cada vuelta en el ala izquierda es una nota que se mantiene.",
     tryThis:
-      "En el módulo Caos (wings), cada punto nuevo sobre el plano es una nota: cuanto más alto el punto, más aguda la nota, y las salidas altas duran más. Mientras la mariposa gira en el ala izquierda, la voz descansa. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se traslada a esa tecla; H la trae de vuelta.",
+      "En el módulo Caos (wings), cada punto nuevo sobre el plano es una nota: cuanto más arriba esté el punto, más grave la nota (el módulo Cuantizador está invertido). Las vueltas en el ala izquierda cantan notas cortas que suelen bajar; mientras la mariposa se queda en el ala derecha, sostiene la última. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se transporta a la nota de esa tecla; H la devuelve a casa.",
   },
   play_me: {
     title: "Tócame",

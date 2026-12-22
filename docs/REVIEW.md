@@ -1471,3 +1471,12 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      jumps between them), give each a verdict (fine = keep this one), then export (X): the
      group "Comparisons" shows your choice. Then I put the chosen design into the real
      patch and empty `apps/web/src/booth/variants/` (the index stays with an empty list).*
+106. **Your second pass (2026-12-19) is in** (ADR 0044, "The owner's second pass"):
+     Butterfly Sings is now variant B and the Lorenz Drummer is variant B (the old rhythm,
+     about −19.2 LUFS, excused from the loudness window because you preferred it by ear).
+     The other five changes you marked fine stay. *Still open: the lessons "The road to
+     chaos" and "Why is it in tune?" keep their plain starting sound (your notes: "nothing
+     happening", "a bit boring"); the lesson "Section" is not heard; and you have not
+     heard the final Butterfly Sings on its real layout with the keys (the variant you
+     heard had the same boxes and knobs).*
+

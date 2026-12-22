@@ -260,3 +260,31 @@ the owner has chosen, the chosen design goes into the real patch and the folder 
 - **Only turning down the lesson "Chaos or noise?".** Rejected on its own: it fixes the
   clipping but not the smear, if the smear is what was heard.
 - **Clock and Trigger as welcome card 1.** Left for the owner.
+
+### The owner's second pass (2026-12-19): what he chose
+
+The owner listened again in the booth (66 of 69 heard) and compared the versions by ear:
+
+- **Butterfly Sings: variant B** (`map`, the musician judge's choice) is now the preset: a
+  slow orbit (0.7 s), the section on y at 30 %, the Quantizer turned upside down (a higher
+  loop sings a lower note), Tonality 0.72, Output volume 0.87. A new note starts at each
+  loop of the left wing; on the right wing the last note is held, so the voice never
+  rests. The boxes and cables are those of variant A, and so is the layout (seen in the
+  browser on a desktop and at 375 × 812); only knob values changed. A and C were not
+  chosen (C was not heard).
+- **Lorenz Drummer: variant B** is now the demo: the reworked drum with the first rhythm
+  (one Lorenz loop in 100 ms instead of 60 ms). It measures about −19.2 LUFS, 0.7 LU under
+  the loudness window, and is listed again in `QUIET_BY_DESIGN`
+  (`apps/web/test/presetLevels.test.ts`) with this reason: an ear preferred it to the
+  version that sat in the window.
+- **Fine as changed**: Doubling Staircase, Road on the Keys, the lesson "Chaos or noise?",
+  Sprott's Jerk Voice and Who Gives Way. The eight patches that had played the previous
+  sound are fine.
+- **Left as they are**: the lessons "The road to chaos" and "Why is it in tune?" still
+  carry the first pass's notes ("nothing happening", "a bit boring"). They are a lesson's
+  plain starting sound; a livelier start for both is a candidate for batch 5. The lesson
+  "Section" has not been heard.
+
+The booth's variants folder is empty again, and its hand-written "listen again" list names
+only the two patches above (the owner gave his verdict to the variants, so the patches
+themselves still carry their first verdict).

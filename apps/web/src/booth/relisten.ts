@@ -19,30 +19,10 @@
 export const RELISTEN_SINCE = "2026-12-18";
 
 export const RELISTEN: Readonly<Record<string, string>> = {
-  // The booth played the previous patch while a system was still downloading, or after its
-  // download failed (fixed in the booth's player: sequence.ts).
-  "lesson/neuron": "the booth played the previous sound; now fixed",
-  "preset/pulsating_star": "the booth played the previous sound; now fixed",
-  "preset/spindle_clock": "the booth played the previous sound; now fixed",
-  "demo/01_voice_moorespiegel": "the booth played the previous sound; now fixed",
-  "demo/01_voice_rucklidge": "the booth played the previous sound; now fixed",
-  "preset/rocking_rolls": "the booth played the previous sound; now fixed",
-  "demo/01_voice_aizawa": "the booth played the previous sound; now fixed",
-  "preset/neuron_drummer": "the booth played the previous sound; now fixed",
-  "lesson/section": "never heard",
-  // Patches changed after the first listening pass (ADR 0044).
+  // The owner's second pass (2026-12-19) chose variant B of both. He gave his verdict to
+  // the variant, not to the patch, so the patch still carries its first verdict.
   "preset/butterfly_sings":
-    "rewired: a Sample & hold keeps one note per swing to the right wing, Tonality 0.8; listen: a song (held notes, rests, leaps) or still scales? less rasp?",
-  "preset/doubling_staircase":
-    "six 5 s stairs (a Quantizer); listen: pure tone only 5 s, octave below at 5 s, lower tones at 15 and 20 s, chaos at 25 s, restart at 30 s",
-  "preset/road_on_the_keys":
-    "the keys now walk the road (pitch also drives Param, B♭2–B♭4); listen: do the phrase's notes differ (two loops on A3, deeper on C4 and D4, a twelfth below on G4, rough on F4)?",
-  "lesson/chaos_or_noise":
-    "more headroom (mix 0.75), Tonality 0.85, same loudness; listen: clean now, also where both melodies play (steps 4–6)?",
-  "demo/01_voice_sprottjerk":
-    "walks Sprott's route to chaos and back every 24 s (about 7 s rough, about 8 s of plain tone at each cycle's turn); listen: do the octave-below tones and the rough stretch make it interesting, or is it still too tonal?",
-  "demo/26_who_gives_way":
-    "the couplings rise and fall every 12 s; listen: about 4 s of beating (5 per second), about 6 s of one steady tone (still half the time), beating again",
+    "now the variant B you chose (flowing, a higher loop sings a lower note); confirm with Fine",
   "demo/15_lorenz_drummer":
-    "louder (−28.6 → −17.6 LUFS), drum A2 at Tonality 0.6, faster butterfly, no z cable; listen: crispiness gone? still a drum?",
+    "now the variant B you chose (the new drum with the old rhythm); confirm with Fine",
 };

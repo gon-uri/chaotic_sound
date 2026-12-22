@@ -72,7 +72,8 @@ and are checked numerically against the dysts implementations in the test suite.
 ## Libraries
 
 The editor and engines depend on open-source libraries under their own licenses, all permissive
-(MIT, BSD, ISC or Apache-2.0). They include React, React Flow (@xyflow/react), Zustand,
+(MIT, BSD, ISC or Apache-2.0), and on three fonts under the SIL Open Font License 1.1, bundled
+through @fontsource: IBM Plex Sans and IBM Plex Mono (IBM) and Michroma (Vernon Adams). They include React, React Flow (@xyflow/react), Zustand,
 three.js with @react-three/fiber and drei, KaTeX, react-markdown, NumPy, SciPy and numba. The
 full lists, with versions, are in `package-lock.json` and `lab/uv.lock`. Each library's license
 ships with it in `node_modules/` or the Python environment.

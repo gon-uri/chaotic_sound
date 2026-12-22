@@ -305,3 +305,10 @@ rose (416 → 497 Hz) because a cleaner voice has stronger harmonics; on a singl
 Tonality 0.8 is brighter than 0.45 (above 2 kHz −31.7 → −29.6 dB). The drop above 4 kHz
 (−68.6 → −74.1 dB) lies about 70 dB below the total, so it is probably inaudible. If it
 still sounds distorted, the next lever is the register or the brightness, not Tonality.
+
+**Second pass (2026-12-19).** The owner compared the three designs by ear in the booth and
+chose `map` (variant B). The preset now has its knob values (period 0.7 s, section y at
+30 %, Quantizer low 1 and high 0, envelope attack 0.4 and release 0.65, Tonality 0.72,
+Output volume 0.87) on the boxes, cables and layout described above. The "now" column of
+the table above describes `hold`, which is no longer the preset. See ADR 0044, "The
+owner's second pass".

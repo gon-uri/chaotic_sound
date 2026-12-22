@@ -47,10 +47,10 @@ export const NOTES: Readonly<Record<string, string>> = {
     "Swings by design: 8 s of chord, then 8 s of the hall's tail falling about 40 dB, on a " +
     "16 s loop (it was a one-shot that fell silent in the gallery; ADR 0036 addendum).",
   "demo/15_lorenz_drummer":
-    "Reworked like the drum presets of ADR 0043 (it was −28.6 LUFS, excused from the window; ADR 0044): the Chua drum E2 → A2, " +
-    "Tonality 0 → 0.6, linear amp curve, decay 0.6 → 0.74, the Lorenz loop 100 → 60 ms (about 4 hits a second); the cable " +
-    "from z to the drum's parameter is gone (it put 29 dB more power above 2 kHz: a guess at the owner's 'crispiness'). Now −17.6 LUFS. " +
-    "Listen for: is the crispiness gone, and is it still a drum (the hits' tails now overlap, no long pauses)?",
+    "The version the owner chose by ear (ADR 0044): the reworked drum (Chua at A2, Tonality 0.6, linear amp curve, " +
+    "decay 0.74, no cable from z to the drum's parameter) with the first rhythm (one Lorenz loop in 100 ms). " +
+    "About −19.2 LUFS: a little under the window, and excused (QUIET_BY_DESIGN), because the louder, faster " +
+    "variant lost to this one by ear. Listen for: clear hits with pauses, no crispiness.",
   "demo/01_voice_sprottjerk":
     "Reworked (ADR 0044; the owner: 'not very interesting, too harmonic'): the voice was nearly periodic over its whole chaotic range " +
     "(periodicity10 0.83–1.0, Lorenz 0.52). A slow sine (24 s) now walks the route range at Tonality 0: one loop, two, four, " +
@@ -91,11 +91,11 @@ export const NOTES: Readonly<Record<string, string>> = {
     "breathes by design (loudness range 19 LU). Listen for whether the quiet stretches " +
     "drop out.",
   "preset/butterfly_sings":
-    "The first welcome card (ADR 0043 and its addendum, ADR 0044): a Lorenz orbit (period 0.42 s) " +
-    "opens a gate each time it swings out to the right wing, and a Sample & hold keeps the " +
-    "orbit's height as one held note, through A minor pentatonic (C4 ... C5). Listen for " +
-    "whether it sounds like a song (held notes of three lengths, rests between phrases, " +
-    "leaps and steps) and whether the rasp is gentler than before (Tonality 0.8).",
+    "The first welcome card (ADR 0043 and its addendum, ADR 0044): the design the owner chose by ear " +
+    "(variant B). A slow Lorenz orbit (period 0.7 s) crosses a plane on y once per loop of the left " +
+    "wing; a Sample & hold keeps the orbit's height there as one held note, through A minor " +
+    "pentatonic turned upside down (a higher loop sings a lower note, A3 ... E5); on the right wing " +
+    "the last note is held. Listen for: a leap up, short notes stepping down, a long low note.",
   "preset/doubling_staircase":
     "Reworked (ADR 0044): a Quantizer (whole-tone over C♯3–F4) turns a 30 s ramp into six 5 s stairs " +
     "at the middles of the route's eighths: 1 loop (0–5 s), 2 (5–15 s), 4 (15–20 s), 8 (20–25 s), " +

@@ -182,8 +182,8 @@ The welcome's first card is the first thing most visitors hear. It follows five 
    loudness of the rest of the gallery (−16 LUFS ± 2.5, ADR 0036).
 2. **What moves on the screen is what you hear.** One link a newcomer can watch with their
    own eyes (in Butterfly Sings: each new dot on the Chaos box's section plane is a note,
-   its height is the pitch, and the voice rests while the head of the trail is on the left
-   wing), and box faces that show the notes you hear.
+   a higher dot is a lower note, and the last note is held while the head of the trail is
+   on the right wing), and box faces that show the notes you hear.
 3. **Few boxes, each with a one-sentence job**, named by that job (`wings`, `breath`,
    `transpose`), and laid out so that no cable crosses another and the whole patch fits a
    375 px screen (at most about 1 360 units wide at the canvas's least zoom, 0.25;

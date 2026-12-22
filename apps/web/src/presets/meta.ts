@@ -50,11 +50,11 @@ export const PRESET_META: readonly PresetMeta[] = [
   {
     file: "butterfly_sings",
     title: "Butterfly Sings",
-    description: "A Lorenz butterfly sings a tune: each swing out to the right is one held note.",
+    description: "A Lorenz butterfly sings a tune: each loop on the left wing is one held note.",
     tags: ["start here", "generative", "playable", "voice"],
     system: "lorenz",
     tryThis:
-      "On the Chaos box (wings), each new dot on the plane is a note: the higher the dot, the higher the note, and the high swings hold longest. While the butterfly circles the left wing, the voice rests. Press a key (A S D F G H J, or tap the Keyboard box): the tune moves to that key; H brings it home.",
+      "On the Chaos box (wings), each new dot on the plane is a note: the higher the dot, the lower the note (the Quantizer is turned upside down). Loops on the left wing sing short notes that usually step down; while the butterfly stays on the right wing, it holds the last one. Press a key (A S D F G H J, or tap the Keyboard box): the tune moves to that key; H brings it home.",
     featured: 1,
   },
   {

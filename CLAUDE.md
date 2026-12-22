@@ -57,7 +57,7 @@ musicians curious about math.
 - The improvement plan and its batches are in `docs/roadmap.md` ("Improvement plan").
   Batch 1 is on branch `improve/batch-1`, batch 2 on `improve/batch-2` (which contains
   batch 1), batch 3 on `improve/batch-3`, batch 4 on `improve/batch-4` (each contains the
-  ones before). None is merged into `main`.
+  ones before). All four were merged into `main` on 2026-12-22 and the site was published.
 - `docs/REVIEW.md` lists the decisions the owner has not reviewed yet. Keep it up to date.
 
 ## Repo map

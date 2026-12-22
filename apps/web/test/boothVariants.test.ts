@@ -20,7 +20,7 @@ import {
   withKeys,
 } from "../src/booth/compare.ts";
 import { type BoothItem, boothItems } from "../src/booth/data.ts";
-import { PARENT_LABEL, VARIANTS, type VariantEntry } from "../src/booth/variants/index.ts";
+import { VARIANTS, type VariantEntry } from "../src/booth/variants/index.ts";
 import { exportMarkdown, fingerprint, type Hearing, type Reviews } from "../src/booth/verdicts.ts";
 import { validatePatch } from "../src/store/patchStore.ts";
 
@@ -89,14 +89,6 @@ describe("the index of variants", () => {
       const parent = items.find((i) => i.key === v.variantOf!.parent)!;
       expect(withKeys(v), v.key).toBe(withKeys(parent));
     }
-  });
-
-  test("Butterfly Sings: the real preset is A, then before, B and C", () => {
-    expect(PARENT_LABEL["preset/butterfly_sings"]).toBe("A");
-    const labels = VARIANTS.filter((e) => e.parent === "preset/butterfly_sings").map(
-      (e) => e.label,
-    );
-    expect(labels).toEqual(["before", "B", "C"]);
   });
 });
 

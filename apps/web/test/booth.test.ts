@@ -159,23 +159,12 @@ describe("listen again: fingerprints and the relisten list", () => {
     expect(md).toContain("1 of 2 patches heard");
   });
 
-  test("the hand-written list names the eight wrong-sound patches and the section lesson", () => {
-    // The nine from the booth's fix, plus the seven patches changed after the listening pass
-    // (ADR 0044).
-    expect(Object.keys(RELISTEN)).toHaveLength(16);
-    for (const key of [
-      "lesson/neuron",
-      "preset/pulsating_star",
-      "preset/spindle_clock",
-      "preset/rocking_rolls",
-      "preset/neuron_drummer",
-      "demo/01_voice_moorespiegel",
-      "demo/01_voice_rucklidge",
-      "demo/01_voice_aizawa",
-    ]) {
-      expect(RELISTEN[key], key).toContain("previous sound");
-    }
-    expect(RELISTEN["lesson/section"]).toBe("never heard");
+  test("the hand-written list names the two patches the owner chose a variant of", () => {
+    // After the second pass (ADR 0044): every other old verdict was given again or stamped.
+    expect(Object.keys(RELISTEN).sort()).toEqual([
+      "demo/15_lorenz_drummer",
+      "preset/butterfly_sings",
+    ]);
     expect(Number.isNaN(Date.parse(RELISTEN_SINCE))).toBe(false);
   });
 });
