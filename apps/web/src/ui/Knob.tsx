@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { getProbe } from "../audio/probes.ts";
+import { endGesture } from "../store/gesture.ts";
 import { onFrame } from "./frameLoop.ts";
 import {
   angleOf,
@@ -95,15 +96,19 @@ export function Knob(props: KnobProps): ReactNode {
   // Coalesce changes to one per animation frame: a fast drag fires many pointer events,
   // and each accepted change is validated by the engine and stored in the undo history.
   const pending = useRef<number | null>(null);
+  const flush = (): void => {
+    const next = pending.current;
+    pending.current = null;
+    if (next !== null && next !== latest.current.value) latest.current.onChange(next);
+  };
   const commit = (v: number): void => {
-    if (pending.current === null) {
-      requestAnimationFrame(() => {
-        const next = pending.current;
-        pending.current = null;
-        if (next !== null && next !== latest.current.value) latest.current.onChange(next);
-      });
-    }
+    if (pending.current === null) requestAnimationFrame(flush);
     pending.current = v;
+  };
+  /** The knob is let go: hand over the last change, and end the undo step (ADR 0049). */
+  const letGo = (): void => {
+    flush();
+    endGesture();
   };
   const setNorm = (next: number): void => commit(scale.fromNorm(next));
   // The position the user is steering from (the pending value during a fast drag).
@@ -185,6 +190,7 @@ export function Knob(props: KnobProps): ReactNode {
   const endDrag = (e: PointerEvent<HTMLDivElement>): void => {
     const d = drag.current;
     drag.current = null;
+    if (d) letGo();
     if (d && !d.moved && e.type === "pointerup") lastTap.current = e.timeStamp;
   };
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -220,6 +226,7 @@ export function Knob(props: KnobProps): ReactNode {
           aria-valuenow={value}
           aria-valuetext={valueText}
           onKeyDown={onKeyDown}
+          onBlur={letGo}
           // The pointer handlers sit on the dial's wrapper, which grows on touch screens
           // (a larger hit area: styles/controls.css), not on the drawing itself.
           onPointerDown={onPointerDown}
@@ -288,6 +295,7 @@ export function Knob(props: KnobProps): ReactNode {
             onBlur={(e) => {
               const v = props.parse?.(e.currentTarget.value);
               if (v !== null && v !== undefined) props.onChange(v);
+              endGesture(); // a typed value is an undo step of its own
               setEditing(false);
             }}
           />

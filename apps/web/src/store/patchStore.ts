@@ -41,11 +41,11 @@ import {
   requestSystems,
   systemsOf,
 } from "./catalog.ts";
+import { gesture } from "./gesture.ts";
+import { afterLoad, type HistoryEntry, pushed, samePatch } from "./history.ts";
+import { startParams } from "./newBox.ts";
+import { keepRefused, savedEdited, savedText, savePatch, tell } from "./savedPatch.ts";
 import { ks, systemLabel } from "./strings.ts";
-
-const STORAGE_KEY = "chaotic-sound:patch";
-
-const HISTORY_LIMIT = 100;
 
 export interface Position {
   x: number;
@@ -194,26 +194,32 @@ export function uiObject(ui: unknown): Record<string, unknown> {
     : {};
 }
 
+/** The text of the saved patch, until it passed the engine's full check (`settle`). */
+let uncheckedText: string | null = savedText();
+
 /**
  * The saved patch (else the default one), checked by the document rules only: the full check
- * needs the tables of its systems, which arrive later (see `settle`).
+ * needs the tables of its systems, which arrive later (see `settle`). A patch the rules refuse
+ * is kept aside (savedPatch.ts), never lost.
  */
 function loadSaved(): PatchDocument {
-  try {
-    const text = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (text) return normalizePatch(JSON.parse(text) as PatchDocument);
-  } catch {
-    // ignore a missing, private or corrupt store: start from the default patch
+  if (uncheckedText !== null) {
+    try {
+      return normalizePatch(JSON.parse(uncheckedText) as PatchDocument);
+    } catch (e) {
+      return replaceRefused(uncheckedText, e);
+    }
   }
   return normalizePatch(defaultPatch());
 }
 
-function save(doc: PatchDocument): void {
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(doc));
-  } catch {
-    // storage can be unavailable (private mode); saving is a convenience only
-  }
+/** Keep the text of a refused patch, and start again from the default one. */
+function replaceRefused(text: string, why: unknown): PatchDocument {
+  uncheckedText = null;
+  const fresh = normalizePatch(defaultPatch());
+  // Not kept (storage full): the saved text stays where it is until the first change.
+  if (keepRefused(text, (why as Error).message)) savePatch(fresh, false);
+  return fresh;
 }
 
 /** Where a whole patch came from: the "now playing" card reads it (batch 5). */
@@ -236,10 +242,18 @@ export interface PatchState {
   waitingFor: readonly string[];
   /** Incremented when a whole patch is loaded (the canvas re-fits the view). */
   loads: number;
-  past: PatchDocument[];
-  future: PatchDocument[];
+  /** Has the visitor changed the patch since it was loaded? */
+  edited: boolean;
+  /** Undo steps, oldest first, and redo steps, next first (history.ts). */
+  past: readonly HistoryEntry[];
+  future: readonly HistoryEntry[];
+  /** The visitor's own undo steps while a lesson has the patch. */
+  aside: readonly HistoryEntry[] | null;
   error: string | null;
-  /** Load a whole patch (validated); clears the undo history. */
+  /**
+   * Load a whole patch (validated). It is an undo step that brings back the patch it
+   * replaces, with its source (ADR 0049); lessons keep out of the history.
+   */
   load: (doc: PatchDocument, source?: PatchSource | null) => void;
   /** Apply a structural edit (validated). Returns false and sets `error` if rejected. */
   edit: (edit: PatchEdit) => boolean;
@@ -251,7 +265,7 @@ export interface PatchState {
   editMany: (edits: readonly PatchEdit[]) => boolean;
   /** Change one parameter (knob or setting). */
   setParam: (blockId: string, name: string, value: ParamValue | null) => void;
-  /** Add a block of `type` at `pos`; returns its id. */
+  /** Add a block of `type` at `pos`, with the editor's start settings; returns its id. */
   addBlock: (type: BlockType, pos: Position) => string | null;
   /** Move a block in the editor (UI only; not sent to the engine). */
   moveBlock: (blockId: string, pos: Position) => void;
@@ -264,25 +278,69 @@ export interface PatchState {
   setBlockUi: (blockId: string, fields: Readonly<Record<string, unknown>>) => void;
   undo: () => void;
   redo: () => void;
+  /** Undo as far as the last load, and the load itself: the patch it replaced is back. */
+  undoLoad: () => void;
   clearError: () => void;
 }
 
 export const usePatchStore = create<PatchState>((set, get) => {
   const commit = (next: PatchDocument, msg: ToWorklet | null, coalesceKey?: string): void => {
-    const { doc, past } = get();
-    const coalesce = coalesceKey !== undefined && coalesceKey === lastKey;
-    lastKey = coalesceKey;
+    const { doc, source, edited, past } = get();
+    // Date.now(): milliseconds since 1970, like Python's time.time() * 1000.
+    const coalesce = gesture.continues(coalesceKey, Date.now()) && past.length > 0;
     set({
       doc: next,
       ready: true, // `next` passed the full check
-      past: coalesce ? past : [...past, doc].slice(-HISTORY_LIMIT),
+      past: coalesce ? past : pushed(past, { doc, source, edited, step: "edit" }),
+      edited: true,
       future: [],
       error: null,
     });
-    save(next);
+    savePatch(next, true);
     if (msg) emit(msg);
   };
-  let lastKey: string | undefined;
+
+  /** One step back (`past` → `future`) or forward: the same work in the two directions. */
+  const travel = (direction: "undo" | "redo"): void => {
+    if (waitForSystems(null, () => travel(direction))) return;
+    const { doc, source, edited, past, future } = get();
+    const entry = direction === "undo" ? past[past.length - 1] : future[0];
+    if (entry === undefined) return;
+    // The systems of a replaced patch may never have arrived (it was left while loading).
+    if (waitForSystems(entry.doc, () => travel(direction))) return;
+    gesture.end();
+    const isLoad = entry.step === "load";
+    // The step seen from its other side: it leads back to the patch on screen now.
+    const here: HistoryEntry = { doc, source, edited, step: entry.step };
+    const steps =
+      direction === "undo"
+        ? { past: past.slice(0, -1), future: [here, ...future] }
+        : { past: [...past, here], future: future.slice(1) };
+    let next: PatchDocument;
+    try {
+      // Across a load the two patches have nothing in common, even where box ids agree.
+      next = isLoad ? validatePatch(entry.doc) : keepUi(doc, entry.doc);
+    } catch (e) {
+      // Only a patch that was replaced before its first full check can fail here: keep its
+      // text, and take the step out of the history.
+      keepRefused(JSON.stringify(entry.doc), (e as Error).message);
+      set(direction === "undo" ? { past: steps.past } : { future: steps.future });
+      return;
+    }
+    set((st) => ({
+      ...steps,
+      doc: next,
+      source: entry.source,
+      edited: entry.edited,
+      ready: true,
+      error: null,
+      loads: isLoad ? st.loads + 1 : st.loads, // the canvas fits the view to the patch
+    }));
+    savePatch(next, entry.edited);
+    if (isLoad) emit({ type: "load", patch: next, catalog: catalogDocument });
+    else emitTransition(doc, next);
+  };
+
   /** Counts `load` calls, so that a patch whose systems arrive late never replaces a newer one. */
   let loadCount = 0;
 
@@ -332,14 +390,17 @@ export const usePatchStore = create<PatchState>((set, get) => {
     return true;
   };
 
+  const first = loadSaved();
   return {
-    doc: loadSaved(),
+    doc: first,
     source: null,
+    edited: savedEdited() && !samePatch(first, normalizePatch(defaultPatch())),
     ready: false,
     waitingFor: [],
     loads: 0,
     past: [],
     future: [],
+    aside: null,
     error: null,
 
     load: (doc, source = null) => {
@@ -351,18 +412,12 @@ export const usePatchStore = create<PatchState>((set, get) => {
           return;
         }
         const next = validatePatch(doc);
-        lastKey = undefined;
-        set((st) => ({
-          doc: next,
-          source,
-          ready: true,
-          past: [],
-          future: [],
-          error: null,
-          loads: st.loads + 1,
-        }));
-        save(next);
+        gesture.end();
+        const { replacedWork, ...history } = afterLoad(get(), get(), next, source);
+        set((st) => ({ ...history, doc: next, ready: true, error: null, loads: st.loads + 1 }));
+        savePatch(next, history.edited);
         emit({ type: "load", patch: next, catalog: catalogDocument });
+        if (replacedWork) tell({ kind: "replaced" });
       } catch (e) {
         set({ error: (e as Error).message });
       }
@@ -407,7 +462,10 @@ export const usePatchStore = create<PatchState>((set, get) => {
     setParam: (blockId, name, value) => {
       if (waitForSystems(null, () => get().setParam(blockId, name, value))) return;
       const { doc } = get();
-      if (!doc.blocks.some((b) => b.id === blockId)) return;
+      const block = doc.blocks.find((b) => b.id === blockId);
+      if (block === undefined) return;
+      // Nothing changes: no undo step that undoes nothing.
+      if (value !== null && block.params?.[name] === value) return;
       try {
         const applied = applyEdit(doc, { op: "setParams", id: blockId, params: { [name]: value } });
         if (waitForSystems(applied, () => get().setParam(blockId, name, value))) return;
@@ -427,7 +485,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
         return null;
       }
       const id = freshId(doc, type);
-      const block: BlockJson = { id, type, params: {}, ui: { x: pos.x, y: pos.y } };
+      const block: BlockJson = { id, type, params: startParams(type), ui: { x: pos.x, y: pos.y } };
       return get().edit({ op: "addBlock", block }) ? id : null;
     },
 
@@ -443,7 +501,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
       });
       const next = { ...doc, blocks };
       set({ doc: next });
-      save(next);
+      savePatch(next, get().edited);
     },
 
     setBlockUi: (blockId, fields) => {
@@ -455,31 +513,16 @@ export const usePatchStore = create<PatchState>((set, get) => {
       );
       const next = { ...doc, blocks };
       set({ doc: next });
-      save(next);
+      savePatch(next, get().edited);
     },
 
-    undo: () => {
-      if (waitForSystems(null, () => get().undo())) return;
-      const { past, doc, future } = get();
-      const prev = past[past.length - 1];
-      if (prev === undefined) return;
-      lastKey = undefined;
-      const restored = keepUi(doc, prev);
-      set({ doc: restored, past: past.slice(0, -1), future: [doc, ...future], error: null });
-      save(restored);
-      emitTransition(doc, restored);
-    },
+    undo: () => travel("undo"),
+    redo: () => travel("redo"),
 
-    redo: () => {
-      if (waitForSystems(null, () => get().redo())) return;
-      const { past, doc, future } = get();
-      const next = future[0];
-      if (next === undefined) return;
-      lastKey = undefined;
-      const restored = keepUi(doc, next);
-      set({ doc: restored, past: [...past, doc], future: future.slice(1), error: null });
-      save(restored);
-      emitTransition(doc, restored);
+    undoLoad: () => {
+      const { past } = get();
+      const back = [...past].reverse().findIndex((e) => e.step === "load");
+      for (let i = 0; i <= back; i++) get().undo(); // back = -1 (no load): nothing
     },
 
     clearError: () => set({ error: null }),
@@ -489,7 +532,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 /**
  * The full check of the patch shown at start, once its systems are here (it was shown
  * before, checked by the document rules only). A patch the engine refuses is replaced by
- * the default one, as a corrupt saved patch always was. Runs whenever a system arrives.
+ * the default one and kept aside, as a corrupt saved patch is. Runs whenever a system arrives.
  */
 function settle(): void {
   const { doc, ready } = usePatchStore.getState();
@@ -497,14 +540,14 @@ function settle(): void {
   let next: PatchDocument;
   try {
     next = validatePatch(doc);
-  } catch {
-    next = normalizePatch(defaultPatch());
-    usePatchStore.setState((st) => ({ doc: next, loads: st.loads + 1 }));
-    save(next);
+  } catch (e) {
+    next = replaceRefused(uncheckedText ?? JSON.stringify(doc), e);
+    usePatchStore.setState((st) => ({ doc: next, edited: false, loads: st.loads + 1 }));
     requestSystems(systemsOf(next));
     settle(); // at once if its systems are here already
     return;
   }
+  uncheckedText = null;
   // No message for the engine: it receives the patch when Play starts (after patchReady).
   usePatchStore.setState({ doc: next, ready: true });
 }
@@ -747,14 +790,15 @@ export interface ViewRect {
  * so a box from the Add menu never lands on top of another. Candidates lie on a grid around
  * `wanted`, up to 1200 units away. A spot where the whole box is inside `view` (what the
  * user sees) wins over a nearer one outside it. If every candidate is taken: `wanted`.
+ * `size`: for a box that will be larger than its type's size (`blockSize`).
  */
 export function freeSpot(
   doc: PatchDocument,
   type: BlockType,
   wanted: Position,
   view?: ViewRect,
+  size: { width: number; height: number } = boxSize(type),
 ): Position {
-  const size = boxSize(type);
   const placed = layout(doc);
   const taken = doc.blocks.map((b) => ({
     ...(placed.get(b.id) ?? { x: 0, y: 0 }),

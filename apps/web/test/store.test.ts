@@ -6,6 +6,8 @@ const store = usePatchStore.getState;
 
 beforeEach(() => {
   store().load(defaultPatch());
+  // A load is an undo step now (ADR 0049): each test starts with an empty history.
+  usePatchStore.setState({ past: [], future: [], aside: null });
 });
 
 describe("patch store (every action validated by the engine)", () => {
