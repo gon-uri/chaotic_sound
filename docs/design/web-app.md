@@ -111,12 +111,22 @@ the row of the control it drives; output ports sit on the right edge, beside the
 - **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
   double-click resets the default; click the readout to type a value. When a cable drives
   a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.
-- **Cables** sag like real ones, glow softly, and are dashed for control. While playing,
-  light flows along audio cables and control dashes march.
+- **Cables** sag like real ones and are dashed for control. A cable at rest is a thin, dim,
+  still line; the light in it is the signal it carries (ADR 0045, `ui/cables/`), walking from
+  the source to the target at one speed (0.2 to 0.8 s, by length): thickness and glow follow
+  the loudness of an audio output and the value of a control output, and each rise of a gate
+  is one pulse whose arrival makes the target jack blink. Gates faster than 12 a second blend
+  into a steady glow. The cable of a muted box is hollow. The light is one canvas under the
+  boxes; the React Flow edges on top of it do selection, focus and screen readers.
+- **A voice's screen is as bright as its sound** (ADR 0045): the trail's light and width and
+  the head's size follow `boxSignal` (`ui/signal.ts`), and a hit brightens it for 180 ms. A
+  silent voice keeps a dim moving trail: the equations never stop, the amp only opens the
+  door. On Stop the trail fades over 300 ms. Chaos boxes make no sound and stay lit.
 - **Cables are only drawable between compatible ports.** React Flow's `isValidConnection`
   uses the engine's own rules. A rejected edit (for example a second cable into a control
   input) shows the engine's message as a toast.
-- **Header**: mark and wordmark, Add and File menus (with the examples), Undo/Redo, the
+- **Header**: mark (while playing, a dot runs along it, faster and brighter as the Output gets
+  louder) and wordmark, Add and File menus (with the examples), Undo/Redo, the
   transport (Play/Stop, elapsed time, master scope and meter), Atlas, the theme switch
   (Phosphor, Neon, Paper), help and About. Space plays and stops.
 - **Playing (ADR 0025).** One Keyboard box at a time is *armed*: computer keys (A W S E D
