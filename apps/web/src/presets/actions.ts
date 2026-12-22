@@ -13,7 +13,7 @@ import { ps } from "./strings.ts";
  */
 export function loadPreset(preset: Preset, andPlay: boolean): boolean {
   // structuredClone makes a deep copy, like Python's copy.deepcopy.
-  usePatchStore.getState().load(structuredClone(preset.patch));
+  usePatchStore.getState().load(structuredClone(preset.patch), { kind: "preset", id: preset.id });
   if (usePatchStore.getState().error !== null) return false;
   if (andPlay) void play();
   useUiStore.getState().notify(ps.loaded(preset.title, preset.tryThis));

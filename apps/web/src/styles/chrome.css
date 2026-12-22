@@ -440,6 +440,18 @@
 .toast-text {
   line-height: 1.4;
 }
+.toast-action {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.toast-action:hover {
+  border-color: var(--ink);
+}
 .toast-close {
   flex: none;
   width: 24px;

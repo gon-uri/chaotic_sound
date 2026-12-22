@@ -326,7 +326,7 @@ export function Toolbar(): ReactNode {
             <>
               <MenuItem
                 onSelect={() => {
-                  store().load(defaultPatch());
+                  store().load(defaultPatch(), { kind: "new" });
                   close();
                 }}
               >
@@ -365,7 +365,7 @@ export function Toolbar(): ReactNode {
             if (!file) return;
             file
               .text()
-              .then((text) => store().load(JSON.parse(text) as PatchDocument))
+              .then((text) => store().load(JSON.parse(text) as PatchDocument, { kind: "file" }))
               .catch((err: unknown) => notify(`${t.error}: ${String(err)}`));
             e.target.value = "";
           }}

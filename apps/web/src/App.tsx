@@ -6,6 +6,7 @@ import { Canvas } from "./Canvas.tsx";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
 import { LessonSlot } from "./lessons/LessonSlot.tsx";
+import { NowPlaying } from "./nowplaying/NowPlaying.tsx";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
 import { StageSlot } from "./stage/StageSlot.tsx";
@@ -173,6 +174,7 @@ export function App(): ReactNode {
           <Canvas />
         </main>
         <StatusBar />
+        <NowPlaying />
         <Toasts />
         <TouchLayer />
         <QuickAddSlot />

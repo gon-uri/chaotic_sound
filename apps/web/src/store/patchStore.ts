@@ -216,8 +216,17 @@ function save(doc: PatchDocument): void {
   }
 }
 
+/** Where a whole patch came from: the "now playing" card reads it (batch 5). */
+export interface PatchSource {
+  readonly kind: "preset" | "lesson" | "file" | "link" | "new";
+  /** The preset's or lesson's id, or the file's name. */
+  readonly id?: string;
+}
+
 export interface PatchState {
   doc: PatchDocument;
+  /** Where the patch came from, or null (restored from the last visit). */
+  source: PatchSource | null;
   /**
    * False at start, until the tables of the patch's systems have arrived and the patch
    * passed the engine's full check. See the comment at the top of this file.
@@ -231,7 +240,7 @@ export interface PatchState {
   future: PatchDocument[];
   error: string | null;
   /** Load a whole patch (validated); clears the undo history. */
-  load: (doc: PatchDocument) => void;
+  load: (doc: PatchDocument, source?: PatchSource | null) => void;
   /** Apply a structural edit (validated). Returns false and sets `error` if rejected. */
   edit: (edit: PatchEdit) => boolean;
   /**
@@ -325,6 +334,7 @@ export const usePatchStore = create<PatchState>((set, get) => {
 
   return {
     doc: loadSaved(),
+    source: null,
     ready: false,
     waitingFor: [],
     loads: 0,
@@ -332,16 +342,19 @@ export const usePatchStore = create<PatchState>((set, get) => {
     future: [],
     error: null,
 
-    load: (doc) => {
+    load: (doc, source = null) => {
       const mine = ++loadCount;
       try {
-        if (waitForSystems(normalizePatch(doc), () => mine === loadCount && get().load(doc))) {
+        if (
+          waitForSystems(normalizePatch(doc), () => mine === loadCount && get().load(doc, source))
+        ) {
           return;
         }
         const next = validatePatch(doc);
         lastKey = undefined;
         set((st) => ({
           doc: next,
+          source,
           ready: true,
           past: [],
           future: [],

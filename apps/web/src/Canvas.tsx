@@ -58,6 +58,7 @@ import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
 import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
 import { useFocusGesture } from "./touch/useFocusGesture.ts";
+import { CableLayer } from "./ui/cables/CableLayer.tsx";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
 function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
@@ -351,6 +352,7 @@ export function Canvas(): ReactNode {
       {/* A lab bench grid: fine dots and a coarser line every five cells. */}
       <Background id="fine" variant={BackgroundVariant.Dots} gap={24} size={1.2} />
       <Background id="coarse" variant={BackgroundVariant.Lines} gap={120} />
+      <CableLayer />
       <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.12 }}>
         <ControlButton
           onClick={() => useEditorStore.getState().setMinimap(!minimap)}

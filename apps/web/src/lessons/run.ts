@@ -17,7 +17,7 @@ export function runAction(lesson: Lesson, a: Action): void {
     case "load":
       // structuredClone: a deep copy (like Python's copy.deepcopy); the bundled patch stays
       // as it is, whatever the learner does.
-      patch.load(structuredClone(lesson.patch));
+      patch.load(structuredClone(lesson.patch), { kind: "lesson", id: lesson.id });
       return;
     case "set":
       patch.setParam(a.box, a.name, a.value);
