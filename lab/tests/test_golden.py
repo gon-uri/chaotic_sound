@@ -33,17 +33,19 @@ def f64(b64: str) -> np.ndarray:
 #: The vectors are exported on the owner's machine (macOS on Apple silicon). There the
 #: reference engine must reproduce them to the last bit. Another processor or maths library
 #: rounds a few operations differently: on GitHub's Linux runner (2026-12-22) the prefixes
-#: differ by at most 8e-13. So elsewhere the check is "equal within 1e-10", which still
-#: catches any real change (the TypeScript engine's own tolerance is of this kind, ADR 0016).
+#: differ by at most 8e-13, except where chaos has had time to grow the difference (the
+#: ring-modulator fixture: 1e-9 after 2048 samples). So elsewhere the check is "equal within
+#: 1e-7", which still catches any real change (the TypeScript engine's own tolerance is of
+#: this kind, ADR 0016).
 EXPORTING_MACHINE = sys.platform == "darwin" and platform.machine() == "arm64"
 
 
 def assert_same(actual: np.ndarray, desired: np.ndarray, err_msg: str = "") -> None:
-    """Bit-identical on the exporting machine, within 1e-10 (absolute) elsewhere."""
+    """Bit-identical on the exporting machine, within 1e-7 (absolute) elsewhere."""
     if EXPORTING_MACHINE:
         np.testing.assert_array_equal(actual, desired, err_msg=err_msg)
     else:
-        np.testing.assert_allclose(actual, desired, rtol=0.0, atol=1e-10, err_msg=err_msg)
+        np.testing.assert_allclose(actual, desired, rtol=0.0, atol=1e-7, err_msg=err_msg)
 
 
 def exporter() -> ModuleType:
