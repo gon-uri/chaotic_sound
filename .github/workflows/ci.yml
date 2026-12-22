@@ -45,4 +45,5 @@ jobs:
         with:
           name: e2e-results
           path: apps/web/node_modules/.e2e-results/
+          include-hidden-files: true
           retention-days: 7

@@ -56,8 +56,14 @@ interface Made {
   orientation: Orientation;
 }
 
-export function PosterButton(props: { system: string; u: number; range?: RangeName }): ReactNode {
-  const { system, u, range = "chaos" } = props;
+export function PosterButton(props: {
+  system: string;
+  u: number;
+  range?: RangeName;
+  /** Told when the drawing starts and ends, so that the 3D picture behind can rest. */
+  onBusy?: (busy: boolean) => void;
+}): ReactNode {
+  const { system, u, range = "chaos", onBusy } = props;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<Orientation | null>(null);
   const [made, setMade] = useState<Made | null>(null);
@@ -73,6 +79,7 @@ export function PosterButton(props: { system: string; u: number; range?: RangeNa
 
   const make = async (orientation: Orientation): Promise<void> => {
     setBusy(orientation);
+    onBusy?.(true);
     setFailed(false);
     try {
       const look = readLook();
@@ -94,6 +101,7 @@ export function PosterButton(props: { system: string; u: number; range?: RangeNa
       setFailed(true);
     } finally {
       setBusy(null);
+      onBusy?.(false);
     }
   };
 

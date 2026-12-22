@@ -74,8 +74,9 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   await page.keyboard.press("Space");
   await expect(stage.getByRole("button", { name: /^stop$/i })).toBeVisible();
 
-  // Count animation frames for 3 seconds while all sixteen play. Headless Chrome may draw
-  // without the GPU, so this is reported, not asserted (see ADR 0024 for real numbers).
+  // Count animation frames for 3 seconds while all sixteen play. Without a graphics card
+  // (GitHub's machines) Chrome draws 3D on the processor, about 1 frame per second: then the
+  // number is only reported. With one, a slow Stage fails (see ADR 0024 for real numbers).
   const fps = await page.evaluate(
     () =>
       new Promise<number>((resolve) => {
@@ -90,8 +91,14 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
       }),
   );
   info.annotations.push({ type: "fps (16 voices, headless)", description: fps.toFixed(1) });
-  console.log(`stage: ${fps.toFixed(1)} frames per second with 16 voices (headless)`);
-  expect(fps).toBeGreaterThan(5);
+  const gpu = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl");
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    return gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "none";
+  });
+  const software = /swiftshader|llvmpipe|software|none/i.test(gpu);
+  console.log(`stage: ${fps.toFixed(1)} frames per second with 16 voices (headless, ${gpu})`);
+  expect(fps).toBeGreaterThan(software ? 0 : 5);
 
   await page.keyboard.press("Space");
   await page.keyboard.press("s");

@@ -392,6 +392,7 @@ export function Hero({
   blockId,
   reduced,
   label,
+  paused = false,
 }: {
   shape: Shape;
   tokens: Tokens;
@@ -399,10 +400,17 @@ export function Hero({
   blockId: string | null;
   reduced: boolean;
   label: string;
+  /**
+   * Stop drawing (the last picture stays). The poster asks for it: it draws in slices
+   * between frames, so on a computer without a graphics card, where one 3D frame can take
+   * a second, sixty slices would wait a minute.
+   */
+  paused?: boolean;
 }): ReactNode {
   return (
     <div className="hero-canvas" role="img" aria-label={label}>
       <Canvas
+        frameloop={paused ? "never" : "always"}
         dpr={[1, 2]}
         camera={{ position: [0.25, 0.2, 3], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}

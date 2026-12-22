@@ -233,6 +233,8 @@ export function Exhibit({
 
   // "Live" badge: does the box publish a trail right now?
   const [live, setLive] = useState(false);
+  // While a poster is drawn, the 3D picture rests (see Hero's `paused`).
+  const [posterBusy, setPosterBusy] = useState(false);
   useEffect(() => {
     if (!blockId) return;
     const check = (): void => setLive(!!getProbe(blockId)?.trail);
@@ -299,7 +301,7 @@ export function Exhibit({
               + {voice ? ls.addToPatch : ls.addToPatchChaos}
             </button>
           )}
-          <PosterButton system={system} u={u} range={range} />
+          <PosterButton system={system} u={u} range={range} onBusy={setPosterBusy} />
           {atlasOpen ? (
             <button
               type="button"
@@ -333,6 +335,7 @@ export function Exhibit({
       <div className="lx-grid">
         <div className="lx-hero">
           <Hero
+            paused={posterBusy}
             shape={shape}
             tokens={tokens}
             stage={stage}
