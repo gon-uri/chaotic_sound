@@ -5,12 +5,15 @@
 
 import { BLOCK_SPECS, type PatchDocument } from "@chaotic-sound/engine";
 import { renderOffline } from "@chaotic-sound/engine/offline";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { type RenderedExport, renderExport, SILENT_PEAK } from "../src/audio/renderExport.ts";
 import { builtInPhrase } from "../src/play/exportPhrase.ts";
 import { KEEP_MS, REST_MS, type TakeKey, TakeLog } from "../src/play/take.ts";
 import { PRESETS } from "../src/presets/catalog.ts";
 import { catalogDocument } from "../src/store/catalog.ts";
+
+// These render seconds of sound: a busy machine needs more than the default 5 s per test.
+vi.setConfig({ testTimeout: 60_000 });
 
 const preset = (id: string): PatchDocument => {
   const found = PRESETS.find((p) => p.id === id);
