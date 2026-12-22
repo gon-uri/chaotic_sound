@@ -3,8 +3,9 @@
  * input into blocks of BLOCK frames and posts each full block to the main thread (the
  * buffers are *transferred*, not copied). It writes nothing to its output.
  *
- * Messages in: { type: "record", on: boolean }. When switched off it posts the partial
- * block it holds, then { type: "stopped" }, so nothing heard is lost.
+ * Messages in: { type: "record", on: boolean, tail?: number }. When switched off it records
+ * `tail` more samples (the ring-out after Stop), posts the partial block it holds, then
+ * { type: "stopped" }, so nothing heard is lost.
  * Messages out: { type: "block", left, right } and { type: "stopped" }.
  *
  * Vite bundles this file on its own (`?worker&url` in recorder.ts).
@@ -26,17 +27,29 @@ class RecorderProcessor extends AudioWorkletProcessor {
   private left = new Float32Array(BLOCK);
   private right = new Float32Array(BLOCK);
   private filled = 0;
+  /** Samples still to record after "off"; −1 while recording has no end yet. */
+  private tail = -1;
 
   constructor() {
     super();
-    this.port.onmessage = (e: MessageEvent<{ type: "record"; on: boolean }>) => {
-      if (e.data.type !== "record") return;
-      if (!e.data.on && this.on) {
-        this.flush();
-        this.port.postMessage({ type: "stopped" });
+    this.port.onmessage = (e: MessageEvent<{ type: "record"; on: boolean; tail?: number }>) => {
+      const { type, on, tail = 0 } = e.data;
+      if (type !== "record") return;
+      if (!on && this.on && tail <= 0) this.finish();
+      else if (!on) this.tail = tail;
+      else {
+        this.on = true;
+        this.tail = -1;
       }
-      this.on = e.data.on;
     };
+  }
+
+  /** The end of a take: send what is left and say so. */
+  private finish(): void {
+    this.flush();
+    this.port.postMessage({ type: "stopped" });
+    this.on = false;
+    this.tail = -1;
   }
 
   /** Post what we hold and start a new block. */
@@ -52,8 +65,15 @@ class RecorderProcessor extends AudioWorkletProcessor {
     if (!this.on) return true;
     const input = inputs[0];
     const l = input?.[0];
-    if (l === undefined) return true; // nothing connected yet
-    const r = input?.[1] ?? l;
+    if (l !== undefined) this.store(l, input?.[1] ?? l); // (undefined: nothing connected yet)
+    if (this.tail >= 0) {
+      this.tail -= l?.length ?? 128;
+      if (this.tail <= 0) this.finish();
+    }
+    return true;
+  }
+
+  private store(l: Float32Array, r: Float32Array): void {
     let i = 0;
     while (i < l.length) {
       const n = Math.min(l.length - i, BLOCK - this.filled);
@@ -63,7 +83,6 @@ class RecorderProcessor extends AudioWorkletProcessor {
       i += n;
       if (this.filled === BLOCK) this.flush();
     }
-    return true;
   }
 }
 

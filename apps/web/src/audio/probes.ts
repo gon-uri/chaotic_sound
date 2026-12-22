@@ -1,7 +1,8 @@
 /**
  * Live probes: what each box is doing right now, for the displays on the boxes.
  *
- * The audio bridge publishes a frame about 30 times a second while the engine plays. A
+ * The audio bridge publishes a frame about 30 times a second while the engine plays, and for
+ * the 600 ms that the sound rings out after Stop. A
  * display reads the latest values inside `requestAnimationFrame` and draws on a <canvas>.
  * Nothing here goes through React or Zustand state, so a frame never re-renders the editor.
  *
@@ -50,9 +51,34 @@ let probes: ReadonlyMap<string, BlockProbe> = new Map();
 let frame = 0;
 const listeners = new Set<() => void>();
 
-/** The latest probe of a box, or `undefined` (not playing, or the box is new). */
+/** The latest probe of a box, or `undefined` (nothing sounds, or the box is new). */
 export function getProbe(blockId: string): BlockProbe | undefined {
   return probes.get(blockId);
+}
+
+/** The scalar values that are loudness: they fall with the sound after Stop. */
+const LEVELS = ["level", "level_l", "level_r"];
+
+/**
+ * Audio side only: the same probes with their levels multiplied by `gain`, the fade of the
+ * output (1 while playing, falling to 0 in the 600 ms after Stop, ADR 0046). A display that
+ * follows a level so fades with the sound and needs to know nothing about Stop.
+ */
+export function fadeLevels(
+  next: ReadonlyMap<string, BlockProbe>,
+  gain: number,
+): ReadonlyMap<string, BlockProbe> {
+  if (gain === 1) return next;
+  const out = new Map<string, BlockProbe>();
+  for (const [id, probe] of next) {
+    const values = { ...probe.values };
+    for (const name of LEVELS) {
+      const v = values[name];
+      if (v !== undefined) values[name] = v * gain;
+    }
+    out.set(id, { ...probe, values });
+  }
+  return out;
 }
 
 /** Counts published frames: compare it with the last value seen to skip redundant drawing. */
@@ -73,7 +99,7 @@ export function publishProbes(next: ReadonlyMap<string, BlockProbe>): void {
   for (const fn of listeners) fn();
 }
 
-/** Audio side only: forget all probes (playback stopped). */
+/** Audio side only: forget all probes (the sound has ended). */
 export function clearProbes(): void {
   publishProbes(new Map());
 }
