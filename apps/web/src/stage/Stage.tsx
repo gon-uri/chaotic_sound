@@ -13,6 +13,7 @@ import { defaultParam, getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, onProbeFrame } from "../audio/probes.ts";
+import { chooseQuality, type QualityChoice, useQuality } from "../graphics/quality.ts";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -104,6 +105,21 @@ function close(): void {
   useStageStore.getState().setOpen(false);
   // Give the keyboard back to the button that opened the Stage.
   requestAnimationFrame(() => document.querySelector<HTMLElement>(".stage-button")?.focus());
+}
+
+/** Auto / Full / Light: how richly to draw (graphics/quality.ts, ADR 0048). */
+function DrawingChoice(): ReactNode {
+  const choice = useQuality((s) => s.choice);
+  return (
+    <label className="stage-drawing" title={ts.drawingHint}>
+      <span className="stage-drawing-word">{ts.drawing}</span>
+      <select value={choice} onChange={(e) => chooseQuality(e.target.value as QualityChoice)}>
+        <option value="auto">{ts.drawAuto}</option>
+        <option value="full">{ts.drawFull}</option>
+        <option value="light">{ts.drawLight}</option>
+      </select>
+    </label>
+  );
 }
 
 export function Stage(): ReactNode {
@@ -250,6 +266,7 @@ export function Stage(): ReactNode {
           </span>
         )}
         <span className="stage-hud-spacer" />
+        <DrawingChoice />
         <button
           type="button"
           className="stage-hud-button"

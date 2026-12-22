@@ -12,13 +12,14 @@
  */
 
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { type MutableRefObject, type ReactNode, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { getProbe } from "../audio/probes.ts";
+import { View3D } from "../graphics/View3D.tsx";
 import type { Tokens } from "./look.ts";
 import { type Shape, type TwinRun, toView } from "./model.ts";
 
@@ -48,15 +49,56 @@ function lineMaterial(tokens: Tokens, width: number, opacity: number): LineMater
   });
 }
 
+/**
+ * A one-pixel line through the points of a fat line's geometry, for light drawing (ADR 0048):
+ * the same colours, a tiny part of the cost on a computer without a graphics card.
+ */
+class ThinLine {
+  readonly geometry = new THREE.BufferGeometry();
+  readonly material: THREE.LineBasicMaterial;
+  readonly line: THREE.Line;
+  constructor(tokens: Tokens, opacity: number) {
+    this.material = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: tokens.glow ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    this.line = new THREE.Line(this.geometry, this.material);
+    this.line.frustumCulled = false;
+  }
+  /** Points and colours, as triples. The buffers are made once per length, then reused. */
+  set(positions: Float32Array, colors: Float32Array): void {
+    const old = this.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (old?.array.length === positions.length) {
+      old.copyArray(positions).needsUpdate = true;
+      const c = this.geometry.getAttribute("color") as THREE.BufferAttribute;
+      c.copyArray(colors).needsUpdate = true;
+      return;
+    }
+    // A new length needs new buffers on the GPU too: let go of the old ones.
+    this.geometry.dispose();
+    this.geometry.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
+    this.geometry.setAttribute("color", new THREE.BufferAttribute(colors.slice(), 3));
+  }
+  dispose(): void {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 /** The attractor: three layered lines (a wide faint halo, a glow, a thin core) in the dark themes. */
 function Trace({
   shape,
   tokens,
   stage,
+  light,
 }: {
   shape: Shape;
   tokens: Tokens;
   stage: MutableRefObject<Stage>;
+  light: boolean;
 }): ReactNode {
   const built = useMemo(() => {
     const base = new THREE.Color(tokens.audio);
@@ -76,6 +118,18 @@ function Trace({
       colors[3 * n + 1] = c.g;
       colors[3 * n + 2] = c.b;
     }
+    if (light) {
+      const thin = new ThinLine(tokens, tokens.glow ? 0.5 : 0.85);
+      thin.set(shape.positions, colors);
+      const layers = [thin.material];
+      return {
+        group: thin.line,
+        geometry: thin.geometry,
+        layers,
+        base: [thin.material.opacity],
+        dim: 1,
+      };
+    }
     const geometry = new LineGeometry();
     geometry.setPositions(shape.positions);
     geometry.setColors(colors);
@@ -89,7 +143,7 @@ function Trace({
     const group = new THREE.Group();
     for (const m of layers) group.add(new Line2(geometry, m));
     return { group, geometry, layers, base: layers.map((m) => m.opacity), dim: 1 };
-  }, [shape, tokens]);
+  }, [shape, tokens, light]);
   // While the twins fly, the attractor dims so that they stand out.
   // A small canvas packs the same light into fewer pixels: dim it so it does not burn out.
   const size = useThree((st) => st.size);
@@ -132,20 +186,40 @@ const WHITE = new THREE.Color("#ffffff");
 /** One comet: a fading tail and a bright head. */
 interface Comet {
   group: THREE.Group;
-  tail: Line2;
-  geometry: LineGeometry;
+  setTail: (positions: Float32Array, colors: Float32Array) => void;
   head: THREE.Mesh;
   halo: THREE.Sprite;
   color: THREE.Color;
   dispose: () => void;
 }
 
-function makeComet(color: string, tokens: Tokens, texture: THREE.Texture): Comet {
-  const c = new THREE.Color(color);
+function makeTail(
+  tokens: Tokens,
+  light: boolean,
+): Pick<Comet, "setTail" | "dispose"> & { line: THREE.Object3D } {
+  if (light) {
+    const thin = new ThinLine(tokens, 1);
+    return { line: thin.line, setTail: (p, c) => thin.set(p, c), dispose: () => thin.dispose() };
+  }
   const geometry = new LineGeometry();
   geometry.setPositions([0, 0, 0, 0, 0, 0]);
   const material = lineMaterial(tokens, tokens.glow ? 4.5 : 3, 1);
-  const tail = new Line2(geometry, material);
+  return {
+    line: new Line2(geometry, material),
+    setTail: (p, c) => {
+      geometry.setPositions(p);
+      geometry.setColors(c);
+    },
+    dispose: () => {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+function makeComet(color: string, tokens: Tokens, texture: THREE.Texture, light: boolean): Comet {
+  const c = new THREE.Color(color);
+  const tail = makeTail(tokens, light);
   const headColor = tokens.glow ? c.clone().lerp(new THREE.Color("#ffffff"), 0.55) : c.clone();
   const headMat = new THREE.MeshBasicMaterial({ color: headColor });
   const headGeo = new THREE.SphereGeometry(tokens.glow ? 0.02 : 0.024, 12, 12);
@@ -161,17 +235,15 @@ function makeComet(color: string, tokens: Tokens, texture: THREE.Texture): Comet
   const halo = new THREE.Sprite(haloMat);
   halo.scale.setScalar(0.3);
   const group = new THREE.Group();
-  group.add(tail, head, halo);
+  group.add(tail.line, head, halo);
   return {
     group,
-    tail,
-    geometry,
+    setTail: tail.setTail,
     head,
     halo,
     color: c,
     dispose: () => {
-      geometry.dispose();
-      material.dispose();
+      tail.dispose();
       headMat.dispose();
       headGeo.dispose();
       haloMat.dispose();
@@ -209,8 +281,7 @@ function drawComet(
     col[3 * i + 1] = c.g;
     col[3 * i + 2] = c.b;
   }
-  comet.geometry.setPositions(p);
-  comet.geometry.setColors(col);
+  comet.setTail(p, col);
   comet.head.position.set(p[3 * n - 3]!, p[3 * n - 2]!, p[3 * n - 1]!);
   comet.halo.position.copy(comet.head.position);
 }
@@ -221,22 +292,24 @@ function Tracers({
   stage,
   blockId,
   reduced,
+  light,
 }: {
   shape: Shape;
   tokens: Tokens;
   stage: MutableRefObject<Stage>;
   blockId: string | null;
   reduced: boolean;
+  light: boolean;
 }): ReactNode {
   const built = useMemo(() => {
     const texture = glowTexture();
-    const main = makeComet(tokens.audio, tokens, texture);
-    const twinA = makeComet(tokens.audio, tokens, texture);
-    const twinB = makeComet(tokens.control, tokens, texture);
+    const main = makeComet(tokens.audio, tokens, texture, light);
+    const twinA = makeComet(tokens.audio, tokens, texture, light);
+    const twinB = makeComet(tokens.control, tokens, texture, light);
     const group = new THREE.Group();
     group.add(main.group, twinA.group, twinB.group);
     return { group, main, twinA, twinB, texture, liveBuf: new Float32Array(0) };
-  }, [tokens]);
+  }, [tokens, light]);
   useEffect(
     () => () => {
       built.main.dispose();
@@ -409,34 +482,38 @@ export function Hero({
 }): ReactNode {
   return (
     <div className="hero-canvas" role="img" aria-label={label}>
-      <Canvas
+      <View3D
         frameloop={paused ? "never" : "always"}
-        dpr={[1, 2]}
         camera={{ position: [0.25, 0.2, 3], fov: 42 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        gl={{ alpha: true }}
       >
-        {/* A little smaller than [-1, 1]³, so that turning corners stay in view. */}
-        <group scale={0.88}>
-          <Trace shape={shape} tokens={tokens} stage={stage} />
-          <Tracers
-            shape={shape}
-            tokens={tokens}
-            stage={stage}
-            blockId={blockId}
-            reduced={reduced}
-          />
-          <Axes shape={shape} tokens={tokens} />
-        </group>
-        <CameraFit />
-        <OrbitControls
-          autoRotate={!reduced}
-          autoRotateSpeed={0.45}
-          enablePan={false}
-          minDistance={1.3}
-          maxDistance={6}
-          enableDamping
-        />
-      </Canvas>
+        {(light) => (
+          <>
+            {/* A little smaller than [-1, 1]³, so that turning corners stay in view. */}
+            <group scale={0.88}>
+              <Trace shape={shape} tokens={tokens} stage={stage} light={light} />
+              <Tracers
+                shape={shape}
+                tokens={tokens}
+                stage={stage}
+                blockId={blockId}
+                reduced={reduced}
+                light={light}
+              />
+              <Axes shape={shape} tokens={tokens} />
+            </group>
+            <CameraFit />
+            <OrbitControls
+              autoRotate={!reduced}
+              autoRotateSpeed={0.45}
+              enablePan={false}
+              minDistance={1.3}
+              maxDistance={6}
+              enableDamping
+            />
+          </>
+        )}
+      </View3D>
     </div>
   );
 }

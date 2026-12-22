@@ -75,8 +75,9 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   await expect(stage.getByRole("button", { name: /^stop$/i })).toBeVisible();
 
   // Count animation frames for 3 seconds while all sixteen play. Without a graphics card
-  // (GitHub's machines) Chrome draws 3D on the processor, about 1 frame per second: then the
-  // number is only reported. With one, a slow Stage fails (see ADR 0024 for real numbers).
+  // (GitHub's machines) Chrome draws 3D on the processor and the Stage draws lightly
+  // (ADR 0048; four voices are tested in stage-light.spec.ts). Sixteen made 2 frames per second
+  // there on a laptop 30 times overloaded; full drawing makes far less than one.
   const fps = await page.evaluate(
     () =>
       new Promise<number>((resolve) => {
@@ -98,7 +99,7 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   });
   const software = /swiftshader|llvmpipe|software|none/i.test(gpu);
   console.log(`stage: ${fps.toFixed(1)} frames per second with 16 voices (headless, ${gpu})`);
-  expect(fps).toBeGreaterThan(software ? 0 : 5);
+  expect(fps).toBeGreaterThan(software ? 1 : 5);
 
   await page.keyboard.press("Space");
   await page.keyboard.press("s");

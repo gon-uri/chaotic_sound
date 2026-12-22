@@ -8,11 +8,12 @@
 
 import { attractorPoints, BLOCK_SPECS, type BlockType } from "@chaotic-sound/engine";
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, probeFrame } from "../audio/probes.ts";
+import { View3D } from "../graphics/View3D.tsx";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
 import { meterPosition } from "../ui/lock.ts";
@@ -39,8 +40,6 @@ const DRIFT_YAW_S = 53;
 const DRIFT_PITCH = 0.06;
 const DRIFT_PITCH_S = 37;
 const PORTRAIT_POINTS = 2400;
-/** Afterglow trails for the whole stage, shared among the orbits on screen. */
-const SLOT_BUDGET = 192;
 
 /** Which variables a box draws, as on its own screen; Duffing's phase variable stays flat. */
 function axesFor(system: string | null, dim: number): Axes {
@@ -65,6 +64,8 @@ function VoiceOrbit(props: {
   cell: Cell | null;
   tokens: Tokens;
   reduced: boolean;
+  /** Light drawing (ADR 0048): fixed for the life of the canvas. */
+  light: boolean;
   /** How many orbits are on screen now (they share the GPU's time). */
   shown: number;
   /** Where the orbit registers its group, so the labels can follow it. */
@@ -73,7 +74,7 @@ function VoiceOrbit(props: {
   const { voice, tokens, anchors } = props;
   // One OrbitTrace per box (the component is keyed by the box id): its history lives as
   // long as the box stays on stage. `useState(() => …)` builds it once, on the first render.
-  const [trace] = useState(() => new OrbitTrace(tokens, colourOf(voice.type, tokens)));
+  const [trace] = useState(() => new OrbitTrace(tokens, colourOf(voice.type, tokens), props.light));
   // Disposing only frees GPU memory: Three.js uploads again if the object is drawn later
   // (React's development mode mounts every component twice, so this matters).
   useEffect(() => () => trace.dispose(), [trace]);
@@ -122,8 +123,8 @@ function VoiceOrbit(props: {
     }
   }, [trace, voice.system, voice.u, tables]);
 
-  // Share the GPU: a few voices keep 32 trails each, sixteen keep 12 (see setBudget).
-  useEffect(() => trace.setBudget(SLOT_BUDGET / Math.max(1, props.shown)), [trace, props.shown]);
+  // Share the GPU: a few voices keep 32 trails each, sixteen keep 12.
+  useEffect(() => trace.setBudget(props.shown), [trace, props.shown]);
 
   const target = useMemo(() => new THREE.Vector3(), []);
   const placed = useRef(false);
@@ -328,6 +329,8 @@ function Drift(props: { reduced: boolean; children: ReactNode }): ReactNode {
   return <group ref={ref}>{props.children}</group>;
 }
 
+const isPlaying = (): boolean => useAudioStore.getState().playing;
+
 export function StageScene(props: {
   voices: readonly Voice[];
   /** One cell per voice (null = hidden while another voice is in focus). */
@@ -346,40 +349,45 @@ export function StageScene(props: {
   const shown = cells.filter((c) => c !== null).length;
   return (
     <>
-      <Canvas
+      <View3D
         className="stage-canvas"
-        dpr={[1, 2]}
         camera={{ position: [0, 1.2, 10], fov: FOV, near: 0.1, far: 200 }}
-        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        gl={{ alpha: false }}
+        playing={isPlaying}
       >
-        {/* An opaque background in the theme's glass colour: light adds up on it. */}
-        <color attach="background" args={[tokens.screenBg]} />
-        <Drift reduced={reduced}>
-          <Floor layout={layout} tokens={tokens} />
-          <SyncLinks pairs={props.pairs} anchors={anchors} tokens={tokens} />
-          {voices.map((v, i) => (
-            <VoiceOrbit
-              key={v.id}
-              voice={v}
-              index={i}
-              cell={cells[i] ?? null}
-              tokens={tokens}
-              reduced={reduced}
-              shown={shown}
-              anchors={anchors}
+        {(light) => (
+          <>
+            {/* An opaque background in the theme's glass colour: light adds up on it. */}
+            <color attach="background" args={[tokens.screenBg]} />
+            <Drift reduced={reduced}>
+              <Floor layout={layout} tokens={tokens} />
+              <SyncLinks pairs={props.pairs} anchors={anchors} tokens={tokens} />
+              {voices.map((v, i) => (
+                <VoiceOrbit
+                  key={v.id}
+                  voice={v}
+                  index={i}
+                  cell={cells[i] ?? null}
+                  tokens={tokens}
+                  reduced={reduced}
+                  light={light}
+                  shown={shown}
+                  anchors={anchors}
+                />
+              ))}
+            </Drift>
+            <CameraFit layout={layout} />
+            <LabelTracker anchors={anchors} labels={labelEls} />
+            <OrbitControls
+              makeDefault
+              enablePan={false}
+              enableDamping
+              minDistance={2}
+              maxDistance={60}
             />
-          ))}
-        </Drift>
-        <CameraFit layout={layout} />
-        <LabelTracker anchors={anchors} labels={labelEls} />
-        <OrbitControls
-          makeDefault
-          enablePan={false}
-          enableDamping
-          minDistance={2}
-          maxDistance={60}
-        />
-      </Canvas>
+          </>
+        )}
+      </View3D>
       <div className="stage-labels">
         {voices.map((v, i) => {
           const text = props.labels[i];
