@@ -105,12 +105,15 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
   return next;
 }
 
-/** The cable that is the whole selection ("from->to", fragment.ts `cableId`), or null. */
+/**
+ * The cable that is the whole selection ("from->to", fragment.ts `cableId`), or null. The
+ * selection may still name a box that an undo took away: only what is in the patch counts.
+ */
 function selectedCable(selection: ReadonlySet<string>): CableJson | null {
-  if (selection.size !== 1) return null;
-  const [id] = selection;
-  const cable = usePatchStore.getState().doc.cables.find((c) => `${c.from}->${c.to}` === id);
-  return cable ?? null;
+  const { blocks, cables } = usePatchStore.getState().doc;
+  if (blocks.some((b) => selection.has(b.id))) return null;
+  const chosen = cables.filter((c) => selection.has(`${c.from}->${c.to}`));
+  return chosen.length === 1 ? chosen[0]! : null;
 }
 
 let flashTimer: ReturnType<typeof setTimeout> | undefined;

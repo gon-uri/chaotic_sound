@@ -27,9 +27,9 @@
   margin: var(--space-2) var(--space-3) 0;
   font-size: var(--text-xs);
 }
-/* Notices stand above the phone's dock, so a longer one never covers Play. */
+/* On a phone a notice with a button (it stays 12 s) stands above the dock: Play stays free. */
 @media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
-  .toasts {
+  .toasts:has(.toast-action) {
     bottom: calc(132px + env(safe-area-inset-bottom));
   }
 }

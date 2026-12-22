@@ -120,6 +120,10 @@ describe("a box put into a cable", () => {
     expect(useEditorStore.getState().palette?.into).toEqual(cable);
     openPalette({ ...at, from: from("osc1.sync") });
     expect(useEditorStore.getState().palette?.into).toBeNull();
+    // A box that an undo took away may still be in the selection: it does not count.
+    setSelection(["osc1.out->out.in", "flt1"]);
+    openPalette({ ...at, from: null });
+    expect(useEditorStore.getState().palette?.into).toEqual(cable);
     setSelection(["osc1.out->out.in", "osc1"]);
     openPalette({ ...at, from: null });
     expect(useEditorStore.getState().palette?.into).toBeNull();
