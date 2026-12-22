@@ -1103,9 +1103,19 @@ const COUPLED_PATCHES = (): PatchDocument[] => [
   loadPatch("golden/patches/f28_route.json"), // a route leader and a chaos follower
 ];
 
-/** Sites (file (function): bytes per quantum) whose file matches `files`. */
+/**
+ * Below this many bytes per quantum a site is noise, not a leak in the audio path: the
+ * profiler samples, so one stray object in the whole run (a function compiled late, on a
+ * slower machine) reads as a hundredth of a byte per quantum. The smallest real allocation
+ * per quantum is 16 bytes. Seen on GitHub's runner on 2026-12-22: 0.012 for engine.ts.
+ */
+const ALLOCATION_NOISE = 1;
+
+/** Sites (file (function): bytes per quantum) whose file matches `files`, above the noise. */
 function sites(bytes: Map<string, number>, files: RegExp): Record<string, number> {
-  return Object.fromEntries([...bytes].filter(([where]) => files.test(where)));
+  return Object.fromEntries(
+    [...bytes].filter(([where, b]) => files.test(where) && b >= ALLOCATION_NOISE),
+  );
 }
 
 describe("real-time safety: no allocation in process()", () => {
