@@ -13,13 +13,8 @@ import {
   type CatalogEntry,
 } from "./catalog.ts";
 import { getSystem } from "./dsp/systems.ts";
-import {
-  type CompiledGraph,
-  compileGraph,
-  type LoopStep,
-  linkLeaders,
-  prepareInput,
-} from "./graph.ts";
+import { cableFadeFrames, fadingRoute, liveLinks, type Route } from "./fades.ts";
+import { compileGraph, type LoopStep, linkLeaders, prepareInput } from "./graph.ts";
 import {
   applyEdit,
   type BlockJson,
@@ -43,7 +38,16 @@ export class Engine implements EnginePort {
   private catalog: Catalog | null = null;
   private sampleRate = 48_000;
   private blocks = new Map<string, BlockRuntime>();
-  private graph: CompiledGraph | null = null;
+  /** What is played now: usually `plain`; for 10 ms after an edit, a route with ghosts. */
+  private route: Route | null = null;
+  /** The route of the patch itself, without cable fades (spec §6, core/fades.ts). */
+  private plain: Route | null = null;
+  private sink: BlockRuntime | null = null;
+  /** Length of a cable fade, and samples left until the engine returns to `plain`. */
+  private fadeFrames = 1;
+  private fadeLeft = 0;
+  /** Has anything been rendered since the last load or reset? (Else nothing has to fade.) */
+  private sounding = false;
   private blockKeys = new Map<string, string>();
   // Live probes (ADR 0017).
   private probing = false;
@@ -56,8 +60,6 @@ export class Engine implements EnginePort {
    * update them without allocating.
    */
   private mutes = new Map<string, Float64Array>();
-  /** `stepMutes[s]` is the mute state of `graph.steps[s]`'s block, or null if it has none. */
-  private stepMutes: (Float64Array | null)[] = [];
 
   constructor(options: EngineOptions = {}) {
     this.maxFrames = options.maxFrames ?? 1024;
@@ -185,14 +187,25 @@ export class Engine implements EnginePort {
       mutes.set(block.id, state);
       return state;
     });
+    const sounding = reuse && this.sounding;
+    const fadeFrames = cableFadeFrames(sampleRate);
+    const old = sounding ? this.route : null;
+    const incoming = liveLinks(doc, next, old, sounding, fadeFrames);
+    const plain: Route = { steps: graph.steps, mutes: stepMutes, incoming };
+    // From here on nothing can fail: commit.
+    const fading = old === null ? null : fadingRoute(plain, old, this.maxFrames, fadeFrames);
     this.catalog = catalog;
     this.sampleRate = sampleRate;
     this.doc = doc;
     this.blocks = next;
     this.blockKeys = keys;
-    this.graph = graph;
     this.mutes = mutes;
-    this.stepMutes = stepMutes;
+    this.sink = graph.sink;
+    this.plain = plain;
+    this.route = fading?.route ?? plain;
+    this.fadeLeft = fading?.frames ?? 0;
+    this.fadeFrames = fadeFrames;
+    this.sounding = sounding;
     linkLeaders(doc, next); // the phase probe's leaders (after the commit: it changes blocks)
     this.updateProbeLayout();
   }
@@ -284,28 +297,30 @@ export class Engine implements EnginePort {
     left: Float32Array | Float64Array,
     right: Float32Array | Float64Array,
   ): void {
-    const graph = this.graph;
-    if (graph === null) {
+    let route = this.route;
+    if (route === null) {
       left.fill(0, 0, frames);
       right.fill(0, 0, frames);
       return;
     }
     // Indexed loops over preallocated arrays: nothing here allocates (real-time safety).
-    const steps = graph.steps;
-    const stepMutes = this.stepMutes;
+    const fadeFrames = this.fadeFrames;
+    if (frames > 0) this.sounding = true;
     const muteStep = 1 / (MUTE_FADE_S * this.sampleRate);
-    const main = graph.sink.main!;
+    const main = this.sink!.main!;
     const mainL = main[0]!;
     const mainR = main[1]!;
     let pos = 0;
     while (pos < frames) {
       const n = Math.min(this.maxFrames, frames - pos);
+      const steps = route.steps;
+      const stepMutes = route.mutes;
       for (let s = 0; s < steps.length; s++) {
         const step = steps[s]!;
         if (step.loop === null) {
           const wiring = step.wiring;
           const ins = step.inputs;
-          for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n);
+          for (let j = 0; j < wiring.length; j++) ins[j] = prepareInput(wiring[j]!, n, fadeFrames);
           step.block.process(n, ins);
         } else if (step.loopLead) {
           processLoop(step.loop, n); // a drive loop: all its members at once (ADR 0039)
@@ -322,10 +337,26 @@ export class Engine implements EnginePort {
         right[pos + i] = mainR[i]!;
       }
       pos += n;
+      if (this.fadeLeft > 0) {
+        // Cable fades (spec §6): once all have ended, go on without the ghosts. The rest of
+        // this chunk already sounded the same (a cable at 0 adds nothing), so the output does
+        // not depend on where the chunks end.
+        this.fadeLeft = Math.max(0, this.fadeLeft - n);
+        if (this.fadeLeft === 0) this.route = route = this.plain!;
+      }
     }
   }
 
   reset(): void {
+    if (this.fadeLeft > 0) {
+      // Everything starts again at t = 0: drop the ghosts, every cable is at full gain.
+      this.route = this.plain;
+      this.fadeLeft = 0;
+      for (const links of this.plain!.incoming.values()) {
+        for (const link of links) if (link.fade !== null) link.fade[0] = link.fade[1]!;
+      }
+    }
+    this.sounding = false;
     for (const block of this.blocks.values()) block.reset(this.sampleRate);
   }
 

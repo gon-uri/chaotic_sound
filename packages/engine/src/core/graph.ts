@@ -16,7 +16,19 @@ export interface InputWiring {
   readonly control: boolean;
   /** Buffers the prepared input is written into (sanitized and/or summed). */
   readonly scratch: PortSignal;
+  /**
+   * Cable fades (spec §6, core/fades.ts): one state per source, or absent while every cable
+   * of this input is at full gain (then nothing is multiplied).
+   */
+  readonly fades?: readonly CableFade[];
 }
+
+/**
+ * The fade of one audio cable: [k, wanted], whole numbers between 0 and `FadeLength`. The
+ * cable's gain is k / length; each sample moves k one step toward `wanted`. Counting in
+ * whole samples makes a fade end on an exact sample, whatever the chunk sizes.
+ */
+export type CableFade = Int32Array;
 
 /** One block in processing order, with its input wiring and a reusable inputs array. */
 export interface GraphStep {
@@ -300,11 +312,13 @@ export function sanitizeControl(v: number): number {
 
 /**
  * Prepare one input for `n` samples. Single-cable audio inputs are passed through without
- * copying; control cables are sanitized one by one, then summed (spec §3).
+ * copying; control cables are sanitized one by one, then summed (spec §3). `fadeFrames` is
+ * the length of a cable fade in samples (spec §6); it matters only for a wiring with fades.
  */
-export function prepareInput(w: InputWiring, n: number): PortSignal | null {
+export function prepareInput(w: InputWiring, n: number, fadeFrames = 1): PortSignal | null {
   const { sources, scratch, control } = w;
   if (sources.length === 0) return null;
+  if (w.fades !== undefined) return fadedInput(w, w.fades, n, fadeFrames);
   if (!control && sources.length === 1) return sources[0]!;
   for (let ch = 0; ch < scratch.length; ch++) {
     const dst = scratch[ch]!;
@@ -314,6 +328,40 @@ export function prepareInput(w: InputWiring, n: number): PortSignal | null {
       const src = sources[s]![ch]!;
       for (let i = 0; i < n; i++) dst[i] = dst[i]! + (control ? sanitizeControl(src[i]!) : src[i]!);
     }
+  }
+  return scratch;
+}
+
+/** The sum of an audio input's cables, each at the gain of its fade (spec §6). */
+function fadedInput(
+  w: InputWiring,
+  fades: readonly CableFade[],
+  n: number,
+  length: number,
+): PortSignal {
+  const { sources, scratch } = w;
+  for (let ch = 0; ch < scratch.length; ch++) {
+    const dst = scratch[ch]!;
+    for (let i = 0; i < n; i++) dst[i] = 0;
+  }
+  for (let s = 0; s < sources.length; s++) {
+    const fade = fades[s]!;
+    const start = fade[0]!;
+    const wanted = fade[1]!;
+    let k = start;
+    for (let ch = 0; ch < scratch.length; ch++) {
+      const src = sources[s]![ch]!;
+      const dst = scratch[ch]!;
+      k = start; // both channels follow the same ramp
+      for (let i = 0; i < n; i++) {
+        if (k < wanted) k++;
+        else if (k > wanted) k--;
+        // At full gain nothing is multiplied; at 0 the cable is gone (even if it carries NaN).
+        if (k === length) dst[i] = dst[i]! + src[i]!;
+        else if (k > 0) dst[i] = dst[i]! + src[i]! * (k / length);
+      }
+    }
+    fade[0] = k;
   }
   return scratch;
 }

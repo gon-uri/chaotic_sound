@@ -96,7 +96,9 @@ describe("the range setting", () => {
     expect(Math.abs(l[0]!)).toBeGreaterThan(1e-3); // still sounding: no fade-in from 0
     eng.edit({ op: "setParams", id: "osc", params: { range: "chaos" } });
     eng.process(128, l, r);
-    expect(Math.abs(l[0]!)).toBeLessThan(1e-3); // rebuilt: the amp fades in again from 0
+    // Rebuilt: the amp fades in again from 0 (at the voice's own output: at the speakers the
+    // old voice still fades out, spec §6 "Cable fades").
+    expect(Math.abs(eng.block("osc")!.outputs[0]![0]![0]!)).toBeLessThan(1e-3);
   });
 });
 

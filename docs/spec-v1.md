@@ -934,6 +934,28 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     condition; moving the knob across a bifurcation inside the route is a knob move like any
     other and does not click.) Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
   - Blocks that are not edited are never reset.
+  - **Cable fades** (ADR 0046). While a patch sounds, an audio cable that an edit adds fades
+    in and one that it removes fades out, in a straight line over F = max(1, floor(0.01·fs +
+    0.5)) samples. A cable's gain is k/F with a whole number k: each sample first moves k by
+    1 toward F (connected) or 0 (removed), then the cable's signal is multiplied by k/F and
+    added to its input. At k = F nothing is multiplied, so a patch that is not rewired is
+    bit-identical to an engine without fades. A new cable starts at k = 0; one that is
+    removed and connected again before its fade ends turns around at the k it has reached.
+    - Control cables do not fade (the boxes smooth their controls, §4.2 step 2), nor do
+      cables into `drive`: a pull changes only the derivative of the orbit, and the coupling
+      smoother fades it in.
+    - A removed cable needs its signal until k = 0, so the engine keeps it as a **ghost**. If
+      its source box was removed, or rebuilt by a setting (the new box then fades in while
+      the old one fades out), the old box runs on until then with the inputs and the mute it
+      had. A ghost is not part of the patch: no probe, no key events, no diagnostics. A
+      ghost voice that was in a drive loop runs on alone, without its `drive`.
+    - A ghost whose signal would now depend on the input it feeds (new cables closed a cycle
+      with it) ends at once: that one can click.
+    - Since k only counts samples, ghosts do not pile up: a box rebuilt n samples after it
+      was made leaves a ghost of at most n samples.
+    - A load and a reset start with every cable at full gain, and so does an edit made before
+      the first sample after them. Offline renders therefore never fade a cable, and the
+      reference engine, which has no live edits, has no such code.
   - Loads and edits are atomic: an invalid patch, edit or value raises an error and leaves
     the running patch exactly as it was. A `setParams` edit whose final settings are valid is
     accepted whatever the order of its keys; if its values depend on each other (for example
