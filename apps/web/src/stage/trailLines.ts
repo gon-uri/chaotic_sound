@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { wraps } from "./smooth.ts";
 
 /** The birth of a segment that shows nothing. */
 const NEVER = -1e6;
@@ -32,8 +33,11 @@ export interface LineLook {
 export interface TrailLines {
   /** What to put into the scene. */
   readonly objects: readonly THREE.Object3D[];
-  /** Write `count` points (x, y, z triples) as slot `slot`, born at `now` (seconds). */
-  write(slot: number, points: Float32Array, count: number, now: number): void;
+  /**
+   * Write `count` points (x, y, z triples) as slot `slot`, born at `now` (seconds). Where the
+   * phase drawn along `wrapAxis` (-1: none) jumps from 2π to 0, no line is drawn.
+   */
+  write(slot: number, points: Float32Array, count: number, now: number, wrapAxis: number): void;
   /** Use `slots` slots of `segments` segments each (this empties them), fading over `lifeS`. */
   resize(slots: number, segments: number, lifeS: number): void;
   setLook(look: LineLook): void;
@@ -71,6 +75,7 @@ function fillSlot(
   points: Float32Array,
   count: number,
   now: number,
+  wrapAxis: number,
 ): void {
   const used = Math.min(count - 1, segsPerSlot);
   for (let i = 0; i < used; i++) {
@@ -80,6 +85,9 @@ function fillSlot(
   const b = birthsPerSegment;
   births.fill(now, b * base, b * (base + used));
   births.fill(NEVER, b * (base + used), b * (base + segsPerSlot));
+  for (let i = 0; wrapAxis >= 0 && i < used; i++) {
+    if (wraps(points, i, i + 1, wrapAxis)) births.fill(NEVER, b * (base + i), b * (base + i + 1));
+  }
 }
 
 /**
@@ -129,10 +137,10 @@ export class FatLines implements TrailLines {
     this.objects = [this.haloMesh, coreMesh];
   }
 
-  write(slot: number, points: Float32Array, count: number, now: number): void {
+  write(slot: number, points: Float32Array, count: number, now: number, wrapAxis: number): void {
     const n = this.segsPerSlot;
     const base = slot * n;
-    fillSlot(this.segments, this.births, 1, base, n, points, count, now);
+    fillSlot(this.segments, this.births, 1, base, n, points, count, now, wrapAxis);
     const seg = (this.geometry.attributes.instanceStart as THREE.InterleavedBufferAttribute).data;
     sendRange(seg, 6 * base, 6 * n);
     sendRange(this.birthAttr, base, n);
@@ -185,7 +193,12 @@ function fatMaterial(clock: Clock): LineMaterial {
         "gl_Position = vFade > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);",
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying float vFade;\nvoid main() {")
+      // Three.js rounds both ends of every segment. On a smooth curve the ends of neighbours
+      // lie on each other, and see-through ink shows a bead at every joint: no round ends.
+      .replace(
+        "void main() {",
+        "varying float vFade;\nvoid main() {\n  if (abs(vUv.y) > 1.0) discard;",
+      )
       .replace(
         "gl_FragColor = vec4( diffuseColor.rgb, alpha );",
         "gl_FragColor = vec4( diffuseColor.rgb, alpha * vFade );",
@@ -220,10 +233,10 @@ export class ThinLines implements TrailLines {
     this.objects = [lines];
   }
 
-  write(slot: number, points: Float32Array, count: number, now: number): void {
+  write(slot: number, points: Float32Array, count: number, now: number, wrapAxis: number): void {
     const n = this.segsPerSlot;
     const base = slot * n;
-    fillSlot(this.segments, this.births, 2, base, n, points, count, now);
+    fillSlot(this.segments, this.births, 2, base, n, points, count, now, wrapAxis);
     sendRange(this.posAttr, 6 * base, 6 * n);
     sendRange(this.birthAttr, 2 * base, 2 * n);
   }

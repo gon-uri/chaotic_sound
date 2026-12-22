@@ -24,11 +24,18 @@ import {
   type StepReading,
   stepUpdate,
 } from "../ui/mutual.ts";
-import { viewOf } from "../ui/projection.ts";
 import { useSystems } from "../ui/SystemPending.tsx";
-import { type Axes, Bounds, pickAxes } from "./bounds.ts";
+import { boxSignal } from "../ui/signal.ts";
+import type { Actor, Actors } from "./actors.ts";
+import { Bounds, pickAxes } from "./bounds.ts";
+import type { GateLink } from "./gateLinks.ts";
+import { type LabelEntries, Labels, type LabelText, LabelTracker } from "./Labels.tsx";
 import { type Cell, fitDistance, type StageLayout } from "./layout.ts";
+import { ENTRY_MS, entryPlace, flare, QUIET_LINK, stepLink, swell } from "./motion.ts";
 import { OrbitTrace } from "./orbitTrace.ts";
+import { Sparks } from "./Sparks.tsx";
+import { axesFor, directionOf, phaseDirection, sectionValue } from "./section.ts";
+import { Ripples, SectionPane } from "./stageProps.ts";
 import type { Voice } from "./voices.ts";
 
 const FOV = 38;
@@ -41,21 +48,44 @@ const DRIFT_PITCH = 0.06;
 const DRIFT_PITCH_S = 37;
 const PORTRAIT_POINTS = 2400;
 
-/** Which variables a box draws, as on its own screen; Duffing's phase variable stays flat. */
-function axesFor(system: string | null, dim: number): Axes {
-  const v = viewOf(system ?? "");
-  const flat = dim < 3 || v.sway === 0; // sway 0: the third variable is not spatial
-  return { across: v.across, up: v.up, depth: flat ? -1 : v.depth };
-}
-
 /** Audio boxes are drawn warm, control boxes cool (visual-identity.md). */
 function colourOf(type: string, tokens: Tokens): string {
   const spec = BLOCK_SPECS[type as BlockType];
   return spec?.outputs[0]?.type === "control" ? tokens.control : tokens.audio;
 }
 
-/** Turns the trail's level into brightness: a fast attack and a slow release. */
-const RELEASE_S = 0.35;
+/** Where a box is on the editor's screen, in pixels: its orbit enters from there. */
+export interface BoxPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+
+/**
+ * Put `place` where the box is on the screen, at the depth of its cell, and return how large
+ * the orbit must be there to fill the box.
+ */
+function placeAtBox(
+  place: THREE.Group,
+  cell: THREE.Vector3,
+  box: BoxPlace,
+  camera: THREE.Camera,
+  size: { width: number; height: number },
+): number {
+  const stage = place.parent;
+  if (stage === null) return 1;
+  stage.updateWorldMatrix(true, false);
+  camera.updateMatrixWorld();
+  // Project the cell to the screen, swap in the box's x and y, and go back into the scene.
+  const p = stage.localToWorld(cell.clone()).project(camera);
+  const side = stage.localToWorld(cell.clone().setX(cell.x + ORBIT_SCALE)).project(camera);
+  const orbitPx = Math.max(1, Math.abs(side.x - p.x) * size.width);
+  const limit = (v: number): number => Math.max(-1.1, Math.min(1.1, v)); // boxes off the screen
+  p.x = limit((2 * box.x) / size.width - 1);
+  p.y = limit(1 - (2 * box.y) / size.height);
+  place.position.copy(stage.worldToLocal(p.unproject(camera)));
+  return Math.max(0.08, Math.min(1, box.width / orbitPx));
+}
 
 function VoiceOrbit(props: {
   voice: Voice;
@@ -68,46 +98,80 @@ function VoiceOrbit(props: {
   light: boolean;
   /** How many orbits are on screen now (they share the GPU's time). */
   shown: number;
-  /** Where the orbit registers its group, so the labels can follow it. */
-  anchors: Map<string, THREE.Object3D>;
+  /** Where the box is in the editor, if the orbit should come from there (ADR 0047). */
+  from: BoxPlace | null;
+  /** Where the orbit registers itself, for its label, the links and the sparks. */
+  actors: Actors;
 }): ReactNode {
-  const { voice, tokens, anchors } = props;
-  // One OrbitTrace per box (the component is keyed by the box id): its history lives as
-  // long as the box stays on stage. `useState(() => …)` builds it once, on the first render.
-  const [trace] = useState(() => new OrbitTrace(tokens, colourOf(voice.type, tokens), props.light));
+  const { voice, tokens, actors, reduced } = props;
+  // One set of objects per box (the component is keyed by the box id): the trail's history
+  // lives as long as the box stays on stage. `useState(() => …)` builds it once.
+  const [own] = useState(() => {
+    const trace = new OrbitTrace(tokens, colourOf(voice.type, tokens), props.light);
+    const ripples = new Ripples();
+    const place = new THREE.Group();
+    place.add(trace.group, ripples.group);
+    const pane = voice.section === null ? null : new SectionPane();
+    if (pane) trace.group.add(pane.group);
+    const actor: Actor = { place, trace, arrived: false, flat: false };
+    return { trace, ripples, pane, place, actor };
+  });
+  const { trace, ripples, pane, place } = own;
   // Disposing only frees GPU memory: Three.js uploads again if the object is drawn later
   // (React's development mode mounts every component twice, so this matters).
-  useEffect(() => () => trace.dispose(), [trace]);
+  useEffect(
+    () => () => {
+      trace.dispose();
+      ripples.dispose();
+      pane?.dispose();
+    },
+    [trace, ripples, pane],
+  );
   useEffect(() => {
-    anchors.set(voice.id, trace.group);
+    actors.set(voice.id, own.actor);
     return () => {
-      anchors.delete(voice.id);
+      actors.delete(voice.id);
     };
-  }, [anchors, voice.id, trace]);
-  useEffect(() => trace.setLook(tokens, colourOf(voice.type, tokens)), [trace, tokens, voice.type]);
+  }, [actors, voice.id, own]);
+  useEffect(() => {
+    const colour = colourOf(voice.type, tokens);
+    trace.setLook(tokens, colour);
+    ripples.setLook(tokens, colour);
+    pane?.setLook(tokens);
+  }, [trace, ripples, pane, tokens, voice.type]);
 
   const st = useRef({
     bounds: new Bounds(),
     lastFrame: -1,
-    env: 0,
-    buf: new Float32Array(3 * 512),
+    buf: new Float32Array(3 * 1024),
     // Every orbit turns at its own pace (golden-ratio spacing keeps them out of step).
     period: 40 + ((props.index * 0.618) % 1) * 30,
     phase: props.index * 2.4,
+    /** A Chaos box's own gate, limited to three flashes a second. */
+    gate: QUIET_LINK,
+    softGate: 0,
+    /** Milliseconds since the entry began, and where from. */
+    entered: 0,
+    start: new THREE.Vector3(),
+    startScale: 1,
   });
 
   // The still portrait, for the time before the first trail arrives. It needs the system's
   // tables, which may still be downloading (ADR 0032): then it is drawn when they arrive.
   const tables = useSystems(voice.system === null ? [] : [voice.system]);
+  const { system, section } = voice;
   useEffect(() => {
-    if (voice.system === null || tables !== "loaded") return;
+    if (system === null || tables !== "loaded") return;
     try {
-      const a = attractorPoints(catalog, voice.system, voice.u ?? 0.5, PORTRAIT_POINTS, 32, 14);
+      const a = attractorPoints(catalog, system, voice.u ?? 0.5, PORTRAIT_POINTS, 32, 14);
       const pts = new Float32Array(3 * a.count);
-      pickAxes(a.points, a.dim, a.count, axesFor(voice.system, a.dim), pts);
+      const axes = axesFor({ system, section }, a.dim);
+      pickAxes(a.points, a.dim, a.count, axes, pts);
+      trace.wrapAxis = phaseDirection(system, axes);
       trace.setPortrait(pts, a.count);
       const s = st.current;
-      if (!s.bounds.ready) {
+      const slow = section !== null; // a Chaos box
+      if (slow || !s.bounds.ready) {
         const lo = [Infinity, Infinity, Infinity];
         const hi = [-Infinity, -Infinity, -Infinity];
         for (let i = 0; i < a.count; i++) {
@@ -116,12 +180,13 @@ function VoiceOrbit(props: {
             hi[k] = Math.max(hi[k]!, pts[3 * i + k]!);
           }
         }
-        s.bounds.seed(lo, hi);
+        if (slow) s.bounds.keepSeed(lo, hi);
+        else s.bounds.seed(lo, hi);
       }
     } catch {
       // an unknown system or parameter: no portrait, the live trail will do
     }
-  }, [trace, voice.system, voice.u, tables]);
+  }, [trace, system, section, voice.u, tables]);
 
   // Share the GPU: a few voices keep 32 trails each, sixteen keep 12.
   useEffect(() => trace.setBudget(props.shown), [trace, props.shown]);
@@ -132,71 +197,76 @@ function VoiceOrbit(props: {
   useFrame((state, delta) => {
     const s = st.current;
     const now = state.clock.elapsedTime;
+    const ms = performance.now();
     const dt = Math.min(delta, 0.1);
     const probe = getProbe(voice.id);
     const trail = probe?.trail;
     const frame = probeFrame();
+    const axes = axesFor(voice, probe?.dim || 3);
     if (trail && probe.dim > 0 && frame !== s.lastFrame) {
       s.lastFrame = frame;
       const count = Math.floor(trail.length / probe.dim);
       if (s.buf.length < 3 * count) s.buf = new Float32Array(3 * count);
-      const n = pickAxes(trail, probe.dim, count, axesFor(voice.system, probe.dim), s.buf);
+      const n = pickAxes(trail, probe.dim, count, axes, s.buf);
       s.bounds.include(s.buf, n);
+      trace.wrapAxis = phaseDirection(voice.system, axes);
       trace.push(s.buf, n, now);
     }
-    const level = probe?.values.level ?? probe?.values.out ?? 0;
-    s.env = Math.max(Number.isFinite(level) ? level : 0, s.env * Math.exp(-dt / RELEASE_S));
-    const brightness = Math.min(1, 0.3 + 1.1 * s.env);
-    const live = useAudioStore.getState().playing && trail != null;
     s.bounds.step(dt);
-    trace.update(now, s.bounds, brightness, live);
+    own.actor.flat = axes.depth < 0;
 
+    // How brightly it burns. A voice: its own sound (ui/signal.ts). A Chaos box makes no
+    // sound: a steady light, brighter when its gate opens.
+    const signal = boxSignal(voice.id, ms);
+    const values = probe?.values;
+    let brightness = 0.15 + 0.75 * signal.light;
+    let flash = 0;
+    if (values?.gate !== undefined) {
+      s.gate = stepLink(s.gate, values.gate, ms);
+      s.softGate += ((values.gate >= 0.5 ? 0.4 : 0) - s.softGate) * (1 - Math.exp(-dt / 0.25));
+      const busy = ms < s.gate.busyUntil;
+      flash = reduced || busy ? s.softGate : flare(ms - s.gate.sparkAt);
+      brightness = 0.45 + 0.4 * flash;
+    } else if (!reduced) brightness += 0.45 * flare(ms - signal.hitAt);
+    trace.update(now, s.bounds, brightness, useAudioStore.getState().playing && trail != null);
+    if (!reduced) ripples.update(signal.hitAt, ms);
+    if (pane && voice.system !== null && voice.section !== null) {
+      const line = values?.threshold ?? voice.threshold;
+      const u = values?.param ?? voice.u ?? 0.5;
+      const value = sectionValue(voice.system, voice.section, u, line);
+      pane.update(directionOf(axes, voice.section), value, axes.depth < 0, s.bounds, flash);
+    }
     const g = trace.group;
-    g.visible = props.cell !== null;
-    if (props.cell !== null) {
-      target.set(props.cell.x, props.cell.y, props.cell.z);
-      // Glide to a new place when the layout changes (snap the first time).
-      if (!placed.current) g.position.copy(target);
-      else g.position.lerp(target, 1 - Math.exp(-dt * 5));
-      placed.current = true;
-    }
-    const flat = axesFor(voice.system, probe?.dim ?? 3).depth < 0;
+    g.scale.setScalar(ORBIT_SCALE * (reduced ? 1 : swell(ms - signal.hitAt)));
     g.rotation.y =
-      props.reduced || flat ? 0 : 0.55 * Math.sin((2 * Math.PI * now) / s.period + s.phase);
-  });
+      reduced || axes.depth < 0 ? 0 : 0.55 * Math.sin((2 * Math.PI * now) / s.period + s.phase);
 
-  return <primitive object={trace.group} scale={ORBIT_SCALE} />;
-}
-
-/**
- * The labels are plain HTML over the canvas. Each frame, every orbit's anchor point (just
- * below it) is projected to the screen and its label moved there with a CSS transform.
- */
-const LABEL_OFFSET = new THREE.Vector3(0, -1.2, 0);
-
-function LabelTracker(props: {
-  anchors: Map<string, THREE.Object3D>;
-  labels: Map<string, HTMLElement>;
-}): null {
-  const p = useMemo(() => new THREE.Vector3(), []);
-  useFrame((state) => {
-    const { width, height } = state.size;
-    for (const [id, el] of props.labels) {
-      const obj = props.anchors.get(id);
-      if (!obj?.visible) {
-        el.style.visibility = "hidden";
-        continue;
-      }
-      p.copy(LABEL_OFFSET);
-      obj.localToWorld(p);
-      p.project(state.camera); // to normalized device coordinates, in [-1, 1]
-      const x = ((p.x + 1) / 2) * width;
-      const y = ((1 - p.y) / 2) * height;
-      el.style.visibility = p.z < 1 ? "visible" : "hidden";
-      el.style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    place.visible = props.cell !== null;
+    if (props.cell === null) return;
+    target.set(props.cell.x, props.cell.y, props.cell.z);
+    if (!placed.current) {
+      placed.current = true;
+      place.position.copy(target);
+      if (props.from !== null && !reduced) {
+        s.startScale = placeAtBox(place, target, props.from, state.camera, state.size);
+        s.start.copy(place.position);
+      } else s.entered = ENTRY_MS;
+    }
+    if (s.entered < ENTRY_MS) {
+      // The entry: from the box to the cell. Slow first frames (shaders compile, the
+      // system's tables arrive) must not eat it, so each counts 34 ms at most.
+      const f = entryPlace(s.entered);
+      place.position.lerpVectors(s.start, target, f);
+      place.scale.setScalar(s.startScale + (1 - s.startScale) * f);
+      s.entered += Math.min(delta * 1000, 34);
+    } else {
+      place.scale.setScalar(1);
+      own.actor.arrived = true;
+      place.position.lerp(target, 1 - Math.exp(-dt * 5)); // glide when the layout changes
     }
   });
-  return null;
+
+  return <primitive object={place} />;
 }
 
 /**
@@ -208,10 +278,10 @@ function LabelTracker(props: {
  */
 function SyncLinks(props: {
   pairs: readonly { leader: string; follower: string; mutual?: true }[];
-  anchors: Map<string, THREE.Object3D>;
+  actors: Actors;
   tokens: Tokens;
 }): ReactNode {
-  const { pairs, anchors, tokens } = props;
+  const { pairs, actors, tokens } = props;
   const lines = useMemo(
     () =>
       pairs.map(() => {
@@ -241,8 +311,8 @@ function SyncLinks(props: {
   useFrame((_, delta) => {
     pairs.forEach((p, i) => {
       const l = lines[i];
-      const a = anchors.get(p.leader);
-      const b = anchors.get(p.follower);
+      const a = actors.get(p.leader)?.place;
+      const b = actors.get(p.follower)?.place;
       if (l === undefined) return;
       l.line.visible = a !== undefined && b !== undefined && a.visible && b.visible;
       if (!l.line.visible || a === undefined || b === undefined) return;
@@ -336,16 +406,27 @@ export function StageScene(props: {
   /** One cell per voice (null = hidden while another voice is in focus). */
   cells: readonly (Cell | null)[];
   layout: StageLayout;
-  labels: readonly (string | null)[];
+  labels: readonly (LabelText | null)[];
   /** Leader → follower pairs of coupled voices (links.ts `syncPairs`; one per mutual pair). */
   pairs: readonly { leader: string; follower: string; mutual?: true }[];
+  /** Gate → voice pairs, drawn as arcs that throw sparks (gateLinks.ts). */
+  gates: readonly GateLink[];
+  /** Where the boxes were in the editor when the Stage opened. */
+  boxes: ReadonlyMap<string, BoxPlace>;
   tokens: Tokens;
   reduced: boolean;
 }): ReactNode {
   const { voices, cells, layout, tokens, reduced } = props;
-  // Shared between the 3D side and the labels: maps from box id to object and to element.
-  const anchors = useMemo(() => new Map<string, THREE.Object3D>(), []);
-  const labelEls = useMemo(() => new Map<string, HTMLElement>(), []);
+  // Shared between the orbits, the links and the labels: maps from box id.
+  const actors = useMemo<Actors>(() => new Map(), []);
+  const labelEntries = useMemo<LabelEntries>(() => new Map(), []);
+  // Orbits enter from their boxes once, when the Stage opens: not when the canvas is built
+  // anew (another Drawing level), nor for a voice that appears later.
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setEntering(false), 2500);
+    return () => clearTimeout(timer);
+  }, []);
   const shown = cells.filter((c) => c !== null).length;
   return (
     <>
@@ -361,7 +442,8 @@ export function StageScene(props: {
             <color attach="background" args={[tokens.screenBg]} />
             <Drift reduced={reduced}>
               <Floor layout={layout} tokens={tokens} />
-              <SyncLinks pairs={props.pairs} anchors={anchors} tokens={tokens} />
+              <SyncLinks pairs={props.pairs} actors={actors} tokens={tokens} />
+              <Sparks links={props.gates} actors={actors} tokens={tokens} reduced={reduced} />
               {voices.map((v, i) => (
                 <VoiceOrbit
                   key={v.id}
@@ -372,12 +454,18 @@ export function StageScene(props: {
                   reduced={reduced}
                   light={light}
                   shown={shown}
-                  anchors={anchors}
+                  from={entering ? (props.boxes.get(v.id) ?? null) : null}
+                  actors={actors}
                 />
               ))}
             </Drift>
             <CameraFit layout={layout} />
-            <LabelTracker anchors={anchors} labels={labelEls} />
+            <LabelTracker
+              voices={voices}
+              actors={actors}
+              labels={labelEntries}
+              radius={ORBIT_SCALE}
+            />
             <OrbitControls
               makeDefault
               enablePan={false}
@@ -388,25 +476,11 @@ export function StageScene(props: {
           </>
         )}
       </View3D>
-      <div className="stage-labels">
-        {voices.map((v, i) => {
-          const text = props.labels[i];
-          if (text == null || cells[i] == null) return null;
-          return (
-            <span
-              key={v.id}
-              className="stage-label"
-              ref={(el) => {
-                // A "callback ref": React calls it with the element, and with null on removal.
-                if (el) labelEls.set(v.id, el);
-                else labelEls.delete(v.id);
-              }}
-            >
-              {text}
-            </span>
-          );
-        })}
-      </div>
+      <Labels
+        voices={voices}
+        texts={props.labels.map((text, i) => (cells[i] == null ? null : text))}
+        entries={labelEntries}
+      />
     </>
   );
 }

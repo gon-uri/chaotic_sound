@@ -3,6 +3,8 @@
  * one orbit per voice (16 of them in the second test, which also measures the frame rate).
  */
 
+import { readFileSync } from "node:fs";
+import { shareLink } from "./catalogHelpers.ts";
 import { expect, openApp, test } from "./fixtures.ts";
 
 /** A patch with `n` dynamical boxes mixed into the output. */
@@ -104,4 +106,29 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   await page.keyboard.press("Space");
   await page.keyboard.press("s");
   await expect(stage).toBeHidden();
+});
+
+test("a label says the note that sounds, under its orbit", async ({ page }) => {
+  // Melody and Weather: a quantizer moves the lead's pitch, so its set note (A3) is not heard.
+  const file = new URL("../src/presets/patches/melody_and_weather.json", import.meta.url);
+  const patch = JSON.parse(readFileSync(file, "utf8"));
+  await page.goto(`./?mute&nowelcome&nosw#patch=${shareLink(patch)}`);
+  await expect(page.locator(".screen-pending")).toHaveCount(0);
+  await page.keyboard.press("s");
+  const label = page.locator(".stage-label", { hasText: "lead" });
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText(/ · A3 · lead$/);
+  await page.keyboard.press("Space");
+  const notes = new Set<string>();
+  await expect
+    .poll(
+      async () => {
+        notes.add(/· (\S+) · lead/.exec((await label.textContent()) ?? "")?.[1] ?? "");
+        return notes.size;
+      },
+      { timeout: 20_000, intervals: [100] },
+    )
+    .toBeGreaterThan(2);
+  await page.keyboard.press("Space");
+  await expect(label).toHaveText(/ · A3 · lead$/); // stopped: the set note again
 });

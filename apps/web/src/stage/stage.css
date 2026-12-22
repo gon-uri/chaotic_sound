@@ -19,12 +19,20 @@
   left: 0;
   top: 0;
   visibility: hidden;
+  padding: 1px var(--space-2);
+  /* A quiet backing, so that the words read over the floor or a neighbour's orbit. */
+  background: color-mix(in oklab, var(--screen-bg) 72%, transparent);
+  border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-xs);
   letter-spacing: var(--label-tracking);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+}
+/* The note that sounds: the one part that changes. */
+.stage-label-note {
+  color: var(--ink);
 }
 
 /* The heads-up display: one quiet bar at the bottom. */
@@ -98,11 +106,6 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-@media (max-width: 700px) {
-  .stage-drawing-word {
-    display: none;
-  }
-}
 
 .stage-elapsed {
   min-width: 5ch;
@@ -123,6 +126,31 @@
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* A narrow window (a phone): the bar keeps what can be pressed. */
+@media (max-width: 700px) {
+  .stage-hud {
+    gap: var(--space-1);
+    padding: var(--space-2);
+    max-width: calc(100vw - 2 * var(--space-2));
+    box-sizing: border-box;
+  }
+  .stage-drawing-word,
+  .stage-scope,
+  .stage-focus {
+    display: none;
+  }
+}
+/* Fingers need 44 px. */
+@media (pointer: coarse) {
+  .stage-hud-button {
+    width: 44px;
+    height: 44px;
+  }
+  .stage-drawing select {
+    height: 44px;
+  }
 }
 
 /* The hint while nothing plays, and the kind message when there is nothing to show. */

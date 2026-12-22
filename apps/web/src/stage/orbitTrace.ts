@@ -16,10 +16,13 @@
 import * as THREE from "three";
 import type { Tokens } from "../learn/look.ts";
 import type { Bounds } from "./bounds.ts";
+import { smoothTrail, wraps } from "./smooth.ts";
 import { FatLines, ThinLines, type TrailLines } from "./trailLines.ts";
 
-/** Most points per trail we keep: the newest (the engine sends 256; 1024 for a neuron). */
-const MAX_POINTS = 384;
+/** Points in a trail (the engine sends 256; 1024 for a neuron, of which the newest count). */
+const TRAIL_POINTS = 256;
+/** Most line segments per trail: 3 per interval between points (see detailFor). */
+const MAX_SEGMENTS = 3 * (TRAIL_POINTS - 1);
 /** Seconds a trail takes to fade out. */
 export const AFTERGLOW_S = 1.3;
 /** Trails in the afterglow, at most: with a graphics card, and in light drawing. */
@@ -39,7 +42,7 @@ const DUST_STRIDE = 3;
 const DUST_SKIP = 30;
 
 /** A soft round dot (drawn once on a small canvas) for the head. */
-function dotTexture(): THREE.Texture {
+export function dotTexture(): THREE.Texture {
   const size = 64;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -52,6 +55,12 @@ function dotTexture(): THREE.Texture {
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
   return new THREE.CanvasTexture(canvas);
+}
+
+/** Steps between two points of a trail, so that it bends and does not turn corners. */
+function detailFor(shown: number, light: boolean): number {
+  if (light) return 1;
+  return shown <= 6 ? 3 : shown <= 10 ? 2 : 1;
 }
 
 export class OrbitTrace {
@@ -67,6 +76,12 @@ export class OrbitTrace {
   private activeSlots = 0;
   /** Seconds a slot is refreshed before the next one starts (light: fewer, further apart). */
   private slotS = 0;
+  /** Line segments per slot, and steps between two points of the trail (smooth.ts). */
+  private segments = MAX_SEGMENTS;
+  private detail = 1;
+  private readonly curve = new Float32Array(3 * (MAX_SEGMENTS + 1));
+  /** The direction (0, 1, 2) in which a phase is drawn, which jumps from 2π to 0; or -1. */
+  wrapAxis = -1;
   private slotBorn = Number.NEGATIVE_INFINITY;
 
   private readonly dust: Float32Array;
@@ -81,7 +96,7 @@ export class OrbitTrace {
   private dustCount = 0;
   private pushes = 0;
 
-  private portrait: THREE.Line | null = null;
+  private portrait: THREE.LineSegments | null = null;
   private readonly portraitMaterial = new THREE.LineBasicMaterial({
     transparent: true,
     depthWrite: false,
@@ -98,8 +113,9 @@ export class OrbitTrace {
   /** `light`: drawing for a computer without a graphics card (ADR 0048). */
   constructor(tokens: Tokens, colour: string, light: boolean) {
     this.light = light;
-    const segments = MAX_POINTS - 1;
-    this.lines = light ? new ThinLines(LIGHT_SLOTS * segments) : new FatLines(SLOTS * segments);
+    this.lines = light
+      ? new ThinLines(LIGHT_SLOTS * MAX_SEGMENTS)
+      : new FatLines(SLOTS * MAX_SEGMENTS);
     this.setBudget(1);
 
     this.dust = new Float32Array(3 * (light ? LIGHT_DUST : DUST));
@@ -140,7 +156,13 @@ export class OrbitTrace {
     this.clearPortrait();
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(points.slice(0, 3 * count), 3));
-    this.portrait = new THREE.Line(geometry, this.portraitMaterial);
+    // Pairs of neighbours, without the ones where a phase jumps from 2π to 0.
+    const index: number[] = [];
+    for (let i = 0; i + 1 < count; i++) {
+      if (!wraps(points, i, i + 1, this.wrapAxis)) index.push(i, i + 1);
+    }
+    geometry.setIndex(index);
+    this.portrait = new THREE.LineSegments(geometry, this.portraitMaterial);
     this.portrait.frustumCulled = false;
     this.norm.add(this.portrait);
   }
@@ -154,7 +176,7 @@ export class OrbitTrace {
 
   /** Take in one probe frame's trail (x, y, z triples), born at `now` (seconds). */
   push(all: Float32Array, count: number, now: number): void {
-    const n = Math.min(count, MAX_POINTS);
+    const n = Math.min(count, this.segments + 1);
     if (n < 2) return;
     const points = all.subarray(3 * (count - n), 3 * count); // the newest ones
     // Light drawing has few slots: the newest trail is refreshed in its slot for a while
@@ -163,7 +185,12 @@ export class OrbitTrace {
       this.slot = (this.slot + 1) % this.activeSlots;
       this.slotBorn = now;
     }
-    this.lines.write(this.slot, points, n, now);
+    // A long trail (the neuron's) is dense already; the others get steps in between.
+    const detail = Math.min(this.detail, Math.floor(this.segments / (n - 1)));
+    if (detail > 1) {
+      const m = smoothTrail(points, n, detail, this.wrapAxis, this.curve);
+      this.lines.write(this.slot, this.curve, m, now, this.wrapAxis);
+    } else this.lines.write(this.slot, points, n, now, this.wrapAxis);
 
     // A sparse sample of the trail joins the dust (after the first second: the start of a
     // voice may wander far from its attractor, and the dust never forgets).
@@ -196,13 +223,24 @@ export class OrbitTrace {
     const most = this.light ? LIGHT_SLOTS : SLOTS;
     const budget = this.light ? LIGHT_BUDGET : SLOT_BUDGET;
     const slots = Math.max(4, Math.min(most, Math.round(budget / Math.max(1, shown))));
-    if (slots === this.activeSlots) return;
+    const detail = detailFor(shown, this.light);
+    if (slots === this.activeSlots && detail === this.detail) return;
     this.activeSlots = slots;
+    this.detail = detail;
+    this.segments = detail * (TRAIL_POINTS - 1);
     this.slot = 0;
     this.slotS = this.light ? AFTERGLOW_S / slots : 0;
     // With a slot per trail, fade out just before a slot is reused.
     const life = this.light ? AFTERGLOW_S : Math.min(AFTERGLOW_S, slots * FRAME_S);
-    this.lines.resize(slots, MAX_POINTS - 1, life);
+    this.lines.resize(slots, this.segments, life);
+  }
+
+  /** Where the head is now, in the coordinates of `inside`. False when there is none. */
+  headIn(inside: THREE.Object3D, out: THREE.Vector3): boolean {
+    if (!this.head.visible) return false;
+    this.head.getWorldPosition(out);
+    inside.worldToLocal(out);
+    return true;
   }
 
   /** Has this orbit drawn any live trail yet? */
@@ -212,7 +250,8 @@ export class OrbitTrace {
 
   /**
    * Per animation frame: the clock, the normalization, and how bright the orbit burns.
-   * `brightness` is in [0, 1] (it follows the box's level); `playing` dims everything else.
+   * `brightness` is in [0, 1] (it follows the box's light), a little more in a flare; when not
+   * `playing` everything is dim.
    */
   update(now: number, bounds: Bounds, brightness: number, playing: boolean): void {
     const c = bounds.centre;
