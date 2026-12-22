@@ -1,6 +1,9 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.9** (2026-12-18). v0.9 adds the **route to chaos** (ADR 0033): a Dynamical
+- Status: **v0.9** (2026-12-18), with two additions of batch 5 (2026-12-22, ADR 0046):
+  audio cables fade when a running patch is rewired (§6 "Cable fades"), and a Sum may keep
+  its level as cables are added (`law`, §4.3). Without them every patch renders
+  bit-identically. v0.9 adds the **route to chaos** (ADR 0033): a Dynamical
   box's `range` setting can be `route`, where the knob travels from a period-1 limit cycle
   through the period-doubling cascade into chaos, with the note held (§4.2 "Range"), from
   the catalog's new per-system `route` object (§7). With the default `range` (`chaos`) every
@@ -380,9 +383,15 @@ Per chunk and per sample i:
 |---|---|---|---|
 | `in` | input (any number of cables) | audio | |
 | `gain` | knob | [0, 1] | 1.0 |
+| `law` | setting | `sum` (cables add up), `even` (the level stays) | `sum` |
 | `out` | output | audio | |
 
-out = gain · Σ inputs (0 with nothing connected).
+out = g · Σ inputs (0 with nothing connected), with g = `gain` (`sum`) or
+g = `gain`/√(max(1, N)) (`even`), where N is the number of cables connected to `in`. N signals
+that move independently add in power, so `even` keeps about the level of one of them however
+many there are; copies of one signal still grow, by √N. N counts the cables of the patch,
+muted sources included. Live, `gain`, `law` and N are all live: g glides to its new value
+(§6), beside the fade of the cable itself.
 
 ### 4.4 Output
 
@@ -905,6 +914,8 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     reset the follower, and the other way round.
   - **Noise and Ring modulator** (§4.15, §4.16): `color`, `amp` and `mix` are live knobs
     (their smoothers); the Noise box's `seed` recreates the block.
+  - **Sum** (§4.3). `law` is live, and with `even` so is the number of cables: g = `gain` or
+    `gain`/√N glides as one value with the 5 ms one-pole of `gain`.
   - `note`, `cents`, `pitch_min`, `pitch_max` and `pitch_lock` take effect from the next
     chunk. They change only how fast the ODE runs, so they do not click.
   - **Effects** (§4.6–4.9). Their knobs move through the §4.6 smoother; Delay's `time`

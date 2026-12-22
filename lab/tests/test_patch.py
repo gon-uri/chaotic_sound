@@ -239,6 +239,24 @@ def test_sum_adds_and_scales(catalog: Catalog) -> None:
     assert a.shape == both.shape
 
 
+def test_sum_law_even_divides_by_the_root_of_the_cable_count(catalog: Catalog) -> None:
+    def mix(law: str, count: int) -> np.ndarray:
+        p = Patch(catalog=catalog)
+        p.add_block("sum", "mix", gain=0.9, law=law)
+        p.add_block("output", "out", volume=0.3)  # quiet: no soft clip, so the mix is linear
+        for i in range(count):
+            p.add_block("dynamical", f"v{i}", note=("A2", "C3", "E3")[i])
+            p.connect(f"v{i}.out", "mix.in")
+        p.connect("mix.out", "out.in")
+        return p.render(n_samples=2000)
+
+    np.testing.assert_allclose(mix("even", 3), mix("sum", 3) / np.sqrt(3), rtol=0, atol=1e-15)
+    np.testing.assert_array_equal(mix("even", 1), mix("sum", 1))
+    np.testing.assert_array_equal(mix("even", 0), np.zeros((2000, 2)))
+    with pytest.raises(ValueError, match="law"):
+        Sum("mix", law="loud")
+
+
 def test_control_inputs_take_one_cable_and_control_sum_combines(catalog: Catalog) -> None:
     p = Patch(catalog=catalog)
     p.add_block("modulator", "m1", shape="square", period_s=10.0)  # 1 for the first 5 s

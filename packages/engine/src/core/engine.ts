@@ -206,6 +206,10 @@ export class Engine implements EnginePort {
     this.fadeLeft = fading?.frames ?? 0;
     this.fadeFrames = fadeFrames;
     this.sounding = sounding;
+    for (const [block, links] of incoming) {
+      // A Sum's `law` follows the number of its cables; it glides unless the box is new.
+      block.setCables?.(links.length, sounding && !fresh.includes(block));
+    }
     linkLeaders(doc, next); // the phase probe's leaders (after the commit: it changes blocks)
     this.updateProbeLayout();
   }

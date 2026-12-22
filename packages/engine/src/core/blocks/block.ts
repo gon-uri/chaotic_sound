@@ -41,6 +41,13 @@ export interface BlockRuntime {
    */
   setParam?(name: string, value: ParamValue | undefined): boolean;
 
+  /**
+   * How many cables of the patch enter the block's input (cable fades do not count). The
+   * engine calls it after `reset`, before the first `process`, and again after every edit
+   * with `live` true: then a change must glide. Optional: only the Sum needs it (`law`).
+   */
+  setCables?(count: number, live: boolean): void;
+
   // Performance events (spec §6, ADR 0021). Optional: only blocks with keys (the Keyboard)
   // have them; the engine ignores key events for other blocks. Called between chunks.
   /** A key is pressed (`note`: a MIDI number; invalid numbers are ignored). */

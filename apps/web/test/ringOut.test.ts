@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { type BlockProbe, fadeLevels } from "../src/audio/probes.ts";
 
 const trail = Float32Array.of(1, 2, 3);
-const frame: ReadonlyMap<string, BlockProbe> = new Map([
+const frame: ReadonlyMap<string, BlockProbe> = new Map<string, BlockProbe>([
   ["voice", { values: { level: 0.8, param: 0.4, amp: 1, hz: 220 }, trail, dim: 3 }],
   ["out", { values: { level_l: 0.5, level_r: 0.25 }, trail: null, dim: 0 }],
   ["lfo", { values: { out: 0.7 }, trail: null, dim: 0 }],

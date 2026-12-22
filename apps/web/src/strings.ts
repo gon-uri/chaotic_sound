@@ -56,6 +56,9 @@ const en = {
     pitch: "Pitch",
     tonality: "Tonality",
     gain: "Gain",
+    law: "Level", // a Sum's setting and its two values
+    sum: "Adds up",
+    even: "Stays even",
     volume: "Volume",
     shape: "Shape",
     period_s: "Period",
