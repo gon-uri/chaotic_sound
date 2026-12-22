@@ -1479,4 +1479,13 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      happening", "a bit boring"); the lesson "Section" is not heard; and you have not
      heard the final Butterfly Sings on its real layout with the keys (the variant you
      heard had the same boxes and knobs).*
-
+107. **A new improvement plan is proposed** (2026-12-22, `docs/improvement-plan-2.md`): what
+     exists first (batches 5 and 6), then additions (batches 7 to 9). *What to do: say
+     whether batch 5 may start. Later: hear the prototypes in `lab/outputs/prototypes/` and
+     pick two for batch 9; try the site on your phone before batch 7; say whether the label
+     "Draft, under review" may leave the system pages.*
+108. **The browser tests pass on GitHub** (2026-12-22). One failure was real: without a
+     graphics card the poster was never finished, because the 3D picture took all the time;
+     it now rests while a poster is drawn. The other two were the tests' own: a frame-rate
+     floor on a machine without a graphics card, and a finger that flicked a knob and tapped
+     faster than a hand (Chrome drops that tap).

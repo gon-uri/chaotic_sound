@@ -222,30 +222,20 @@ with a teacher's page and six classes, an audit that renders and measures every 
 (`npm run audit`, the booth at `?booth`), sourced history on every system page, and a new
 first preset. Results and open decisions: `docs/REVIEW.md` G5.
 
-### Batch 5 (proposed)
+### Batches 5 to 9 (proposed, 2026-12-22)
 
-Batch 4 ends with the owner's listening pass; batch 5 starts from its notes.
+The whole project was evaluated again on 2026-12-22, at the owner's request. The new plan, with
+its evidence and the verdict on the old batch 5, is in
+[improvement-plan-2.md](improvement-plan-2.md):
 
-1. **Fixes from the listening pass** (the booth exports the notes as Markdown). *Started
-   (2026-12-18, ADR 0044):* the owner's first pass marked 17 patches to fix; the booth no
-   longer plays the previous patch while a system downloads (8 of the 17), Butterfly Sings
-   holds one note per swing, Doubling Staircase, Road on the Keys, the lesson "Chaos or
-   noise?" and three demos were reworked, and a measuring tool (`npm run tune`) reads what
-   the owner complained of. Next: the owner listens again (the booth marks what changed).
-2. **A Reverb that is balanced for drones**: modulated line lengths (spec change, every
-   golden file with a Reverb regenerated); `docs/studies/reverb-balance.md`.
-3. **Tonality that stays in tune**: at Tonality 0.3–0.5 a Lorenz voice reads 9 cents
-   sharp (0.8 at 0 and 1). A study of where the offset comes from, then a fix in the mix.
-4. **Rhythm pieces**: ~~rework the demo `15_lorenz_drummer`~~ (done in the listening pass,
-   ADR 0044: −17.6 LUFS, no patch is excused from the loudness window any more), a second
-   neuron preset (two neurons as a polyrhythm).
-5. **The Stage for loops**: voices of a ring on a circle, so the links do not overlap.
-6. **Faster drive loops**: hand-written loop kernels per system (a loop costs 1.6–2.4
-   times two free voices today).
-7. **Real devices**: a phone, a MIDI keyboard, a screen reader and a printed worksheet,
-   with the owner.
-8. **Release**: batches 1 to 4 were merged into `main` and deployed on 2026-12-22, at the
-   owner's request. Still open: the historical photographs, if the owner says yes.
+- **Batch 5, It answers you**: motion that follows the sound, no lost work, no clicks, phones.
+- **Batch 6, Lessons you can hear**: the dull lessons reworked, an Atlas with sound.
+- **Batch 7, Hands**: a Play view, the Pad and Switch boxes, recorded and replayed gestures.
+- **Batch 8, Chance and folding**: Loop of Chance, a Markov chain, true noise colours, Fold.
+- **Batch 9**: two more, chosen by the owner's ear.
+
+Release: batches 1 to 4 were merged into `main` and deployed on 2026-12-22, at the owner's
+request. Still open: the historical photographs, if the owner says yes.
 
 ### Verdict on the ideas recorded below
 
