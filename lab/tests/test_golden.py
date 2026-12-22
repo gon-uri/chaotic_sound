@@ -75,7 +75,7 @@ def test_golden_vectors_are_current(path: Path) -> None:
         expected = [f64(w["values_f64_b64"]) for w in windows]
         y = m.process(max(w["start"] + len(e) for w, e in zip(windows, expected, strict=True)), {})
         for w, e in zip(windows, expected, strict=True):
-            np.testing.assert_array_equal(y["out"][w["start"] : w["start"] + len(e)], e)
+            assert_same(y["out"][w["start"] : w["start"] + len(e)], e)
     events = [KeyEvent.from_dict(e) for e in g.get("events", [])]
     controls = g.get("controls", {})
     prefix = patch.render(
