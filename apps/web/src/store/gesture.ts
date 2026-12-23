@@ -55,8 +55,12 @@ export function endGesture(): void {
 // which runs before the control's own handlers. (`window` is absent in the tests.)
 if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", () => gesture.press(), true);
-  for (const type of ["pointerup", "pointercancel", "blur"]) {
+  for (const type of ["pointerup", "pointercancel"]) {
     window.addEventListener(type, () => gesture.release(), true);
   }
+  // "blur" of the window itself: the visitor went to another program. In the capture phase the
+  // window also hears the blur of every element on the page, and pressing one knob takes the
+  // focus from another: that must not count as letting go.
+  window.addEventListener("blur", (e) => e.target === window && gesture.release(), true);
   window.addEventListener("focusout", () => gesture.end(), true);
 }
