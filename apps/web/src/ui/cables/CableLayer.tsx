@@ -11,7 +11,7 @@ import { useStoreApi } from "@xyflow/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { onProbeFrame } from "../../audio/probes.ts";
 import { lightDrawing } from "../../graphics/quality.ts";
-import { useStageStore } from "../../stage/stageStore.ts";
+import { editorCovered } from "../covered.ts";
 import { onFrame, prefersReducedMotion } from "../frameLoop.ts";
 import { palette } from "../palette.ts";
 import { type Brush, drawLight, drawPulse } from "./draw.ts";
@@ -48,7 +48,6 @@ export function CableLayer(): ReactNode {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const reduced = prefersReducedMotion();
     /** Per cable: the last rise that reached its target; in reduced motion, its shown light. */
     const arrived = new Map<string, number>();
     const shown = new Map<string, number>();
@@ -63,8 +62,9 @@ export function CableLayer(): ReactNode {
       let lit = false;
       for (const cable of cables.values()) lit ||= feedOf(cable)?.history.lit(now) ?? false;
       if (!lit && blank) return; // stopped or silent: nothing to do
-      if (useStageStore.getState().open) return; // the Stage covers the canvas
+      if (editorCovered()) return;
 
+      const reduced = prefersReducedMotion();
       const light = lightDrawing();
       const { width, height, transform } = store.getState();
       const [tx, ty, zoom] = transform;

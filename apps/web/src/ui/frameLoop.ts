@@ -26,7 +26,14 @@ export function onFrame(fn: FrameFn): () => void {
   };
 }
 
-/** The user asked the system for less motion (an OS accessibility setting). */
+/** `matchMedia` answers a CSS question about the device, in an object that stays up to date. */
+let motionQuery: MediaQueryList | undefined;
+
+/**
+ * The user asked the system for less motion (an OS accessibility setting). Cheap: ask it on
+ * every frame, not once, because the setting can change during a visit.
+ */
 export function prefersReducedMotion(): boolean {
-  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  motionQuery ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  return motionQuery?.matches ?? false;
 }
