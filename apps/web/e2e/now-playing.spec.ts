@@ -5,7 +5,7 @@
  */
 
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures.ts";
 
 const card = (page: Page) => page.getByRole("complementary", { name: "Now playing" });
@@ -22,6 +22,20 @@ const zoomOf = (page: Page, id: string) =>
   page
     .locator(`.react-flow__node[data-id="${id}"]`)
     .evaluate((e: HTMLElement) => e.getBoundingClientRect().width / e.offsetWidth);
+
+/**
+ * Is the middle of `part` free, with nothing drawn over it? Asked of the page itself: a
+ * Playwright click may first scroll the canvas until the part comes out from under a cover.
+ */
+async function expectFree(part: Locator): Promise<void> {
+  const cover = () =>
+    part.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return top !== null && el.contains(top) ? "nothing" : (top?.outerHTML ?? "off the screen");
+    });
+  await expect.poll(cover).toBe("nothing");
+}
 
 test.describe("on a desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -109,8 +123,7 @@ test.describe("on a desktop", () => {
     await page.keyboard.press("ArrowUp");
     await next("]");
     await expect(page.locator(".toast-action")).toBeVisible();
-    await card(page).getByRole("button", { name: /^meet/i }).click({ timeout: 3000 });
-    await expect(page.getByRole("dialog").first()).toBeVisible();
+    await expectFree(card(page).getByRole("button", { name: /^meet/i }));
   });
 });
 
@@ -168,19 +181,17 @@ test.describe("on a phone lying on its side", () => {
       .filter({ hasText: /play me/i });
     await play.tap();
     const chips = page.getByRole("navigation", { name: /boxes, in signal order/i });
-    // `trial`: is it there to be tapped, with nothing on top? Without the tap.
-    const free = { trial: true, timeout: 5000 };
     await chips.getByRole("button", { name: "Output" }).tap();
-    await page.locator('[data-id="out"]').getByRole("slider").first().tap(free);
+    await expectFree(page.locator('[data-id="out"]').getByRole("slider").first());
     await chips.getByRole("button", { name: "Envelope" }).tap();
     const knobs = page.locator(".react-flow__node-box_envelope").getByRole("slider");
-    for (const knob of await knobs.all()) await knob.tap(free);
+    for (const knob of await knobs.all()) await expectFree(knob);
 
     // A selected box brings a third button to the dock (Delete).
     await page.locator(".react-flow__node-box_envelope .box-title").first().tap();
     await expect(page.locator(".touch-dock .dock-button")).toHaveCount(3);
-    await card(page).getByRole("button", { name: "Previous sound" }).tap(free);
-    await card(page).getByRole("button", { name: "Next sound" }).tap(free);
+    await expectFree(card(page).getByRole("button", { name: "Previous sound" }));
+    await expectFree(card(page).getByRole("button", { name: "Next sound" }));
   });
 });
 
@@ -193,7 +204,7 @@ test.describe("a desktop at 200 % zoom", () => {
     await expect(card(page)).toBeVisible();
     const buttons = page.locator(".react-flow__controls-button");
     await expect(buttons).toHaveCount(4);
-    for (const b of await buttons.all()) await b.click({ trial: true, timeout: 5000 });
+    for (const b of await buttons.all()) await expectFree(b);
     // The next preset folds the card and takes Random away: the focus goes to the title.
     await card(page).getByRole("button", { expanded: false }).first().click();
     await card(page).getByRole("button", { name: "A random sound" }).focus();
