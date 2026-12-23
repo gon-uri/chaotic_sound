@@ -42,7 +42,7 @@ musicians curious about math.
   `road-to-chaos`, `huygens-clocks`, `neuron`), a teacher's page with a curtain that hides
   the wiring (ADR 0035, `docs/design/teaching.md`), and the first preset, Butterfly Sings
   (ADR 0043).
-- **Batch 5** (on `improve/batch-5`, ADRs 0045 to 0051): everything that moves with the sound
+- **Batch 5** (merged into `main` on 2026-12-23, ADRs 0045 to 0051): everything that moves with the sound
   reads one signal, `apps/web/src/ui/signal.ts` (`boxSignal`: light, hits, at most three
   flashes a second); a muted box is `isSilenced` (`ui/silenced.ts`), because a probe's level is
   measured before the mute. What costs drawing time asks `graphics/quality.ts` ("full" or

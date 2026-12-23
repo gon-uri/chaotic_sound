@@ -228,7 +228,7 @@ The whole project was evaluated again on 2026-12-22, at the owner's request. The
 its evidence and the verdict on the old batch 5, is in
 [improvement-plan-2.md](improvement-plan-2.md):
 
-- **Batch 5, It answers you** (done, on `improve/batch-5`; ADRs 0045 to 0051): motion that
+- **Batch 5, It answers you** (done, merged into `main` on 2026-12-23; ADRs 0045 to 0051): motion that
   follows the sound, no lost work, no clicks, phones. Not done: the Param knob's tick (two
   smoothers in series gained 3.4 dB at A3, under the bar of 4; the numbers are in ADR 0046).
 - **Batch 6, Lessons you can hear**: the dull lessons reworked, an Atlas with sound.
