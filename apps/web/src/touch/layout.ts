@@ -25,6 +25,9 @@ export const MIN_TOUCH_TARGET = 44;
 export const COARSE_QUERY = "(pointer: coarse)";
 export const COMPACT_QUERY = `(max-width: ${COMPACT_MAX_WIDTH}px), (pointer: coarse) and (max-width: ${COMPACT_TOUCH_MAX_WIDTH}px)`;
 
+/** A phone lying on its side: a compact screen with no height to spare. */
+export const SIDEWAYS_QUERY = "(max-height: 480px) and (max-width: 1024px)";
+
 /** The same rule as COMPACT_QUERY, as a pure function (for tests and for code without a window). */
 export function isCompact(width: number, coarse: boolean): boolean {
   return width <= COMPACT_MAX_WIDTH || (coarse && width <= COMPACT_TOUCH_MAX_WIDTH);

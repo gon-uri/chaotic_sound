@@ -31,7 +31,8 @@ desktop, in all three themes.
 - Remember that boxes are drawn on a zoomable canvas: their sizes are at zoom 1. A phone
   shows a whole patch at 0.16–0.4, too small to read, so a patch opens there on one box at
   the screen's width (the piano, else the first voice). The chips at the top, or a double
-  tap on a box, go to another; "All" shows the whole patch.
+  tap on a box, go to another; "All" shows the whole patch. On a phone lying on its side the now-playing line
+  stands left of the box and the dock right of it (`sidewaysInsets`).
 - A text that names computer keys needs a twin for fingers (`tryTouch` of a preset): say
   "Tap the piano", not "Press A".
 

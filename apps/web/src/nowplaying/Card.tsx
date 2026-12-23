@@ -9,19 +9,20 @@
 
 import "./nowplaying.css";
 import { normalizePatch } from "@chaotic-sound/engine";
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
 import { PRESETS, type Preset } from "../presets/catalog.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { systemLabel } from "../store/strings.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { useCoarse, useCompact } from "../touch/layout.ts";
+import { SIDE_WIDTH_CSS } from "../touch/viewFit.ts";
 import { type Step, soundText } from "./browse.ts";
 import { go } from "./go.ts";
 import { CARD, isFolded, useNowPlayingStore } from "./nowPlayingStore.ts";
 import { ns } from "./strings.ts";
 
-function StepButton(props: { step: Step; icon: string }): ReactNode {
+function StepButton(props: { step: Step; icon: string; after?: () => void }): ReactNode {
   const name = ns[props.step];
   // [ and ] do the same (both are on one line of the shortcuts help).
   const key = { previous: " ([)", next: " (])", random: "" }[props.step];
@@ -31,7 +32,10 @@ function StepButton(props: { step: Step; icon: string }): ReactNode {
       className="np-step"
       aria-label={name}
       title={name + key}
-      onClick={() => go(props.step)}
+      onClick={() => {
+        go(props.step);
+        props.after?.();
+      }}
     >
       <span aria-hidden="true">{props.icon}</span>
     </button>
@@ -40,8 +44,9 @@ function StepButton(props: { step: Step; icon: string }): ReactNode {
 
 export function Card({ id }: { id: string }): ReactNode {
   const preset = PRESETS.find((p) => p.id === id);
-  // `key`: another preset is another card, so "More" starts closed again.
-  return preset === undefined ? null : <PresetCard key={id} preset={preset} />;
+  // No `key={id}`: the card stays while the presets change under it, and so does the keyboard
+  // focus on its buttons.
+  return preset === undefined ? null : <PresetCard preset={preset} />;
 }
 
 function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
@@ -49,8 +54,12 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
   const coarse = useCoarse();
   const choice = useNowPlayingStore((s) => s.folded);
   const setFolded = useNowPlayingStore((s) => s.setFolded);
-  const [sheet, setSheet] = useState(false); // unfolded on a phone: not remembered
-  const [more, setMore] = useState(false);
+  // Each holds the id of the preset it was opened for, so another preset starts closed.
+  const [sheetOf, setSheetOf] = useState<string | null>(null); // unfolded on a phone
+  const [moreOf, setMoreOf] = useState<string | null>(null);
+  const sheet = sheetOf === p.id;
+  const more = moreOf === p.id;
+  const title = useRef<HTMLButtonElement>(null);
   // Compared as sounds: moving a box is no change, and undoing an edit takes the mark away.
   const original = useMemo(() => soundText(normalizePatch(p.patch)), [p]);
   const changed = usePatchStore((s) => soundText(s.doc) !== original);
@@ -60,7 +69,7 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
     ? !sheet
     : isFolded(choice, canvas ?? { width: window.innerWidth, height: window.innerHeight });
   const hint = coarse ? p.tryTouch : p.tryThis;
-  const toggle = (): void => (compact ? setSheet(!sheet) : setFolded(!folded));
+  const toggle = (): void => (compact ? setSheetOf(sheet ? null : p.id) : setFolded(!folded));
 
   return (
     <aside
@@ -72,11 +81,13 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
           "--np-bottom": `${CARD.bottom}px`,
           "--np-width": `${CARD.width}px`,
           "--np-folded": `${CARD.folded}px`,
+          "--np-side": SIDE_WIDTH_CSS,
         } as CSSProperties
       }
     >
       <header className="np-head">
         <button
+          ref={title}
           type="button"
           className="np-title"
           aria-expanded={!folded}
@@ -95,7 +106,15 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
         </button>
         <StepButton step="previous" icon="‹" />
         <StepButton step="next" icon="›" />
-        {!(compact && folded) && <StepButton step="random" icon="⚄" />}
+        {!(compact && folded) && (
+          // On a phone the next preset folds the card and this button leaves with it: the
+          // focus goes to the title, which stays.
+          <StepButton
+            step="random"
+            icon="⚄"
+            after={compact ? () => title.current?.focus() : undefined}
+          />
+        )}
       </header>
       {!folded && (
         <div className="np-body">
@@ -108,7 +127,11 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
           {more && <p className="np-more">{p.more}</p>}
           <p className="np-links">
             {p.more && (
-              <button type="button" aria-expanded={more} onClick={() => setMore(!more)}>
+              <button
+                type="button"
+                aria-expanded={more}
+                onClick={() => setMoreOf(more ? null : p.id)}
+              >
                 {more ? ns.less : ns.more}
               </button>
             )}

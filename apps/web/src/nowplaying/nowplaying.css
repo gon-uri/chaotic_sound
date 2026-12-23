@@ -128,6 +128,15 @@
   text-decoration: underline;
 }
 
+/* On a desktop, while the card is open, the notices stand in the middle of the canvas to its
+   right (640px: --np-left + --np-width), so they cover none of its links. */
+@media (min-width: 1025px), (pointer: fine) and (min-width: 901px) {
+  body:has(.now-playing:not(.folded)) .toasts {
+    left: calc((640px + 100vw) / 2);
+    width: min(640px, calc(100vw - 640px - 32px));
+  }
+}
+
 /* On a phone: one line above the dock, as wide as the screen. The same query as touch.css. */
 @media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
   .now-playing,
@@ -153,13 +162,38 @@
   .np-links button {
     min-height: 44px;
   }
+  /* A narrow window with a mouse keeps its zoom buttons: above the line. */
+  body:has(.now-playing) .react-flow__controls {
+    margin-bottom: 148px;
+  }
 }
-/* A phone on its side: no height to spare, so the line sits left of the dock. */
+/* A phone on its side: no height to spare, so the line stands left of the box in view
+   (touch/viewFit.ts sidewaysInsets), and unfolded it ends before the dock's three buttons. */
 @media (max-height: 480px) and (max-width: 1024px) {
   .now-playing,
   .now-playing.folded {
     max-height: calc(100% - 16px);
     margin-bottom: calc(24px + env(safe-area-inset-bottom));
-    margin-right: 160px;
+    margin-right: calc(274px + max(16px, env(safe-area-inset-right)));
+  }
+  .now-playing.folded {
+    width: var(--np-side);
+    margin-right: 0;
+    justify-self: start;
+  }
+  /* The name has two lines to itself; what to try is one tap away. */
+  .folded .np-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  .folded .np-peek {
+    display: none;
+  }
+  body:has(.now-playing) .react-flow__controls {
+    margin-bottom: 76px;
   }
 }
