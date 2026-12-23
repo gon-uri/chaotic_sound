@@ -195,8 +195,8 @@ test("the notice's Undo finds the visitor's patch behind a second one, and leave
   const notice = page.locator(".toast", { hasText: /one undo away/i });
   await page.keyboard.press("]"); // the next preset
   await expect(notice).toBeVisible();
-  await page.keyboard.press("]");
-  await expect(page.getByText("Play Me").first()).toBeVisible(); // the second one is here
+  // With the card's button: this preset has a Keyboard box, which takes the key ].
+  await page.locator(".now-playing").getByRole("button", { name: /next/i }).click();
   await expect(node(page, "keys")).toBeAttached();
   await notice.getByRole("button", { name: "Undo" }).click();
   await expect(node(page, "flt1")).toBeVisible();
