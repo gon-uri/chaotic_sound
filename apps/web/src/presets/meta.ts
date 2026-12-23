@@ -94,8 +94,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Lorenz in stereo: x in the left ear, y in the right, the weather slowly changing.",
     tags: ["start here", "stereo", "movement"],
     system: "lorenz",
-    tryThis: "Set the right channel to z: that ear now hears the wings' height.",
-    more: "Set the right channel to z: one ear hears the wings flip, the other their height.",
+    tryThis: "Open the Lorenz box's More, set Heard · right to z: the wings' height.",
+    more: "Open More on the Lorenz box and set Heard · right to z: one ear hears the wings flip, the other their height.",
   },
   {
     file: "double_scroll_echoes",
@@ -132,8 +132,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Two orbits: a fast Chua writes the notes, a slow Lorenz the brightness and the timbre.",
     tags: ["generative", "effects"],
     system: "chua",
-    tryThis: "Set the slow Chaos box's period to 2 s: the weather turns stormy.",
-    more: "Change the slow Chaos box's period from 20 s to 2 s: the weather turns stormy.",
+    tryThis: "Set the weather box's Period to 2 s: the weather turns stormy.",
+    more: "Change the Period of the slow Chaos box (weather) from 20 s to 2 s: the weather turns stormy.",
   },
   {
     file: "dynamo_drummer",
@@ -141,7 +141,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Rikitake's dynamo drums at each reversal of its field: bursts, then pauses.",
     tags: ["rhythm", "generative", "science"],
     system: "rikitake",
-    tryThis: "Set section to z and decay to 100 ms: a steady drum roll.",
+    tryThis: "Set Section to z and the Envelope's Decay to 100 ms: a steady roll.",
     more: "Switch the Chaos box's section to z and set the Envelope's decay to 100 ms: the reversals give way to a steady drum roll.",
   },
   {
@@ -170,7 +170,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["science", "movement"],
     system: "lorenz",
     tryThis: "Watch the follower's lock lamp: it lights 3 s into each cycle.",
-    more: "Watch the follower's lock lamp: it lights 3 s into each 20 s cycle, when the pull passes 30 %, and goes dark at 17 s, when it falls back.",
+    more: "Watch the follower's lock lamp: it lights 3 s into each 20 s cycle, when the pull passes 30 %, and goes dark soon after 17 s, when it falls back.",
   },
   {
     file: "held_unison",
@@ -190,17 +190,17 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Three Lorenz followers, captured one by one by a slow tide and released in turn.",
     tags: ["science", "drone", "movement"],
     system: "lorenz",
-    tryThis: "Lower pull_3's gain to 40 %: the third voice never joins the choir.",
+    tryThis: "Lower pull_3's Gain to 0.25: the third voice never joins the choir.",
   },
   {
     file: "20_leader_and_choir",
     title: "Leader and Choir",
     description:
-      "A Lorenz leader drives a Rössler, a Chua and a Duffing: three systems breathe together.",
+      "A Lorenz leader pulls on a Rössler, a Chua and a Duffing: three voices, one restless hand.",
     tags: ["drone", "science"],
     system: "lorenz",
-    tryThis: "Unplug one Drive cable: that voice wanders off the leader's rhythm.",
-    more: "Different systems never copy the leader (their lamps stay dark), but they keep its rhythm: unplug one Drive cable and hear it wander off.",
+    tryThis: "Unplug the Rössler voice's Drive cable: it wanders off the leader's rhythm.",
+    more: "Different systems never copy the leader (their lamps stay dark), but the leader still pulls them. The Rössler voice follows it most closely: unplug its Drive cable and hear it wander off.",
   },
   {
     file: "21_captured",
@@ -219,8 +219,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "A bass from Noise's random values against a lead from a chaotic orbit, on one clock.",
     tags: ["generative", "rhythm", "science"],
     system: "lorenz",
-    tryThis: "Set the lead's Chaos section to y: its one note becomes a melody.",
-    more: "The lead repeats one note: its Chaos box samples x at the x section. Set the section to y and the chaotic melody appears.",
+    tryThis: "Set the Chaos box's Section to x: the lead's melody becomes one note.",
+    more: "The lead's melody is chaos: the Chaos box samples Lorenz's x each time the orbit crosses the y plane. Set its Section to x and the lead repeats one note: that plane always cuts x at the same value.",
   },
   {
     file: "23_ring_of_two",
@@ -228,8 +228,8 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A Ring mod multiplies a Lorenz and a Rössler a fifth apart: bells and metal.",
     tags: ["effects", "science"],
     system: "lorenz",
-    tryThis: "Unplug the Ring mod's mix and turn Mix to 100 %: only the product.",
-    more: "Stop the fade (unplug the Ring mod's mix) and turn Mix by hand: 0 is the Lorenz alone, 100 % only the product.",
+    tryThis: "Unplug the Ring mod's Mix, turn it up to A × B: only the product.",
+    more: "Stop the fade (unplug the Ring mod's Mix) and turn Mix by hand: at the low end (A alone) you hear only the Lorenz, at the top (A × B) only the product.",
   },
   {
     file: "24_route_to_chaos",
@@ -257,8 +257,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "An A chord of three routes on three stretches: two loops, one, and the window of three.",
     tags: ["chord", "drone", "science"],
     system: "rossler",
-    tryThis: "Turn the Rössler voice's Param down to 0.8: the low D goes.",
-    more: "The Rössler voice's window adds a low D (a third of A3's frequency). Turn its Param down to 0.8: the D goes, and a breath of chaos comes in.",
+    tryThis: "Turn the Rössler voice's Param down to c = 5: the low D goes.",
+    more: "The Rössler voice's window adds a low D (a third of A3's frequency). Turn its Param down to c = 5: the D goes, and a breath of chaos comes in.",
   },
   {
     file: "road_on_the_keys",
@@ -306,7 +306,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Rikitake's model of the Earth's magnetic field, low and dark, in a cave.",
     tags: ["drone", "effects"],
     system: "rikitake",
-    tryThis: "Open the Filter's cutoff: the rumble turns into a growl.",
+    tryThis: "Raise the voice's Tonality to 100 %: the rumble settles into a low D.",
   },
   {
     file: "windows_of_order",
@@ -314,8 +314,8 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A one-minute climb across Rössler's knob, heard raw (Tonality at 0).",
     tags: ["science", "movement"],
     system: "rossler",
-    tryThis: "Wait for the buzz to turn into a clean tone: a window of order.",
-    more: "Listen for moments where the buzz turns into a clean tone: windows of order inside chaos.",
+    tryThis: "At 48 s the buzz turns into a clean tone: a window of order.",
+    more: "Listen for moments where the buzz turns into a clean tone, the clearest at 48 s, for about three seconds: windows of order inside chaos.",
   },
   {
     file: "tidal_drone",
@@ -323,7 +323,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Two Rössler voices 12 cents apart beat slowly over a Duffing bass.",
     tags: ["drone", "stereo", "chord"],
     system: "rossler",
-    tryThis: "Set both voices' cents to 0: the slow beating stops.",
+    tryThis: "Open More on flat and sharp, set Cents to 0: the beating stops.",
   },
   {
     file: "clockwork_polyrhythm",
@@ -339,8 +339,8 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Duffing's forced double-well spring, plucked, its drive pushed by two slow LFOs.",
     tags: ["rhythm", "movement", "effects"],
     system: "duffing",
-    tryThis: "Unplug the drive's Param cable: the swing settles on one timbre.",
-    more: "Take the cable out of the drive's Param input: the swing settles on one timbre.",
+    tryThis: "Unplug the Duffing voice's Param cable: the swing settles on one timbre.",
+    more: "Take the cable out of the Duffing voice's Param input: the swing settles on one timbre.",
   },
   // The examples (examples/patches/).
   {
@@ -357,7 +357,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "The simplest chaotic flow Rössler could find, as one note.",
     tags: ["voice"],
     system: "rossler",
-    tryThis: "Move Tonality from 0 to 1: from raw attractor to clean harmonic tone.",
+    tryThis: "Move Tonality from 0 to 100 %: from raw attractor to clean harmonic tone.",
   },
   {
     file: "01_voice_chua",
@@ -373,7 +373,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Two coupled disc dynamos: a toy model of the Earth's field reversals.",
     tags: ["voice"],
     system: "rikitake",
-    tryThis: "Switch the heard variable from z to x.",
+    tryThis: "Open More and set Heard · left to x: the tone turns rougher.",
   },
   {
     file: "01_voice_duffing",
@@ -389,7 +389,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Rössler swept by a slow LFO and Lorenz pulsed by another, mixed.",
     tags: ["movement"],
     system: "rossler",
-    tryThis: "Shorten the slow LFO's period to hear the sweep speed up.",
+    tryThis: "Shorten lfo_param's Period: the sweep of the Rössler voice speeds up.",
   },
   {
     file: "03_lorenz_sweep_locked",
@@ -397,7 +397,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A 20-second ramp sweeps Lorenz's knob; pitch lock keeps the note.",
     tags: ["movement", "science"],
     system: "lorenz",
-    tryThis: "Load the unlocked version next and compare.",
+    tryThis: "Load Lorenz Sweep, Pitch Free next: the same ramp, but the pitch drifts.",
   },
   {
     file: "03_lorenz_sweep_free",
@@ -405,7 +405,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "The same sweep with pitch lock off: the orbit's lap time, and the pitch, drift.",
     tags: ["movement", "science"],
     system: "lorenz",
-    tryThis: "Switch pitch lock on while it plays.",
+    tryThis: "Open More and turn Pitch lock on while it plays: the pitch holds.",
   },
   {
     file: "04_chua_square",
@@ -437,7 +437,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A triangle LFO glides Rikitake's pitch over four octaves.",
     tags: ["movement"],
     system: "rikitake",
-    tryThis: "Narrow the pitch range on the box.",
+    tryThis: "Open More and narrow the Pitch range: the glide covers fewer notes.",
   },
   {
     file: "10_control_sum",
@@ -461,7 +461,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A triangle LFO sweeps a resonant low-pass over Chua's double scroll.",
     tags: ["effects", "movement"],
     system: "chua",
-    tryThis: "Switch the Filter to band-pass.",
+    tryThis: "Set the Filter's Mode to Band: the tone fades in and out.",
   },
   {
     file: "13_ping_pong_echo",
@@ -488,8 +488,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Moore–Spiegel's bobbing gas parcel: a slow triangle breathes its knob, height and jolt.",
     tags: ["drone", "movement", "science"],
     system: "moorespiegel",
-    tryThis: "Turn the height voice's pitch lock off: the note sags and rises.",
-    more: "Set the height voice to pitch lock off and listen to the note sag and rise.",
+    tryThis: "Open height's More and turn Pitch lock off: the note sags and rises.",
+    more: "Open More on the height voice, turn Pitch lock off and listen to the note sag and rise.",
   },
   {
     file: "spindle_clock",
@@ -497,7 +497,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Aizawa's exact turning makes a perfect clock; its chaotic height moves the knob.",
     tags: ["rhythm", "generative", "science"],
     system: "aizawa",
-    tryThis: "Switch the Chaos box's section to z: the clock turns irregular.",
+    tryThis: "Set the Chaos box's Section to z: the clock slows and starts to wobble.",
   },
   {
     file: "rocking_rolls",
@@ -514,7 +514,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Sprott's jerk, perhaps the simplest chaos: a leader pulls a twin into unison.",
     tags: ["chord", "drone", "science"],
     system: "sprottjerk",
-    tryThis: "Unplug the twin's drive cable and hear the unison drift apart.",
+    tryThis: "Unplug second's Drive cable and hear the unison drift apart.",
   },
   // ADR 0029: the new systems' voice examples (examples/patches/01_voice_*).
   {
@@ -523,7 +523,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "A parcel of fluid on a spring, trading heat: a toy model of a pulsating star.",
     tags: ["voice"],
     system: "moorespiegel",
-    tryThis: "Switch the heard variable from x to z.",
+    tryThis: "Open More and set Heard · left to z: the tone turns brighter.",
   },
   {
     file: "01_voice_aizawa",
@@ -539,7 +539,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     description: "Convection rolls that rock and flip, held back by a second effect.",
     tags: ["voice"],
     system: "rucklidge",
-    tryThis: "Switch the heard variable from z to y to hear the flips.",
+    tryThis: "Open More and set Heard · left to y to hear the flips.",
   },
   {
     file: "01_voice_sprottjerk",
@@ -548,8 +548,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Perhaps the simplest chaotic flow walks its road to chaos and back: 1, 2, 4 loops, chaos.",
     tags: ["voice", "science", "movement"],
     system: "sprottjerk",
-    tryThis: "Unplug Param and turn it by hand: calm at 0, rough near 1.",
-    more: "Pull the cable off Param and turn it by hand: the tone is calm at 0, rough near 1.",
+    tryThis: "Unplug Param, turn it by hand: calm fully left, rough near the right.",
+    more: "Pull the cable off Param and turn it by hand: the tone is calm at the left end of the knob, rough near the right end.",
   },
   // ADR 0038: the Hindmarsh–Rose neuron, which only the Chaos box runs.
   {
@@ -579,7 +579,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["science", "drone", "movement"],
     system: "rossler",
     tryThis: "Swap the two Control sums' gains: the common pitch moves to the other note.",
-    more: "Swap the gains of the two Control sums (5 % and 20 %): the common pitch on the faces moves to the other note.",
+    more: "Swap the gains of the two Control sums (0.05 and 0.20): the common pitch on the faces moves to the other note.",
   },
   {
     file: "ring_of_three",
@@ -588,8 +588,8 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Three Rössler voices in a ring, each pulling the next: a chorus that becomes one.",
     tags: ["chord", "drone", "science", "movement"],
     system: "rossler",
-    tryThis: "Watch each voice's Step row as the pull swells: beating, in step, copying.",
-    more: "Watch the Step row on each voice as the pull swells: free and beating, then in step, then copying.",
+    tryThis: "Watch the pendulums on each voice as the pull swells: beating, then in step.",
+    more: "Watch the pendulums on each voice, and the words beside them, as the pull swells: free and beating at first, then in step, on and off. Near the top, about 15 s in, one voice copies its neighbour for a moment.",
   },
   {
     file: "tug_of_war",
@@ -598,7 +598,7 @@ export const PRESET_META: readonly PresetMeta[] = [
       "Two clocks half a semitone apart: as one grips harder, their shared pitch slides.",
     tags: ["science", "movement", "drone"],
     system: "rossler",
-    tryThis: "Unplug the triangle, then raise low's Coupling: its pitch slides toward high's note.",
-    more: "Unplug the triangle and turn low's Coupling by hand: the harder low is pulled, the closer it moves to high's note.",
+    tryThis: "Unplug low's Coupling cable, then raise Coupling: low slides toward high's note.",
+    more: "Unplug low's Coupling cable and turn Coupling by hand: the harder low is pulled, the closer it moves to high's note.",
   },
 ];

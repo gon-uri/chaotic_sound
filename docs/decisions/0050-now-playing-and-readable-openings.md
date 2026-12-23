@@ -32,8 +32,9 @@ stay valid; the first load has a budget (300 kB of JavaScript, 16 kB of CSS, gzi
 3. **Short words.** `tryThis` has at most 14 words in both languages (tested); the longer
    text moved to `more`. A preset with keys has a second line for fingers (`tryTouch`).
 4. **The opening view is computed, not fitted** (`touch/viewFit.ts`, pure). On a desktop it
-   shows every box, up to life size; it moves up when a box would lie under the card, and
-   right when one would lie under the zoom buttons. On a
+   shows every box, up to life size; it moves up when a box would lie under the card (or
+   when a voice's opened "More" would: `nodes/revealMore.ts`), and right when one would lie
+   under the zoom buttons. On a
    compact screen it shows one box at a readable size (the piano if there is one, else the
    first voice), and a strip of chips at the top, in the order of the signal, moves between
    the boxes; "All" shows the whole patch. A box added there lands beside the others and the

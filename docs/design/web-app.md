@@ -120,7 +120,8 @@ the row of the control it drives; output ports sit on the right edge, beside the
 - **New boxes** carry a few settings written by the editor (`store/newBox.ts`): a Filter starts
   at 451 Hz. The spec's defaults do not change.
 - **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
-  double-click resets the default; click the readout to type a value. When a cable drives
+  double-click resets the default; click the readout to type a value (every knob in [0, 1]
+  takes "40 %", "40" and "0.4": `parsePercent` in `ui/format.ts`). When a cable drives
   a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.
 - **Cables** sag like real ones and are dashed for control. A cable at rest is a thin, dim,
   still line; the light in it is the signal it carries (ADR 0045, `ui/cables/`), walking from
@@ -247,7 +248,10 @@ the visitor's own playing.
   decides, and listens for `[` and `]`); `Card.tsx` and the preset list are lazy.
 - **Texts of a preset** (`presets/meta.ts`, `meta.es.ts`): `description` is one sentence;
   `tryThis` is one action in at most 14 words; `tryTouch` is the same for a finger, when the
-  first one names computer keys; `more` holds what does not fit.
+  first one names computer keys; `more` holds what does not fit. A text names a box, a
+  control and a value with the words and the unit the page shows in that language, and says
+  "More" when the control is folded there. Opening a voice's "More" moves the view up when
+  the card or the window's edge would hide the new rows (`nodes/revealMore.ts`).
 - **Positions of a preset**: controllers left, voices next, effects and the Output right, at
   most two or three rows, no audio cable going back behind a box. The opening zoom has a
   floor in `test/openings.test.ts`. The card takes the bottom left, the zoom buttons

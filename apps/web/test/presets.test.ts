@@ -6,7 +6,7 @@
  * offline render with the engine core (the same code as the browser's audio worklet).
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import type { PatchDocument, RouteJson } from "@chaotic-sound/engine";
 import { type KeyEvent, renderOffline } from "@chaotic-sound/engine/offline";
 import { describe, expect, test } from "vitest";
 import { OWN_PRESETS } from "../src/examples.ts";
@@ -23,6 +23,8 @@ import {
 import { PRESET_META, TAGS } from "../src/presets/meta.ts";
 import { catalogDocument } from "../src/store/catalog.ts";
 import { boxSize, layout, validatePatch } from "../src/store/patchStore.ts";
+import { app as ES_LABELS } from "../src/strings.es.ts";
+import { t as EN_LABELS } from "../src/strings.ts";
 
 const SECONDS = 4;
 
@@ -148,6 +150,61 @@ describe("the catalog", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  /** Every hint and longer text of a preset, in both languages, with that language's labels. */
+  function* hints() {
+    for (const [lang, meta, labels] of [
+      ["en", PRESET_META, EN_LABELS],
+      ["es", localizeMeta(PRESET_META, ES.presets), ES_LABELS],
+    ] as const) {
+      for (const m of meta) {
+        for (const text of [m.tryThis, m.more ?? ""]) yield { lang, id: m.file, text, labels };
+      }
+    }
+  }
+
+  test("a hint that names a control folded away under More says so", () => {
+    const problems: string[] = [];
+    for (const { lang, id, text, labels: l } of hints()) {
+      const folded = [l.heardLeft, l.heardRight, l.pitchLock, l.cents];
+      const lower = text.toLowerCase();
+      const named = folded.filter((f) => lower.includes(f.toLowerCase()));
+      if (named.length > 0 && !text.includes(l.advanced))
+        problems.push(`${id} (${lang}): ${named}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("a hint never asks for the section the Chaos box already has", () => {
+    let checked = 0;
+    for (const { lang, id, text } of hints()) {
+      // "Section to x", "Sección … en x": the letter the text asks for.
+      const asked = /secti?[oó]n\b[^.:,;]*? (?:to|en) ([xyz])\b/i.exec(text)?.[1];
+      if (asked === undefined) continue;
+      checked++;
+      const boxes = PRESETS.find((p) => p.id === id)!.patch.blocks.filter(
+        (b) => b.type === "chaos",
+      );
+      // An unset section is the first variable, x (spec §4.12).
+      const has = boxes.map((b) => b.params?.section ?? "x");
+      expect(has, `${id} (${lang})`).not.toEqual(has.map(() => asked));
+    }
+    expect(checked).toBeGreaterThan(8);
+  });
+
+  test("Chord on the Route: the c in the text is the knob's number, in chaos", () => {
+    const route = (catalogDocument.systems.rossler as { route: RouteJson }).route;
+    const { chaos, period3 } = route.landmarks;
+    let checked = 0;
+    for (const { lang, id, text } of hints()) {
+      if (id !== "chord_on_the_route") continue;
+      const c = Number(/c = ([\d.]+?)[.:,]?(?:\s|$)/.exec(text)?.[1]);
+      expect(c, lang).toBeGreaterThan(chaos.p); // chaos has begun …
+      expect(c, lang).toBeLessThan(period3!.p[0]); // … and the window with the low D is left
+      checked++;
+    }
+    expect(checked).toBe(4);
   });
 
   test("a preset with keys says what a finger does", () => {

@@ -82,6 +82,46 @@ test.describe("on a desktop", () => {
     );
   });
 
+  test("two hints can be followed as written: a percentage typed, a row under More", async ({
+    page,
+  }) => {
+    await openApp(page);
+    const box = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
+    const load = async (title: string) => {
+      await page.getByRole("button", { name: /^file/i }).click();
+      await page.getByRole("menuitem", { name: /^presets/i }).click();
+      const gallery = page.getByRole("dialog", { name: /presets/i });
+      await gallery.getByRole("button", { name: new RegExp(`^Load ${title}`) }).click();
+      await expect(card(page)).toContainText(title);
+    };
+
+    // A Control Sum's gain takes "40 %" and "40" as well as "0.25", like every other knob.
+    await load("Captured Choir");
+    const gain = box("pull_3").locator(".knob").first();
+    for (const [typed, shown] of [
+      ["40 %", "0.40"],
+      ["25", "0.25"],
+      ["0.3", "0.30"],
+    ] as const) {
+      await gain.locator("button.knob-value").click();
+      await gain.locator("input").fill(typed);
+      await gain.locator("input").press("Enter");
+      await expect(gain.locator("button.knob-value")).toHaveText(shown);
+    }
+
+    // Opening More beside the card: the box moves up until the card is clear of it.
+    await load("Butterfly Wings");
+    await box("lorenz").getByRole("button", { name: "More", exact: true }).click();
+    const right = box("lorenz").getByRole("radiogroup", { name: "Heard · right" });
+    await expect(right).toBeVisible();
+    await expect
+      .poll(async () => {
+        const b = (await box("lorenz").boundingBox())!;
+        return b.y + b.height - (await card(page).boundingBox())!.y;
+      })
+      .toBeLessThanOrEqual(0);
+  });
+
   test("the keys [ and ], and a knob that marks the preset as changed until undo", async ({
     page,
   }) => {

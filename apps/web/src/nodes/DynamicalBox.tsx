@@ -9,8 +9,8 @@ import {
   SYSTEMS,
   servesBox,
 } from "@chaotic-sound/engine";
-import type { NodeProps } from "@xyflow/react";
-import { lazy, type ReactNode, Suspense, useEffect, useId, useState } from "react";
+import { type NodeProps, useReactFlow } from "@xyflow/react";
+import { lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { systemName } from "../i18n/strings.ts";
@@ -21,6 +21,8 @@ import { labelOf, t } from "../strings.ts";
 import { tt } from "../touch/strings.ts";
 import { Segmented, SelectField, Switch } from "../ui/controls.tsx";
 import { driveSource, ghostLeader } from "../ui/coupling.ts";
+import { formatPercent, parsePercent } from "../ui/format.ts";
+import { prefersReducedMotion } from "../ui/frameLoop.ts";
 import { Knob, type KnobTick } from "../ui/Knob.tsx";
 import { linearScale, roundSig } from "../ui/knobMath.ts";
 import { LiveText } from "../ui/LiveText.tsx";
@@ -30,6 +32,7 @@ import { OutputNames } from "../ui/OutputNames.tsx";
 import { useSystems } from "../ui/SystemPending.tsx";
 import { axesLabel, type PhaseOverlay, PhaseScreen } from "../ui/screens/PhaseScreen.tsx";
 import { type BoxData, BoxFrame, driven, paramOf, Row } from "./BoxFrame.tsx";
+import { revealShift } from "./revealMore.ts";
 
 export const DYNAMICAL_WIDTH = 272;
 /** The column beside the screen that names the two outputs (out, sync). */
@@ -89,12 +92,6 @@ const systemOptions = () =>
   }));
 
 const two = (v: number): string => v.toFixed(2);
-const percent = (v: number): string => `${Math.round(v * 100)} %`;
-const parseUnit = (text: string): number | null => {
-  const v = Number(text.replace(",", ".").replace("%", ""));
-  if (!Number.isFinite(v)) return null;
-  return Math.max(0, Math.min(1, text.includes("%") || v > 1 ? v / 100 : v));
-};
 
 type BoxProps = NodeProps & { data: BoxData };
 
@@ -109,6 +106,25 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
   const setExpanded = useEditorStore((s) => s.setExpanded);
   useEffect(() => () => setExpanded(id, false), [id, setExpanded]); // forget it on removal
   const advancedId = useId();
+  const opener = useRef<HTMLButtonElement>(null);
+  const { getViewport, setViewport } = useReactFlow();
+  const toggleMore = (): void => {
+    setExpanded(id, !advanced);
+    if (advanced) return;
+    // Next frame the section is on the page: if the now-playing card or the window's edge
+    // hides part of it, move the canvas up (revealMore.ts).
+    requestAnimationFrame(() => {
+      const button = opener.current;
+      const box = button?.closest(".react-flow__node")?.getBoundingClientRect();
+      const canvas = button?.closest("main.canvas")?.getBoundingClientRect();
+      if (!button || !box || !canvas) return;
+      const card = document.querySelector(".now-playing")?.getBoundingClientRect() ?? null;
+      const shift = revealShift(box, button.getBoundingClientRect().top, canvas, card);
+      if (shift === 0) return;
+      const v = getViewport();
+      void setViewport({ ...v, y: v.y - shift }, { duration: prefersReducedMotion() ? 0 : 200 });
+    });
+  };
 
   const system = paramOf<string>(b, "system") ?? "rossler";
   const sys = getSystem(system);
@@ -299,7 +315,7 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           value={amp}
           scale={UNIT}
           format={two}
-          parse={parseUnit}
+          parse={parsePercent}
           live={knob("amp")}
           drivenNote={t.driven}
           onChange={(v) => set("amp", v)}
@@ -311,8 +327,8 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
           label={t.tonality}
           value={tonality}
           scale={UNIT}
-          format={percent}
-          parse={parseUnit}
+          format={formatPercent}
+          parse={parsePercent}
           live={knob("tonality")}
           drivenNote={t.driven}
           onChange={(v) => set("tonality", v)}
@@ -344,11 +360,12 @@ export function DynamicalBox({ id, data, selected }: BoxProps): ReactNode {
       )}
 
       <button
+        ref={opener}
         type="button"
         className="disclosure nodrag"
         aria-expanded={advanced}
         aria-controls={advancedId}
-        onClick={() => setExpanded(id, !advanced)}
+        onClick={toggleMore}
       >
         <span className="chev" aria-hidden="true">
           ▸
