@@ -10,9 +10,11 @@ import type { PatchDocument } from "@chaotic-sound/engine";
 import { type KeyEvent, renderOffline } from "@chaotic-sound/engine/offline";
 import { describe, expect, test } from "vitest";
 import { OWN_PRESETS } from "../src/examples.ts";
+import { PACK as ES } from "../src/i18n/es.ts";
 import {
   buildCatalog,
   featured,
+  localizeMeta,
   PRESETS,
   tagsInUse,
   titleFromFile,
@@ -130,6 +132,31 @@ describe("the catalog", () => {
     }
   });
 
+  test("Try this: at most 14 words, for every preset, in both languages and by touch", () => {
+    /** Words: runs of characters with a letter or a digit in them ("%" and "–" are none). */
+    const words = (s: string): number =>
+      s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const problems: string[] = [];
+    for (const [lang, meta] of [
+      ["en", PRESET_META],
+      ["es", localizeMeta(PRESET_META, ES.presets)],
+    ] as const) {
+      for (const m of meta) {
+        for (const text of [m.tryThis, m.tryTouch ?? ""]) {
+          if (words(text) > 14) problems.push(`${m.file} (${lang}): ${words(text)} words`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("a preset with keys says what a finger does", () => {
+    for (const p of PRESETS) {
+      if (!p.patch.blocks.some((b) => b.type === "keyboard")) continue;
+      expect(p.tryTouch, p.id).toMatch(/piano/);
+    }
+  });
+
   test("ids are unique", () => {
     const ids = PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -149,12 +176,7 @@ describe("the catalog", () => {
       first.patch.blocks.map((b) => b.params?.system).filter((s) => s !== undefined),
     );
     expect([...systems]).toEqual(["lorenz"]);
-    // Its saved layout fits a 375 px phone at the canvas's least zoom (0.25, with Fit view's
-    // margin): at most about 1 360 units wide (ADR 0043, addendum).
-    const pos = layout(first.patch);
-    const xs = first.patch.blocks.map((b) => pos.get(b.id)!.x);
-    const rights = first.patch.blocks.map((b) => pos.get(b.id)!.x + boxSize(b.type).width);
-    expect(Math.max(...rights) - Math.min(...xs)).toBeLessThanOrEqual(1360);
+    // (How it opens on a desktop and on a phone: test/openings.test.ts, ADR 0050.)
     // One card still waits for the visitor's own playing (Play Me).
     expect(f.some((p) => p.needsKeys)).toBe(true);
   });

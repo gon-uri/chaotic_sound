@@ -2,30 +2,123 @@
   "format": "chaotic-sound-patch",
   "version": 0,
   "blocks": [
-    { "id": "tide", "type": "modulator", "params": { "shape": "triangle", "period_s": 24.0 } },
-    { "id": "grip", "type": "control_sum", "params": { "gain": 0.45 } },
+    {
+      "id": "tide",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 24
+      },
+      "ui": {
+        "x": 40,
+        "y": 354
+      }
+    },
+    {
+      "id": "grip",
+      "type": "control_sum",
+      "params": {
+        "gain": 0.45
+      },
+      "ui": {
+        "x": 332,
+        "y": 371
+      }
+    },
     {
       "id": "low",
       "type": "dynamical",
-      "params": { "range": "route", "param": 0.0, "coupling": 0.0 }
+      "params": {
+        "range": "route",
+        "param": 0,
+        "coupling": 0
+      },
+      "ui": {
+        "x": 604,
+        "y": 40
+      }
     },
     {
       "id": "high",
       "type": "dynamical",
-      "params": { "range": "route", "param": 0.0, "cents": 50, "coupling": 0.3, "tonality": 0.6 }
+      "params": {
+        "range": "route",
+        "param": 0,
+        "cents": 50,
+        "coupling": 0.3,
+        "tonality": 0.6
+      },
+      "ui": {
+        "x": 936,
+        "y": 40
+      }
     },
-    { "id": "mix", "type": "sum", "params": { "gain": 0.6 } },
-    { "id": "echo", "type": "delay", "params": { "mix": 0.2 } },
-    { "id": "out", "type": "output", "params": { "volume": 0.6 } }
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.6
+      },
+      "ui": {
+        "x": 1268,
+        "y": 371
+      }
+    },
+    {
+      "id": "echo",
+      "type": "delay",
+      "params": {
+        "mix": 0.2
+      },
+      "ui": {
+        "x": 1540,
+        "y": 270
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.6
+      },
+      "ui": {
+        "x": 1836,
+        "y": 324
+      }
+    }
   ],
   "cables": [
-    { "from": "low.sync", "to": "high.drive" },
-    { "from": "high.sync", "to": "low.drive" },
-    { "from": "tide.out", "to": "grip.in" },
-    { "from": "grip.out", "to": "low.coupling" },
-    { "from": "low.out", "to": "mix.in" },
-    { "from": "high.out", "to": "mix.in" },
-    { "from": "mix.out", "to": "echo.in" },
-    { "from": "echo.out", "to": "out.in" }
+    {
+      "from": "low.sync",
+      "to": "high.drive"
+    },
+    {
+      "from": "high.sync",
+      "to": "low.drive"
+    },
+    {
+      "from": "tide.out",
+      "to": "grip.in"
+    },
+    {
+      "from": "grip.out",
+      "to": "low.coupling"
+    },
+    {
+      "from": "low.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "high.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "echo.in"
+    },
+    {
+      "from": "echo.out",
+      "to": "out.in"
+    }
   ]
 }

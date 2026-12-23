@@ -194,6 +194,21 @@
 .theme-switch button.on {
   border-color: var(--line-strong);
 }
+/* The settings menu: a name and its switch on each line. */
+.popover.settings-panel {
+  padding: var(--space-3);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.settings-about {
+  width: 100%;
+  justify-content: center;
+}
 .swatch {
   display: flex;
   width: 100%;
@@ -472,36 +487,6 @@
   }
 }
 
-/* Narrow windows: drop the words, keep the instruments. */
-@media (max-width: 1280px) {
-  .tagline {
-    display: none;
-  }
-}
-@media (max-width: 1240px) {
-  .toolbar {
-    gap: var(--space-3);
-  }
-  .wordmark {
-    font-size: var(--text-sm);
-    letter-spacing: 0.16em;
-  }
-  .play-label {
-    display: none;
-  }
-  .play-button {
-    min-width: 44px;
-    justify-content: center;
-  }
-}
-@media (max-width: 900px) {
-  .brand-text,
-  .atlas-label,
-  .master {
-    display: none;
-  }
-}
-
 /* ---- Editor ergonomics (ADR 0022) ---------------------------------------------------- */
 
 /* Record: a dot that lights in the audio colour while it records (a live signal). */
@@ -677,23 +662,6 @@ kbd {
   background: var(--panel);
 }
 
-@media (max-width: 1280px) {
-  .record-cap {
-    display: none;
-  }
-}
-@media (max-width: 1240px) {
-  .toolbar,
-  .transport {
-    gap: var(--space-2);
-  }
-  .record-time {
-    display: none;
-  }
-  .record-button.recording .record-time {
-    display: inline;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .record-button.recording .record-dot {
     animation: none;

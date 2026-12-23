@@ -4,7 +4,7 @@
  * Markdown that a later agent can act on. Pure apart from the two storage functions.
  *
  * A verdict remembers when it was given (`at`) and the patch's fingerprint then (`fp`, a
- * short hash of its JSON). When the patch changes later, its fingerprint changes, and the
+ * short hash of its JSON without the boxes' places). When the patch changes later, its fingerprint changes, and the
  * booth asks to listen again (`hearing`). Verdicts stored before fingerprints existed are
  * matched against the hand-written list in relisten.ts instead, once: when the booth opens,
  * every old verdict that the list does not name gets the patch's fingerprint of that moment
@@ -43,12 +43,31 @@ export function saveReviews(r: Reviews, storage: Pick<Storage, "setItem"> = loca
 }
 
 /**
+ * A patch without the places of its boxes on the canvas (`ui.x`, `ui.y`): moving a box does
+ * not change the sound (ADR 0050). Anything else in `ui` stays (a mute is heard).
+ */
+function withoutPlaces(patch: unknown): unknown {
+  const blocks = (patch as { blocks?: unknown } | null)?.blocks;
+  if (!Array.isArray(blocks)) return patch;
+  return {
+    ...(patch as object),
+    blocks: blocks.map((b: { ui?: { x?: unknown; y?: unknown } }) => {
+      if (typeof b?.ui !== "object" || b.ui === null) return b;
+      const { x: _x, y: _y, ...rest } = b.ui;
+      const { ui: _ui, ...block } = b;
+      return Object.keys(rest).length === 0 ? block : { ...block, ui: rest };
+    }),
+  };
+}
+
+/**
  * A short fingerprint of a patch: the 32-bit FNV-1a hash of its JSON text, in hex (8
- * characters). Not cryptographic: it only has to change when the patch changes. (FNV-1a:
- * for each character, XOR it into the hash, then multiply by a fixed prime, modulo 2^32.)
+ * characters). Not cryptographic: it only has to change when the sound may have changed, so
+ * the places of the boxes are left out. (FNV-1a: for each character, XOR it into the hash,
+ * then multiply by a fixed prime, modulo 2^32.)
  */
 export function fingerprint(patch: unknown): string {
-  const text = JSON.stringify(patch);
+  const text = JSON.stringify(withoutPlaces(patch));
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -56,6 +75,25 @@ export function fingerprint(patch: unknown): string {
   }
   return h.toString(16).padStart(8, "0");
 }
+
+/**
+ * Until ADR 0050 the fingerprint also covered the places of the boxes. The owner's browser
+ * holds verdicts with such fingerprints. For a patch file without places the old and the new
+ * one are the same text, so those verdicts still match. These are the other files of that
+ * day: old fingerprint -> the new one of the same sound. The list is complete and closed: a
+ * verdict given from now on has a new fingerprint.
+ */
+export const OLD_FINGERPRINTS: Readonly<Record<string, string>> = {
+  f2072765: "8bbd6764", // chaos_or_noise
+  a9b815c7: "1af4f458", // in_tune
+  "83ca007e": "c8ce4b9f", // neuron
+  "6d436d91": "150e465e", // order
+  "7fe40846": "a24b3cb3", // road_to_chaos
+  f11a5f04: "34f640cf", // section
+  b52e8e94: "3666ada8", // two_become_one
+  "49bdfa63": "90f16475", // what_is_chaos
+  "78ec0766": "e0829e9d", // butterfly_sings
+};
 
 /** Where a patch stands: not heard, heard, or to hear again (and why). */
 export type Hearing =
@@ -87,7 +125,8 @@ export function hearing(
 ): Hearing {
   if (review?.verdict == null) return { state: "unheard" };
   if (review.fp !== undefined) {
-    return review.fp === fp ? { state: "heard" } : { state: "again", reason: CHANGED };
+    const then = OLD_FINGERPRINTS[review.fp] ?? review.fp;
+    return then === fp ? { state: "heard" } : { state: "again", reason: CHANGED };
   }
   const reason = list.reasons[key];
   if (reason === undefined) return { state: "heard" };

@@ -16,9 +16,11 @@ import {
   fingerprint,
   hearing,
   loadReviews,
+  OLD_FINGERPRINTS,
   type Reviews,
   stampOldVerdicts,
 } from "../src/booth/verdicts.ts";
+import { OWN_PRESETS } from "../src/examples.ts";
 
 describe("the key phrase", () => {
   test("bars repeat every 5 s, in time order, every key released", () => {
@@ -69,6 +71,40 @@ describe("listen again: fingerprints and the relisten list", () => {
     expect(fp).toMatch(/^[0-9a-f]{8}$/);
     expect(fingerprint({ blocks: [{ id: "a" }] })).toBe(fp);
     expect(fingerprint({ blocks: [{ id: "b" }] })).not.toBe(fp);
+  });
+
+  test("moving a box keeps the verdict; a knob or a mute does not", () => {
+    const box = { id: "a", type: "sum", params: { gain: 0.5 } };
+    const at = (ui: object, params: object = box.params) =>
+      fingerprint({ version: 0, blocks: [{ ...box, params, ui }], cables: [] });
+    const plain = fingerprint({ version: 0, blocks: [box], cables: [] });
+    expect(at({ x: 1, y: 2 })).toBe(plain);
+    expect(at({ x: 300, y: 4 })).toBe(plain);
+    expect(at({ x: 1, y: 2, muted: true })).not.toBe(plain);
+    expect(at({ x: 1, y: 2 }, { gain: 0.6 })).not.toBe(plain);
+  });
+
+  test("the verdicts stored before ADR 0050 still hold for every patch that had places", () => {
+    // The fingerprint as it was: the hash of the whole JSON, places included. The lessons'
+    // patches still have the places they had that day, so their old value can be computed.
+    const before = (patch: unknown): string => {
+      let h = 0x811c9dc5;
+      for (const c of JSON.stringify(patch)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+      return h.toString(16).padStart(8, "0");
+    };
+    const files = import.meta.glob<PatchDocument>("../src/lessons/patches/*.json", {
+      eager: true,
+      import: "default",
+    });
+    for (const [file, patch] of Object.entries(files)) {
+      const review = { verdict: "fine" as const, note: "", fp: before(patch) };
+      expect(hearing(file, review, fingerprint(patch), list), file).toEqual({ state: "heard" });
+    }
+    // Butterfly Sings has moved since: its old value, from the file of that day.
+    const sings = OWN_PRESETS.find((p) => p.name === "butterfly_sings")!.patch;
+    const old = { verdict: "fine" as const, note: "", fp: "78ec0766" };
+    expect(OLD_FINGERPRINTS["78ec0766"]).toBe(fingerprint(sings));
+    expect(hearing("preset/butterfly_sings", old, fingerprint(sings), list).state).toBe("heard");
   });
 
   test("a verdict with a fingerprint: heard while it matches, again when the patch changed", () => {

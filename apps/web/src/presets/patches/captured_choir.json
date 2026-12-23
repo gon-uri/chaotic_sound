@@ -2,33 +2,193 @@
   "format": "chaotic-sound-patch",
   "version": 0,
   "blocks": [
-    { "id": "tide", "type": "modulator", "params": { "shape": "triangle", "period_s": 40 } },
-    { "id": "pull_1", "type": "control_sum", "params": { "gain": 1 } },
-    { "id": "pull_2", "type": "control_sum", "params": { "gain": 0.75 } },
-    { "id": "pull_3", "type": "control_sum", "params": { "gain": 0.55 } },
-    { "id": "leader", "type": "dynamical", "params": { "system": "lorenz", "note": "A2" } },
-    { "id": "voice_1", "type": "dynamical", "params": { "system": "lorenz", "note": "A2" } },
-    { "id": "voice_2", "type": "dynamical", "params": { "system": "lorenz", "note": "A2" } },
-    { "id": "voice_3", "type": "dynamical", "params": { "system": "lorenz", "note": "A2" } },
-    { "id": "mix", "type": "sum", "params": { "gain": 0.22 } },
-    { "id": "hall", "type": "reverb", "params": { "size": 0.6 } },
-    { "id": "out", "type": "output", "params": { "volume": 0.9 } }
+    {
+      "id": "tide",
+      "type": "modulator",
+      "params": {
+        "shape": "triangle",
+        "period_s": 40
+      },
+      "ui": {
+        "x": 40,
+        "y": 40
+      }
+    },
+    {
+      "id": "pull_1",
+      "type": "control_sum",
+      "params": {
+        "gain": 1
+      },
+      "ui": {
+        "x": 312,
+        "y": 40
+      }
+    },
+    {
+      "id": "pull_2",
+      "type": "control_sum",
+      "params": {
+        "gain": 0.75
+      },
+      "ui": {
+        "x": 629,
+        "y": 40
+      }
+    },
+    {
+      "id": "pull_3",
+      "type": "control_sum",
+      "params": {
+        "gain": 0.55
+      },
+      "ui": {
+        "x": 946,
+        "y": 40
+      }
+    },
+    {
+      "id": "leader",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A2"
+      },
+      "ui": {
+        "x": 232,
+        "y": 290
+      }
+    },
+    {
+      "id": "voice_1",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A2"
+      },
+      "ui": {
+        "x": 544,
+        "y": 290
+      }
+    },
+    {
+      "id": "voice_2",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A2"
+      },
+      "ui": {
+        "x": 861,
+        "y": 290
+      }
+    },
+    {
+      "id": "voice_3",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "A2"
+      },
+      "ui": {
+        "x": 1178,
+        "y": 290
+      }
+    },
+    {
+      "id": "mix",
+      "type": "sum",
+      "params": {
+        "gain": 0.22
+      },
+      "ui": {
+        "x": 1495,
+        "y": 500
+      }
+    },
+    {
+      "id": "hall",
+      "type": "reverb",
+      "params": {
+        "size": 0.6
+      },
+      "ui": {
+        "x": 1752,
+        "y": 391
+      }
+    },
+    {
+      "id": "out",
+      "type": "output",
+      "params": {
+        "volume": 0.9
+      },
+      "ui": {
+        "x": 2033,
+        "y": 453
+      }
+    }
   ],
   "cables": [
-    { "from": "tide.out", "to": "pull_1.in" },
-    { "from": "tide.out", "to": "pull_2.in" },
-    { "from": "tide.out", "to": "pull_3.in" },
-    { "from": "pull_1.out", "to": "voice_1.coupling" },
-    { "from": "pull_2.out", "to": "voice_2.coupling" },
-    { "from": "pull_3.out", "to": "voice_3.coupling" },
-    { "from": "leader.sync", "to": "voice_1.drive" },
-    { "from": "leader.sync", "to": "voice_2.drive" },
-    { "from": "leader.sync", "to": "voice_3.drive" },
-    { "from": "leader.out", "to": "mix.in" },
-    { "from": "voice_1.out", "to": "mix.in" },
-    { "from": "voice_2.out", "to": "mix.in" },
-    { "from": "voice_3.out", "to": "mix.in" },
-    { "from": "mix.out", "to": "hall.in" },
-    { "from": "hall.out", "to": "out.in" }
+    {
+      "from": "tide.out",
+      "to": "pull_1.in"
+    },
+    {
+      "from": "tide.out",
+      "to": "pull_2.in"
+    },
+    {
+      "from": "tide.out",
+      "to": "pull_3.in"
+    },
+    {
+      "from": "pull_1.out",
+      "to": "voice_1.coupling"
+    },
+    {
+      "from": "pull_2.out",
+      "to": "voice_2.coupling"
+    },
+    {
+      "from": "pull_3.out",
+      "to": "voice_3.coupling"
+    },
+    {
+      "from": "leader.sync",
+      "to": "voice_1.drive"
+    },
+    {
+      "from": "leader.sync",
+      "to": "voice_2.drive"
+    },
+    {
+      "from": "leader.sync",
+      "to": "voice_3.drive"
+    },
+    {
+      "from": "leader.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "voice_1.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "voice_2.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "voice_3.out",
+      "to": "mix.in"
+    },
+    {
+      "from": "mix.out",
+      "to": "hall.in"
+    },
+    {
+      "from": "hall.out",
+      "to": "out.in"
+    }
   ]
 }

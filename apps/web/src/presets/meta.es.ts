@@ -26,26 +26,30 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "La mariposa canta",
     description:
       "Una mariposa de Lorenz canta: cada vuelta en el ala izquierda es una nota que se mantiene.",
-    tryThis:
-      "En el módulo Caos (wings), cada punto nuevo sobre el plano es una nota: cuanto más arriba esté el punto, más grave la nota (el módulo Cuantizador está invertido). Las vueltas en el ala izquierda cantan notas cortas que suelen bajar; mientras la mariposa se queda en el ala derecha, sostiene la última. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se transporta a la nota de esa tecla; H la devuelve a casa.",
+    tryThis: "Pulsa una tecla, de A a J: la melodía se transporta a esa nota.",
+    tryTouch: "Toca el piano: la melodía se transporta a la nota que toques.",
+    more: "En el módulo Caos (wings), cada punto nuevo sobre el plano es una nota: cuanto más arriba esté el punto, más grave la nota (el módulo Cuantizador está invertido). Las vueltas en el ala izquierda cantan notas cortas que suelen bajar; mientras la mariposa se queda en el ala derecha, sostiene la última. Pulsa una tecla (A S D F G H J, o toca el módulo Teclado): la melodía se transporta a la nota de esa tecla; H la devuelve a casa.",
   },
   play_me: {
     title: "Tócame",
     description:
       "Una voz solista de Lorenz con glide, un filtro que se abre con cada nota, y ecos.",
-    tryThis:
-      "Toca con A S D F G H J K (W E T Y U para los sostenidos); Z y X cambian la octava. Mantén una tecla y pulsa otra para oír el glide.",
+    tryThis: "Mantén A y pulsa otra tecla: la nota se desliza.",
+    tryTouch: "Desliza un dedo por el piano: la nota se desliza.",
+    more: "Toca el piano del módulo Teclado, o A S D F G H J K (W E T Y U para los sostenidos); Z y X cambian la octava. Mantén una tecla y pulsa otra para oír el glide.",
   },
   strange_attractor_choir: {
     title: "Coro de atractores extraños",
     description: "Cinco sistemas cantan un acorde de La menor en una sala grande.",
-    tryThis: "Baja la Tonalidad de una voz a 0: su tono limpio vuelve a ser caos en bruto.",
+    tryThis: "Baja a 0 la Tonalidad de una voz: vuelve a ser caos en bruto.",
+    more: "Baja la Tonalidad de una voz a 0: su tono limpio vuelve a ser caos en bruto.",
   },
   butterfly_wings: {
     title: "Alas de mariposa",
     description:
       "Lorenz en estéreo: x en el oído izquierdo, y en el derecho, y el clima que cambia despacio.",
-    tryThis: "Pon el canal derecho en z: un oído oye a las alas dar la vuelta; el otro, su altura.",
+    tryThis: "Pon el canal derecho en z: ese oído oye la altura de las alas.",
+    more: "Pon el canal derecho en z: un oído oye a las alas dar la vuelta; el otro, su altura.",
   },
   double_scroll_echoes: {
     title: "Ecos de la doble espiral",
@@ -57,108 +61,110 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Gemelos mariposa",
     description:
       "Dos voces idénticas cuyos comienzos difieren en una millonésima. No siguen siendo una.",
-    tryThis:
-      "Empiezan como una sola voz y se separan en una fracción de segundo: el efecto mariposa. Pulsa Parar y luego Tocar para volver a oír el comienzo.",
+    tryThis: "Pulsa Parar y luego Tocar: una voz se vuelve dos en un segundo.",
+    more: "Empiezan como una sola voz y se separan en una fracción de segundo: el efecto mariposa. Pulsa Parar y luego Tocar para volver a oír el comienzo.",
   },
   "16_endless_melody": {
     title: "Melodía sin fin",
     description:
       "Una órbita lenta de Rössler escribe una melodía: x, muestreada una vez por vuelta, llevada a una escala.",
-    tryThis:
-      "Cambia la escala del Cuantizador mientras suena, o pon la sección del módulo Caos en x: todas las notas se vuelven iguales (el plano corta x siempre en el mismo valor).",
+    tryThis: "Pon la sección del módulo Caos en x: todas las notas se igualan.",
+    more: "Cambia la escala del Cuantizador mientras suena, o pon la sección del módulo Caos en x: todas las notas se vuelven iguales (el plano corta x siempre en el mismo valor).",
   },
   melody_and_weather: {
     title: "Melodía y clima",
     description:
       "Dos órbitas: un Chua rápido escribe las notas; un Lorenz lento, el brillo y el timbre.",
-    tryThis: "Cambia el período del módulo Caos lento de 20 s a 2 s: el clima se vuelve tormenta.",
+    tryThis: "Pon el período del Caos lento en 2 s: el clima se vuelve tormenta.",
+    more: "Cambia el período del módulo Caos lento de 20 s a 2 s: el clima se vuelve tormenta.",
   },
   dynamo_drummer: {
     title: "La dinamo baterista",
     description:
       "La dinamo de Rikitake toca un golpe en cada inversión de su campo: ráfagas y después pausas.",
-    tryThis:
-      "Pon la sección del módulo Caos en z y la Caída de la Envolvente en 100 ms: las inversiones dan paso a un redoble regular.",
+    tryThis: "Pon la sección en z y la Caída en 100 ms: un redoble regular.",
+    more: "Pon la sección del módulo Caos en z y la Caída de la Envolvente en 100 ms: las inversiones dan paso a un redoble regular.",
   },
   clock_and_trigger: {
     title: "Reloj y disparo",
     description:
       "Un reloj de Duffing marca cuatro golpes por segundo contra un bombo de Lorenz que nunca se repite.",
-    tryThis: "Sube el umbral del módulo Lorenz al 70 %: el bombo se vuelve más denso e irregular.",
+    tryThis: "Sube el umbral de Lorenz al 70 %: el bombo suena más denso e irregular.",
   },
   weather_pad: {
     title: "Colchón de clima",
     description:
       "Un acorde cuyo filtro, tiempo de eco y timbre siguen a x, y y z de una órbita lenta de Chua.",
-    tryThis: "Acorta el período del módulo Caos a 1 s: el clima lento se vuelve un temblor.",
+    tryThis: "Acorta el período del Caos a 1 s: el clima lento se vuelve temblor.",
   },
   "19_two_become_one": {
     title: "Dos se vuelven una",
     description:
       "Un triángulo lento arrastra una voz de Lorenz a la órbita de otra, y luego la suelta.",
-    tryThis:
-      "Mira la lámpara de enganche del seguidor: se enciende a los 3 s de cada ciclo de 20 s, cuando el tirón pasa del 30 %, y se apaga a los 17 s, cuando vuelve a bajar.",
+    tryThis: "Mira la lámpara del seguidor: se enciende a los 3 s de cada ciclo.",
+    more: "Mira la lámpara de enganche del seguidor: se enciende a los 3 s de cada ciclo de 20 s, cuando el tirón pasa del 30 %, y se apaga a los 17 s, cuando vuelve a bajar.",
   },
   held_unison: {
     title: "Unísono sostenido",
     description:
       "Dos voces de Lorenz en las teclas: mantén una tecla y se vuelven una; suéltala y se separan.",
-    tryThis:
-      "Mantén A dos segundos y suéltala: el batido se detiene al medio segundo y vuelve cuando la nota se apaga.",
+    tryThis: "Mantén A dos segundos: el batido se detiene. Suéltala: vuelve.",
+    tryTouch: "Mantén una tecla del piano dos segundos: el batido se detiene. Suéltala: vuelve.",
+    more: "Mantén A dos segundos y suéltala: el batido se detiene al medio segundo y vuelve cuando la nota se apaga.",
   },
   captured_choir: {
     title: "Coro capturado",
     description:
       "Tres seguidores de Lorenz, capturados uno a uno por una marea lenta y soltados por turno.",
-    tryThis: "Baja la ganancia de pull_3 al 40 %: la tercera voz nunca se une al coro.",
+    tryThis: "Baja la ganancia de pull_3 al 40 %: la tercera voz nunca se une.",
   },
   "20_leader_and_choir": {
     title: "Líder y coro",
     description:
       "Un líder de Lorenz guía a un Rössler, un Chua y un Duffing: tres sistemas respiran juntos.",
-    tryThis:
-      "Los sistemas distintos nunca copian al líder (sus lámparas quedan apagadas), pero siguen su ritmo: desconecta un cable de Guía y oye cómo se aleja.",
+    tryThis: "Desconecta un cable de Guía: esa voz se aleja del ritmo del líder.",
+    more: "Los sistemas distintos nunca copian al líder (sus lámparas quedan apagadas), pero siguen su ritmo: desconecta un cable de Guía y oye cómo se aleja.",
   },
   "21_captured": {
     title: "Capturada",
     description:
       "Una voz de Rössler en E4 es arrastrada hacia un líder en A3 hasta que abandona su propia nota.",
-    tryThis:
-      "Cuando termine la rampa de 12 s, cambia la nota del seguidor: ya casi no importa; el líder fija la altura.",
+    tryThis: "Pasados 12 s, cambia la nota del seguidor: el líder fija la altura.",
+    more: "Cuando termine la rampa de 12 s, cambia la nota del seguidor: ya casi no importa; el líder fija la altura.",
   },
   "22_noise_or_chaos": {
     title: "Ruido o caos",
     description:
       "Un bajo hecho con los valores al azar de Ruido contra una voz solista de una órbita caótica, con un solo reloj.",
-    tryThis:
-      "La voz solista repite una nota: su módulo Caos muestrea x en la sección x. Pon la sección en y y aparece la melodía caótica.",
+    tryThis: "Pon en y la sección del Caos solista: su nota se vuelve melodía.",
+    more: "La voz solista repite una nota: su módulo Caos muestrea x en la sección x. Pon la sección en y y aparece la melodía caótica.",
   },
   "23_ring_of_two": {
     title: "Anillo de dos",
     description:
       "Un modulador en anillo multiplica un Lorenz y un Rössler a una quinta de distancia: campanas y metal.",
-    tryThis:
-      "Detén el fundido (desconecta la mezcla del modulador en anillo) y gira Mezcla a mano: 0 es el Lorenz solo; 100 %, solo el producto.",
+    tryThis: "Desconecta la mezcla del anillo y pon Mezcla al 100 %: solo el producto.",
+    more: "Detén el fundido (desconecta la mezcla del modulador en anillo) y gira Mezcla a mano: 0 es el Lorenz solo; 100 %, solo el producto.",
   },
   "18_keyboard_voice": {
     title: "Voz de teclado",
     description:
       "El patch tocable más pequeño: teclas, una envolvente, una voz de Duffing, una sala.",
     tryThis: "Sube el glide del Teclado y toca dos teclas ligadas.",
+    tryTouch: "Sube el glide del Teclado y desliza un dedo por el piano.",
   },
   "15_lorenz_drummer": {
     title: "Lorenz baterista",
     description:
       "La x de Lorenz cruza su media en cada cambio de ala: un golpe de batería, nunca a tiempo.",
-    tryThis:
-      "Pon la sección del módulo Caos en z: el baterista encuentra un pulso (tembloroso). Luego conecta su z al Param del tambor: cada golpe tiene su propio color.",
+    tryThis: "Pon la sección del módulo Caos en z: aparece un pulso tembloroso.",
+    more: "Pon la sección del módulo Caos en z: el baterista encuentra un pulso (tembloroso). Luego conecta su z al Param del tambor: cada golpe tiene su propio color.",
   },
   "17_one_orbit_three_hands": {
     title: "Una órbita, tres manos",
     description:
       "Una órbita lenta de Lorenz mueve a la vez un filtro, un eco y el parámetro de una voz.",
-    tryThis:
-      "Reduce a la mitad el período del módulo Caos y oye cómo las tres manos se aceleran juntas.",
+    tryThis: "Reduce a la mitad el período del Caos: las tres manos se aceleran.",
   },
   dynamo_reversals: {
     title: "Inversiones de la dinamo",
@@ -170,8 +176,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Ventanas de orden",
     description:
       "Un ascenso de un minuto por la perilla de Rössler, oído en bruto (Tonalidad en 0).",
-    tryThis:
-      "Presta atención a los momentos en que el zumbido se vuelve un tono limpio: ventanas de orden dentro del caos.",
+    tryThis: "Espera a que el zumbido se vuelva tono limpio: una ventana de orden.",
+    more: "Presta atención a los momentos en que el zumbido se vuelve un tono limpio: ventanas de orden dentro del caos.",
   },
   tidal_drone: {
     title: "Drone de marea",
@@ -182,14 +188,14 @@ export const presets: Readonly<Record<string, PresetText>> = {
   clockwork_polyrhythm: {
     title: "Polirritmo de relojería",
     description: "Tres sistemas con gates de tres contra dos contra uno.",
-    tryThis: "Cambia el período de un Modulador a 0.5 s y oye cómo se desplaza el patrón.",
+    tryThis: "Pon el período de un Modulador en 0.5 s: el patrón se desplaza.",
   },
   pendulum_swing: {
     title: "Vaivén del péndulo",
     description:
       "El resorte forzado de doble pozo de Duffing, pulsado, con su forzamiento empujado por dos LFO lentos.",
-    tryThis:
-      "Quita el cable de la entrada Param del forzamiento: el vaivén se asienta en un solo timbre.",
+    tryThis: "Quita el cable de Param: el vaivén se asienta en un solo timbre.",
+    more: "Quita el cable de la entrada Param del forzamiento: el vaivén se asienta en un solo timbre.",
   },
   "01_voice_lorenz": {
     title: "Voz de Lorenz",
@@ -199,7 +205,7 @@ export const presets: Readonly<Record<string, PresetText>> = {
   "01_voice_rossler": {
     title: "Voz de Rössler",
     description: "El flujo caótico más simple que Rössler pudo encontrar, como una nota.",
-    tryThis: "Lleva Tonalidad de 0 a 1: del atractor en bruto a un tono armónico limpio.",
+    tryThis: "Lleva Tonalidad de 0 a 1: del atractor en bruto al tono limpio.",
   },
   "01_voice_chua": {
     title: "Voz de Chua",
@@ -288,7 +294,8 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Estrella pulsante",
     description:
       "La parcela de gas de Moore–Spiegel, que sube y baja: un triángulo lento hace respirar su perilla, su elevación y su sacudida.",
-    tryThis: "En la voz height, apaga Nota fija y oye cómo la nota baja y vuelve a subir.",
+    tryThis: "En la voz height, apaga Nota fija: la nota baja y sube.",
+    more: "En la voz height, apaga Nota fija y oye cómo la nota baja y vuelve a subir.",
   },
   spindle_clock: {
     title: "Reloj de huso",
@@ -300,41 +307,43 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Rollos que se mecen",
     description:
       "La convección de Rucklidge: z late con regularidad mientras las inversiones de y marcan los acentos.",
-    tryThis: "Escucha sola la voz flip: se invierte cada uno o dos vaivenes.",
+    tryThis: "Pulsa S en la voz flip: se invierte cada uno o dos vaivenes.",
+    more: "Escucha sola la voz flip: se invierte cada uno o dos vaivenes.",
   },
   simplest_choir: {
     title: "El coro más simple",
     description:
       "El jerk de Sprott, quizá el caos más simple: un líder arrastra a un gemelo al unísono.",
-    tryThis: "Desconecta el cable de Guía del gemelo y oye cómo el unísono se separa.",
+    tryThis: "Desconecta el cable de Guía del gemelo: el unísono se separa.",
   },
   "24_route_to_chaos": {
     title: "Ruta al caos",
     description:
       "Una rampa lleva a Rössler de un solo bucle, por la duplicación de período, al caos.",
-    tryThis:
-      "Desconecta la rampa y gira Param a mano: pasado un cuarto se suma un tono una octava bajo la nota; pasados tres cuartos, el caos.",
+    tryThis: "Desconecta la rampa y sube Param: se suma la octava baja, luego caos.",
+    more: "Desconecta la rampa y gira Param a mano: pasado un cuarto se suma un tono una octava bajo la nota; pasados tres cuartos, el caos.",
   },
   doubling_staircase: {
     title: "Escalera de duplicaciones",
     description:
       "Rössler sube su ruta un escalón cada 5 s: 1, 2, 4, 8 vueltas, luego caos, y otra vez.",
-    tryThis:
-      "Mira el cursor en el diagrama de la voz. A los 5 s escucha la octava de abajo que suma la primera duplicación; el 4 y el 8 suman tonos más suaves dos y tres octavas abajo; a los 25 s el tono se vuelve áspero: caos. El módulo Cuantizador hace los escalones: cada paso de tono entero es un octavo de la ruta.",
+    tryThis: "Mira el cursor en el diagrama de la voz: a los 25 s, caos.",
+    more: "Mira el cursor en el diagrama de la voz. A los 5 s escucha la octava de abajo que suma la primera duplicación; el 4 y el 8 suman tonos más suaves dos y tres octavas abajo; a los 25 s el tono se vuelve áspero: caos. El módulo Cuantizador hace los escalones: cada paso de tono entero es un octavo de la ruta.",
   },
   chord_on_the_route: {
     title: "Acorde en la ruta",
     description:
       "Un acorde de A con tres rutas en tres tramos: dos vueltas, una y la ventana de tres.",
-    tryThis:
-      "La ventana de la voz de Rössler suma un D grave (un tercio de la frecuencia de A3). Baja su Param a 0.8: el D se va y entra un soplo de caos.",
+    tryThis: "Baja a 0.8 el Param de la voz Rössler: el D grave se va.",
+    more: "La ventana de la voz de Rössler suma un D grave (un tercio de la frecuencia de A3). Baja su Param a 0.8: el D se va y entra un soplo de caos.",
   },
   road_on_the_keys: {
     title: "La ruta en el teclado",
     description:
       "El jerk de Sprott en el teclado, cada tecla un lugar de su ruta: graves limpias, agudas caos.",
-    tryThis:
-      "Toca de B♭2 a B♭4: hasta E♭3 el tono es limpio; desde F3 se le suma la octava de abajo, desde B3 dos octavas, desde D4 tres; F4 y F♯4 se vuelven ásperas con el caos; G4 y G♯4 caen en la ventana de tres (una duodécima abajo); A4 y B♭4 son caos pleno. Las teclas fuera de ese registro tocan su nota más grave o más aguda. Las teclas de la computadora empiezan en C3–F4: pulsa X para las agudas (desde G4) y Z para B♭2 y B2; los botones de octava del piano hacen lo mismo.",
+    tryThis: "Toca de las teclas graves a las agudas: el tono limpio se vuelve caos.",
+    tryTouch: "Toca el piano de izquierda a derecha: el tono limpio se vuelve caos.",
+    more: "Toca de B♭2 a B♭4: hasta E♭3 el tono es limpio; desde F3 se le suma la octava de abajo, desde B3 dos octavas, desde D4 tres; F4 y F♯4 se vuelven ásperas con el caos; G4 y G♯4 caen en la ventana de tres (una duodécima abajo); A4 y B♭4 son caos pleno. Las teclas fuera de ese registro tocan su nota más grave o más aguda. Las teclas de la computadora empiezan en C3–F4: pulsa X para las agudas (desde G4) y Z para B♭2 y B2; los botones de octava del piano hacen lo mismo.",
   },
   "01_voice_moorespiegel": {
     title: "Voz de Moore–Spiegel",
@@ -358,42 +367,42 @@ export const presets: Readonly<Record<string, PresetText>> = {
     title: "Voz del jerk de Sprott",
     description:
       "Quizá el flujo caótico más simple recorre su ruta al caos, ida y vuelta: 1, 2, 4 vueltas, caos.",
-    tryThis:
-      "Quita el cable de Param y gíralo a mano: el tono está tranquilo en 0 y áspero cerca de 1.",
+    tryThis: "Desconecta Param y gíralo a mano: tranquilo en 0, áspero cerca de 1.",
+    more: "Quita el cable de Param y gíralo a mano: el tono está tranquilo en 0 y áspero cerca de 1.",
   },
   neuron_drummer: {
     title: "La neurona baterista",
     description:
       "Una neurona modelo dispara en ráfagas: un golpe de tambor en cada ráfaga y un tic en cada disparo.",
-    tryThis:
-      "Sube el umbral del módulo de la neurona del 30 % al 50 %: el tambor cae a veces dos veces en una ráfaga.",
+    tryThis: "Sube el umbral de la neurona al 50 %: algunas ráfagas dan dos golpes.",
+    more: "Sube el umbral del módulo de la neurona del 30 % al 50 %: el tambor cae a veces dos veces en una ráfaga.",
   },
   // ADR 0039, ADR 0041: voces que tiran una de la otra.
   "25_huygens_clocks": {
     title: "Los relojes de Huygens",
     description: "Dos relojes a 15 cents tiran uno del otro: el batido se detiene y luego vuelve.",
-    tryThis:
-      "Mira los péndulos de cada voz: se desfasan mientras las dos baten y se quedan quietos uno frente al otro mientras llevan el compás.",
+    tryThis: "Mira los péndulos: se desfasan con el batido y se aquietan a compás.",
+    more: "Mira los péndulos de cada voz: se desfasan mientras las dos baten y se quedan quietos uno frente al otro mientras llevan el compás.",
   },
   "26_who_gives_way": {
     title: "¿Quién cede?",
     description:
       "Dos relojes a 40 cents, a uno le tiran cuatro veces más fuerte: baten, se encuentran, y otra vez.",
-    tryThis:
-      "Intercambia las ganancias de los dos módulos Suma de control (5 % y 20 %): la altura común que muestran las caras pasa a la otra nota.",
+    tryThis: "Intercambia las ganancias de las Sumas de control: la altura común cambia de nota.",
+    more: "Intercambia las ganancias de los dos módulos Suma de control (5 % y 20 %): la altura común que muestran las caras pasa a la otra nota.",
   },
   ring_of_three: {
     title: "Anillo de tres",
     description:
       "Tres voces de Rössler en anillo, cada una tira de la siguiente: un coro que se vuelve uno.",
-    tryThis:
-      "Mira la fila Compás de cada voz mientras crece el tirón: libres y con batido, luego a compás, luego copia.",
+    tryThis: "Mira la fila Compás mientras crece el tirón: batido, a compás, copia.",
+    more: "Mira la fila Compás de cada voz mientras crece el tirón: libres y con batido, luego a compás, luego copia.",
   },
   tug_of_war: {
     title: "Tira y afloja",
     description:
       "Dos relojes a medio semitono: cuando uno tira más fuerte, su altura compartida se desliza.",
-    tryThis:
-      "Desconecta el triángulo y gira a mano el Acoplamiento de low: cuanto más tiran de low, más se acerca a la nota de high.",
+    tryThis: "Desconecta el triángulo y sube el Acoplamiento de low: se acerca a high.",
+    more: "Desconecta el triángulo y gira a mano el Acoplamiento de low: cuanto más tiran de low, más se acerca a la nota de high.",
   },
 };

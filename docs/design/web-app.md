@@ -226,15 +226,29 @@ The welcome's first card is the first thing most visitors hear. It follows five 
    a higher dot is a lower note, and the last note is held while the head of the trail is
    on the right wing), and box faces that show the notes you hear.
 3. **Few boxes, each with a one-sentence job**, named by that job (`wings`, `breath`,
-   `transpose`), and laid out so that no cable crosses another and the whole patch fits a
-   375 px screen (at most about 1 360 units wide at the canvas's least zoom, 0.25;
-   `test/presets.test.ts` checks Butterfly Sings).
+   `transpose`), and laid out left to right so that it opens at a readable size (0.6 or
+   more at 1440 × 900; `test/openings.test.ts`, ADR 0050).
 4. **One thing to do with your hands** that answers at once and cannot break the sound
    (pressing a key moves the tune; every "try this" stays in the loudness window).
 5. **One system, one download**: the first sound waits for a single 17 kB file.
 
 The other featured cards complete it: a chord, a lesson, and an instrument that waits for
 the visitor's own playing.
+
+## 4d. The minute after the first Play (ADR 0050)
+
+- **The now-playing card** (`src/nowplaying/`) says what sounds and one thing to try, for as
+  long as a preset or demo is on the canvas. `NowPlaying.tsx` is in the first load (it only
+  decides, and listens for `[` and `]`); `Card.tsx` and the preset list are lazy.
+- **Texts of a preset** (`presets/meta.ts`, `meta.es.ts`): `description` is one sentence;
+  `tryThis` is one action in at most 14 words; `tryTouch` is the same for a finger, when the
+  first one names computer keys; `more` holds what does not fit.
+- **Positions of a preset**: controllers left, voices next, effects and the Output right, at
+  most two or three rows, no audio cable going back behind a box. The opening zoom has a
+  floor in `test/openings.test.ts`. The card takes the bottom left; the view makes room.
+- **The header**: Stage, Lessons and Atlas show their names from 1280 px up. Things that are
+  set once (theme, language, About) are in Settings. All the header's break points are in
+  `styles/touch.css`.
 
 ## 5. Open questions for the owner
 

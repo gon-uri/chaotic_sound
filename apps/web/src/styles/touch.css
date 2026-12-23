@@ -26,6 +26,20 @@ html {
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
 }
+/* The page's grid, said out loud: the now-playing card and the strip of box chips share the
+   canvas's cell (`grid-area: 2 / 1`), so nothing may be placed by the browser's own rule. */
+.toolbar {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.canvas {
+  grid-area: 2 / 1;
+  min-width: 0;
+}
+.statusbar {
+  grid-area: 3 / 1;
+  min-width: 0;
+}
 body {
   overflow: hidden; /* the app is one screen; nothing may scroll the page sideways */
 }
@@ -73,20 +87,47 @@ body {
   color: var(--muted);
 }
 
-/* A desktop window under 1500 px: the toolbar ran past the right edge (Help and About out
-   of reach). The words of Share, Stage and Atlas give way; their icons and names stay. The
-   word "Lessons" stays longer (lessons-menu.css): it is the door for a newcomer. */
-@media (max-width: 1500px) {
-  .toolbar .sh-label,
-  .toolbar .stage-button .stage-button-label,
-  .toolbar .atlas-label {
+/* The header, from wide to narrow. All its break points are here. What gives way first is
+   what says least: the tagline, the word on Record (its red ring says it), the word on
+   Share. Stage, Lessons and Atlas keep their words down to 1280 px: they are places a
+   newcomer cannot guess from an icon. Spanish words are longer, so in Spanish the first
+   steps come sooner (`:lang(es)`, from <html lang>). e2e/editor.spec.ts and
+   e2e/spanish.spec.ts check that the header fits at every width. */
+@media (max-width: 1400px) {
+  .tagline,
+  .sh-label,
+  .record-button:not(.recording) .record-time,
+  .record-cap {
     display: none;
   }
 }
-@media (max-width: 1280px) {
-  .record-button:not(.recording) .record-time {
+@media (max-width: 1500px) {
+  :lang(es) .tagline,
+  :lang(es) .sh-label {
     display: none;
   }
+}
+@media (max-width: 1340px) {
+  .toolbar,
+  .transport {
+    gap: var(--space-2);
+  }
+  :lang(es) .play-label {
+    display: none;
+  }
+}
+@media (max-width: 1279px) {
+  .play-label,
+  .stage-button-label,
+  .lesson-button-label,
+  .atlas-label {
+    display: none;
+  }
+}
+/* Without its word, Play is still a wide button. */
+.play-button {
+  min-width: 44px;
+  justify-content: center;
 }
 @media (max-width: 1100px) {
   .brand-text {
@@ -210,7 +251,8 @@ body {
   }
   /* In the unfolded tools there is room for the words again. */
   .toolbar .sh-label,
-  .toolbar .stage-button .stage-button-label,
+  .toolbar .stage-button-label,
+  .toolbar .lesson-button-label,
   .toolbar .atlas-label {
     display: inline;
   }
@@ -224,6 +266,11 @@ body {
   }
   .status-hint,
   .status-sep {
+    display: none;
+  }
+
+  /* "Keys play…" is about computer keys: a phone has none. */
+  .armed-indicator {
     display: none;
   }
 
