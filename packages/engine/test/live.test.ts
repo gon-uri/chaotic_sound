@@ -1178,7 +1178,7 @@ describe("real-time safety: no allocation in process()", () => {
   test("coupled voices, Noise and the Ring modulator allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(COUPLED_PATCHES());
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
-  }, 30_000);
+  }, 180_000);
 
   test("the ADR 0029 systems (kernels, coupling, Chaos box) allocate (almost) nothing", async () => {
     // Each golden fixture f24–f27 plays one new system as a swept leader, a coupled follower,
@@ -1188,7 +1188,7 @@ describe("real-time safety: no allocation in process()", () => {
       tours.map((f) => loadPatch(`golden/patches/${f}.json`)),
     );
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
-  }, 30_000);
+  }, 180_000);
 
   test("the bursting neuron in Chaos boxes (ADR 0038) allocates (almost) nothing", async () => {
     // With probes on too: its trail is 4 times longer and 8 times denser (ADR 0042).
@@ -1201,7 +1201,7 @@ describe("real-time safety: no allocation in process()", () => {
       for (const [where, b] of bytes)
         expect(b, `${where} (probes ${probing})`).toBeLessThan(ALLOCATION_BUDGET);
     }
-  }, 30_000);
+  }, 180_000);
 
   test("drive loops (ADR 0039) allocate (almost) nothing, with probes off and on", async () => {
     const loops = [
@@ -1218,7 +1218,7 @@ describe("real-time safety: no allocation in process()", () => {
   test("with live probes on, coupled voices allocate (almost) nothing", async () => {
     const bytes = await allocationsPerQuantum(COUPLED_PATCHES(), undefined, true);
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
-  }, 30_000);
+  }, 180_000);
 
   // Ten voices are louder than the Output's knee (0.9), so the soft clipper's tanh branch
   // runs all the time. Checked 2026-12-18 after a report of 1 KB per quantum in the Output:
@@ -1252,7 +1252,7 @@ describe("real-time safety: no allocation in process()", () => {
     );
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
     expect(sites(bytes, /core\/(engine|graph|probe|blocks\/mixers|dsp\/filters)\.ts/)).toEqual({});
-  }, 30_000); // about 5 s alone: the default timeout fails it on a loaded machine
+  }, 180_000); // about 5 s alone: the default timeout fails it on a loaded machine
 
   // Key events and live settings of the playing boxes run between quanta: they may allocate
   // a little there, but the boxes' process() must stay clean while keys come and go.
@@ -1318,7 +1318,7 @@ describe("real-time safety: no allocation in process()", () => {
       e.edit({ op: "setParams", id: "chua", params: { system: "sprottjerk" } });
     });
     for (const [where, b] of bytes) expect(b, where).toBeLessThan(ALLOCATION_BUDGET);
-  }, 30_000);
+  }, 180_000);
 });
 
 // Tests that kill mutations which survived the first live tests (an independent

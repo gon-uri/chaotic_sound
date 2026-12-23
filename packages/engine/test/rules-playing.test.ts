@@ -303,7 +303,7 @@ describe("§4.11 Envelope", () => {
     env.reset(FS);
     const [y] = run(env, n, [gate]);
     const t = Math.round(envelopeSeconds(0.3) * FS); // 15.8 ms
-    const decayStart = y!.findIndex((v) => v === 1) + 1;
+    const decayStart = y!.indexOf(1) + 1;
     expect(Math.abs(y![decayStart + t]! - 0.5)).toBeLessThan(0.5 * 1.01e-3);
     expect(y![24_000 + t]! / y![23_999]!).toBeLessThan(1.01e-3);
     expect(y![n - 1]).toBe(0); // flushed to zero
