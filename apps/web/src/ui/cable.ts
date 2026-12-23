@@ -4,18 +4,22 @@
  * Longer cables sag more.
  */
 
-export function cablePath(sx: number, sy: number, tx: number, ty: number): string {
+/** The curve's four points: start, two control points, end (x and y of each). */
+export type Curve = readonly [number, number, number, number, number, number, number, number];
+
+export function cableCurve(sx: number, sy: number, tx: number, ty: number): Curve {
   const dx = tx - sx;
   const dist = Math.hypot(dx, ty - sy);
   // How far the cable runs straight out of each jack before it bends.
   const reach = Math.min(160, Math.max(36, Math.abs(dx) * 0.4 + (dx < 0 ? 80 : 0)));
   const sag = Math.min(110, Math.max(14, dist * 0.2));
-  const c1x = sx + reach;
-  const c1y = sy + sag;
-  const c2x = tx - reach;
-  const c2y = ty + sag;
-  const f = (n: number): string => n.toFixed(1);
-  return `M${f(sx)},${f(sy)} C${f(c1x)},${f(c1y)} ${f(c2x)},${f(c2y)} ${f(tx)},${f(ty)}`;
+  return [sx, sy, sx + reach, sy + sag, tx - reach, ty + sag, tx, ty];
+}
+
+/** The curve as an SVG path ("M… C…"). */
+export function cablePath(sx: number, sy: number, tx: number, ty: number): string {
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = cableCurve(sx, sy, tx, ty).map((n) => n.toFixed(1));
+  return `M${x0},${y0} C${x1},${y1} ${x2},${y2} ${x3},${y3}`;
 }
 
 /** The lowest point of the cable's curve (for tests: a cable always hangs below its ends). */

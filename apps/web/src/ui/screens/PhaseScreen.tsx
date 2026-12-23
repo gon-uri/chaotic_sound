@@ -8,6 +8,10 @@
  *   the parameter actually in use (a cable may be moving it), and sways slowly to show
  *   the third dimension.
  *
+ * A voice's trail is as bright as its sound (ADR 0045): the light, the width and the head
+ * follow `boxSignal`, and a hit brightens it for a moment. A silent voice keeps a dim moving
+ * trail, because its equations never stop: the amp only opens the door.
+ *
  * The Chaos box reuses it (ChaosScreen.tsx): in the control colour, with its own view, and
  * with an `overlay` that draws the section plane on top.
  *
@@ -28,6 +32,8 @@ import {
   viewOf,
 } from "../projection.ts";
 import { SystemPending, useSystems } from "../SystemPending.tsx";
+import { boxSignal, SILENT } from "../signal.ts";
+import { isSilenced } from "../silenced.ts";
 import { drawGlass, type Screen, strokeTrace, useScreen } from "./useScreen.ts";
 
 const PORTRAIT_POINTS = 1600;
@@ -36,6 +42,10 @@ const RECOMPUTE_MS = 150;
 /** One full sway (there and back) takes this long (ms). */
 const SWAY_PERIOD_MS = 30_000;
 const PAD = 8;
+/** The live picture takes this long to replace the still one, and to give way to it (ms). */
+const MIX_MS = 300;
+/** How long a hit brightens the trail (ms). */
+const FLASH_MS = 180;
 
 interface Portrait {
   readonly system: string;
@@ -76,6 +86,9 @@ interface State {
   layerVersion: string;
   lastTrailFrame: number;
   head: [number, number];
+  /** 0: the still picture; 1: the live one. It moves in MIX_MS, so Stop fades the trail. */
+  mix: number;
+  mixedAt: number;
 }
 
 /** The persistence layer at the screen's pixel size (cleared when the size or theme change). */
@@ -143,6 +156,8 @@ export function PhaseScreen(props: {
     layerVersion: "",
     lastTrailFrame: -1,
     head: [0, 0],
+    mix: 0,
+    mixedAt: 0,
   });
 
   useScreen(canvasRef, (s: Screen, now: number) => {
@@ -168,13 +183,25 @@ export function PhaseScreen(props: {
       state.computedAt = now;
     }
     const portrait = state.portrait;
-    const swaying = live !== undefined && !s.reduced && portrait !== null && portrait.view.sway > 0;
-    const sway = swaying ? portrait.view.sway * Math.sin((2 * Math.PI * now) / SWAY_PERIOD_MS) : 0;
+    // Between still and live: a short cross-fade (with reduced motion, a plain switch).
+    const step = s.reduced ? 1 : Math.min(1, (now - state.mixedAt) / MIX_MS);
+    state.mix = live ? Math.min(1, state.mix + step) : Math.max(0, state.mix - step);
+    state.mixedAt = now;
+    const mix = state.mix;
+    const swaying = mix > 0 && !s.reduced && portrait !== null && portrait.view.sway > 0;
+    const sway = swaying
+      ? mix * portrait.view.sway * Math.sin((2 * Math.PI * now) / SWAY_PERIOD_MS)
+      : 0;
+    // How loud the voice is, for the eye. A Chaos box makes no sound: its trail is always lit.
+    const voice = props.signal !== "control";
+    const sound = voice && !isSilenced(props.blockId) ? boxSignal(props.blockId, now) : SILENT;
+    const e = voice ? sound.light : 1;
+    const flash = s.reduced ? 0 : Math.max(0, 1 - (now - sound.hitAt) / FLASH_MS);
 
     // Skip the frame if nothing visible changed.
     const frame = live ? probeFrame() : -1;
     const extra = props.overlay?.key(now) ?? "";
-    const key = `${s.version}|${portrait?.system}|${portrait?.range}|${portrait?.viewKey}|${portrait?.u}|${frame}|${sway.toFixed(3)}|${extra}`;
+    const key = `${s.version}|${portrait?.system}|${portrait?.range}|${portrait?.viewKey}|${portrait?.u}|${frame}|${sway.toFixed(3)}|${mix.toFixed(2)}|${e.toFixed(2)}|${flash.toFixed(1)}|${extra}`;
     if (key === state.drawnKey) return;
     state.drawnKey = key;
 
@@ -197,7 +224,8 @@ export function PhaseScreen(props: {
       if (i === 0 || jump) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    strokeTrace(s, colour, 0.8, live ? 0.2 : pal.glow ? 0.5 : 0.6);
+    const still = pal.glow ? 0.5 : 0.6;
+    strokeTrace(s, colour, 0.8, still + (0.2 + 0.25 * flash - still) * mix);
     const overlay = props.overlay;
     const drawOverlay = (): void =>
       overlay?.draw({
@@ -221,8 +249,9 @@ export function PhaseScreen(props: {
     ctx.textBaseline = "bottom";
     ctx.fillText(props.label, 6, h - 4);
 
-    if (!live?.trail) {
+    if (mix === 0) {
       state.lastTrailFrame = -1;
+      state.layerVersion = ""; // the next Play starts on a clean layer
       drawOverlay();
       return;
     }
@@ -230,7 +259,8 @@ export function PhaseScreen(props: {
     // each new frame first fades what is there, then draws the newest oscillations on top.
     const layer = persistence(state, s);
     const lc = layer.getContext("2d")!;
-    if (frame !== state.lastTrailFrame) {
+    // After Stop there is no live trail: the layer keeps its last picture while it fades.
+    if (live?.trail && frame !== state.lastTrailFrame) {
       state.lastTrailFrame = frame;
       lc.setTransform(s.scale, 0, 0, s.scale, 0, 0);
       lc.globalCompositeOperation = "destination-out";
@@ -262,20 +292,29 @@ export function PhaseScreen(props: {
         }
         if (Math.abs(px(i1) - px(i1 - 1)) <= WRAP * w) lc.lineTo(px(i1), py(i1));
         const age = (c + 1) / chunks; // 1 = newest
-        strokeTrace(s, colour, 1.4, 0.25 + 0.75 * age * age, lc);
+        strokeTrace(s, colour, voice ? 1 + 1.2 * e : 1.4, 0.25 + 0.75 * age * age, lc);
       }
       state.head = [w / 2 + tp[2 * (n - 1)]! * sx, h / 2 - tp[2 * (n - 1) + 1]! * sy];
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = pal.glow ? "lighter" : "source-over";
+    // The light is applied here, not in the layer, so a hit lights the whole trail at once.
+    const light = mix * (0.25 + 0.75 * e);
+    ctx.globalAlpha = light;
     ctx.drawImage(layer, 0, 0);
+    if (flash > 0) {
+      ctx.globalAlpha = 0.7 * flash * mix;
+      ctx.drawImage(layer, 0, 0);
+    }
     ctx.globalCompositeOperation = "source-over";
     ctx.setTransform(s.scale, 0, 0, s.scale, 0, 0);
     // The head of the trail: where the system is now.
     ctx.beginPath();
-    ctx.arc(state.head[0], state.head[1], 2.2, 0, 2 * Math.PI);
+    ctx.arc(state.head[0], state.head[1], voice ? 1.6 + 2.5 * e : 2.2, 0, 2 * Math.PI);
+    ctx.globalAlpha = Math.max(light, 0.6 * mix); // where the system is stays easy to find
     ctx.fillStyle = colour;
     ctx.fill();
+    ctx.globalAlpha = 1;
     drawOverlay();
   });
 
