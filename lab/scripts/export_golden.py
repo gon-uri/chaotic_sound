@@ -996,6 +996,31 @@ FIXTURES = [
     # Hindmarsh–Rose (spec v0.9, ADR 0038): the bursting neuron runs only in a Chaos box.
     # Its refusal by a Dynamical box is a document rule (examples/documents.json, "neuron_*").
     Fixture(
+        "f32_sum_even",
+        "A Sum with law even (spec §4.3): three voices at gain 0.9 (divided by √3), then one "
+        "cable into a second even Sum (divided by 1), beside a plain Sum of two.",
+        patch_doc(
+            [
+                {"id": "a", "type": "dynamical", "params": {"note": "A2"}},
+                {"id": "b", "type": "dynamical", "params": {"system": "lorenz", "note": "E3"}},
+                {"id": "c", "type": "dynamical", "params": {"system": "chua", "note": "A3"}},
+                {"id": "three", "type": "sum", "params": {"gain": 0.9, "law": "even"}},
+                {"id": "one", "type": "sum", "params": {"gain": 0.7, "law": "even"}},
+                {"id": "plain", "type": "sum", "params": {"gain": 0.8}},
+                {"id": "out", "type": "output"},
+            ],
+            [
+                ("a.out", "three.in"),
+                ("b.out", "three.in"),
+                ("c.out", "three.in"),
+                ("three.out", "one.in"),
+                ("one.out", "plain.in"),
+                ("a.out", "plain.in"),
+                ("plain.out", "out.in"),
+            ],
+        ),
+    ),
+    Fixture(
         "f38_neuron_chaos",
         "The bursting neuron (ADR 0038) in two Chaos boxes: one bursting every 10 ms, its knob "
         "moved by a sine, gating on z at threshold 0.3 (once per burst) into an envelope on a "

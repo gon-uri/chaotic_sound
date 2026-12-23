@@ -1,6 +1,9 @@
 # chaotic_sound: v1 specification
 
-- Status: **v0.9** (2026-12-18). v0.9 adds the **route to chaos** (ADR 0033): a Dynamical
+- Status: **v0.9** (2026-12-18), with two additions of batch 5 (2026-12-22, ADR 0046):
+  audio cables fade when a running patch is rewired (§6 "Cable fades"), and a Sum may keep
+  its level as cables are added (`law`, §4.3). Without them every patch renders
+  bit-identically. v0.9 adds the **route to chaos** (ADR 0033): a Dynamical
   box's `range` setting can be `route`, where the knob travels from a period-1 limit cycle
   through the period-doubling cascade into chaos, with the note held (§4.2 "Range"), from
   the catalog's new per-system `route` object (§7). With the default `range` (`chaos`) every
@@ -380,9 +383,15 @@ Per chunk and per sample i:
 |---|---|---|---|
 | `in` | input (any number of cables) | audio | |
 | `gain` | knob | [0, 1] | 1.0 |
+| `law` | setting | `sum` (cables add up), `even` (the level stays) | `sum` |
 | `out` | output | audio | |
 
-out = gain · Σ inputs (0 with nothing connected).
+out = g · Σ inputs (0 with nothing connected), with g = `gain` (`sum`) or
+g = `gain`/√(max(1, N)) (`even`), where N is the number of cables connected to `in`. N signals
+that move independently add in power, so `even` keeps about the level of one of them however
+many there are; copies of one signal still grow, by √N. N counts the cables of the patch,
+muted sources included. Live, `gain`, `law` and N are all live: g glides to its new value
+(§6), beside the fade of the cable itself.
 
 ### 4.4 Output
 
@@ -905,6 +914,8 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     reset the follower, and the other way round.
   - **Noise and Ring modulator** (§4.15, §4.16): `color`, `amp` and `mix` are live knobs
     (their smoothers); the Noise box's `seed` recreates the block.
+  - **Sum** (§4.3). `law` is live, and with `even` so is the number of cables: g = `gain` or
+    `gain`/√N glides as one value with the 5 ms one-pole of `gain`.
   - `note`, `cents`, `pitch_min`, `pitch_max` and `pitch_lock` take effect from the next
     chunk. They change only how fast the ODE runs, so they do not click.
   - **Effects** (§4.6–4.9). Their knobs move through the §4.6 smoother; Delay's `time`
@@ -934,6 +945,28 @@ holds f₁ + f₂ and |f₁ − f₂|: two attractors give bells and metal.
     condition; moving the knob across a bifurcation inside the route is a knob move like any
     other and does not click.) Every setting of the effect boxes is live. An edit that mixes both kinds recreates the block.
   - Blocks that are not edited are never reset.
+  - **Cable fades** (ADR 0046). While a patch sounds, an audio cable that an edit adds fades
+    in and one that it removes fades out, in a straight line over F = max(1, floor(0.01·fs +
+    0.5)) samples. A cable's gain is k/F with a whole number k: each sample first moves k by
+    1 toward F (connected) or 0 (removed), then the cable's signal is multiplied by k/F and
+    added to its input. At k = F nothing is multiplied, so a patch that is not rewired is
+    bit-identical to an engine without fades. A new cable starts at k = 0; one that is
+    removed and connected again before its fade ends turns around at the k it has reached.
+    - Control cables do not fade (the boxes smooth their controls, §4.2 step 2), nor do
+      cables into `drive`: a pull changes only the derivative of the orbit, and the coupling
+      smoother fades it in.
+    - A removed cable needs its signal until k = 0, so the engine keeps it as a **ghost**. If
+      its source box was removed, or rebuilt by a setting (the new box then fades in while
+      the old one fades out), the old box runs on until then with the inputs and the mute it
+      had. A ghost is not part of the patch: no probe, no key events, no diagnostics. A
+      ghost voice that was in a drive loop runs on alone, without its `drive`.
+    - A ghost whose signal would now depend on the input it feeds (new cables closed a cycle
+      with it) ends at once: that one can click.
+    - Since k only counts samples, ghosts do not pile up: a box rebuilt n samples after it
+      was made leaves a ghost of at most n samples.
+    - A load and a reset start with every cable at full gain, and so does an edit made before
+      the first sample after them. Offline renders therefore never fade a cable, and the
+      reference engine, which has no live edits, has no such code.
   - Loads and edits are atomic: an invalid patch, edit or value raises an error and leaves
     the running patch exactly as it was. A `setParams` edit whose final settings are valid is
     accepted whatever the order of its keys; if its values depend on each other (for example

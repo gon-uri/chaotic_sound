@@ -108,6 +108,14 @@ parameter properties.
   reports one through the optional `probeInfo`, `setProbing` and `readProbe` hooks; a block
   without them is simply left out of the frames. Keep probe work behind one
   `if (this.probing)` per chunk, in a separate method, with its state in typed arrays.
+- **Cable fades** (spec §6, ADR 0046, `core/fades.ts`). An edit of a sounding engine may put a
+  second route (`Route`) with ghosts on top of the plain graph for 10 ms; `process()` returns
+  to the plain one by itself. A fade counts whole samples, so chunk sizes do not matter. Old
+  blocks can therefore run on after the edit that removed them: a block must not assume it is
+  in `Engine.blocks`. An edit before the first sample fades nothing. Tests: `test/fades.test.ts`.
+- **The worklet's logic is `adapters/worklet/player.ts`** (loads that cross silence, the
+  ring-out after Stop, the queue behind a load), tested by `test/player.test.ts` without
+  browser globals; `processor.ts` is only its shell.
 - **Drive loops and the phase probe** (spec v0.9 "Drive loops", ADR 0039). A cycle made
   only of Dynamical boxes joined `sync → drive` is a drive loop; `orderUnits` (`graph.ts`)
   returns it as one unit, and `compileGraph` gives its steps one `LoopStep` whose

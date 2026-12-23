@@ -17,13 +17,21 @@ function knob(type: "sum" | "control_sum" | "output", name: string, value: Param
   return (value ?? defaultParam(type, name)) as number;
 }
 
-/** Audio mixer: out = gain · Σ inputs (the graph already added the cables). */
+/**
+ * Audio mixer: out = g · Σ inputs (the graph already added the cables). With `law` "sum" g is
+ * the gain knob; with "even" it is gain/√(max(1, cables)), so voices that move independently
+ * keep about the same level however many there are (spec §4.3).
+ */
 export class Sum implements BlockRuntime {
   readonly type = "sum" as const;
   readonly spec = BLOCK_SPECS.sum;
   readonly outputs: readonly PortSignal[];
   readonly id: string;
+  /** g as a gliding value; the knob, the law and the number of cables set its target. */
   private readonly gain: Glide;
+  private knobGain: number;
+  private even: boolean;
+  private cables = 0;
   /** The gain per sample (filled from the glide once per chunk). */
   private readonly g: Float64Array;
   private readonly left: Float64Array;
@@ -35,7 +43,9 @@ export class Sum implements BlockRuntime {
 
   constructor(id: string, params: Record<string, ParamValue>, ctx: BlockContext) {
     this.id = id;
-    this.gain = new Glide(knob("sum", "gain", params.gain));
+    this.knobGain = knob("sum", "gain", params.gain);
+    this.even = (params.law ?? defaultParam("sum", "law")) === "even";
+    this.gain = new Glide(this.target());
     this.g = new Float64Array(ctx.maxFrames);
     this.left = new Float64Array(ctx.maxFrames);
     this.right = new Float64Array(ctx.maxFrames);
@@ -43,9 +53,21 @@ export class Sum implements BlockRuntime {
   }
 
   setParam(name: string, value: ParamValue | undefined): boolean {
-    if (name !== "gain") return false;
-    this.gain.target = knob("sum", "gain", value);
+    if (name === "gain") this.knobGain = knob("sum", "gain", value);
+    else if (name === "law") this.even = (value ?? defaultParam("sum", "law")) === "even";
+    else return false;
+    this.gain.target = this.target();
     return true;
+  }
+
+  private target(): number {
+    return this.even ? this.knobGain / Math.sqrt(Math.max(1, this.cables)) : this.knobGain;
+  }
+
+  setCables(count: number, live: boolean): void {
+    this.cables = count;
+    this.gain.target = this.target();
+    if (!live) this.gain.snap();
   }
 
   reset(sampleRate: number): void {

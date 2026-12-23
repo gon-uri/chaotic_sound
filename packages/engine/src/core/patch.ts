@@ -147,7 +147,11 @@ export const BLOCK_SPECS: Readonly<Record<BlockType, BlockSpec>> = {
   sum: {
     inputs: [{ name: "in", type: "audio", multi: true }],
     outputs: [{ name: "out", type: "audio", multi: false }],
-    params: { gain: unit(1) },
+    params: {
+      gain: unit(1),
+      // spec §4.3: plain addition, or a level that stays even as cables are added.
+      law: { kind: "enum", values: ["sum", "even"], default: "sum" },
+    },
   },
   control_sum: {
     inputs: [{ name: "in", type: "control", multi: true }],

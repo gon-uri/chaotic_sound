@@ -296,6 +296,17 @@ describe("mute and solo", () => {
     expect(exportCopy(doc, new Set())).toBe(doc);
   });
 
+  test("a Sum that keeps its level is as loud in the export as with the box muted", () => {
+    const blocks = doc.blocks.map((b) =>
+      b.id === "mix1" ? { ...b, params: { gain: 0.6, law: "even" } } : b,
+    );
+    const mix = exportCopy({ ...doc, blocks }, new Set(["osc2"])).blocks.find(
+      (b) => b.id === "mix1",
+    )!;
+    // Heard: 0.6/√3 (the muted cable counts). In the copy: gain/√2.
+    expect((mix.params!.gain as number) / Math.SQRT2).toBeCloseTo(0.6 / Math.sqrt(3), 12);
+  });
+
   test("export length: typed values are rounded and kept in range", () => {
     expect(parseLength("12.4", 300)).toBe(12);
     expect(parseLength("45 s", 300)).toBe(45);

@@ -9,6 +9,10 @@
  * `decodeProbeFrame` and sends it back with `probeBuffer`, so the worklet reuses the same few
  * buffers instead of allocating one per frame. The layout (which block and value sits where)
  * is sent as `probeLayout` only when it changes, always before the first frame that uses it.
+ *
+ * Soft transport (ADR 0046, player.ts): a `load` that arrives while something sounds waits
+ * until the old patch has faded out (LOAD_FADE_S); the messages after it wait with it. After
+ * `play` false the engine rings out for RING_OUT_S and then answers `silent`.
  */
 
 import type { CatalogDocument } from "../../core/catalog.ts";
@@ -44,8 +48,20 @@ export type FromWorklet =
   | { type: "error"; message: string }
   | { type: "diagnostics"; diagnostics: Diagnostics; frames: number }
   | { type: "probeLayout"; layout: ProbeLayout }
-  /** A probe frame following layout `version` (its buffer is transferred). */
-  | { type: "probeFrame"; version: number; frame: Float32Array };
+  /**
+   * A probe frame following layout `version` (its buffer is transferred). `gain` is the
+   * output's fade at that moment (1 while playing, falling to 0 after Stop): the frame holds
+   * the engine's own levels, so a display that should fade with the sound multiplies by it.
+   */
+  | { type: "probeFrame"; version: number; frame: Float32Array; gain: number }
+  /** After Stop: the sound has rung out (or there was none) and the engine rests. */
+  | { type: "silent" };
+
+/** A load while playing: the old patch fades out, and the new one in, over this (seconds). */
+export const LOAD_FADE_S = 0.03;
+
+/** After Stop the output rings out over this (seconds). */
+export const RING_OUT_S = 0.6;
 
 /** Name the processor is registered under (`new AudioWorkletNode(ctx, PROCESSOR_NAME)`). */
 export const PROCESSOR_NAME = "chaotic-sound";

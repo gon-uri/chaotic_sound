@@ -11,7 +11,13 @@
  * box); only voices (dynamical boxes) can be soloed.
  */
 
-import { BLOCK_SPECS, type BlockJson, type PatchDocument, splitRef } from "@chaotic-sound/engine";
+import {
+  BLOCK_SPECS,
+  type BlockJson,
+  defaultParam,
+  type PatchDocument,
+  splitRef,
+} from "@chaotic-sound/engine";
 import { uiObject } from "../store/patchStore.ts";
 
 /** Can this box be muted? Boxes with an audio output, except the Output box. */
@@ -64,7 +70,19 @@ export function exportCopy(doc: PatchDocument, muted: ReadonlySet<string>): Patc
     const spec = block ? BLOCK_SPECS[block.type].outputs.find((p) => p.name === port) : undefined;
     return spec?.type !== "audio";
   });
-  return { ...doc, cables };
+  const count = (list: typeof cables, id: string) => list.filter((c) => c.to === `${id}.in`).length;
+  // A Sum whose `law` is "even" divides by √(its cables) (spec §4.3), muted ones included.
+  // The copy has fewer, so lower its gain by as much: the file is as loud as what is heard.
+  const isThinned = (b: BlockJson): boolean =>
+    b.type === "sum" && b.params?.law === "even" && count(cables, b.id) < count(doc.cables, b.id);
+  if (!doc.blocks.some(isThinned)) return { ...doc, cables };
+  const blocks = doc.blocks.map((b) => {
+    if (!isThinned(b)) return b;
+    const gain = (b.params?.gain ?? defaultParam("sum", "gain")) as number;
+    const ratio = Math.max(1, count(cables, b.id)) / count(doc.cables, b.id);
+    return { ...b, params: { ...b.params, gain: gain * Math.sqrt(ratio) } };
+  });
+  return { ...doc, blocks, cables };
 }
 
 /** A typed export length in seconds, rounded and clamped to [1, max]; null if not a number. */

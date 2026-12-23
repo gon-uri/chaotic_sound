@@ -125,6 +125,11 @@ export class Glide {
     this.state[0] = this.state[1]!;
   }
 
+  /** Jump to the target: for a change before anything sounds. */
+  snap(): void {
+    this.state[0] = this.state[1]!;
+  }
+
   /** True while no glide is in progress. */
   get steady(): boolean {
     return this.state[0] === this.state[1];

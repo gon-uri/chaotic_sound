@@ -5,6 +5,7 @@
  * sends the samples; `Recording` keeps them as 16-bit PCM, up to RECORD_CAP_S.
  */
 
+import { RING_OUT_S } from "@chaotic-sound/engine/worklet/protocol";
 import { create } from "zustand";
 import { useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
@@ -92,11 +93,15 @@ export async function startRecording(): Promise<void> {
   }
 }
 
-/** Stop recording; the file downloads once the last samples have arrived. */
-export function stopRecording(): void {
+/**
+ * Stop recording; the file downloads once the last samples have arrived. `tailSeconds`: go on
+ * for that long first (the sound that rings out after Stop belongs to the take).
+ */
+export function stopRecording(tailSeconds = 0): void {
   if (useRecorderStore.getState().status !== "recording") return;
   useRecorderStore.setState({ status: "saving" });
-  recorder?.node.port.postMessage({ type: "record", on: false });
+  const tail = Math.round(tailSeconds * (recorder?.ctx.sampleRate ?? 0));
+  recorder?.node.port.postMessage({ type: "record", on: false, tail });
 }
 
 export function toggleRecording(): void {
@@ -104,7 +109,12 @@ export function toggleRecording(): void {
   else stopRecording();
 }
 
-// Stopping the patch (Stop, Space, an engine crash) ends the recording too.
+// Stopping the patch (Stop, Space, an engine crash) ends the recording too, once the sound
+// has rung out (and 50 ms more, for messages on their way), so the file has no cut at its end.
+// Play again before that ends it at once: the new sound is not part of this take.
 useAudioStore.subscribe((s, prev) => {
-  if (prev.playing && !s.playing) stopRecording();
+  if (prev.playing && !s.playing) stopRecording(RING_OUT_S + 0.05);
+  if (!prev.playing && s.playing && useRecorderStore.getState().status === "saving") {
+    recorder?.node.port.postMessage({ type: "record", on: false, tail: 0 });
+  }
 });

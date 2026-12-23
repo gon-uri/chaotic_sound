@@ -1,0 +1,86 @@
+{
+  "format": "chaotic-sound-patch",
+  "version": 0,
+  "blocks": [
+    {
+      "id": "a",
+      "type": "dynamical",
+      "params": {
+        "note": "A2"
+      }
+    },
+    {
+      "id": "b",
+      "type": "dynamical",
+      "params": {
+        "system": "lorenz",
+        "note": "E3"
+      }
+    },
+    {
+      "id": "c",
+      "type": "dynamical",
+      "params": {
+        "system": "chua",
+        "note": "A3"
+      }
+    },
+    {
+      "id": "three",
+      "type": "sum",
+      "params": {
+        "gain": 0.9,
+        "law": "even"
+      }
+    },
+    {
+      "id": "one",
+      "type": "sum",
+      "params": {
+        "gain": 0.7,
+        "law": "even"
+      }
+    },
+    {
+      "id": "plain",
+      "type": "sum",
+      "params": {
+        "gain": 0.8
+      }
+    },
+    {
+      "id": "out",
+      "type": "output"
+    }
+  ],
+  "cables": [
+    {
+      "from": "a.out",
+      "to": "three.in"
+    },
+    {
+      "from": "b.out",
+      "to": "three.in"
+    },
+    {
+      "from": "c.out",
+      "to": "three.in"
+    },
+    {
+      "from": "three.out",
+      "to": "one.in"
+    },
+    {
+      "from": "one.out",
+      "to": "plain.in"
+    },
+    {
+      "from": "a.out",
+      "to": "plain.in"
+    },
+    {
+      "from": "plain.out",
+      "to": "out.in"
+    }
+  ]
+}
