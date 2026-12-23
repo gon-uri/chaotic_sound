@@ -138,11 +138,7 @@ export function Knob(props: KnobProps): ReactNode {
       if (root) root.dataset.live = "off";
       return;
     }
-    let last = Number.NaN;
-    const off = onFrame(() => {
-      const v = getProbe(liveBlock)?.values[liveName];
-      if (v === last) return;
-      last = v ?? Number.NaN;
+    const show = (v: number | undefined): void => {
       const on = v !== undefined && Number.isFinite(v);
       root.dataset.live = on ? "on" : "off";
       const p = latest.current;
@@ -151,10 +147,17 @@ export function Knob(props: KnobProps): ReactNode {
       liveArcRef.current?.setAttribute("d", d);
       liveGlowRef.current?.setAttribute("d", d);
       if (liveTextRef.current) liveTextRef.current.textContent = on ? p.format(v) : "";
+    };
+    let last = Number.NaN;
+    const off = onFrame(() => {
+      const v = getProbe(liveBlock)?.values[liveName];
+      if (v === last) return;
+      last = v ?? Number.NaN;
+      show(v);
     });
     return () => {
       off();
-      root.dataset.live = "off";
+      show(undefined); // the cable is gone: its value must not stay beside the knob's own
     };
   }, [liveBlock, liveName]);
 
