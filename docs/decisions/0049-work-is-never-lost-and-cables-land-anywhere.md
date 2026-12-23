@@ -20,18 +20,21 @@ did nothing, and boxes from the palette landed on top of others.
    is not so for an ordinary undo: the two patches share nothing, even where ids agree.
 2. **Lessons keep out.** While a lesson has the patch, the visitor's history is put aside in
    memory; "bring back my patch" returns it with the patch, and a preset chosen inside a lesson
-   joins it again. A load by code with no source (the booth, the welcome's default) is a step
-   only if there is a changed patch, or a history, to protect. Loading the same patch is none.
+   joins it again. A lesson's patch that the visitor changes after leaving the lesson is their
+   work too: it joins the history when another lesson, or their own patch, replaces it. A load
+   by code with no source (the booth, the welcome's default) is a step
+   only if there is a changed patch, a history or work put aside to protect. Loading the same patch is none.
 3. **"Your patch is one Undo away"**, with a button, only when the replaced patch had been
    changed by the visitor (`edited`, also remembered between visits). Moving or muting a box
-   does not count for the notice, though Undo restores it. The button goes back to that patch
-   even if knobs were turned since. The store decides and `editor/workNotices.ts` speaks, one
+   does not count for the notice, though Undo restores it. The notice belongs to one undo step:
+   the button goes back to that patch even if knobs were turned or other patches loaded since,
+   and the notice goes away when the step leaves the history (an ordinary Undo, a lesson). The store decides and `editor/workNotices.ts` speaks, one
    task later (`setTimeout 0`), so a notice given by whoever loaded the patch does not hide it.
    Notices with a button stay 12 s instead of 4.
 4. **One undo per gesture** (`store/gesture.ts`). Changes of one parameter merge while the
    pointer is down, or while less than 600 ms pass between them. A press, the knob's release, a
    lost focus or a typed value ends the step. A pause in the middle of a drag does not: the
-   hand has not let go. Setting a value it already has is no step.
+   hand has not let go. Setting a value it already has, or resetting one never set, is no step.
 5. **A patch that cannot be read is kept** (`store/savedPatch.ts`): its exact text, the date and
    the reason, under `chaotic-sound:refused-patches`, the last five. A notice offers the
    download, and so does the File menu while there are any. A failed save is said once a visit,

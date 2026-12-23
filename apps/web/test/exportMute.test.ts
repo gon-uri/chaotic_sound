@@ -65,3 +65,22 @@ describe("export with mutes", () => {
     expect(right.subarray(from)).toEqual(offline.right.subarray(from));
   });
 });
+
+test("a silent leader: the export equals the live engine, whose follower stays locked", () => {
+  const pair = EXAMPLES.find((e) => e.name === "19_two_become_one")!.patch;
+  const silent = effectiveMutes(pair, new Set(["follower"])); // solo the follower
+  expect([...silent]).toEqual(["leader"]);
+  const seconds = 3;
+  const offline = renderOffline(exportCopy(pair, silent), catalogDocument, {
+    seconds,
+    sampleRate: FS,
+  });
+  const live = new Engine({ maxFrames: 128 });
+  live.load(pair, catalogDocument, FS);
+  live.setMuted("leader", true);
+  const left = new Float64Array(seconds * FS);
+  const right = new Float64Array(seconds * FS);
+  live.process(seconds * FS, left, right);
+  const from = Math.round(0.01 * FS); // well past the fade
+  expect(left.subarray(from)).toEqual(offline.left.subarray(from));
+});

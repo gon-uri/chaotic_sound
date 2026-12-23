@@ -13,6 +13,8 @@ import { ps } from "./strings.ts";
  * let a page start audio only in answer to the visitor (a "user gesture").
  */
 export function loadPreset(preset: Preset, andPlay: boolean): boolean {
+  // A message of an earlier try (a failed download) is over; below, `error` is about this one.
+  usePatchStore.getState().clearError();
   // structuredClone makes a deep copy, like Python's copy.deepcopy.
   usePatchStore.getState().load(structuredClone(preset.patch), { kind: "preset", id: preset.id });
   if (usePatchStore.getState().error !== null) return false;

@@ -7,7 +7,7 @@
  * had before the lesson is kept aside (the "stash") and the Lessons menu can bring it back.
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import { normalizePatch, type PatchDocument } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useCurtainStore } from "../teach/curtain.ts";
@@ -16,8 +16,16 @@ import type { Place } from "./player.ts";
 import { inProgress, loadProgress, type ProgressMap, saveProgress } from "./progress.ts";
 
 const STASH_KEY = "chaotic-sound:lesson-stash";
-/** The patch as a lesson left it (JSON), to tell a lesson's patch from the learner's own. */
-const LEFT_KEY = "chaotic-sound:lesson-left";
+/**
+ * Tells a lesson's patch from the learner's own, also after a reload (when the patch store
+ * no longer knows where its patch came from). Absent: the patch is the learner's. `RUNNING`:
+ * a lesson has it. Otherwise the patch as the lesson left it (JSON): if it is different now,
+ * the learner went on working on it.
+ */
+const LEFT_KEY = "chaotic-sound:lesson-patch";
+/** Its older form, which stayed when another patch was loaded: it counts only if it matches. */
+const OLD_LEFT_KEY = "chaotic-sound:lesson-left";
+const RUNNING = "running";
 
 export interface LessonState {
   /** The open lesson's id, or null. */
@@ -38,39 +46,61 @@ export interface LessonState {
   restoreStash: () => void;
 }
 
-function readStash(): PatchDocument | null {
-  try {
-    const text = globalThis.localStorage?.getItem(STASH_KEY);
-    return text ? (JSON.parse(text) as PatchDocument) : null;
-  } catch {
-    return null;
+/**
+ * A text in the browser's storage, with a copy in memory: when the storage is full or
+ * blocked, "bring back my patch" still works until the page closes.
+ */
+class SavedText {
+  private readonly key: string;
+  private text: string | null = null;
+
+  constructor(key: string) {
+    this.key = key;
+    try {
+      this.text = globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      // storage blocked: only the memory
+    }
+  }
+
+  get(): string | null {
+    return this.text;
+  }
+
+  set(text: string | null): void {
+    this.text = text;
+    try {
+      if (text === null) globalThis.localStorage?.removeItem(this.key);
+      else globalThis.localStorage?.setItem(this.key, text);
+    } catch {
+      // the copy in memory is there
+    }
   }
 }
 
-function write(key: string, text: string | null): void {
-  try {
-    if (text === null) globalThis.localStorage?.removeItem(key);
-    else globalThis.localStorage?.setItem(key, text);
-  } catch {
-    // a convenience only
-  }
-}
+const stash = new SavedText(STASH_KEY);
+const left = new SavedText(LEFT_KEY);
 
-function writeStash(doc: PatchDocument | null): void {
-  write(STASH_KEY, doc === null ? null : JSON.stringify(doc));
-}
+const currentText = (): string => JSON.stringify(usePatchStore.getState().doc);
+
+// The page was closed or reloaded in the middle of a lesson: the saved patch is the lesson's.
+if (left.get() === RUNNING) left.set(currentText());
+const oldLeft = new SavedText(OLD_LEFT_KEY);
+if (left.get() === null && oldLeft.get() === currentText()) left.set(oldLeft.get());
+oldLeft.set(null);
+
+/** The stash that is on its way back to the canvas (its systems may have to download). */
+let returning: string | null = null;
 
 /**
- * Is the current patch still the one a lesson left behind (untouched since)? Then opening
- * a lesson must not stash it: the stash keeps the learner's own patch.
+ * Whose is the patch on the canvas? "lesson": a lesson's, untouched since it was left (or the
+ * lesson runs). "changed": the learner went on with a lesson's patch. "own": the learner's.
  */
-function isLessonLeftover(doc: PatchDocument | null): boolean {
-  try {
-    const left = globalThis.localStorage?.getItem(LEFT_KEY);
-    return left != null && left === JSON.stringify(doc);
-  } catch {
-    return false;
-  }
+function whose(active: string | null): "lesson" | "changed" | "own" {
+  const { source } = usePatchStore.getState();
+  if (source?.kind === "lesson" && active !== null) return "lesson";
+  if (left.get() === null) return "own";
+  return left.get() === currentText() ? "lesson" : "changed";
 }
 
 export const useLessonStore = create<LessonState>((set, get) => ({
@@ -78,15 +108,21 @@ export const useLessonStore = create<LessonState>((set, get) => ({
   place: { index: 0, done: [], reached: 0 },
   entry: null,
   progress: loadProgress(),
-  stashed: readStash() !== null,
+  stashed: stash.get() !== null,
 
   open: (id, from = "saved") => {
     if (lessonMeta(id) === undefined) return;
     const { active, progress } = get();
-    // Keep the learner's own patch aside, unless we come from another lesson or the patch
-    // is still the one a lesson left.
-    if (active === null && !isLessonLeftover(usePatchStore.getState().doc)) {
-      writeStash(usePatchStore.getState().doc);
+    const patch = usePatchStore.getState();
+    const kind = whose(active);
+    returning = null;
+    // A changed lesson patch goes into the undo history: the stash stays what it was, the
+    // patch from before the lessons.
+    if (kind === "changed") patch.adopt();
+    // Keep the learner's own patch aside. One they did not change (a preset only looked at)
+    // never takes the place of one that is there: a preset can be opened again, work cannot.
+    if (stash.get() === null ? kind !== "lesson" : kind === "own" && patch.edited) {
+      stash.set(currentText());
       set({ stashed: true });
     }
     // A lesson starts with the wiring shown; a step that wants the curtain drops it.
@@ -105,7 +141,7 @@ export const useLessonStore = create<LessonState>((set, get) => ({
   leave: () => {
     // Leaving a lesson reveals whatever it hid (with the covers rolling up, the reveal).
     useCurtainStore.getState().lift();
-    if (get().active !== null) write(LEFT_KEY, JSON.stringify(usePatchStore.getState().doc));
+    if (whose(get().active) === "lesson") left.set(currentText());
     set({ active: null, entry: null });
   },
 
@@ -130,10 +166,35 @@ export const useLessonStore = create<LessonState>((set, get) => ({
 
   restoreStash: () => {
     useCurtainStore.getState().lift(false);
-    const doc = readStash();
-    if (doc !== null) usePatchStore.getState().load(doc);
-    writeStash(null);
-    write(LEFT_KEY, null);
-    set({ stashed: false, active: null, entry: null });
+    const text = stash.get();
+    // Work done on a lesson's patch after leaving it stays one Undo away.
+    if (whose(get().active) === "changed") usePatchStore.getState().adopt();
+    set({ active: null, entry: null });
+    if (text === null) return;
+    let doc: PatchDocument;
+    try {
+      doc = normalizePatch(JSON.parse(text) as PatchDocument);
+    } catch (e) {
+      usePatchStore.setState({ error: (e as Error).message }); // the stash stays
+      return;
+    }
+    returning = JSON.stringify(doc);
+    usePatchStore.getState().load(doc, null, true); // the stash is let go when it is here
   },
 }));
+
+usePatchStore.subscribe((now, before) => {
+  // The stash is on the canvas. Not before: its systems may fail to download.
+  if (now.loads !== before.loads && returning !== null && returning === JSON.stringify(now.doc)) {
+    returning = null;
+    stash.set(null);
+    left.set(null);
+    useLessonStore.setState({ stashed: false });
+    return;
+  }
+  if (now.source === before.source) return;
+  // Another patch: note whether it is a lesson's.
+  const { active } = useLessonStore.getState();
+  if (now.source?.kind !== "lesson") left.set(null);
+  else left.set(active === null && !now.edited ? JSON.stringify(now.doc) : RUNNING);
+});

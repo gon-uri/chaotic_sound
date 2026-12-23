@@ -17,6 +17,7 @@ import {
 import { canMute, canSolo, effectiveMutes, exportCopy, parseLength } from "../src/editor/mutes.ts";
 import { boxTypeOrder, searchBoxes } from "../src/editor/palette.ts";
 import { SHORTCUTS, shortcutLabel } from "../src/editor/shortcuts.ts";
+import { EXAMPLES } from "../src/examples.ts";
 import { defaultPatch, onEngineMessage, usePatchStore } from "../src/store/patchStore.ts";
 
 const store = usePatchStore.getState;
@@ -295,6 +296,11 @@ describe("mute and solo", () => {
     ]);
     expect(copy.blocks).toBe(doc.blocks);
     expect(exportCopy(doc, new Set())).toBe(doc);
+    // A muted leader still drives its follower: `sync` is its orbit, not a sound (spec §6).
+    const pair = EXAMPLES.find((e) => e.name === "19_two_become_one")!.patch;
+    const alone = exportCopy(pair, new Set(["leader"])).cables.map((c) => `${c.from}->${c.to}`);
+    expect(alone).toContain("leader.sync->follower.drive");
+    expect(alone.some((c) => c.startsWith("leader.out"))).toBe(false);
   });
 
   test("a Sum that keeps its level is as loud in the export as with the box muted", () => {

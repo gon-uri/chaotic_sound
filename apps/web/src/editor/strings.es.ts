@@ -4,7 +4,7 @@ import type { Shape } from "../i18n/shape.ts";
 import type { EditingStrings } from "./strings.ts";
 
 export const editing: Shape<EditingStrings> = {
-  replaced: "Tu patch está a un Deshacer de distancia",
+  replaced: "Tu patch no se perdió: puedes recuperarlo con Deshacer",
   undo: "Deshacer",
   refused:
     "No se pudo leer tu patch guardado (quizá es de una versión más nueva). Se conserva una copia.",
