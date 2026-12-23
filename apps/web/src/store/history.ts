@@ -50,15 +50,21 @@ export interface Loaded extends History {
   readonly replacedWork: boolean;
 }
 
-/** The history after `next` (from `source`) replaces the patch `now`. */
+/**
+ * The history after `next` (from `source`) replaces the patch `now`. `own`: `next` is the
+ * visitor's own patch, brought back after a lesson (it counts as changed by them).
+ */
 export function afterLoad(
   h: History,
   now: Snapshot,
   next: PatchDocument,
   source: PatchSource | null,
+  own = false,
 ): Loaded {
-  const inLesson = now.source?.kind === "lesson";
-  const fresh = { source, edited: false, replacedWork: false };
+  // With nothing aside, the visitor has made the lesson's patch their own (`adopt`), or an
+  // Undo led back to it: then it is a patch like any other.
+  const inLesson = now.source?.kind === "lesson" && h.aside !== null;
+  const fresh = { source, edited: own, replacedWork: false };
   const leaving: HistoryEntry = {
     doc: now.doc,
     source: now.source,
@@ -68,34 +74,41 @@ export function afterLoad(
 
   if (source?.kind === "lesson") {
     // From the visitor's patch: put it aside with its history. From a lesson: it is there.
-    const aside = inLesson && h.aside !== null ? h.aside : pushed(h.past, leaving);
+    const aside = inLesson ? (h.aside ?? []) : pushed(h.past, leaving);
     return { ...fresh, past: [], future: [], aside };
   }
-  if (inLesson && source === null && h.aside !== null) {
+  const before = inLesson ? [...(h.aside ?? []), ...h.past] : h.past;
+  if (inLesson && own) {
     // "Bring back my patch" (lessons/lessonStore.ts): as if the lesson had not happened.
-    const own = h.aside[h.aside.length - 1];
-    if (own !== undefined && samePatch(own.doc, next)) {
+    const mine = h.aside?.at(-1);
+    if (mine !== undefined && samePatch(mine.doc, next)) {
       return {
-        past: h.aside.slice(0, -1),
+        past: (h.aside ?? []).slice(0, -1),
         future: [],
         aside: null,
-        source: own.source,
-        edited: own.edited,
+        source: mine.source,
+        edited: mine.edited,
         replacedWork: false,
       };
     }
   }
   // The same patch again (New twice, the welcome's default on a first visit): not a step.
   if (!inLesson && samePatch(now.doc, next)) {
-    return { ...fresh, past: h.past, future: h.future, aside: null };
+    // Loaded without a source, it is still what it was: a preset, changed or not.
+    const same = source === null ? { source: now.source, edited: now.edited || own } : {};
+    return { ...fresh, ...same, past: h.past, future: h.future, aside: null };
   }
-  // Code that loads patches by itself (the listening booth) leaves no trace of them.
-  if (source === null && !now.edited && h.past.length === 0) {
+  // Code that loads patches by itself (the listening booth) leaves no trace of them. Never
+  // from a lesson: the visitor's own work is aside.
+  if (!inLesson && source === null && !now.edited && h.past.length === 0) {
     return { ...fresh, past: [], future: [], aside: null };
   }
-  const before = inLesson ? [...(h.aside ?? []), ...h.past] : h.past;
+  // A patch the history knows (brought back from before several lessons) keeps its source.
+  const known =
+    source === null ? [...before].reverse().find((e) => samePatch(e.doc, next)) : undefined;
   return {
     ...fresh,
+    ...(known && { source: known.source, edited: known.edited }),
     past: pushed(before, leaving),
     future: [],
     aside: null,

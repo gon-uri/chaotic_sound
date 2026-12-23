@@ -12,6 +12,7 @@
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
+import type { HistoryEntry } from "./history.ts";
 
 const PATCH_KEY = "chaotic-sound:patch";
 /** "1" or "0": did the visitor change the saved patch since it was loaded? */
@@ -32,8 +33,8 @@ export interface RefusedCopy {
 export type WorkNews =
   | { readonly kind: "refused"; readonly copy: RefusedCopy }
   | { readonly kind: "saveFailed" }
-  /** A load replaced a patch the visitor had changed. */
-  | { readonly kind: "replaced" };
+  /** A load replaced a patch the visitor had changed: `entry` is the undo step back to it. */
+  | { readonly kind: "replaced"; readonly entry: HistoryEntry };
 
 let listener: ((news: WorkNews) => void) | null = null;
 let waiting: WorkNews[] = [];

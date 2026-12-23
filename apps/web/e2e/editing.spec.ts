@@ -166,6 +166,47 @@ test("a box goes into a cable: double-click, or select it and press A", async ({
   await expect.poll(() => cables(page)).toEqual(["osc1.out->rev1.in", "rev1.out->out.in"]);
 });
 
+test("a pause in the middle of a drag is one undo step, also when another knob had the focus", async ({
+  page,
+}) => {
+  await openApp(page);
+  const knob = (name: RegExp) => node(page, "osc1").getByRole("slider", { name }).first();
+  await knob(/^amp/i).focus();
+  const b = (await knob(/^param/i).boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 25, { steps: 5 });
+  await page.waitForTimeout(900); // listening, the button still down
+  await page.mouse.move(x, y - 50, { steps: 5 });
+  await page.mouse.up();
+  await undo(page).click();
+  await expect(undo(page)).toBeDisabled(); // that was all
+});
+
+test("the notice's Undo finds the visitor's patch behind a second one, and leaves with it", async ({
+  page,
+}) => {
+  await openApp(page);
+  await quickAdd(page, "filter");
+  await expect.poll(() => boxCount(page)).toBe(3);
+  await page.keyboard.press("Escape");
+  const notice = page.locator(".toast", { hasText: /one undo away/i });
+  await page.keyboard.press("]"); // the next preset
+  await expect(notice).toBeVisible();
+  await page.keyboard.press("]");
+  await notice.getByRole("button", { name: "Undo" }).click();
+  await expect(node(page, "flt1")).toBeVisible();
+  await expect.poll(() => boxCount(page)).toBe(3);
+
+  await page.keyboard.press("]");
+  await expect(notice).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(node(page, "flt1")).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
+
 test.describe("with a finger", () => {
   test.use({ viewport: { width: 820, height: 1100 }, hasTouch: true, isMobile: true });
 

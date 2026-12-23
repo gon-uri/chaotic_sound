@@ -42,7 +42,7 @@ import {
   systemsOf,
 } from "./catalog.ts";
 import { gesture } from "./gesture.ts";
-import { afterLoad, type HistoryEntry, pushed, samePatch } from "./history.ts";
+import { afterLoad, HISTORY_LIMIT, type HistoryEntry, pushed, samePatch } from "./history.ts";
 import { startParams } from "./newBox.ts";
 import { keepRefused, savedEdited, savedText, savePatch, tell } from "./savedPatch.ts";
 import { ks, systemLabel } from "./strings.ts";
@@ -252,9 +252,10 @@ export interface PatchState {
   error: string | null;
   /**
    * Load a whole patch (validated). It is an undo step that brings back the patch it
-   * replaces, with its source (ADR 0049); lessons keep out of the history.
+   * replaces, with its source (ADR 0049); lessons keep out of the history. `own`: it is
+   * the visitor's own patch, brought back after a lesson.
    */
-  load: (doc: PatchDocument, source?: PatchSource | null) => void;
+  load: (doc: PatchDocument, source?: PatchSource | null, own?: boolean) => void;
   /** Apply a structural edit (validated). Returns false and sets `error` if rejected. */
   edit: (edit: PatchEdit) => boolean;
   /**
@@ -278,8 +279,13 @@ export interface PatchState {
   setBlockUi: (blockId: string, fields: Readonly<Record<string, unknown>>) => void;
   undo: () => void;
   redo: () => void;
-  /** Undo as far as the last load, and the load itself: the patch it replaced is back. */
-  undoLoad: () => void;
+  /** Undo as far as `entry`, a step of `past`, and that step too. Nothing if it is gone. */
+  undoTo: (entry: HistoryEntry) => void;
+  /**
+   * The visitor went on working on a patch that a lesson left: from now on it is theirs, so
+   * the history that was put aside continues with it.
+   */
+  adopt: () => void;
   clearError: () => void;
 }
 
@@ -352,6 +358,20 @@ export const usePatchStore = create<PatchState>((set, get) => {
   let queued = 0;
   /** True while a waiting change runs, so it does not queue behind the ones after it. */
   let replaying = false;
+  /** Systems that the waiting change which runs now turned out to need as well. */
+  let unmet: readonly string[] | null = null;
+
+  /** Run a waiting change. Returns the systems it still needs, or null when it is done. */
+  const replay = (retry: () => void): readonly string[] | null => {
+    unmet = null;
+    replaying = true;
+    try {
+      retry();
+    } finally {
+      replaying = false;
+    }
+    return unmet;
+  };
 
   /**
    * If `doc` names systems that are not downloaded yet, or other changes are waiting: queue
@@ -362,29 +382,38 @@ export const usePatchStore = create<PatchState>((set, get) => {
   const waitForSystems = (doc: PatchDocument | null, retry: () => void): boolean => {
     const missing = doc === null ? [] : missingSystems(doc);
     if (missing.length === 0 && (queued === 0 || replaying)) return false;
+    if (replaying) {
+      // It keeps its turn: its place in the queue downloads these and runs it again.
+      unmet = missing;
+      return true;
+    }
     queued++;
-    set((st) => ({ waitingFor: [...new Set([...st.waitingFor, ...missing])] }));
-    const done = (): void => {
-      queued--;
-      set((st) => ({ waitingFor: st.waitingFor.filter((n) => !missing.includes(n)) }));
-    };
+    const show = (names: readonly string[]): void =>
+      set((st) => ({ waitingFor: [...new Set([...st.waitingFor, ...names])] }));
+    const hide = (names: readonly string[]): void =>
+      set((st) => ({ waitingFor: st.waitingFor.filter((n) => !names.includes(n)) }));
+    show(missing);
     // `async () => {…}` is a function that may `await`; `queue.then(f)` runs it after the
     // previous waiting change.
     queue = queue.then(async () => {
       try {
-        await loadSystems(missing);
-      } catch {
-        done();
-        const failed = missing.filter((n) => !isLoaded(n));
-        set({ error: ks.changeFailed(failed.map(systemLabel).join(", ")) });
-        return;
-      }
-      done();
-      replaying = true;
-      try {
-        retry();
+        let needed: readonly string[] | null = missing;
+        while (needed !== null) {
+          const names: readonly string[] = needed;
+          show(names);
+          try {
+            await loadSystems(names);
+          } catch {
+            const failed = names.filter((n) => !isLoaded(n));
+            set({ error: ks.changeFailed(failed.map(systemLabel).join(", ")) });
+            return;
+          } finally {
+            hide(names);
+          }
+          needed = replay(retry);
+        }
       } finally {
-        replaying = false;
+        queued--;
       }
     });
     return true;
@@ -403,21 +432,25 @@ export const usePatchStore = create<PatchState>((set, get) => {
     aside: null,
     error: null,
 
-    load: (doc, source = null) => {
+    load: (doc, source = null, own = false) => {
       const mine = ++loadCount;
       try {
         if (
-          waitForSystems(normalizePatch(doc), () => mine === loadCount && get().load(doc, source))
+          waitForSystems(
+            normalizePatch(doc),
+            () => mine === loadCount && get().load(doc, source, own),
+          )
         ) {
           return;
         }
         const next = validatePatch(doc);
         gesture.end();
-        const { replacedWork, ...history } = afterLoad(get(), get(), next, source);
+        const { replacedWork, ...history } = afterLoad(get(), get(), next, source, own);
         set((st) => ({ ...history, doc: next, ready: true, error: null, loads: st.loads + 1 }));
         savePatch(next, history.edited);
         emit({ type: "load", patch: next, catalog: catalogDocument });
-        if (replacedWork) tell({ kind: "replaced" });
+        const entry = history.past.at(-1); // `at(-1)`: the last one, like `past[-1]` in Python
+        if (replacedWork && entry) tell({ kind: "replaced", entry });
       } catch (e) {
         set({ error: (e as Error).message });
       }
@@ -465,7 +498,8 @@ export const usePatchStore = create<PatchState>((set, get) => {
       const block = doc.blocks.find((b) => b.id === blockId);
       if (block === undefined) return;
       // Nothing changes: no undo step that undoes nothing.
-      if (value !== null && block.params?.[name] === value) return;
+      // (null puts back the default: nothing to do for a parameter that was never set.)
+      if (block.params?.[name] === (value ?? undefined)) return;
       try {
         const applied = applyEdit(doc, { op: "setParams", id: blockId, params: { [name]: value } });
         if (waitForSystems(applied, () => get().setParam(blockId, name, value))) return;
@@ -519,10 +553,17 @@ export const usePatchStore = create<PatchState>((set, get) => {
     undo: () => travel("undo"),
     redo: () => travel("redo"),
 
-    undoLoad: () => {
-      const { past } = get();
-      const back = [...past].reverse().findIndex((e) => e.step === "load");
-      for (let i = 0; i <= back; i++) get().undo(); // back = -1 (no load): nothing
+    undoTo: (entry) => {
+      if (waitForSystems(null, () => get().undoTo(entry))) return;
+      const at = get().past.indexOf(entry); // -1 when it is not there: then nothing
+      const steps = at < 0 ? 0 : get().past.length - at;
+      for (let i = 0; i < steps; i++) get().undo();
+    },
+
+    adopt: () => {
+      const { source, past, aside } = get();
+      if (source?.kind !== "lesson" || aside === null) return;
+      set({ past: [...aside, ...past].slice(-HISTORY_LIMIT), aside: null, edited: true });
     },
 
     clearError: () => set({ error: null }),

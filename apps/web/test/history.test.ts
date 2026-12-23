@@ -3,10 +3,12 @@
 import type { PatchDocument } from "@chaotic-sound/engine";
 import type { ToWorklet } from "@chaotic-sound/engine/worklet/protocol";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { startWorkNotices } from "../src/editor/workNotices.ts";
 import { useLessonStore } from "../src/lessons/lessonStore.ts";
 import { endGesture, Gesture } from "../src/store/gesture.ts";
 import { defaultPatch, onEngineMessage, usePatchStore } from "../src/store/patchStore.ts";
 import { onWorkNews, type WorkNews } from "../src/store/savedPatch.ts";
+import { useUiStore } from "../src/store/uiStore.ts";
 
 const store = usePatchStore.getState;
 const system = (): unknown => store().doc.blocks[0]?.params?.system;
@@ -20,7 +22,8 @@ function voice(name: string): PatchDocument {
 
 const news: WorkNews[] = [];
 const sent: ToWorklet[] = [];
-onWorkNews((n) => news.push(n));
+const listen = () => onWorkNews((n) => news.push(n));
+listen();
 onEngineMessage((m) => sent.push(m));
 
 beforeEach(() => {
@@ -65,7 +68,7 @@ describe("a load is an undo step", () => {
     expect(news).toEqual([]);
     store().setParam("osc1", "param", 0.7);
     store().load(defaultPatch(), { kind: "new" });
-    expect(news).toEqual([{ kind: "replaced" }]);
+    expect(news).toMatchObject([{ kind: "replaced", entry: { source: preset, edited: true } }]);
     store().undo();
     store().redo(); // no new notice
     expect(news).toHaveLength(1);
@@ -76,8 +79,73 @@ describe("a load is an undo step", () => {
     store().load(voice("chua"), preset);
     store().setParam("osc1", "param", 0.1);
     store().setParam("osc1", "amp", 0.1);
-    store().undoLoad();
+    store().undoTo(replaced());
     expect([system(), param()]).toEqual(["rossler", 0.7]);
+  });
+
+  /** The undo step that the last "replaced" news speaks of. */
+  function replaced() {
+    const last = news.at(-1);
+    if (last?.kind !== "replaced") throw new Error("no such news");
+    return last.entry;
+  }
+
+  test("the notice's Undo finds the changed patch behind a second preset", () => {
+    store().setParam("osc1", "param", 0.7);
+    store().load(voice("chua"), preset);
+    store().load(voice("lorenz"), preset);
+    expect(news).toHaveLength(1);
+    store().undoTo(replaced());
+    expect([system(), param()]).toEqual(["rossler", 0.7]);
+  });
+
+  test("the notice's Undo does nothing once the patch is back", () => {
+    store().load(voice("lorenz"), preset);
+    store().setParam("osc1", "param", 0.7);
+    store().load(voice("chua"), preset);
+    const entry = replaced();
+    store().undo();
+    store().undoTo(entry);
+    expect([system(), param()]).toEqual(["lorenz", 0.7]);
+  });
+
+  test("the notice leaves with its undo step, and stays while the step is there", () => {
+    vi.useFakeTimers();
+    const stop = startWorkNotices();
+    const toast = () => useUiStore.getState().toast;
+    try {
+      store().setParam("osc1", "param", 0.7);
+      store().load(voice("chua"), preset);
+      vi.runAllTimers();
+      expect(toast()).not.toBeNull();
+      store().load(voice("lorenz"), preset);
+      expect(toast()).not.toBeNull();
+      store().undo();
+      expect(toast()).not.toBeNull();
+      store().undo(); // the changed patch is back
+      expect(param()).toBe(0.7);
+      expect(toast()).toBeNull();
+      // Another notice that took its place is not touched.
+      store().load(voice("chua"), preset);
+      vi.runAllTimers();
+      useUiStore.getState().notify("something else");
+      store().undo();
+      expect(toast()).toBe("something else");
+    } finally {
+      stop();
+      listen();
+      useUiStore.getState().notify(null);
+      vi.useRealTimers();
+    }
+  });
+
+  test("the same patch loaded without a source is still the changed preset", () => {
+    store().load(voice("lorenz"), preset);
+    store().setParam("osc1", "param", 0.7);
+    store().load(structuredClone(store().doc)); // "bring back" before the lesson's patch came
+    expect(store().source).toEqual(preset);
+    expect(store().edited).toBe(true);
+    expect(store().past).toHaveLength(2);
   });
 
   test("the same patch again, and patches loaded by code, are not steps", () => {
@@ -104,11 +172,21 @@ describe("a load is an undo step", () => {
     store().setParam("osc1", "param", 0.2);
     expect(store().past).toHaveLength(1); // only the knob
     expect(news).toEqual([]);
-    store().load(structuredClone(mine)); // "bring back my patch"
+    store().load(structuredClone(mine), null, true); // "bring back my patch"
     expect(store().source).toEqual(preset);
     expect(store().past).toHaveLength(2);
     store().undo();
     expect(param()).toBeUndefined();
+  });
+
+  test("a patch loaded by code from inside a lesson: the visitor's patch is in the history", () => {
+    store().load(voice("rikitake"), preset);
+    store().load(voice("chua"), lesson);
+    store().load(voice("lorenz")); // nothing changed, no step yet: still the work is aside
+    store().undo();
+    store().undo();
+    expect(system()).toBe("rikitake");
+    expect(store().source).toEqual(preset);
   });
 
   test("a preset chosen from inside a lesson: the visitor's patch is still in the history", () => {
@@ -162,6 +240,17 @@ describe("one undo step per gesture", () => {
     endGesture();
     store().setParam("osc1", "param", 0.4);
     expect(store().past).toHaveLength(1);
+  });
+
+  test("resetting a parameter that was never set is not a step, and keeps Redo", () => {
+    store().setParam("osc1", "param", 0.4);
+    store().undo();
+    store().setParam("osc1", "amp", null);
+    expect([store().past.length, store().future.length, store().edited]).toEqual([0, 1, false]);
+    store().redo();
+    store().setParam("osc1", "param", null); // this one does change something
+    expect(param()).toBeUndefined();
+    expect(store().past).toHaveLength(2);
   });
 });
 

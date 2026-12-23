@@ -6,6 +6,7 @@
 
 import { withoutDefaults } from "@chaotic-sound/engine";
 import { downloadBlob } from "../audio/wavChunks.ts";
+import type { HistoryEntry } from "../store/history.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { onWorkNews, type RefusedCopy, type WorkNews } from "../store/savedPatch.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -20,10 +21,28 @@ export function downloadRefused(copy: RefusedCopy): void {
   downloadText(`unreadable-patch-${copy.at.slice(0, 10)}.json`, copy.text);
 }
 
+/**
+ * "Your patch is one Undo away". The button goes back to the patch this notice is about,
+ * whatever was loaded or turned since. When that step leaves the history (an ordinary Undo
+ * brought the patch back, a lesson took over) the button could only mislead: the notice goes.
+ */
+function sayReplaced(entry: HistoryEntry): void {
+  const there = (): boolean => usePatchStore.getState().past.includes(entry);
+  if (!there()) return;
+  const action = { label: eds.undo, run: () => usePatchStore.getState().undoTo(entry) };
+  useUiStore.getState().notify(eds.replaced, action);
+  const stop = usePatchStore.subscribe(() => {
+    const shown = useUiStore.getState().toastAction === action;
+    if (shown && there()) return;
+    stop();
+    if (shown) useUiStore.getState().notify(null);
+  });
+}
+
 function say(news: WorkNews): void {
   const { notify } = useUiStore.getState();
   if (news.kind === "replaced") {
-    notify(eds.replaced, { label: eds.undo, run: () => usePatchStore.getState().undoLoad() });
+    sayReplaced(news.entry);
   } else if (news.kind === "refused") {
     notify(eds.refused, { label: eds.refusedDownload, run: () => downloadRefused(news.copy) });
   } else {
