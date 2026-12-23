@@ -3,11 +3,12 @@
  * engine knows but this file does not (new boxes appear without new UI code).
  */
 
-import { BLOCK_SPECS, type BlockType, type ParamSpec } from "@chaotic-sound/engine";
+import { BLOCK_SPECS, type BlockType, defaultParam, type ParamSpec } from "@chaotic-sound/engine";
 import type { NodeProps, NodeTypes } from "@xyflow/react";
 import { lazy, type ReactNode, Suspense } from "react";
 import { ExportButton } from "../editor/ExportButton.tsx";
 import { guardFace } from "../guard/faceGuard.tsx";
+import { catalog, isLoaded, systemFacts } from "../store/catalog.ts";
 import { boxSize, usePatchStore } from "../store/patchStore.ts";
 import { labelOf, t } from "../strings.ts";
 import {
@@ -142,6 +143,18 @@ export function SumBox({ id, data, selected }: BoxProps): ReactNode {
           onChange={(v) => setter(id)("gain", v)}
           onReset={() => setter(id)("gain", null)}
         />
+        {!control && (
+          <Segmented
+            label={labelOf("law")}
+            className="vertical"
+            value={paramOf<string>(b, "law") ?? "sum"}
+            options={[
+              { value: "sum", label: labelOf("sum"), title: t.lawSumTitle },
+              { value: "even", label: labelOf("even"), title: t.lawEvenTitle },
+            ]}
+            onChange={(v) => setter(id)("law", v)}
+          />
+        )}
       </Row>
     </BoxFrame>
   );
@@ -187,13 +200,22 @@ export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
   );
 }
 
+/** A voice's Param has no fixed default: it is where its system starts (the catalog says). */
+function catalogDefault(b: BoxData["block"], name: string): number | null {
+  if (name !== "param" || (b.type !== "dynamical" && b.type !== "chaos")) return null;
+  const system = paramOf<string>(b, "system") ?? String(defaultParam(b.type, "system"));
+  const onRoute = paramOf<string>(b, "range") === "route" && isLoaded(system);
+  return onRoute ? catalog.get(system).forRange("route").uDefault : systemFacts(system).uDefault;
+}
+
 /** One control for a parameter of a box type we have no custom face for. */
 function GenericControl(props: { data: BoxData; name: string; spec: ParamSpec }): ReactNode {
   const { data, name, spec } = props;
   const b = data.block;
   const set = setter(b.id);
   const label = labelOf(name);
-  const value = paramOf<number | string | boolean>(b, name) ?? spec.default;
+  const value =
+    paramOf<number | string | boolean>(b, name) ?? spec.default ?? catalogDefault(b, name);
   switch (spec.kind) {
     case "number":
     case "integer": {

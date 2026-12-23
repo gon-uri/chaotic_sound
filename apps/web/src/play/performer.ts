@@ -74,10 +74,37 @@ function apply(step: Step): void {
   }
 }
 
+/**
+ * Keys pressed before the sound had started. A quick tap is over by then, so without this the
+ * very first note a visitor plays would be silent (starting takes a few tenths of a second).
+ */
+let early: { blockId: string; note: number }[] = [];
+/** How long such a note sounds (ms). */
+const EARLY_NOTE_MS = 200;
+
+/** The sound has started: play the taps that ended too early (held keys are sent anyway). */
+function playEarly(): void {
+  const held = usePlayStore.getState().held;
+  for (const { blockId, note } of early) {
+    if (notesOf(held, blockId).includes(note)) continue;
+    sendNote("noteOn", blockId, note);
+    setTimeout(() => {
+      // Unless a finger is on the same key by now.
+      if (!notesOf(usePlayStore.getState().held, blockId).includes(note)) {
+        sendNote("noteOff", blockId, note);
+      }
+    }, EARLY_NOTE_MS);
+  }
+  early = [];
+}
+
 /** `source` ("key:KeyA", "pointer:keys1:1", "midi:0:60") presses `note` on box `blockId`. */
 export function pressNote(source: string, blockId: string, note: number): void {
   apply(press(usePlayStore.getState().held, source, { blockId, note }));
-  if (!useAudioStore.getState().playing) void play();
+  if (!useAudioStore.getState().playing) {
+    early.push({ blockId, note });
+    void play();
+  }
 }
 
 /** `source` lets go. Returns true if it was holding a note. */
@@ -137,6 +164,7 @@ useAudioStore.subscribe((s, prev) => {
   }
   if (!prev.playing && s.playing) {
     for (const m of resend(usePlayStore.getState().held)) sendNote(m.type, m.blockId, m.note);
+    playEarly();
   }
 });
 

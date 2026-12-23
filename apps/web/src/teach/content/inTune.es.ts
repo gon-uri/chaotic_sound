@@ -18,7 +18,7 @@ export const plan: Words<typeof en> = {
   timeline: [
     { what: "Predecir: ¿qué tiene que cambiar en un sistema para tocar una nota más aguda?" },
     { what: "Tocar A3, elegir otras notas, mirar la pantalla." },
-    { what: "El reloj: una vuelta en un período de la nota; la altura es velocidad." },
+    { what: "El reloj: una vuelta media en un período de la nota; la altura es velocidad." },
     { what: "Param y Nota fija; Tonalidad, del zumbido al tono." },
     { what: "Preguntas de comprobación." },
   ],
@@ -33,7 +33,7 @@ export const plan: Words<typeof en> = {
     },
     {
       do: "Lee los dos pasos que explican. En A3 el reloj muestra que una vuelta dura 4.55 ms, un período de 220 Hz.",
-      ask: "Si una vuelta dura un período de la nota, ¿cuánto dura una vuelta en A4?",
+      ask: "Si una vuelta media dura un período de la nota, ¿cuánto dura en A4?",
       expect: "La mitad: unos 2.27 ms. El doble de rápido es una octava más arriba.",
       wrong: "El sistema mismo oscila a 220 Hz.",
       meet: "Una vuelta de Lorenz tarda alrededor de media unidad de su propio tiempo. Para tocar A3, el módulo hace correr ese reloj unas 121 veces más rápido que el tiempo real: es la aceleración lo que fija la altura.",
@@ -43,7 +43,7 @@ export const plan: Words<typeof en> = {
       ask: "Param cambia la forma de la vuelta y lo que tarda. ¿Se moverá la nota?",
       expect: "Cambia el color del sonido, pero la nota se queda: eso es Nota fija.",
       wrong: "Cambiar el sistema tiene que desafinarlo.",
-      meet: "El módulo sabe cuánto tarda una vuelta en cada posición de Param (se midió una vez para el catálogo) y ajusta su reloj para mantener una vuelta por período.",
+      meet: "El módulo sabe cuánto tarda una vuelta en cada posición de Param (se midió una vez para el catálogo) y ajusta su reloj para mantener, en promedio, una vuelta por período.",
     },
     {
       do: "Baja la Tonalidad del todo y luego súbela del todo.",
@@ -59,7 +59,7 @@ export const plan: Words<typeof en> = {
   checks: [
     {
       q: "¿Qué fija la altura de una voz caótica?",
-      a: "Lo rápido que el módulo hace correr el tiempo del sistema: k = P·f, así que una vuelta del sistema dura un período de la nota.",
+      a: "Lo rápido que el módulo hace correr el tiempo del sistema: k = P·f, así que una vuelta media del sistema dura un período de la nota (ninguna es exacta: es caos).",
     },
     {
       q: "¿Por qué el timbre no cambia cuando cambia la nota?",
@@ -82,7 +82,7 @@ export const plan: Words<typeof en> = {
       "Este módulo toca el sistema de Lorenz en la nota A3, 220 Hz. Su pantalla dibuja la órbita; el reloj de la vuelta muestra una vuelta frente al tiempo.",
     predict: [
       "Cuando elijas una nota más aguda, ¿qué cambiará en la pantalla?",
-      "¿Cuánto dura una vuelta en A3 (220 Hz)? ¿Y en A4 (440 Hz)?",
+      "¿Cuánto dura una vuelta media en A3 (220 Hz)? ¿Y en A4 (440 Hz)?",
     ],
     draw: "Dibuja la misma vuelta en A3 en la mitad de arriba y en A4 en la de abajo, sobre el mismo eje de tiempo.",
     questions: [

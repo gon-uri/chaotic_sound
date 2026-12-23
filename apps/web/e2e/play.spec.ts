@@ -46,6 +46,31 @@ test("computer keys play the armed Keyboard box", async ({ page }) => {
   await expect(page.locator(".quick-add")).toBeVisible();
 });
 
+test("the very first tap on a key sounds, though the engine is still starting", async ({
+  page,
+}) => {
+  await openApp(page);
+  await loadPreset(page, "Keyboard Voice");
+  await page.evaluate(() => {
+    const g = globalThis as unknown as {
+      peak: number;
+      chaoticSoundProbes: {
+        getProbe: (id: string) => { values: Record<string, number> } | undefined;
+        onProbeFrame: (fn: () => void) => void;
+      };
+    };
+    g.peak = 0;
+    g.chaoticSoundProbes.onProbeFrame(() => {
+      g.peak = Math.max(g.peak, g.chaoticSoundProbes.getProbe("out")?.values.level_l ?? 0);
+    });
+  });
+  // Play and a quick tap, both before the browser has loaded the sound engine.
+  await page.keyboard.press("Space");
+  await page.keyboard.press("f");
+  const peak = () => page.evaluate(() => (globalThis as unknown as { peak: number }).peak);
+  await expect.poll(peak, { timeout: 10_000 }).toBeGreaterThan(0.01);
+});
+
 test("Endless Melody plays several notes on its own", async ({ page }) => {
   await openApp(page);
   await loadPreset(page, "Endless Melody");

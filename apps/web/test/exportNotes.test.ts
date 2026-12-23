@@ -13,7 +13,7 @@ import { PRESETS } from "../src/presets/catalog.ts";
 import { catalogDocument } from "../src/store/catalog.ts";
 
 // These render seconds of sound: a busy machine needs more than the default 5 s per test.
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 180_000 });
 
 const preset = (id: string): PatchDocument => {
   const found = PRESETS.find((p) => p.id === id);

@@ -16,12 +16,11 @@
  * That is the engine's gate without its 1% hysteresis, so the dots and the sound agree.
  */
 
-import { chaosValue, getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useMemo, useRef } from "react";
 import { probeFrame } from "../../audio/probes.ts";
-import { catalog } from "../../store/catalog.ts";
 import { prefersReducedMotion } from "../frameLoop.ts";
 import { chaosView } from "../projection.ts";
+import { sectionValue } from "../sectionValue.ts";
 import { type OverlayContext, type PhaseOverlay, PhaseScreen } from "./PhaseScreen.tsx";
 
 /** Crossings kept on the glass. */
@@ -45,15 +44,6 @@ interface State {
   flashAt: number;
   /** The plane (section index and raw value) the dots belong to: a change clears them. */
   planeKey: string;
-}
-
-/** The raw value of the watched variable at the threshold (a phase: θ·2π). */
-function planeValue(system: string, section: number, u: number, threshold: number): number {
-  const sys = getSystem(system);
-  if (sys.phaseIndices.includes(section)) return threshold * 2 * Math.PI;
-  const entry = catalog.get(system);
-  const v = sys.variables[section]!;
-  return chaosValue(threshold, entry.mean(v, u), entry.peak(v, u));
 }
 
 /** Index of the newest point of `prev` inside `trail` (searching from the end), or -1. */
@@ -132,12 +122,8 @@ export function ChaosScreen(props: {
     },
     draw: (o) => {
       const s = st.current;
-      let plane: number;
-      try {
-        plane = planeValue(props.system, sectionIndex, o.u, props.threshold);
-      } catch {
-        return; // an unknown system: no plane
-      }
+      const plane = sectionValue(props.system, sectionIndex, o.u, props.threshold);
+      if (plane === null) return; // an unknown system: no plane
       const planeKey = `${props.system}|${sectionIndex}`;
       if (planeKey !== s.planeKey) {
         s.planeKey = planeKey;

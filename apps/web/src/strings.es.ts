@@ -47,6 +47,8 @@ export const app: Shape<AppStrings> = {
     noise: "Ruido blanco o rosa, y un valor al azar en cada muestra",
     ringmod: "Multiplica dos voces: campanas y metal",
   },
+  lawSumTitle: "Cada cable nuevo suena más fuerte",
+  lawEvenTitle: "Baja la mezcla al añadir cables, para que el nivel se quede casi igual",
   labels: {
     in: "Entrada",
     out: "Salida",

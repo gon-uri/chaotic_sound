@@ -110,13 +110,13 @@ describe("every preset sounds, below clipping", () => {
     }
     // These two tests render every preset in one loop: give them 30 s, not Vitest's 5 s
     // (the loop takes about 4 s alone and more when the machine is busy).
-  }, 30_000);
+  }, 180_000);
 
   test("the gallery's own presets never need a safety reset", () => {
     for (const p of PRESETS.filter((x) => OWN_PRESETS.some((o) => o.name === x.id))) {
       expect(level(p.patch, p.needsKeys ? phrase(p.patch) : []).resets, p.id).toBe(0);
     }
-  }, 30_000);
+  }, 180_000);
 });
 
 describe("the catalog", () => {

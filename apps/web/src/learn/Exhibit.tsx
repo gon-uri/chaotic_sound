@@ -28,7 +28,7 @@ import { RouteDiagram } from "../route/RouteDiagram.tsx";
 import { rt } from "../route/strings.ts";
 import { PosterButton } from "../share/PosterButton.tsx";
 import { catalog } from "../store/catalog.ts";
-import { usePatchStore } from "../store/patchStore.ts";
+import { freeSpot, layout, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { FactCard } from "./FactCard.tsx";
 import { type Experiment, experimentChanges, factsFor } from "./facts.ts";
@@ -65,9 +65,10 @@ function pageOf(system: string): string | null {
  */
 function addToPatch(system: string): void {
   const st = usePatchStore.getState();
-  const ys = st.doc.blocks.map((b) => (b.ui as { y?: number } | undefined)?.y ?? 0);
   const voice = servesBox(getSystem(system), "dynamical");
-  const id = st.addBlock(voice ? "dynamical" : "chaos", { x: 80, y: Math.max(0, ...ys) + 300 });
+  const type = voice ? "dynamical" : "chaos";
+  const lowest = Math.max(0, ...[...layout(st.doc).values()].map((p) => p.y));
+  const id = st.addBlock(type, freeSpot(st.doc, type, { x: 80, y: lowest }));
   if (!id) return;
   usePatchStore.getState().setParam(id, "system", system);
   if (!voice) {

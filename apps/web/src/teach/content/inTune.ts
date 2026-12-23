@@ -30,7 +30,7 @@ export const plan = {
   timeline: [
     { minutes: 3, what: "Predict: what has to change in a system to play a higher note?" },
     { minutes: 5, what: "Play A3, pick other notes, watch the screen." },
-    { minutes: 5, what: "The clock: one loop in one period of the note; pitch is speed." },
+    { minutes: 5, what: "The clock: an average loop in one period of the note; pitch is speed." },
     { minutes: 4, what: "Param and pitch lock; Tonality from buzz to tone." },
     { minutes: 3, what: "Check questions." },
   ],
@@ -47,7 +47,7 @@ export const plan = {
     {
       covers: ["clock", "octave"],
       do: "Read the two explaining steps. At A3 the clock shows one loop lasting 4.55 ms, one period of 220 Hz.",
-      ask: "If one loop lasts one period of the note, how long is a loop at A4?",
+      ask: "If an average loop lasts one period of the note, how long is it at A4?",
       expect: "Half: about 2.27 ms. Twice as fast is one octave up.",
       wrong: "The system itself oscillates at 220 Hz.",
       meet: "Lorenz's loop takes about half a unit of its own time. The box runs that clock about 121 times faster than real time to play A3; it is the speed-up that sets the pitch.",
@@ -58,7 +58,7 @@ export const plan = {
       ask: "Param changes the shape of the loop and how long it takes. Will the note move?",
       expect: "The colour of the sound changes, but the note stays: that is pitch lock.",
       wrong: "Changing the system must detune it.",
-      meet: "The box knows how long a loop takes at each position of Param (it was measured once for the catalog) and adjusts its clock to keep one loop per period.",
+      meet: "The box knows how long a loop takes at each position of Param (it was measured once for the catalog) and adjusts its clock to keep an average of one loop per period.",
     },
     {
       covers: ["raw", "tone"],
@@ -75,7 +75,7 @@ export const plan = {
   checks: [
     {
       q: "What sets the pitch of a chaotic voice?",
-      a: "How fast the box runs the system's time: k = P·f, so one loop of the system lasts one period of the note.",
+      a: "How fast the box runs the system's time: k = P·f, so an average loop of the system lasts one period of the note (no single loop is exact: it is chaos).",
     },
     {
       q: "Why does the timbre stay the same when the note changes?",
@@ -98,7 +98,7 @@ export const plan = {
       "This box plays Lorenz's system on the note A3, 220 Hz. Its screen draws the orbit; the loop clock shows one loop against time.",
     predict: [
       "When you choose a higher note, what will change on the screen?",
-      "How long does one loop last at A3 (220 Hz)? And at A4 (440 Hz)?",
+      "How long does an average loop last at A3 (220 Hz)? And at A4 (440 Hz)?",
     ],
     draw: "Draw the same loop at A3 on the top half and at A4 on the bottom half, on the same time axis.",
     questions: [

@@ -25,7 +25,9 @@ import {
   stepUpdate,
 } from "../ui/mutual.ts";
 import { useSystems } from "../ui/SystemPending.tsx";
-import { boxSignal } from "../ui/signal.ts";
+import { sectionValue } from "../ui/sectionValue.ts";
+import { boxSignal, SILENT } from "../ui/signal.ts";
+import { isSilenced } from "../ui/silenced.ts";
 import type { Actor, Actors } from "./actors.ts";
 import { Bounds, pickAxes } from "./bounds.ts";
 import type { GateLink } from "./gateLinks.ts";
@@ -34,7 +36,7 @@ import { type Cell, fitDistance, type StageLayout } from "./layout.ts";
 import { ENTRY_MS, entryPlace, flare, QUIET_LINK, stepLink, swell } from "./motion.ts";
 import { OrbitTrace } from "./orbitTrace.ts";
 import { Sparks } from "./Sparks.tsx";
-import { axesFor, directionOf, phaseDirection, sectionValue } from "./section.ts";
+import { axesFor, directionOf, phaseDirection } from "./section.ts";
 import { Ripples, SectionPane } from "./stageProps.ts";
 import type { Voice } from "./voices.ts";
 
@@ -217,7 +219,8 @@ function VoiceOrbit(props: {
 
     // How brightly it burns. A voice: its own sound (ui/signal.ts). A Chaos box makes no
     // sound: a steady light, brighter when its gate opens.
-    const signal = boxSignal(voice.id, ms);
+    // (A muted voice keeps running, dark: the level in its probe is measured before the mute.)
+    const signal = isSilenced(voice.id) ? SILENT : boxSignal(voice.id, ms);
     const values = probe?.values;
     let brightness = 0.15 + 0.75 * signal.light;
     let flash = 0;

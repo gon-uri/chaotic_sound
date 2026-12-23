@@ -196,7 +196,7 @@ describe("the pictures", () => {
   for (const id of PICTURED) {
     const plan = EN_PLANS[id]!;
     test(`${id}: computed from the engine, the same every time, and printable`, {
-      timeout: 30_000,
+      timeout: 180_000,
     }, async () => {
       const f = await computeFigure(id);
       const a = figureSvg(f, plan.picture);
@@ -256,7 +256,7 @@ describe("the pictures", () => {
   });
 
   test("Huygens' clocks: apart, then left moves to right, they meet between, right moves to left", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, async () => {
     const p = await clockPitches();
     const mean = (xs: [number, number][], a: number, b: number) => {

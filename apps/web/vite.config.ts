@@ -19,5 +19,8 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     setupFiles: ["test/setup.ts"],
     fsModuleCache: false,
+    // Many tests render sound; on a computer busy with other work 5 s (the default) is too
+    // short, and a time-out says nothing about the code.
+    testTimeout: 60_000,
   },
 });

@@ -1,11 +1,10 @@
 /**
- * The section plane of a Chaos box on stage: which variables its orbit is drawn in, and where
- * the plane stands. The same choices as its screen in the editor (ui/screens/ChaosScreen.tsx),
+ * The section plane of a Chaos box on stage: which variables its orbit is drawn in (where the
+ * plane stands: ui/sectionValue.ts). The same choices as its screen in the editor (ui/screens/ChaosScreen.tsx),
  * so the visitor recognizes the box.
  */
 
-import { chaosValue, getSystem } from "@chaotic-sound/engine";
-import { catalog } from "../store/catalog.ts";
+import { getSystem } from "@chaotic-sound/engine";
 import { chaosView, viewOf } from "../ui/projection.ts";
 import type { Axes } from "./bounds.ts";
 import type { Voice } from "./voices.ts";
@@ -33,23 +32,5 @@ export function phaseDirection(system: string | null, axes: Axes): number {
     return [axes.across, axes.up, axes.depth].findIndex((i) => phases.includes(i));
   } catch {
     return -1; // an unknown system
-  }
-}
-
-/** The watched variable's own value at the threshold (needs the system's tables), or null. */
-export function sectionValue(
-  system: string,
-  section: number,
-  u: number,
-  threshold: number,
-): number | null {
-  try {
-    const sys = getSystem(system);
-    if (sys.phaseIndices.includes(section)) return threshold * 2 * Math.PI;
-    const entry = catalog.get(system);
-    const v = sys.variables[section]!;
-    return chaosValue(threshold, entry.mean(v, u), entry.peak(v, u));
-  } catch {
-    return null; // unknown, or not downloaded yet
   }
 }

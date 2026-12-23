@@ -290,7 +290,22 @@ function wakeOnGesture(): void {
 globalThis.addEventListener?.("pointerdown", wakeOnGesture, true);
 globalThis.addEventListener?.("keydown", wakeOnGesture, true);
 
-export async function play(): Promise<void> {
+/** The start in progress, if any. */
+let starting: Promise<void> | null = null;
+
+/**
+ * Start the sound. Starting takes a moment (the browser loads the worklet), and a second
+ * call in that moment, such as a piano key pressed just after Play, must not run ahead of
+ * the first one: it gets the same promise.
+ */
+export function play(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start(): Promise<void> {
   try {
     if (dead && ctx !== null) {
       void ctx.close(); // the old node can never play again

@@ -47,6 +47,8 @@ const en = {
     noise: "White or pink noise, and a random value every sample",
     ringmod: "Multiplies two voices: bells and metal",
   } as Readonly<Record<string, string>>,
+  lawSumTitle: "Every new cable makes it louder",
+  lawEvenTitle: "Turns the mix down as you add cables, so the level stays about the same",
   /** Port and parameter labels. Unknown names show the name itself (`humanize`). */
   labels: {
     in: "In",
