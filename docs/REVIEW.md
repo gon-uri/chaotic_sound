@@ -1520,5 +1520,7 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
 116. **Robustness** (ADR 0051): a WAV export of a patch with keys plays your last notes; a
      fault stays in its part of the page; one shared picture for every link; the site is
      tested in Chrome and in Safari's engine before it is published.
-117. **What has not been tried**: no person has heard batch 5; no real phone and no real
-     Safari; the changed publishing steps have not run on GitHub yet.
+117. **Merged into `main` and published on 2026-12-23, at your request.** The new publishing
+     steps ran on GitHub and passed; the live page was then opened, muted, at desktop and
+     phone sizes in Chrome and in Safari's engine. *Not known to be tried yet: listening to
+     batch 5, a real phone, and real Safari.*

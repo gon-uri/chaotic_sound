@@ -237,7 +237,7 @@ its evidence and the verdict on the old batch 5, is in
 - **Batch 9**: two more, chosen by the owner's ear.
 
 Release: batches 1 to 4 were merged into `main` and deployed on 2026-12-22, at the owner's
-request. Still open: the historical photographs, if the owner says yes.
+request, and batch 5 on 2026-12-23. Still open: the historical photographs, if the owner says yes.
 
 ### Verdict on the ideas recorded below
 
