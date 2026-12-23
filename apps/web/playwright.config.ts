@@ -20,7 +20,9 @@
 import { defineConfig } from "@playwright/test";
 
 // E2E_PORT: another port, so two checkouts (git worktrees) can run the tests at once.
-const PORT = Number(process.env.E2E_PORT ?? 4190);
+// Not 4190, the old default: it is on the web's list of blocked ports, and WebKit on Linux
+// refuses to open it.
+const PORT = Number(process.env.E2E_PORT ?? 4319);
 // E2E_BUILT: test the dist/ that is already there, without building it again (pages.yml).
 const serve = `npx vite preview --port ${PORT} --strictPort`;
 
