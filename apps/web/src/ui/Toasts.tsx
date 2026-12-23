@@ -11,6 +11,8 @@ import { type ToastAction, useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
 
 const NOTICE_MS = 4000;
+/** A notice with a button stays longer: there is something to decide. */
+const ACTION_MS = 12000;
 
 function Toast(props: {
   kind: "error" | "notice";
@@ -55,9 +57,9 @@ export function Toasts(): ReactNode {
   const action = useUiStore((s) => s.toastAction);
   useEffect(() => {
     if (notice === null || notice === t.rendering) return;
-    const id = setTimeout(() => useUiStore.getState().notify(null), NOTICE_MS);
+    const id = setTimeout(() => useUiStore.getState().notify(null), action ? ACTION_MS : NOTICE_MS);
     return () => clearTimeout(id);
-  }, [notice]);
+  }, [notice, action]);
   return (
     <div className="toasts" aria-live="polite">
       {patchError && (

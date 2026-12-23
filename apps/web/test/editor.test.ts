@@ -39,6 +39,7 @@ describe("editMany: several edits as one change", () => {
   let unsubscribe: () => void = () => {};
   beforeEach(() => {
     store().load(defaultPatch());
+    usePatchStore.setState({ past: [], future: [], aside: null });
     sent.length = 0;
     unsubscribe();
     unsubscribe = onEngineMessage((m) => sent.push(m));

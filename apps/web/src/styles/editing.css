@@ -1,0 +1,40 @@
+/* A cable dragged over a box (ADR 0049, editor/useCableDrop.ts): the whole box lights, and a
+   label over it names the port that will take the cable. */
+.react-flow__node[data-cable-over] .box {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow:
+    var(--shadow),
+    0 0 calc(var(--glow) * 24px) color-mix(in oklab, var(--ink) 45%, transparent);
+}
+.react-flow__node[data-cable-over]::after {
+  content: attr(data-cable-over);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--panel);
+  font: var(--text-sm) var(--font-ui);
+  white-space: nowrap;
+  /* Undo the canvas's zoom, so the word is as large on the screen at any zoom. */
+  transform: scale(var(--unzoom, 1));
+  transform-origin: left bottom;
+  pointer-events: none;
+}
+.quick-add-into {
+  margin: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-xs);
+}
+/* On a phone a notice with a button (it stays 12 s) stands above the dock: Play stays free. */
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1024px) {
+  .toasts:has(.toast-action) {
+    bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+}
+@media (pointer: coarse) {
+  .toast-action {
+    min-height: 44px;
+  }
+}

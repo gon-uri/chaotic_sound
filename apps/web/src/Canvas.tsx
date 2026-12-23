@@ -22,12 +22,10 @@ import {
   ControlButton,
   Controls,
   type EdgeChange,
-  type FinalConnectionState,
   type IsValidConnection,
   MiniMap,
   type Node,
   type NodeChange,
-  type OnConnectStartParams,
   ReactFlow,
   useReactFlow,
 } from "@xyflow/react";
@@ -40,20 +38,19 @@ import {
   useRef,
   useState,
 } from "react";
-import { candidatePorts } from "./editor/cableRules.ts";
-import { type CableStart, useEditorStore } from "./editor/editorStore.ts";
+import { useEditorStore } from "./editor/editorStore.ts";
 import { cableId, deleteEdits } from "./editor/fragment.ts";
 import { isMutedInUi } from "./editor/mutes.ts";
 import { setPointer } from "./editor/pointer.ts";
 import { withShortcut } from "./editor/shortcuts.ts";
 import { SlotGuard } from "./guard/SlotGuard.tsx";
+import { type PaletteOpener, useCableDrop } from "./editor/useCableDrop.ts";
 import { xt } from "./i18n/strings.ts";
 import { ls } from "./lessons/strings.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
-import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
 import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
@@ -73,12 +70,12 @@ function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
 const EXPANDED_Z = 1000;
 
 /** Open the quick-add palette at a point of the screen (CSS pixels). */
-export function usePaletteOpener(): (screen: { x: number; y: number }, from?: CableStart) => void {
+export function usePaletteOpener(): PaletteOpener {
   const { screenToFlowPosition } = useReactFlow();
   return useCallback(
-    (screen, from) => {
+    (screen, from, into) => {
       const flow = screenToFlowPosition(screen);
-      useEditorStore.getState().openPalette({ screen, flow, from: from ?? null });
+      useEditorStore.getState().openPalette({ screen, flow, from: from ?? null, into });
     },
     [screenToFlowPosition],
   );
@@ -250,41 +247,10 @@ export function Canvas(): ReactNode {
     }
   }, []);
 
-  // A cable starts: light every port it may land on (the engine's rules, computed once).
-  const onConnectStart = useCallback((_e: MouseEvent | TouchEvent, p: OnConnectStartParams) => {
-    if (p.nodeId === null || p.handleId === null || p.handleType === null) return;
-    const start: CableStart = { ref: `${p.nodeId}.${p.handleId}`, side: p.handleType };
-    useEditorStore.getState().setCandidates(candidatePorts(usePatchStore.getState().doc, start));
-  }, []);
-
-  // A cable ends. Dropped on the bare canvas: offer the boxes that can take it.
-  const onConnectEnd = useCallback(
-    (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
-      useEditorStore.getState().setCandidates(new Set());
-      // Dropped on a port that refuses it: say why, when the reason is a coupling loop.
-      if (!state.isValid && state.toHandle && state.fromHandle) {
-        const a = `${state.fromHandle.nodeId}.${state.fromHandle.id}`;
-        const b = `${state.toHandle.nodeId}.${state.toHandle.id}`;
-        const [from, to] = state.fromHandle.type === "source" ? [a, b] : [b, a];
-        const doc = usePatchStore.getState().doc;
-        void import("./nodes/playingFaces.tsx").then(({ refusal }) => {
-          const why = refusal(doc, from, to);
-          if (why !== null) useUiStore.getState().notify(why);
-        });
-        return;
-      }
-      if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
-      const target = e.target as Element | null;
-      if (!target?.classList.contains("react-flow__pane")) return;
-      const point = "changedTouches" in e ? e.changedTouches[0] : e;
-      if (!point) return;
-      openPalette(
-        { x: point.clientX, y: point.clientY },
-        { ref: `${state.fromNode.id}.${state.fromHandle.id}`, side: state.fromHandle.type },
-      );
-    },
-    [openPalette],
-  );
+  // A cable being dragged: the ports it can land on light, a drop on a box finds its port, a
+  // drop on the bare canvas offers new boxes, a double-click on a cable puts a box into it
+  // (editor/useCableDrop.ts, ADR 0049).
+  const { onConnectStart, onConnectEnd, onEdgeDoubleClick } = useCableDrop(openPalette);
 
   // React Flow passes the boxes and cables to delete: one undo step for all of them.
   const onDelete = useCallback(
@@ -333,6 +299,7 @@ export function Canvas(): ReactNode {
       onConnect={onConnect}
       onConnectStart={onConnectStart}
       onConnectEnd={onConnectEnd}
+      onEdgeDoubleClick={onEdgeDoubleClick}
       isValidConnection={isValidConnection}
       onDelete={onDelete}
       onDoubleClick={onDoubleClick}

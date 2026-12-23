@@ -6,6 +6,7 @@ import { Canvas } from "./Canvas.tsx";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { useEditorKeys } from "./editor/useEditorKeys.ts";
 import { SlotGuard } from "./guard/SlotGuard.tsx";
+import { startWorkNotices } from "./editor/workNotices.ts";
 import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { useLessonStore } from "./lessons/lessonStore.ts";
 import { NowPlaying } from "./nowplaying/NowPlaying.tsx";
@@ -171,6 +172,8 @@ function EditorKeys(): ReactNode {
   useEditorKeys(keyboardTaken);
   // The armed Keyboard box's keys (play/keyPlayer.ts): before every other key listener.
   useEffect(() => installKeyPlayer(), []);
+  // "Your patch is one Undo away", and a saved patch that could not be read (ADR 0049).
+  useEffect(() => startWorkNotices(), []);
   return null;
 }
 
