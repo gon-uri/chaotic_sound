@@ -28,8 +28,6 @@ export const touch: Shape<TouchStrings> = {
   allBoxesLabel: "Todos los módulos a la vista",
   settings: "Ajustes",
   settingsTitle: "Tema, idioma y Acerca de",
-  portInput: "entrada",
-  portOutput: "salida",
   // English says "Lorenz input pitch"; Spanish puts the side first: "entrada Altura de Lorenz".
   portLabel: (side: "input" | "output", port: string, box: string, signal: string, n: number) =>
     `${side === "input" ? "entrada" : "salida"} ${port} de ${box}, ${signal}${n > 0 ? `, ${n === 1 ? "1 cable" : `${n} cables`}` : ""}`,
