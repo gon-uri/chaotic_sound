@@ -201,5 +201,8 @@ describe("readouts", () => {
     expect(parsePercent("0.5 %")).toBe(0.005);
     expect(parsePercent("250")).toBe(1);
     expect(parsePercent("much")).toBeNull();
+    // An emptied field is no number (JavaScript reads "" as 0): the knob stays.
+    expect(parsePercent("")).toBeNull();
+    expect(parsePercent(" % ")).toBeNull();
   });
 });

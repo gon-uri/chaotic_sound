@@ -21,7 +21,7 @@ import {
   Switch,
   TextField,
 } from "../ui/controls.tsx";
-import { formatSeconds } from "../ui/format.ts";
+import { formatSeconds, parsePercent } from "../ui/format.ts";
 import { Knob } from "../ui/Knob.tsx";
 import { linearScale, logScale } from "../ui/knobMath.ts";
 import { MeterScreen, readLevels, ScopeScreen } from "../ui/screens/meters.tsx";
@@ -37,10 +37,6 @@ const UNIT = linearScale(0, 1);
 /** The period knob covers 50 ms (a buzz) to 10 minutes (a slow drift), logarithmically. */
 const PERIOD = logScale(0.05, 600);
 const two = (v: number): string => v.toFixed(2);
-const parseUnit = (text: string): number | null => {
-  const v = Number(text.replace(",", "."));
-  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null;
-};
 const setter =
   (id: string) =>
   (name: string, value: number | string | boolean | null): void =>
@@ -139,7 +135,7 @@ export function SumBox({ id, data, selected }: BoxProps): ReactNode {
           value={paramOf<number>(b, "gain") ?? 1}
           scale={UNIT}
           format={two}
-          parse={parseUnit}
+          parse={parsePercent}
           onChange={(v) => setter(id)("gain", v)}
           onReset={() => setter(id)("gain", null)}
         />
@@ -188,7 +184,7 @@ export function OutputBox({ id, data, selected }: BoxProps): ReactNode {
           value={paramOf<number>(b, "volume") ?? 0.8}
           scale={UNIT}
           format={two}
-          parse={parseUnit}
+          parse={parsePercent}
           onChange={(v) => setter(id)("volume", v)}
           onReset={() => setter(id)("volume", null)}
         />
@@ -228,7 +224,7 @@ function GenericControl(props: { data: BoxData; name: string; spec: ParamSpec })
             value={n}
             scale={UNIT}
             format={two}
-            parse={parseUnit}
+            parse={parsePercent}
             live={live ? { blockId: b.id, name, signal: live } : null}
             drivenNote={t.driven}
             onChange={(v) => set(name, v)}
