@@ -31,6 +31,54 @@ export function flare(ms: number): number {
   return ms >= 0 && ms < 1500 ? Math.exp(-ms / 150) : 0;
 }
 
+/**
+ * How brightly to show a light that is `target` now and was shown as `shown`. A fall is
+ * followed (it is slow already, ui/signal.ts). A rise is a jump only inside a flash that
+ * `FlashBudget` allowed (`atOnce`); any other rise takes about a third of a second, so it
+ * swells and does not flash.
+ */
+export function riseTo(shown: number, target: number, dtS: number, atOnce: boolean): number {
+  if (target <= shown || atOnce) return target;
+  return target + (shown - target) * Math.exp(-dtS / 0.35);
+}
+
+/** For how long after its hit a light may still jump (the probes come every 33 ms). */
+export const JUMP_MS = 100;
+
+/** Flashes of the whole picture in any one second. */
+const MOST_FLASHES = 3;
+/** Voices struck this close together make one flash, not two. */
+const SAME_FLASH_MS = 50;
+
+/**
+ * The flashes of the whole Stage. Each box may be struck three times a second, but the eye
+ * gets the sum of all boxes, and it is the picture that must not flash more than three times
+ * a second (photosensitive epilepsy). So every orbit asks here before its light jumps; who is
+ * refused still swells and throws its ring.
+ */
+export class FlashBudget {
+  /** When the last flashes began (ms), oldest first. */
+  private begun: number[] = [];
+
+  allow(at: number): boolean {
+    const last = this.begun.at(-1);
+    if (last !== undefined && at - last < SAME_FLASH_MS) return true;
+    // A flash may be joined SAME_FLASH_MS late: count it that much longer.
+    this.begun = this.begun.filter((t) => at - t < 1000 + SAME_FLASH_MS);
+    if (this.begun.length >= MOST_FLASHES) return false;
+    this.begun.push(at);
+    return true;
+  }
+}
+
+/** How long the picture takes to go from live to stopped, once the sound has ended. */
+const SETTLE_MS = 300;
+
+/** 1 while the box is live, then down to 0: one step of `dtS` seconds from `was`. */
+export function settle(was: number, live: boolean, dtS: number): number {
+  return live ? 1 : Math.max(0, was - (1000 * dtS) / SETTLE_MS);
+}
+
 /** How long a hit's ring runs outwards. */
 export const RIPPLE_MS = 650;
 

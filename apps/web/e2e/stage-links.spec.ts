@@ -66,9 +66,9 @@ async function crossing(
  */
 const GAP = { x: 630, y: 340, width: 20, height: 120 };
 
-async function openStage(page: Page, coupled: boolean): Promise<void> {
+async function openStage(page: Page, coupled: boolean, flags = ""): Promise<void> {
   await page.goto("about:blank"); // a fresh page: a new hash alone would not reload it
-  await page.goto(`./?mute&nowelcome&nosw#patch=${shareLink(pair(coupled))}`);
+  await page.goto(`./?mute&nowelcome&nosw${flags}#patch=${shareLink(pair(coupled))}`);
   await expect(page.locator(".screen-pending")).toHaveCount(0);
   await page.keyboard.press("s");
   const stage = page.getByRole("region", { name: /stage/i });
@@ -89,4 +89,11 @@ test("on the Stage a line joins a leader to its follower, and only then", async 
   // With it, a bright line crosses the gap once the follower locks (it is faint before).
   await openStage(page, true);
   await expect.poll(() => crossing(page, GAP), { timeout: 15_000 }).toBeGreaterThan(80); // measured: 123
+});
+
+test("under the curtain the Stage does not draw the wiring", async ({ page }) => {
+  await openStage(page, true, "&curtain");
+  // Long enough for the follower to lock: without the curtain the line is bright by now.
+  await page.waitForTimeout(6000);
+  expect(await crossing(page, GAP)).toBeLessThan(30);
 });

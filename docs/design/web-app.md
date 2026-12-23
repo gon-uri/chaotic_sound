@@ -162,12 +162,17 @@ the row of the control it drives; output ports sit on the right edge, beside the
 - **What moves means something.** Light: how loud the voice is. Swell, flare and a ring at its
   foot: the voice struck. A spark along an arc: a gate played that voice (`gateLinks.ts`
   follows the cables). A line between two voices: one drives the other, brighter as they lock.
-  A pane through a Chaos box's orbit: its section. Nothing flashes more than three times a
-  second; faster gates glow.
+  A pane through a Chaos box's orbit: its section. The picture as a whole flashes at most
+  three times a second (`FlashBudget` in `motion.ts`: ask it before any light jumps); other
+  hits swell and brighten softly, and faster gates glow.
+- **After Stop** the orbits and the small scope fall with the sound: they follow the probes and
+  the analyser, not `playing`. **Under the curtain** no link, arc or ring shows the wiring.
+- **Behind the Stage** (or any full-screen page) the editor's screens and cables do not draw
+  (`ui/covered.ts`); a new full-screen page must be added there.
 - **The label** under an orbit says the note that sounds, not the one that is set.
 - **Places.** A grid bent like seats; a drive loop of 3 to 5 voices stands on a tilted circle.
   Orbits enter from their boxes in 600 ms.
-- **Reduced motion**: brightness only.
+- **Reduced motion**: brightness only, and it rises softly.
 - **Drawing: Auto, Full, Light** in the bar at the bottom (`graphics/quality.ts`). Light is for
   computers without a graphics card. `graphics/View3D.tsx` is the frame for every 3D view: use
   it instead of react-three-fiber's `<Canvas>`; it gives its children the level.

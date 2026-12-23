@@ -132,3 +132,27 @@ test("a label says the note that sounds, under its orbit", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(label).toHaveText(/ · A3 · lead$/); // stopped: the set note again
 });
+
+test("after Stop the wave on the Stage rings out with the sound", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("s");
+  const stage = page.getByRole("region", { name: /stage/i });
+  await stage.getByRole("button", { name: /^play$/i }).click();
+  /** How many rows of the small scope hold ink: a flat line fills very few. */
+  const rows = (press: boolean): Promise<number> =>
+    page.evaluate(async (stop) => {
+      if (stop) document.querySelector<HTMLElement>(".stage-play")!.click();
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      for (let i = 0; i < 3; i++) await frame();
+      const c = document.querySelector<HTMLCanvasElement>(".stage-scope")!;
+      const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      const lit = new Set<number>();
+      for (let i = 3; i < data.length; i += 4)
+        if (data[i]! > 0) lit.add(Math.floor(i / 4 / c.width));
+      return lit.size;
+    }, press);
+  await expect.poll(() => rows(false)).toBeGreaterThan(6);
+  await page.waitForTimeout(1000);
+  expect(await rows(true)).toBeGreaterThan(6); // three frames after Stop
+  await expect.poll(() => rows(false)).toBeLessThan(4);
+});

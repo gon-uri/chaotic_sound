@@ -33,7 +33,18 @@ import { Bounds, pickAxes } from "./bounds.ts";
 import type { GateLink } from "./gateLinks.ts";
 import { type LabelEntries, Labels, type LabelText, LabelTracker } from "./Labels.tsx";
 import { type Cell, fitDistance, type StageLayout } from "./layout.ts";
-import { ENTRY_MS, entryPlace, flare, QUIET_LINK, stepLink, swell } from "./motion.ts";
+import {
+  ENTRY_MS,
+  entryPlace,
+  FlashBudget,
+  flare,
+  JUMP_MS,
+  QUIET_LINK,
+  riseTo,
+  settle,
+  stepLink,
+  swell,
+} from "./motion.ts";
 import { OrbitTrace } from "./orbitTrace.ts";
 import { Sparks } from "./Sparks.tsx";
 import { axesFor, directionOf, phaseDirection } from "./section.ts";
@@ -104,8 +115,10 @@ function VoiceOrbit(props: {
   from: BoxPlace | null;
   /** Where the orbit registers itself, for its label, the links and the sparks. */
   actors: Actors;
+  /** Asked before the light jumps: one budget for the whole picture. */
+  flashes: FlashBudget;
 }): ReactNode {
-  const { voice, tokens, actors, reduced } = props;
+  const { voice, tokens, actors, reduced, flashes } = props;
   // One set of objects per box (the component is keyed by the box id): the trail's history
   // lives as long as the box stays on stage. `useState(() => …)` builds it once.
   const [own] = useState(() => {
@@ -152,6 +165,12 @@ function VoiceOrbit(props: {
     /** A Chaos box's own gate, limited to three flashes a second. */
     gate: QUIET_LINK,
     softGate: 0,
+    /** The last hit (or gate) seen, and the last one whose light may jump (ms). */
+    struckAt: Number.NEGATIVE_INFINITY,
+    flashAt: Number.NEGATIVE_INFINITY,
+    /** The light as shown (it rises softly outside a flash), and 1 live … 0 stopped. */
+    light: 0,
+    live: 0,
     /** Milliseconds since the entry began, and where from. */
     entered: 0,
     start: new THREE.Vector3(),
@@ -222,16 +241,29 @@ function VoiceOrbit(props: {
     // (A muted voice keeps running, dark: the level in its probe is measured before the mute.)
     const signal = isSilenced(voice.id) ? SILENT : boxSignal(voice.id, ms);
     const values = probe?.values;
-    let brightness = 0.15 + 0.75 * signal.light;
+    const chaos = voice.section !== null;
+    const gate = values?.gate ?? 0;
+    if (chaos) s.gate = stepLink(s.gate, gate, ms);
+    const struckAt = chaos ? s.gate.sparkAt : signal.hitAt;
+    if (struckAt !== s.struckAt) {
+      s.struckAt = struckAt;
+      if (!reduced && flashes.allow(struckAt)) s.flashAt = struckAt;
+    }
+    let brightness: number;
     let flash = 0;
-    if (values?.gate !== undefined) {
-      s.gate = stepLink(s.gate, values.gate, ms);
-      s.softGate += ((values.gate >= 0.5 ? 0.4 : 0) - s.softGate) * (1 - Math.exp(-dt / 0.25));
-      const busy = ms < s.gate.busyUntil;
-      flash = reduced || busy ? s.softGate : flare(ms - s.gate.sparkAt);
+    if (chaos) {
+      s.softGate += ((gate >= 0.5 ? 0.4 : 0) - s.softGate) * (1 - Math.exp(-dt / 0.25));
+      const soft = reduced || ms < s.gate.busyUntil || s.flashAt !== s.struckAt;
+      flash = soft ? s.softGate : flare(ms - s.flashAt);
       brightness = 0.45 + 0.4 * flash;
-    } else if (!reduced) brightness += 0.45 * flare(ms - signal.hitAt);
-    trace.update(now, s.bounds, brightness, useAudioStore.getState().playing && trail != null);
+    } else {
+      s.light = riseTo(s.light, signal.light, dt, ms - s.flashAt < JUMP_MS);
+      brightness = 0.15 + 0.75 * s.light + (reduced ? 0 : 0.45 * flare(ms - s.flashAt));
+    }
+    // After Stop the probes go on, fading, for as long as the sound (ADR 0046): the picture
+    // follows them and not the button.
+    s.live = settle(s.live, trail != null, dt);
+    trace.update(now, s.bounds, brightness, s.live);
     if (!reduced) ripples.update(signal.hitAt, ms);
     if (pane && voice.system !== null && voice.section !== null) {
       const line = values?.threshold ?? voice.threshold;
@@ -423,6 +455,7 @@ export function StageScene(props: {
   // Shared between the orbits, the links and the labels: maps from box id.
   const actors = useMemo<Actors>(() => new Map(), []);
   const labelEntries = useMemo<LabelEntries>(() => new Map(), []);
+  const [flashes] = useState(() => new FlashBudget());
   // Orbits enter from their boxes once, when the Stage opens: not when the canvas is built
   // anew (another Drawing level), nor for a voice that appears later.
   const [entering, setEntering] = useState(true);
@@ -459,6 +492,7 @@ export function StageScene(props: {
                   shown={shown}
                   from={entering ? (props.boxes.get(v.id) ?? null) : null}
                   actors={actors}
+                  flashes={flashes}
                 />
               ))}
             </Drift>

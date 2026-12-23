@@ -4,7 +4,7 @@
  */
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { getAnalyser, useAudioStore } from "../audio/engineBridge.ts";
+import { getAnalyser } from "../audio/engineBridge.ts";
 import { prepareCanvas, readTokens } from "../learn/look.ts";
 import { onThemeChange } from "../theme.ts";
 import { onFrame } from "../ui/frameLoop.ts";
@@ -31,13 +31,16 @@ export function Scope(props: { label: string }): ReactNode {
       g.lineWidth = 1.2;
       g.globalAlpha = 0.9;
       g.beginPath();
-      if (analyser === null || !useAudioStore.getState().playing) {
+      if (analyser !== null) {
+        if (data.length !== analyser.fftSize) data = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(data);
+      }
+      // Flat only when nothing sounds: after Stop the sound rings out, and so does the wave.
+      if (analyser === null || !data.some((v) => Math.abs(v) > 1e-5)) {
         g.globalAlpha = 0.35;
         g.moveTo(0, H / 2);
         g.lineTo(W, H / 2);
       } else {
-        if (data.length !== analyser.fftSize) data = new Float32Array(analyser.fftSize);
-        analyser.getFloatTimeDomainData(data);
         // Start at a rising zero crossing, so the wave stands still like on a triggered scope.
         let start = 0;
         for (let i = 1; i < data.length / 2; i++) {
