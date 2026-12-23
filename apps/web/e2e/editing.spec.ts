@@ -174,8 +174,9 @@ test.describe("with a finger", () => {
     await page.getByRole("button", { name: /add a box/i }).tap();
     await page.getByRole("option", { name: /filter/i }).tap();
     await expect.poll(() => boxCount(page)).toBe(3);
-    await page.locator(".react-flow__controls-fitview").tap();
-    await page.waitForTimeout(300);
+    // On a touch screen the "All" chip shows the whole patch (ADR 0050).
+    await page.getByRole("button", { name: "All boxes in view" }).tap();
+    await page.waitForTimeout(600);
     const a = await centre(page, "osc1.out");
     const b = await title(page, "flt1");
     const cdp = await page.context().newCDPSession(page);

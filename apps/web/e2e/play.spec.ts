@@ -65,7 +65,7 @@ test("the very first tap on a key sounds, though the engine is still starting", 
     });
   });
   // Play and a quick tap, both before the browser has loaded the sound engine.
-  await page.keyboard.press("Space");
+  await page.getByRole("button", { name: /^play$/i }).click();
   await page.keyboard.press("f");
   const peak = () => page.evaluate(() => (globalThis as unknown as { peak: number }).peak);
   await expect.poll(peak, { timeout: 10_000 }).toBeGreaterThan(0.01);

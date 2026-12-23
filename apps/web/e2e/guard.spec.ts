@@ -59,7 +59,11 @@ test("a view that fails closes, says so, and opens again", async ({ page }) => {
 test("a view whose file cannot be downloaded says so", async ({ page }) => {
   await page.route(/\/assets\/About-.*\.js$/, (route) => route.abort());
   await openApp(page, "&nosw");
-  await page.getByRole("button", { name: "About", exact: true }).click();
+  await page.getByRole("button", { name: /^settings$/i }).click();
+  await page
+    .getByRole("dialog", { name: /settings/i })
+    .getByRole("button", { name: /^about$/i })
+    .click();
   await expect(page.getByText(/The About window could not be downloaded/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Reload the page" })).toBeVisible();
   await expect(page.locator(".box-output")).toBeVisible();
