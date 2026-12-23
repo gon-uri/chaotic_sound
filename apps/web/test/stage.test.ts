@@ -3,9 +3,18 @@
 import { defaultParam, type PatchDocument } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { Bounds, pickAxes } from "../src/stage/bounds.ts";
-import { bestColumns, CELL, fitDistance, stageLayout } from "../src/stage/layout.ts";
+import {
+  bestColumns,
+  CELL,
+  fitDistance,
+  layoutWithRing,
+  ringLayout,
+  ringOf,
+  stageLayout,
+} from "../src/stage/layout.ts";
+import { smoothCount, smoothTrail } from "../src/stage/smooth.ts";
 import { nextFocus } from "../src/stage/stageStore.ts";
-import { stageVoices, voiceLabel } from "../src/stage/voices.ts";
+import { labelParts, soundingNote, stageVoices } from "../src/stage/voices.ts";
 
 describe("layout", () => {
   test("16 orbits on a 16:9 screen make a 6 × 3 grid", () => {
@@ -37,6 +46,69 @@ describe("layout", () => {
   });
 });
 
+describe("rings", () => {
+  const cable = (leader: string, follower: string, mutual?: true) => ({
+    leader,
+    follower,
+    ...(mutual && { mutual }),
+  });
+
+  test("a loop of 3 to 5 is a ring, in the loop's order", () => {
+    expect(ringOf([cable("a", "c"), cable("c", "b"), cable("b", "a")])).toEqual(["a", "c", "b"]);
+    expect(ringOf([cable("a", "b"), cable("b", "c")])).toEqual([]); // a chain
+    expect(ringOf([cable("a", "b", true)])).toEqual([]); // a pair
+    const six = ["a", "b", "c", "d", "e", "f"];
+    expect(ringOf(six.map((v, i) => cable(v, six[(i + 1) % 6]!)))).toEqual([]);
+  });
+
+  test("the orbits of a ring do not cover each other", () => {
+    for (const n of [3, 4, 5]) {
+      const { cells } = ringLayout(n);
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const dx = Math.abs(cells[i]!.x - cells[j]!.x);
+          const dy = Math.abs(cells[i]!.y - cells[j]!.y);
+          expect(Math.max(dx, dy)).toBeGreaterThan(2); // an orbit is 1.9 wide
+        }
+      }
+    }
+  });
+
+  test("other voices stand beside the ring; without a ring nothing changes", () => {
+    const ids = ["a", "x", "b", "c", "y"];
+    const l = layoutWithRing(ids, ["a", "b", "c"], 16 / 9);
+    const right = Math.max(...[0, 2, 3].map((i) => l.cells[i]!.x));
+    for (const i of [1, 4]) expect(l.cells[i]!.x).toBeGreaterThan(right + 2);
+    expect(layoutWithRing(ids, [], 16 / 9)).toEqual(stageLayout(5, 16 / 9));
+  });
+});
+
+describe("the smooth trail", () => {
+  test("passes through every point and stays on a circle", () => {
+    const n = 33; // one turn of 32 steps, as the engine sends it
+    const p = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) {
+      p.set([Math.cos((2 * Math.PI * i) / 32), Math.sin((2 * Math.PI * i) / 32), 0], 3 * i);
+    }
+    const out = new Float32Array(3 * smoothCount(n, 3));
+    expect(smoothTrail(p, n, 3, -1, out)).toBe(smoothCount(n, 3));
+    for (let i = 0; i < n; i++) expect(out[9 * i]).toBeCloseTo(p[3 * i]!, 6);
+    for (let i = 3; i < smoothCount(n, 3) - 3; i++) {
+      expect(Math.abs(Math.hypot(out[3 * i]!, out[3 * i + 1]!) - 1)).toBeLessThan(1e-3);
+    }
+  });
+
+  test("a phase that jumps from 2π to 0 is not bent into a swing", () => {
+    const p = new Float32Array([5.9, 0, 0, 6.2, 0, 0, 0.2, 0, 0, 0.5, 0, 0]);
+    const out = new Float32Array(3 * smoothCount(4, 4));
+    const n = smoothTrail(p, 4, 4, 0, out);
+    for (let i = 0; i < n; i++) {
+      const x = out[3 * i]!;
+      expect(x > 5.8 && x < 6.3 ? "end" : x > 0.1 && x < 0.6 ? "start" : x).toMatch(/end|start/);
+    }
+  });
+});
+
 describe("voices", () => {
   const doc = {
     format: "chaotic-sound-patch",
@@ -64,8 +136,22 @@ describe("voices", () => {
   test("any box with a trail appears, whatever its type", () => {
     const v = stageVoices(doc, (id) => id === "x", isSystem, defaults);
     expect(v.map((x) => x.id)).toEqual(["a", "b", "x"]);
-    expect(voiceLabel(v[2]!, (s) => s)).toBe("some_future_box · x");
-    expect(voiceLabel(v[0]!, (s) => s.toUpperCase())).toBe("LORENZ · C3 · a");
+    expect(labelParts(v[2]!, (s) => s)).toEqual({ name: "some_future_box", note: null, id: "x" });
+    expect(labelParts(v[0]!, (s) => s.toUpperCase())).toEqual({
+      name: "LORENZ",
+      note: "C3",
+      id: "a",
+    });
+  });
+
+  test("the label says the note that sounds, and the set note when it is that one", () => {
+    expect(soundingNote("A3", undefined)).toBe("A3"); // stopped
+    expect(soundingNote("A3", 220)).toBe("A3");
+    expect(soundingNote("A3", 261.63)).toBe("C4"); // a cable moves the pitch
+    expect(soundingNote("Bb3", 233.08)).toBe("Bb3"); // the visitor's own spelling
+    expect(soundingNote("A3", 220 * 2 ** (50 / 1200))).toBe("A3"); // 50 cents sharp
+    expect(soundingNote("A3", Number.NaN)).toBe("A3");
+    expect(soundingNote(null, 220)).toBeNull(); // a box without a note
   });
 });
 
@@ -102,6 +188,17 @@ describe("bounds", () => {
     }
     expect(b.half[0]).toBeGreaterThan(9);
   });
+});
+
+test("a slow orbit keeps the size of its whole attractor", () => {
+  const b = new Bounds();
+  b.keepSeed([-10, -10, -10], [10, 10, 10]);
+  for (let i = 0; i < 200; i++) {
+    b.include(new Float32Array([1, 1, 1, 2, 2, 2]), 2); // a short arc, for 20 seconds
+    b.step(0.1);
+  }
+  expect(b.half[0]).toBeCloseTo(10);
+  expect(b.centre[0]).toBeCloseTo(0);
 });
 
 describe("focus", () => {

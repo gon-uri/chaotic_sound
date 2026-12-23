@@ -144,6 +144,26 @@ the row of the control it drives; output ports sit on the right edge, beside the
   tables arrive that much later) and `?failcatalog` (each system's first download fails;
   Retry works). The last two exist only in the dev server.
 
+## 4a. The Stage (ADR 0024, 0047, 0048)
+
+`apps/web/src/stage/`, loaded when it is opened (the toolbar's Stage button, or `S`).
+
+- **What moves means something.** Light: how loud the voice is. Swell, flare and a ring at its
+  foot: the voice struck. A spark along an arc: a gate played that voice (`gateLinks.ts`
+  follows the cables). A line between two voices: one drives the other, brighter as they lock.
+  A pane through a Chaos box's orbit: its section. Nothing flashes more than three times a
+  second; faster gates glow.
+- **The label** under an orbit says the note that sounds, not the one that is set.
+- **Places.** A grid bent like seats; a drive loop of 3 to 5 voices stands on a tilted circle.
+  Orbits enter from their boxes in 600 ms.
+- **Reduced motion**: brightness only.
+- **Drawing: Auto, Full, Light** in the bar at the bottom (`graphics/quality.ts`). Light is for
+  computers without a graphics card. `graphics/View3D.tsx` is the frame for every 3D view: use
+  it instead of react-three-fiber's `<Canvas>`; it gives its children the level.
+- **Files**: `motion.ts` (the shapes in time, pure), `StageScene.tsx` (the scene),
+  `orbitTrace.ts` and `trailLines.ts` (one orbit), `Sparks.tsx`, `stageProps.ts` (rings and
+  panes), `Labels.tsx`, `layout.ts`, `section.ts`, `smooth.ts`.
+
 ## 4b. Words and languages (ADR 0030)
 
 Every word a visitor reads lives in a strings file, never in a component. The app speaks

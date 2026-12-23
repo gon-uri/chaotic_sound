@@ -23,6 +23,13 @@ const en = {
   empty: "No orbits to show yet.",
   emptyMore: "Add a Dynamical box to the patch, and its attractor will appear here.",
   loading: "Setting up the stage…",
+  drawing: "Drawing",
+  drawingHint: "Drawing: Light is faster on a computer without a good graphics card",
+  drawAuto: "Auto",
+  drawFull: "Full",
+  drawLight: "Light",
+  lost: "The 3D picture stopped: this browser cannot draw it now. The sound is not affected.",
+  again: "Draw it again",
 } as const;
 
 /** The type of the English table: its translations (strings.*.ts beside it) must match it. */

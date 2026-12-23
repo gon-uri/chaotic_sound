@@ -13,6 +13,7 @@ import { defaultParam, getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { getProbe, onProbeFrame } from "../audio/probes.ts";
+import { chooseQuality, type QualityChoice, useQuality } from "../graphics/quality.ts";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -20,14 +21,15 @@ import { togglePlay } from "../Toolbar.tsx";
 import { curtainLetters, useCurtainStore } from "../teach/curtain.ts";
 import { useCoarse } from "../touch/layout.ts";
 import { formatElapsed } from "../ui/format.ts";
-import { type Cell, stageLayout } from "./layout.ts";
+import { gateLinks } from "./gateLinks.ts";
+import { type Cell, layoutWithRing, ringOf } from "./layout.ts";
 import { syncPairs } from "./links.ts";
 import { Scope } from "./Scope.tsx";
-import { StageScene } from "./StageScene.tsx";
+import { type BoxPlace, StageScene } from "./StageScene.tsx";
 import { typingIn } from "./StageSlot.tsx";
 import { useStageStore } from "./stageStore.ts";
 import { ts } from "./strings.ts";
-import { stageVoices, voiceLabel } from "./voices.ts";
+import { labelParts, stageVoices } from "./voices.ts";
 import "./stage.css";
 import { systemName as localSystemName } from "../i18n/strings.ts";
 
@@ -77,6 +79,17 @@ function toggleFullscreen(el: HTMLElement | null): void {
   else void el.requestFullscreen?.().catch(() => {});
 }
 
+/** Where every box of the editor is on the screen now, by its id (React Flow's `data-id`). */
+function boxPlaces(): Map<string, BoxPlace> {
+  const places = new Map<string, BoxPlace>();
+  for (const el of document.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) {
+    const r = el.getBoundingClientRect();
+    const place = { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width };
+    if (r.width > 0) places.set(el.dataset.id ?? "", place);
+  }
+  return places;
+}
+
 /** True after IDLE_MS without pointer or key activity; any movement wakes it. */
 function useIdle(el: HTMLElement | null): boolean {
   const [idle, setIdle] = useState(false);
@@ -104,6 +117,21 @@ function close(): void {
   useStageStore.getState().setOpen(false);
   // Give the keyboard back to the button that opened the Stage.
   requestAnimationFrame(() => document.querySelector<HTMLElement>(".stage-button")?.focus());
+}
+
+/** Auto / Full / Light: how richly to draw (graphics/quality.ts, ADR 0048). */
+function DrawingChoice(): ReactNode {
+  const choice = useQuality((s) => s.choice);
+  return (
+    <label className="stage-drawing" title={ts.drawingHint}>
+      <span className="stage-drawing-word">{ts.drawing}</span>
+      <select value={choice} onChange={(e) => chooseQuality(e.target.value as QualityChoice)}>
+        <option value="auto">{ts.drawAuto}</option>
+        <option value="full">{ts.drawFull}</option>
+        <option value="light">{ts.drawLight}</option>
+      </select>
+    </label>
+  );
 }
 
 export function Stage(): ReactNode {
@@ -140,10 +168,22 @@ export function Stage(): ReactNode {
 
   // The layout: every voice, or just the one in focus.
   const aspect = size.w / Math.max(1, size.h);
+  const ring = useMemo(() => ringOf(pairs), [pairs]);
   const layout = useMemo(
-    () => stageLayout(focused >= 0 ? 1 : voices.length, aspect),
-    [focused, voices.length, aspect],
+    () =>
+      focused >= 0
+        ? layoutWithRing(["one"], [], aspect)
+        : layoutWithRing(
+            voices.map((v) => v.id),
+            ring,
+            aspect,
+          ),
+    [focused, voices, ring, aspect],
   );
+  // Gate → voice pairs: arcs that throw a spark at each gate (Sparks.tsx).
+  const gates = useMemo(() => gateLinks(doc), [doc]);
+  // Read once, on the first render, while the editor behind still has its boxes in place.
+  const [boxes] = useState(boxPlaces);
   const cells: (Cell | null)[] = voices.map((_, i) =>
     focused >= 0 ? (i === focused ? layout.cells[0]! : null) : layout.cells[i]!,
   );
@@ -156,7 +196,7 @@ export function Stage(): ReactNode {
       )
     : null;
   const labels = voices.map((v) =>
-    clean ? null : letters !== null ? (letters.get(v.id) ?? "?") : voiceLabel(v, nameOf),
+    clean ? null : letters !== null ? (letters.get(v.id) ?? "?") : labelParts(v, nameOf),
   );
 
   useEffect(() => {
@@ -211,6 +251,8 @@ export function Stage(): ReactNode {
           layout={layout}
           labels={labels}
           pairs={pairs}
+          gates={gates}
+          boxes={boxes}
           tokens={tokens}
           reduced={reduced}
         />
@@ -250,6 +292,7 @@ export function Stage(): ReactNode {
           </span>
         )}
         <span className="stage-hud-spacer" />
+        <DrawingChoice />
         <button
           type="button"
           className="stage-hud-button"

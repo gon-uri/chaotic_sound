@@ -24,4 +24,11 @@ export const stage: Shape<StageStrings> = {
   empty: "Todavía no hay órbitas para mostrar.",
   emptyMore: "Añade un módulo Dinámico al patch y su atractor aparecerá aquí.",
   loading: "Preparando el escenario…",
+  drawing: "Dibujo",
+  drawingHint: "Dibujo: Ligero es más rápido en una computadora sin buena tarjeta gráfica",
+  drawAuto: "Automático",
+  drawFull: "Completo",
+  drawLight: "Ligero",
+  lost: "La imagen 3D se detuvo: este navegador no puede dibujarla ahora. El sonido sigue igual.",
+  again: "Dibujarla de nuevo",
 };
