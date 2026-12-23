@@ -1,6 +1,7 @@
 /**
  * The plumbing every screen shares: a sharp <canvas> at any pixel density and zoom, drawing
- * only while it is visible, with the theme's colours.
+ * only while it is visible, with the theme's colours. Every screen is in the editor or its
+ * toolbar, so none draws while a full-screen page covers them (ui/covered.ts).
  *
  * React idioms used here (they recur in every display):
  * - `useRef` holds a value that survives re-renders without causing one (here: the canvas
@@ -12,6 +13,7 @@
  */
 
 import { type RefObject, useEffect, useRef } from "react";
+import { editorCovered } from "../covered.ts";
 import { onFrame, prefersReducedMotion } from "../frameLoop.ts";
 import { type Palette, palette } from "../palette.ts";
 
@@ -23,8 +25,13 @@ export interface Screen {
   /** Device pixels per CSS pixel, including the canvas zoom (for offscreen caches). */
   readonly scale: number;
   readonly palette: Palette;
-  /** Changes when the size or the theme changes: redraw anything cached. */
+  /**
+   * Changes when the size or the theme changes, and when the screen was covered for a while:
+   * redraw anything cached (an old afterglow too).
+   */
   readonly version: string;
+  /** The first frame after the screen was covered: show what is, do not ease towards it. */
+  readonly uncovered: boolean;
   /** The user prefers reduced motion: no sway, fewer redraws. */
   readonly reduced: boolean;
 }
@@ -49,7 +56,7 @@ export function useScreen(ref: RefObject<HTMLCanvasElement | null>, draw: Screen
     let sizeVersion = 0;
     let lastDraw = -Infinity;
     let lastScaleCheck = 0;
-    const reduced = prefersReducedMotion();
+    let covered = false;
 
     // Pixel density = screen density × the zoom of the React Flow canvas (a CSS transform
     // that ResizeObserver does not report), so traces stay crisp when zoomed in.
@@ -80,17 +87,23 @@ export function useScreen(ref: RefObject<HTMLCanvasElement | null>, draw: Screen
 
     const off = onFrame((now) => {
       if (!visible || w === 0 || h === 0) return;
+      if (editorCovered()) {
+        covered = true;
+        return;
+      }
       if (now - lastScaleCheck > 500) {
         lastScaleCheck = now;
         if (Math.abs(effectiveScale() - scale) > 0.2) resize();
       }
-      if (reduced && now - lastDraw < REDUCED_INTERVAL) return;
+      const reduced = prefersReducedMotion();
+      if (reduced && !covered && now - lastDraw < REDUCED_INTERVAL) return;
       lastDraw = now;
+      const uncovered = covered;
+      covered = false;
+      if (uncovered) sizeVersion++;
       const p = palette();
-      drawRef.current(
-        { ctx, w, h, scale, palette: p, version: `${sizeVersion}:${p.version}`, reduced },
-        now,
-      );
+      const version = `${sizeVersion}:${p.version}`;
+      drawRef.current({ ctx, w, h, scale, palette: p, version, uncovered, reduced }, now);
     });
     return () => {
       off();

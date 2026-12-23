@@ -33,9 +33,10 @@ and the picture in one sample.
    a straight line (−12 dB halfway, no corner at zero), then the worklet answers `silent` and
    rests. Play during it fades to silence in 30 ms at most, starts from a load as always,
    and comes up in 30 ms.
-6. **The picture falls with the sound.** Each probe frame carries the output's gain; the
-   bridge multiplies `level`, `level_l` and `level_r` by it (`fadeLevels`), so a display needs
-   to know nothing about Stop. The gain comes with the frame, not from a clock in the page,
+6. **The picture falls with the sound.** Each probe frame carries the output's gain; the bridge
+   multiplies `level`, `level_l` and `level_r` by it (`fadeLevels`), so a display needs to know
+   nothing about Stop (it must follow the probes, not `playing`; the Stage then takes 300 ms to
+   settle into its stopped look). The gain comes with the frame, not from a clock in the page,
    so the two cannot drift apart. `playing` is false at once; the probes are cleared on
    `silent` (or after 1 s, if the audio was suspended and cannot answer).
 7. **A recording ended by Stop keeps the ring-out**, so its file does not end in a cut.

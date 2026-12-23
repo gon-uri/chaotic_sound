@@ -7,6 +7,7 @@
  */
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { useReducedMotion } from "../learn/look.ts";
 import { LORENZ_MARK } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { onFrame } from "./frameLoop.ts";
@@ -23,13 +24,14 @@ export function markPoints(d: string): Float32Array {
   return Float32Array.from(d.match(/-?[\d.]+/g) ?? [], Number);
 }
 
-export function LorenzMark(props: { playing: boolean; reduced: boolean }): ReactNode {
+export function LorenzMark(props: { playing: boolean }): ReactNode {
+  const reduced = useReducedMotion();
   const dot = useRef<SVGCircleElement>(null);
   const playing = useRef(props.playing);
   playing.current = props.playing;
 
   useEffect(() => {
-    if (props.reduced) return;
+    if (reduced) return;
     const points = markPoints(LORENZ_MARK);
     const n = points.length / 2;
     let phase = 0;
@@ -55,12 +57,12 @@ export function LorenzMark(props: { playing: boolean; reduced: boolean }): React
       el.style.opacity = shown.toFixed(2);
       el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(1 + 0.6 * light).toFixed(2)})`;
     });
-  }, [props.reduced]);
+  }, [reduced]);
 
   return (
     <svg className="mark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
       <path className="mark-trace" d={LORENZ_MARK} />
-      {!props.reduced && <circle ref={dot} className="mark-dot" r="1.6" style={{ opacity: 0 }} />}
+      {!reduced && <circle ref={dot} className="mark-dot" r="1.6" style={{ opacity: 0 }} />}
     </svg>
   );
 }

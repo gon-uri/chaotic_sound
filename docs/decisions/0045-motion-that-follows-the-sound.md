@@ -41,9 +41,14 @@ at that size, in three themes, one of which (Paper) has no glow.
    ask `ui/silenced.ts` too. A muted box's audio cable is hollow; its `sync` cable is not.
 9. **The mark's dot** adds up a speed that follows the Output (one loop of the path in 67 s when
    silent, 7 s at full level), and its light and size follow too.
-10. **Less.** Reduced motion: no travelling, pulses, blinks or flashes; the whole cable takes
-    the value of now, 10 times a second. Light drawing: no glow, 15 frames a second, one canvas
-    pixel per CSS pixel. A pan or a drag is always followed at once.
+10. **Nothing is drawn behind a full-screen page** (the Stage, Learn more, the Atlas, the
+    teachers' page, the gallery, the welcome): the screens and the cables ask
+    `editorCovered()` (`ui/covered.ts`), because the browser counts a covered canvas as
+    visible. The first frame afterwards starts clean, without the old afterglow.
+11. **Less.** Reduced motion (followed at once when the setting changes): no travelling,
+    pulses, blinks or flashes; the whole cable takes the value of now, 10 times a second. Light
+    drawing: no glow, 15 frames a second, one canvas pixel per CSS pixel. A pan or a drag is
+    always followed at once.
 
 ## Consequences
 

@@ -164,7 +164,8 @@ export function Stage(): ReactNode {
   );
   const focused = focus >= 0 && focus < voices.length ? focus : -1;
   // Leader → follower pairs, drawn as links that brighten with the lock (StageScene.tsx).
-  const pairs = useMemo(() => syncPairs(doc), [doc]);
+  // Under the curtain no wiring is drawn (ADR 0035): no links, no ring, no arcs.
+  const pairs = useMemo(() => (curtain ? [] : syncPairs(doc)), [doc, curtain]);
 
   // The layout: every voice, or just the one in focus.
   const aspect = size.w / Math.max(1, size.h);
@@ -181,7 +182,7 @@ export function Stage(): ReactNode {
     [focused, voices, ring, aspect],
   );
   // Gate → voice pairs: arcs that throw a spark at each gate (Sparks.tsx).
-  const gates = useMemo(() => gateLinks(doc), [doc]);
+  const gates = useMemo(() => (curtain ? [] : gateLinks(doc)), [doc, curtain]);
   // Read once, on the first render, while the editor behind still has its boxes in place.
   const [boxes] = useState(boxPlaces);
   const cells: (Cell | null)[] = voices.map((_, i) =>

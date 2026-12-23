@@ -250,28 +250,28 @@ export class OrbitTrace {
 
   /**
    * Per animation frame: the clock, the normalization, and how bright the orbit burns.
-   * `brightness` is in [0, 1] (it follows the box's light), a little more in a flare; when not
-   * `playing` everything is dim.
+   * `brightness` is in [0, 1] (it follows the box's light), a little more in a flare. `live` is
+   * 1 while the box runs and 0 when it is stopped (everything dim); in between it fades.
    */
-  update(now: number, bounds: Bounds, brightness: number, playing: boolean): void {
+  update(now: number, bounds: Bounds, brightness: number, live: number): void {
     const c = bounds.centre;
     const h = bounds.half;
     this.norm.scale.set(1 / h[0]!, 1 / h[1]!, 1 / h[2]!);
     this.norm.position.set(-c[0]! / h[0]!, -c[1]! / h[1]!, -c[2]! / h[2]!);
 
-    const b = playing ? brightness : 0;
+    const b = brightness * live;
     const glow = this.glow;
     this.lines.update(now, b);
-    const dustLevel = playing ? 0.5 + 0.5 * b : 0.5;
+    const dustLevel = 0.5 + 0.5 * b;
     this.dustMaterial.opacity = glow ? 0.12 * dustLevel : 0.16 * dustLevel;
     // The still portrait: clear while nothing has played, a faint guide afterwards.
-    const portraitOpacity = this.hasHistory ? 0.06 : glow ? 0.4 : 0.55;
-    this.portraitMaterial.opacity = playing ? Math.min(portraitOpacity, 0.12) : portraitOpacity;
+    const still = this.hasHistory ? 0.06 : glow ? 0.4 : 0.55;
+    this.portraitMaterial.opacity = still + (Math.min(still, 0.12) - still) * live;
 
     // Light drawing leaves the portrait out once the orbit draws itself.
-    if (this.portrait) this.portrait.visible = !(this.light && this.hasHistory && playing);
+    if (this.portrait) this.portrait.visible = !(this.light && this.hasHistory && live > 0);
 
-    const showHead = this.hasHead && playing;
+    const showHead = this.hasHead && live > 0;
     this.head.visible = showHead;
     if (showHead) {
       this.head.position.set(
@@ -279,7 +279,7 @@ export class OrbitTrace {
         (this.headAt.y - c[1]!) / h[1]!,
         (this.headAt.z - c[2]!) / h[2]!,
       );
-      this.head.material.opacity = 0.5 + 0.5 * b;
+      this.head.material.opacity = (0.5 + 0.5 * b) * live;
       this.head.scale.setScalar(glow ? 0.1 + 0.12 * b : 0.06);
     }
   }

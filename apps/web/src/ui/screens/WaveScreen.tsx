@@ -5,8 +5,8 @@
  */
 
 import { shapeValue } from "@chaotic-sound/engine";
-import { type ReactNode, useRef } from "react";
-import { getProbe, probeFrame } from "../../audio/probes.ts";
+import { type ReactNode, useEffect, useRef } from "react";
+import { getProbe, onProbeFrame, probeFrame } from "../../audio/probes.ts";
 import { tt } from "../../touch/strings.ts";
 import { drawGlass, type Screen, strokeTrace, useScreen } from "./useScreen.ts";
 
@@ -19,7 +19,6 @@ interface State {
   values: Float32Array;
   head: number;
   size: number;
-  lastFrame: number;
   drawnKey: string;
 }
 
@@ -39,23 +38,33 @@ export function WaveScreen(props: {
     values: new Float32Array(HISTORY),
     head: 0,
     size: 0,
-    lastFrame: -1,
     drawnKey: "",
   });
+
+  // Record every probe frame, also while the screen is out of view or covered (the Stage):
+  // the chart has no hole when it is seen again.
+  useEffect(
+    () =>
+      onProbeFrame(() => {
+        const state = st.current;
+        const value = getProbe(props.blockId)?.values.out;
+        if (value === undefined || !Number.isFinite(value)) {
+          state.size = 0; // stopped: a new Play starts a fresh chart
+          return;
+        }
+        state.times[state.head] = performance.now();
+        state.values[state.head] = value;
+        state.head = (state.head + 1) % HISTORY;
+        state.size = Math.min(HISTORY, state.size + 1);
+      }),
+    [props.blockId],
+  );
 
   useScreen(canvasRef, (s: Screen, now: number) => {
     const state = st.current;
     const value = getProbe(props.blockId)?.values.out;
     const frame = probeFrame();
     const live = value !== undefined && Number.isFinite(value);
-    if (live && frame !== state.lastFrame) {
-      state.lastFrame = frame;
-      state.times[state.head] = now;
-      state.values[state.head] = value;
-      state.head = (state.head + 1) % HISTORY;
-      state.size = Math.min(HISTORY, state.size + 1);
-    }
-    if (!live) state.size = 0; // a new Play starts a fresh chart
 
     const key = `${s.version}|${props.shape}|${props.periodS}|${props.once}|${live ? frame : "still"}`;
     if (key === state.drawnKey) return;
@@ -84,7 +93,8 @@ export function WaveScreen(props: {
 
     // Roll mode: the window shows about two periods (between 2 and 30 seconds).
     const windowMs = 1000 * Math.min(30, Math.max(2, 2 * props.periodS));
-    const t1 = now;
+    // (A sample may be a little newer than this frame's `now`.)
+    const t1 = Math.max(now, state.times[(state.head - 1 + HISTORY) % HISTORY]!);
     const t0 = t1 - windowMs;
     ctx.beginPath();
     let started = false;

@@ -64,7 +64,8 @@ function ingest(st: State, o: OverlayContext, section: number, plane: number): v
   if (!live || frame === st.lastFrame) return;
   st.lastFrame = frame;
   const gate = live.values.gate ?? 0;
-  if (gate >= 0.5 && st.gate < 0.5) st.flashAt = o.now;
+  // (After the screen was covered, `st.gate` is old: a gate that is up did not just open.)
+  if (gate >= 0.5 && st.gate < 0.5 && !o.s.uncovered) st.flashAt = o.now;
   st.gate = gate;
   const trail = live.trail;
   const dim = live.dim;
@@ -112,13 +113,12 @@ export function ChaosScreen(props: {
   });
   const sectionIndex = ["x", "y", "z"].indexOf(props.section);
   const view = useMemo(() => chaosView(props.system, sectionIndex), [props.system, sectionIndex]);
-  const reduced = prefersReducedMotion();
 
   const overlay: PhaseOverlay = {
     key: (now) => {
       const s = st.current;
       const flash = Math.max(0, 1 - (now - s.flashAt) / FLASH_MS);
-      return `${props.threshold}|${props.section}|${s.dots.length}|${reduced ? s.gate : flash.toFixed(1)}`;
+      return `${props.threshold}|${props.section}|${s.dots.length}|${prefersReducedMotion() ? s.gate : flash.toFixed(1)}`;
     },
     draw: (o) => {
       const s = st.current;
@@ -135,7 +135,7 @@ export function ChaosScreen(props: {
         s.gate = 0;
       }
       ingest(s, o, sectionIndex, plane);
-      drawPlane(o, sectionIndex, plane, reduced ? (s.gate >= 0.5 ? 1 : 0) : flashOf(s, o.now));
+      drawPlane(o, sectionIndex, plane, o.s.reduced ? (s.gate >= 0.5 ? 1 : 0) : flashOf(s, o.now));
       drawDots(o, s.dots);
     },
   };

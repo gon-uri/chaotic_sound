@@ -12,6 +12,11 @@ export function setOverlayOpen(name: string, isOpen: boolean): void {
   else open.delete(name);
 }
 
+/** Is this one open? (`name` as it was registered.) */
+export function isOverlayOpen(name: string): boolean {
+  return open.has(name);
+}
+
 /** Is an overlay that takes the keyboard open? */
 export function anyOverlayOpen(): boolean {
   return open.size > 0;

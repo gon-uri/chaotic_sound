@@ -39,7 +39,8 @@ emit light.
      mark, the Stage) reads `boxSignal` in `ui/signal.ts`, so one hit lights them together.
      Never animate a signal with a fixed clock (a CSS loop): silence must look still.
    - **Light walks, it does not flash.** A signal travels along its cable from source to
-     target. Whole-screen brightening happens at most three times a second per box.
+     target. A box brightens as a whole at most three times a second, and the Stage, where
+     every voice fills the picture, at most three times a second in all.
    - **Without glow, use width.** In Paper loudness is the thickness and density of the ink.
    - **With reduced motion nothing travels, blinks or flashes**: a cable takes the value of
      now along its whole length, gently, by thickness and brightness only.

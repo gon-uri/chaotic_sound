@@ -7,11 +7,14 @@ import melodyAndWeather from "../src/presets/patches/melody_and_weather.json" wi
 import { gateLinks } from "../src/stage/gateLinks.ts";
 import {
   entryPlace,
+  FlashBudget,
   flare,
   type LinkState,
   QUIET_LINK,
   ripple,
+  riseTo,
   SPARK_MS,
+  settle,
   sparkPlace,
   stepLink,
   swell,
@@ -124,4 +127,47 @@ describe("which voice a gate plays", () => {
       { from: "c", to: "v" },
     ]);
   });
+});
+
+describe("the whole Stage flashes at most three times a second", () => {
+  /** The most flashes in any one second; grants within 50 ms of the first are one flash. */
+  function worstSecond(grants: readonly number[]): number {
+    const flashes: number[] = [];
+    for (const t of grants) if (t - (flashes.at(-1) ?? -1e9) >= 50) flashes.push(t);
+    return Math.max(...flashes.map((a) => flashes.filter((b) => b >= a && b < a + 1000).length));
+  }
+
+  test("three voices struck out of phase share one budget", () => {
+    const budget = new FlashBudget();
+    // Each voice alone keeps to the limit; together they strike 7.5 times a second.
+    const hits = [0, 133, 266]
+      .flatMap((phase) => Array.from({ length: 25 }, (_, k) => phase + 400 * k))
+      .sort((a, b) => a - b);
+    expect(worstSecond(hits)).toBeGreaterThan(6);
+    const granted = hits.filter((t) => budget.allow(t));
+    expect(worstSecond(granted)).toBe(3);
+    expect(granted.length).toBeGreaterThan(20); // the picture still answers, to the end
+  });
+
+  test("voices struck together flash together", () => {
+    const budget = new FlashBudget();
+    for (let t = 0; t < 5000; t += 400) {
+      expect([t, t, t + 33].map((at) => budget.allow(at))).toEqual(Array(3).fill(budget.allow(t)));
+    }
+  });
+
+  test("outside a flash the light rises softly; it falls as the sound does", () => {
+    expect(riseTo(0.2, 1, 1 / 60, true)).toBe(1);
+    expect(riseTo(0.2, 1, 1 / 60, false)).toBeLessThan(0.25);
+    expect(riseTo(0.9, 0.4, 1 / 60, false)).toBe(0.4);
+  });
+});
+
+test("after the sound has ended the picture settles in 300 ms, not in one frame", () => {
+  let live = settle(0, true, 1 / 60);
+  expect(live).toBe(1);
+  live = settle(live, false, 1 / 60);
+  expect(live).toBeGreaterThan(0.9);
+  for (let i = 0; i < 18; i++) live = settle(live, false, 1 / 60);
+  expect(live).toBe(0);
 });

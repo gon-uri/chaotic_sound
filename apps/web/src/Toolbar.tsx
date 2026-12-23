@@ -41,7 +41,6 @@ import { THEMES } from "./theme.ts";
 import { useCoarse } from "./touch/layout.ts";
 import { tt } from "./touch/strings.ts";
 import { formatElapsed } from "./ui/format.ts";
-import { prefersReducedMotion } from "./ui/frameLoop.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
@@ -311,7 +310,7 @@ export function Toolbar(): ReactNode {
   return (
     <header ref={header} className="toolbar" data-drawer={drawer ? "open" : undefined}>
       <div className="brand">
-        <LorenzMark playing={playing} reduced={prefersReducedMotion()} />
+        <LorenzMark playing={playing} />
         <div className="brand-text">
           <span className="wordmark">{t.wordmark}</span>
           <span className="tagline">{t.tagline}</span>
