@@ -53,6 +53,7 @@ at that size, in three themes, one of which (Paper) has no glow.
 - Steady sounds make steady cables: in a drone little travels. That is what the sound does.
 - A loudness limit of the eye: `light` spans 36 dB, so a reverb's tail stays lit after a kick.
 - Measured with Captured Choir (15 cables), 1440 × 900, headless Chrome, production builds,
-  median of five runs of 4 s taken in turns on a busy computer. Main-thread busy time 20.2 %
-  against 19.5 % before; with a 4× slower CPU 89.2 % against 89.7 %. About 60 frames a second in
-  all four. The light layer draws 60 times a second, 15 in light drawing, 0 when stopped.
+  median of three runs of 4 s taken in turns on a busy computer. Main-thread busy time 19.4 %
+  against 18.7 % before; with a 4× slower CPU 87.9 % against 83.3 % (an earlier set of five
+  runs gave 89.2 % against 89.7 %). About 60 frames a second in all four. The light layer draws
+  60 times a second, 15 in light drawing, 0 when stopped.
