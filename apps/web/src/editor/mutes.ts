@@ -59,7 +59,8 @@ export function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean
  * A copy of the patch that sounds like the patch with `muted` boxes silent, for the offline
  * render (WAV export), whose engine knows no mutes. A muted box's steady output is silence,
  * so we unplug the cables that leave its audio outputs. The box itself stays (its control
- * outputs, if any, keep working).
+ * outputs, if any, keep working), and so do the cables from its `sync`: that is a voice's orbit,
+ * not a sound, and muting a leader must not free its followers (spec §6).
  */
 export function exportCopy(doc: PatchDocument, muted: ReadonlySet<string>): PatchDocument {
   if (muted.size === 0) return doc;
@@ -68,7 +69,7 @@ export function exportCopy(doc: PatchDocument, muted: ReadonlySet<string>): Patc
     if (!muted.has(blockId)) return true;
     const block = doc.blocks.find((b) => b.id === blockId);
     const spec = block ? BLOCK_SPECS[block.type].outputs.find((p) => p.name === port) : undefined;
-    return spec?.type !== "audio";
+    return spec?.type !== "audio" || port === "sync";
   });
   const count = (list: typeof cables, id: string) => list.filter((c) => c.to === `${id}.in`).length;
   // A Sum whose `law` is "even" divides by √(its cables) (spec §4.3), muted ones included.
