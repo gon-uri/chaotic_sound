@@ -233,6 +233,16 @@ test.describe("on a phone lying on its side", () => {
     await expectFree(card(page).getByRole("button", { name: "Previous sound" }));
     await expectFree(card(page).getByRole("button", { name: "Next sound" }));
   });
+
+  test("the patch of an earlier visit opens on one box, with its title in view", async ({
+    page,
+  }) => {
+    await page.goto("./?mute&nowelcome");
+    const voice = page.locator(".react-flow__node").first();
+    await expectFree(voice.locator(".box-title").first());
+    const id = (await voice.getAttribute("data-id"))!;
+    await expect.poll(() => zoomOf(page, id)).toBeGreaterThanOrEqual(0.9);
+  });
 });
 
 test.describe("a desktop at 200 % zoom", () => {

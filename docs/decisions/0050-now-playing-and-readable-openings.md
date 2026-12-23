@@ -31,7 +31,8 @@ stay valid; the first load has a budget (300 kB of JavaScript, 16 kB of CSS, gzi
    mark away.
 3. **Short words.** `tryThis` has at most 14 words in both languages (tested); the longer
    text moved to `more`. A preset with keys has a second line for fingers (`tryTouch`).
-4. **The opening view is computed, not fitted** (`touch/viewFit.ts`, pure). On a desktop it
+4. **The opening view is computed, not fitted** (`touch/viewFit.ts`, pure), also for the
+   patch that a returning visitor finds. On a desktop it
    shows every box, up to life size; it moves up when a box would lie under the card (or
    when a voice's opened "More" would: `nodes/revealMore.ts`), and right when one would lie
    under the zoom buttons. On a

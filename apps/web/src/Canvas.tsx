@@ -103,8 +103,10 @@ export function Canvas(): ReactNode {
   // on a phone one box a finger can use (the whole patch is a tap on the canvas away).
   // A lesson is fitted by its rail alone (Rail.tsx fitSoon): a second fit from here, for the
   // whole canvas, could come after the rail's and leave boxes under it.
+  // `loads === 0` is the patch a returning visitor finds on opening the page: it opens by the
+  // same rules (React Flow's own first fit knows nothing of the card or the strip of chips).
   useEffect(() => {
-    if (loads === 0 || usePatchStore.getState().source?.kind === "lesson") return;
+    if (loads > 0 && usePatchStore.getState().source?.kind === "lesson") return;
     let frame = 0;
     const t0 = performance.now();
     const open = (): void => {
