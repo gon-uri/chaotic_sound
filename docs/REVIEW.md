@@ -1,6 +1,6 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-12-18: section G, the improvement push (batches 1 and 2 done; batch 3 in progress).
+- Last updated: 2026-12-23: section G, items 109 to 117 (batch 5).
 - Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
@@ -1480,8 +1480,8 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      heard the final Butterfly Sings on its real layout with the keys (the variant you
      heard had the same boxes and knobs).*
 107. **A new improvement plan is proposed** (2026-12-22, `docs/improvement-plan-2.md`): what
-     exists first (batches 5 and 6), then additions (batches 7 to 9). *What to do: say
-     whether batch 5 may start. Later: hear the prototypes in `lab/outputs/prototypes/` and
+     exists first (batches 5 and 6), then additions (batches 7 to 9). *You started batch 5 on
+     2026-12-22 (items 109 to 117). Later: hear the prototypes in `lab/outputs/prototypes/` and
      pick two for batch 9; try the site on your phone before batch 7; say whether the label
      "Draft, under review" may leave the system pages.*
 108. **The browser tests pass on GitHub** (2026-12-22). One failure was real: without a
@@ -1489,3 +1489,36 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      it now rests while a poster is drawn. The other two were the tests' own: a frame-rate
      floor on a machine without a graphics card, and a finger that flicked a knob and tapped
      faster than a hand (Chrome drops that tap).
+109. **Batch 5, "It answers you", is built** (2026-12-23, branch `improve/batch-5`, ADRs 0045
+     to 0051). Items 110 to 116 are the choices I made for you; each can be changed.
+110. **Sound** (ADR 0046): audio cables fade in and out over 10 ms, a load crosses silence,
+     and Stop rings out for 600 ms (a recording keeps that tail; ending it with R does not).
+     The Sum box has a switch "Adds up / Stays even"; a new Sum starts on even, old patches
+     do not change. A new Filter starts at 451 Hz. **Not shipped**: a smoother Param. It
+     removed 3.4 dB of ticks at A3, under the 4 dB I had asked for, but 7 to 9 dB an octave
+     lower. *Worth a second look if low, swept voices tick for you.*
+111. **Motion** (ADR 0045): a muted voice is dim although its equations keep running; a
+     stopped patch looks quieter than before; the cables carry the sound's hits as pulses.
+112. **The Stage** (ADRs 0047, 0048): at most three flashes a second **for the whole
+     picture**, not per voice; a hit over the limit still swells and draws its ring. Drawing
+     steps down on a slow computer by itself ("Auto") and does not step up in that visit.
+113. **Your work is never lost** (ADR 0049): loading is an undo step; a notice with Undo
+     appears only if you had changed the patch; "Bring back" after lessons returns your own
+     last patch, not a preset you only listened to. *Known limit: a lesson patch you worked
+     on after leaving the lesson lives in the undo history when you open another lesson, so
+     closing the page during that second lesson loses it.*
+114. **The now-playing card** (ADR 0050): every preset has a "Try this" of at most 14 words,
+     previous/next walk the whole gallery ( [ and ] ), and theme, language and About moved
+     into one Settings button (one more click). On a phone on its side the card is a short
+     title and long names are cut.
+115. **Texts corrected by measuring**: all 60 "Try this" texts were followed on the page in
+     both languages and their claims measured. Six promised something that did not happen
+     (Noise or Chaos, Captured Choir, Dynamo Reversals, Leader and Choir, Ring of Three, Tug
+     of War), and Chord on the Route pointed at a value where the sound is periodic; all now
+     name something that does. In Leader and Choir only the Rössler voice measurably follows
+     the leader. *Words such as "stormy", "cloud" or "raw chaos" only an ear can judge.*
+116. **Robustness** (ADR 0051): a WAV export of a patch with keys plays your last notes; a
+     fault stays in its part of the page; one shared picture for every link; the site is
+     tested in Chrome and in Safari's engine before it is published.
+117. **What has not been tried**: no person has heard batch 5; no real phone and no real
+     Safari; the changed publishing steps have not run on GitHub yet.

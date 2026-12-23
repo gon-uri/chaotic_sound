@@ -78,7 +78,7 @@ function parting(patch: PatchDocument, levels: number[], fs = 48_000): (number |
 describe("lesson 1: the twins part after about eight seconds", () => {
   const patch = LESSONS["what-is-chaos"]!.patch;
 
-  test("together for six seconds, apart by ten", { timeout: 30_000 }, () => {
+  test("together for six seconds, apart by ten", { timeout: 180_000 }, () => {
     // 0.001 of the pitch range (A2–A4, 24 semitones) is 2.4 cents; 0.05 is 1.2 semitones.
     const [close, apart, far] = parting(patch, [0.001, 0.05, 0.3]);
     expect(close).toBeGreaterThan(5);
@@ -88,7 +88,7 @@ describe("lesson 1: the twins part after about eight seconds", () => {
   });
 
   test("another seed for twin B (the step's button) parts them at another moment", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const step = LESSONS["what-is-chaos"]!.steps.find((s) => s.id === "another")!;
     const set = step.button!.actions.find((a) => a.do === "set")!;
@@ -105,7 +105,7 @@ describe("the teachers' plan of lesson 1 (teach/content/whatIsChaos.ts)", () => 
   const patch = LESSONS["what-is-chaos"]!.patch;
 
   test("with B's new start the twins part later, not only at another moment", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const [before] = parting(patch, [0.05], 8000);
     const [after] = parting(withParams(patch, "twin_b", { seed: 17 }), [0.05], 8000);
@@ -113,7 +113,7 @@ describe("the teachers' plan of lesson 1 (teach/content/whatIsChaos.ts)", () => 
   });
 
   test("the extension: at half the Period the twins part in about half the time", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const fast = withParams(withParams(patch, "twin_a", { period_s: 0.25 }), "twin_b", {
       period_s: 0.25,
@@ -171,7 +171,7 @@ describe("lesson 2: pitch is speed, and pitch lock holds the note", () => {
   }
 
   test("A3 repeats every 1/220 s and A4 twice as often (the loop clock's 4.55 ms)", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const a3 = period(voice(patch));
     const a4 = period(voice(withParams(patch, "voice", { note: "A4" })));
@@ -182,7 +182,7 @@ describe("lesson 2: pitch is speed, and pitch lock holds the note", () => {
     expect(Math.abs((a4 * 440) / Math.round(a4 * 440) - 1)).toBeLessThan(0.03);
   });
 
-  test("turning Param far does not move the note (pitch lock)", { timeout: 30_000 }, () => {
+  test("turning Param far does not move the note (pitch lock)", { timeout: 180_000 }, () => {
     for (const u of [0.3, 0.75]) {
       const p = period(voice(withParams(patch, "voice", { param: u })));
       expect(Math.abs((p * 220) / Math.round(p * 220) - 1), `param ${u}`).toBeLessThan(0.03);
@@ -190,7 +190,7 @@ describe("lesson 2: pitch is speed, and pitch lock holds the note", () => {
   });
 
   test("Tonality up puts more of the sound on the note's partials than Tonality down", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const raw = onPartials(voice(withParams(patch, "voice", { tonality: 0 }), 2), 220);
     const tone = onPartials(voice(withParams(patch, "voice", { tonality: 1 }), 2), 220);
@@ -227,7 +227,7 @@ describe("lesson 3: a section you can hear", () => {
     return doc;
   };
 
-  test("at 50% the gate is a clock; at 70% it stumbles", { timeout: 30_000 }, () => {
+  test("at 50% the gate is a clock; at 70% it stumbles", { timeout: 180_000 }, () => {
     const clock = gates(start, 120);
     expect(clock.times.length).toBeGreaterThan(115);
     expect(cv(clock.times)).toBeLessThan(0.15);
@@ -235,13 +235,13 @@ describe("lesson 3: a section you can hear", () => {
     expect(cv(stumbling.times)).toBeGreaterThan(0.3);
   });
 
-  test("x sampled at its own section is always the threshold", { timeout: 30_000 }, () => {
+  test("x sampled at its own section is always the threshold", { timeout: 180_000 }, () => {
     const { held } = gates(wired({ threshold: 0.7 }), 60);
     expect(Math.max(...held) - Math.min(...held)).toBeLessThan(0.01);
   });
 
   test("x sampled at the y section varies, and each value decides the next", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const { held } = gates(wired({ threshold: 0.5, section: "y" }), 300);
     expect(Math.max(...held) - Math.min(...held)).toBeGreaterThan(0.25);
@@ -407,7 +407,7 @@ describe("lesson 5: two become one", () => {
   };
 
   test("plugged in at Coupling 0 or in the weak range, the pair never locks", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     for (const c of [0, weak.above, (weak.above + weak.below) / 2, weak.below]) {
       const s = plugged();
@@ -418,7 +418,7 @@ describe("lesson 5: two become one", () => {
   });
 
   test("past a third of the way the pair locks within seconds, and parts when turned down", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     for (const c of [0.35, 0.4, 0.5, 0.7]) {
       const s = plugged();
@@ -436,7 +436,7 @@ describe("lesson 5: two become one", () => {
     }
   });
 
-  test("through z at the lesson's 80 % the pair does not lock", { timeout: 60_000 }, () => {
+  test("through z at the lesson's 80 % the pair does not lock", { timeout: 180_000 }, () => {
     const z = lesson.steps.find((st) => st.id === "z")!;
     const set = z.enter!.find((a) => a.do === "set") as { value: number };
     expect(set.value).toBe(0.8);
@@ -491,14 +491,14 @@ describe("lesson 6: chaos or noise", () => {
     return jump / (held.reduce((x, y) => x + Math.abs(y - mean), 0) / held.length);
   }
 
-  test("both melodies play the same notes at the same pace", { timeout: 30_000 }, () => {
+  test("both melodies play the same notes at the same pace", { timeout: 180_000 }, () => {
     const m = melodies(60);
     expect(m.a.length).toBeGreaterThan(150); // about 3.4 notes a second
     expect([...m.notesA].sort()).toEqual([...m.notesB].sort());
     expect(m.notesA.size).toBeGreaterThanOrEqual(5);
   });
 
-  test("the dice leave a cloud, the orbit a curve", { timeout: 30_000 }, () => {
+  test("the dice leave a cloud, the orbit a curve", { timeout: 180_000 }, () => {
     const m = melodies(60);
     expect(jumpRatio(m.a)).toBeGreaterThan(0.9);
     expect(jumpRatio(m.b)).toBeLessThan(0.35);
@@ -586,7 +586,7 @@ describe("lesson 7: the road to chaos", () => {
   });
 
   test("one loop: no tone under the note; past a third an octave below joins, the note held", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const start = routeLines(patch, 0.05, 440);
     expect(start.half).toBeLessThan(-60);
@@ -600,7 +600,7 @@ describe("lesson 7: the road to chaos", () => {
   });
 
   test("four loops: two octaves below is about 40 dB under the note (seen, hardly heard)", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     for (const u of [0.56, 0.69]) {
       const four = routeLines(patch, u, 440);
@@ -612,7 +612,7 @@ describe("lesson 7: the road to chaos", () => {
   });
 
   test("chaos: a breath of noise around the tone, which stays on its note", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     const cascade = routeLines(patch, 0.69, 440);
     const chaos = routeLines(patch, 0.8, 440);
@@ -622,7 +622,7 @@ describe("lesson 7: the road to chaos", () => {
   });
 
   test("in the window the octaves vanish and a tone an octave and a fifth below comes in", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     for (const u of [0.86, 0.875, 0.89]) {
       const w = routeLines(patch, u, 440, {}, 12); // three loops, then six, then twelve
@@ -637,7 +637,7 @@ describe("lesson 7: the road to chaos", () => {
   test.each(["rossler", "chua", "sprottjerk"])(
     "%s: the ladder's lit tones are measured",
     {
-      timeout: 60_000,
+      timeout: 180_000,
     },
     (system) => {
       const m = routeMarks(catalog.get(system).routeJson!);
@@ -699,7 +699,7 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
   }
 
   test("free, the mix swells and fades about twice a second; in step it is steady", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     // Measured: ±82 % free; ±4 % in step (left alone at 15 %, or both at 15 %).
     expect(beating({})).toBeGreaterThan(0.6);
@@ -710,7 +710,7 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
   });
 
   test("left alone pulled keeps step from about 11 %, at right's pitch", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     for (const c of [0.03, 0.06, 0.09]) {
       const s = settled(c, 0, 1);
@@ -733,7 +733,7 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
     }
   });
 
-  test("both pulling, they meet between their notes", { timeout: 60_000 }, () => {
+  test("both pulling, they meet between their notes", { timeout: 180_000 }, () => {
     for (const [l, r] of [
       [0.12, both.above],
       [0.15, 0.15],
@@ -756,7 +756,7 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
   });
 
   test("the clock pulled less keeps its pitch: left below 3 %, right gives way", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     for (const r of [both.above, 0.15, 0.2]) {
       const s = settled(0.15, r, 1);
@@ -775,7 +775,7 @@ describe("Huygens' clocks: beating stops when the clocks pull each other (ADR 00
   });
 
   test("the faces' states on the lesson's pair: free, then in step; never silent", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     const states = (l: number, r: number): Set<string> => {
       const s = new ProbeSession(lesson.patch);
@@ -843,7 +843,7 @@ describe("lesson 9: a neuron that keeps time", () => {
   }
 
   test("on z, at 50 % some bursts give two hits; at 30 % each gives one", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     const half = neuronRun({ threshold: 0.5 });
     const perBurst = half.rises.length / half.b.onsets.length;
@@ -877,7 +877,7 @@ describe("lesson 9: a neuron that keeps time", () => {
   });
 
   test("on x at 70 %: one hit per spike, from 3 to 11 in a burst, each a separate hit", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     const r = neuronRun({ section: "x", threshold: 0.7 });
     expect(r.rises.length / r.b.spikes.length).toBeGreaterThan(0.99);

@@ -42,6 +42,16 @@ musicians curious about math.
   `road-to-chaos`, `huygens-clocks`, `neuron`), a teacher's page with a curtain that hides
   the wiring (ADR 0035, `docs/design/teaching.md`), and the first preset, Butterfly Sings
   (ADR 0043).
+- **Batch 5** (merged into `main` on 2026-12-23, ADRs 0045 to 0051): everything that moves with the sound
+  reads one signal, `apps/web/src/ui/signal.ts` (`boxSignal`: light, hits, at most three
+  flashes a second); a muted box is `isSilenced` (`ui/silenced.ts`), because a probe's level is
+  measured before the mute. What costs drawing time asks `graphics/quality.ts` ("full" or
+  "light"). A load of a preset, file, link or New is an undo step and carries its source
+  (`patchStore.load(doc, source)`); lessons stay out of the history. In a running engine audio
+  cables fade in and out (10 ms), loads cross silence and Stop rings out (600 ms, spec §6). A
+  `SlotGuard` or `guardFace` (`guard/`) keeps a fault in its part of the page. New editor
+  presets need a `tryThis` of at most 14 words (and `more`) in both languages, and must open
+  at a zoom of 0.6 or more at 1440×900 (`test/openings.test.ts`).
 - **Every preset and every demo the gallery shows sits in a loudness window** (−16 LUFS ±
   2.5, ADR 0036). `apps/web/test/presetLevels.test.ts` fails otherwise and says what to
   change. Envelope, glide, filter and delay knobs are positions, not seconds or hertz.
@@ -104,6 +114,10 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
   welcome), `?nosw` (no offline service worker), `?lesson=<id>` (open a guided lesson),
   `?teach` or `?teach=<lesson id>` (the teacher's page; `?print` for the worksheet),
   `?curtain` (hide the wiring)
+  `?crash=<box type or slot>` provokes a fault (with `?mute` or in development only).
+  `E2E_WEBKIT=1` adds Safari's engine to the browser tests, `E2E_BUILT=1` tests the build that
+  is already in `dist/`. From `apps/web`, `node scripts/make-share-picture.ts` redraws the
+  picture that shared links show.
   Others: `?lang=es` / `?lang=en` (the language), and in development only
   `?slowcatalog=<ms>` and `?failcatalog` (a slow or failing download of the systems).
   `E2E_PORT=<n> npm run e2e` runs the tests on another port (for parallel worktrees).

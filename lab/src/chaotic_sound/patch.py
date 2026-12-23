@@ -31,6 +31,7 @@ from numpy.typing import NDArray
 from chaotic_sound.blocks import BLOCK_TYPES, Block, BlockContext, SignalType
 from chaotic_sound.blocks.base import check_block_id
 from chaotic_sound.blocks.dynamical import Dynamical, process_loop
+from chaotic_sound.blocks.sum import Sum
 from chaotic_sound.catalog import Catalog
 
 PATCH_FORMAT = "chaotic-sound-patch"
@@ -432,6 +433,8 @@ class Patch:
             incoming.setdefault((c.dst_block, c.dst_port), []).append((c.src_block, c.src_port))
         for block in self.blocks.values():
             block.reset(sample_rate)
+            if isinstance(block, Sum):  # its `law` follows the number of cables (spec §4.3)
+                block.cables = len(incoming.get((block.id, "in"), []))
 
         tapped = [Cable._split(ref) for ref in taps]
         for bid, tap_port in tapped:

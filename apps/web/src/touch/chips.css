@@ -1,0 +1,45 @@
+/* The strip of box chips (touch/BoxChips.tsx). A chip is 44 px tall for the finger; what is
+   drawn (the inner span) is a slimmer pill. */
+.box-chips {
+  grid-area: 2 / 1;
+  align-self: start;
+  z-index: 4;
+  position: relative; /* the chips' offsetLeft is measured from here */
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 var(--space-1);
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+.box-chip {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 3px;
+  border: none;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.box-chip span {
+  display: block;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-raised);
+}
+.box-chip small {
+  font-size: inherit;
+  color: var(--muted);
+}
+.box-chip[aria-current] span {
+  border-color: var(--control);
+  color: var(--control);
+}
+.box-chip[aria-current] small {
+  color: inherit;
+}

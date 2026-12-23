@@ -6,6 +6,11 @@
 import { create } from "zustand";
 import { applyTheme, savedTheme, type ThemeName } from "../theme.ts";
 
+export interface ToastAction {
+  readonly label: string;
+  readonly run: () => void;
+}
+
 export interface UiState {
   /** Learn-more opened from a box: the page follows that box's system and knob. */
   learnMoreBlock: string | null;
@@ -16,6 +21,8 @@ export interface UiState {
   aboutOpen: boolean;
   theme: ThemeName;
   toast: string | null;
+  /** A button on the notice, such as "Undo" (batch 5). */
+  toastAction: ToastAction | null;
   openLearnMore: (blockId: string) => void;
   openLearnMoreSystem: (system: string) => void;
   /** Closes the Learn-more page (the Atlas, if open, stays). */
@@ -23,7 +30,7 @@ export interface UiState {
   setAtlas: (open: boolean) => void;
   setAbout: (open: boolean) => void;
   setTheme: (theme: ThemeName) => void;
-  notify: (message: string | null) => void;
+  notify: (message: string | null, action?: ToastAction) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -33,6 +40,7 @@ export const useUiStore = create<UiState>((set) => ({
   aboutOpen: false,
   theme: savedTheme(),
   toast: null,
+  toastAction: null,
   openLearnMore: (blockId) => set({ learnMoreBlock: blockId, learnMoreSystem: null }),
   openLearnMoreSystem: (system) => set({ learnMoreSystem: system, learnMoreBlock: null }),
   closeLearnMore: () => set({ learnMoreBlock: null, learnMoreSystem: null }),
@@ -42,5 +50,5 @@ export const useUiStore = create<UiState>((set) => ({
     applyTheme(theme);
     set({ theme });
   },
-  notify: (message) => set({ toast: message }),
+  notify: (message, action) => set({ toast: message, toastAction: action ?? null }),
 }));

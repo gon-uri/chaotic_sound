@@ -44,9 +44,14 @@ test("the Range switch, and the cursor that follows the knob", async ({ page }) 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await expect(plot(page, "high")).not.toHaveAttribute("data-knob", "0.875");
-  const knobNow = Number(await paramKnob(page, "high").getAttribute("aria-valuenow"));
-  const cursorNow = Number(await plot(page, "high").getAttribute("data-knob"));
-  expect(Math.abs(knobNow - cursorNow)).toBeLessThan(0.002);
+  // Asked again until they agree: the two numbers are read one after the other, and the
+  // second key press may land in between.
+  const apart = async (): Promise<number> => {
+    const knob = Number(await paramKnob(page, "high").getAttribute("aria-valuenow"));
+    const cursor = Number(await plot(page, "high").getAttribute("data-knob"));
+    return Math.abs(knob - cursor);
+  };
+  await expect.poll(apart).toBeLessThan(0.002);
 
   // Diagram → knob: Page Down jumps to the landmark below (the onset of chaos, 0.75).
   await plot(page, "high").focus();

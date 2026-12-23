@@ -54,8 +54,11 @@ truth, ADR 0011); undo must keep working; three themes; never play sound in test
    the furthest step reached, finished. Opening a lesson from the menu resumes it; from the
    welcome or `?lesson=<id>` it starts over.
 7. **The learner's patch is never lost.** Opening a lesson keeps the current patch aside
-   (`chaotic-sound:lesson-stash`), unless it is still the patch a lesson left untouched; the
-   Lessons menu offers to bring it back.
+   (`chaotic-sound:lesson-stash`), unless it comes from a lesson, touched or not (changes made
+   to it after leaving go into the undo history, ADR 0049). `chaotic-sound:lesson-patch`
+   remembers that it does, also when the page closes in the middle of a lesson. A patch the
+   learner did not change (a preset) never takes the place of one kept earlier. The Lessons
+   menu offers to bring it back, and the kept copy goes only when the patch is on the canvas.
 8. **Three ways in**: a Lessons menu in the toolbar (number, title, a one-line promise, the
    minutes, a finished mark or "continue at step N"), a "New to chaos? Take the three-minute
    tour" entry on the welcome, and `?lesson=<id>`.
@@ -85,7 +88,7 @@ truth, ADR 0011); undo must keep working; three themes; never play sound in test
   8.0 s at 48 kHz, 16 s at 96 kHz, because the Chaos box integrates per sample). The steps
   therefore wait on the measured distance, not on a clock.
 - The menu and its store cost 3.1 kB gzip of the first load, leaving 3.9 kB of budget.
-- Lessons replace the patch; the stash brings back one patch (the last one before a lesson),
+- Lessons replace the patch; the stash brings back one patch (the last work before a lesson),
   not a history.
 
 ## Alternatives considered

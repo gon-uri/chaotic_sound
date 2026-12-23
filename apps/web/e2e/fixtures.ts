@@ -15,7 +15,12 @@ export const test = base.extend<{ page: Page }>({
     page.on("console", (msg) => {
       if (msg.type() === "error") problems.push(`console error: ${msg.text()}`);
     });
-    page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
+    page.on("pageerror", (err) => {
+      // Not a fault: a size changed twice in one frame, so the browser reports it in the next.
+      // WebKit announces that as an uncaught error (React Flow measures its boxes this way).
+      if (err.message.startsWith("ResizeObserver loop")) return;
+      problems.push(`uncaught: ${err.message}`);
+    });
     await use(page); // the test runs here
     expect(problems, "the page logged errors").toEqual([]);
   },

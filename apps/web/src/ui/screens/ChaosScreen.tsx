@@ -16,12 +16,11 @@
  * That is the engine's gate without its 1% hysteresis, so the dots and the sound agree.
  */
 
-import { chaosValue, getSystem } from "@chaotic-sound/engine";
 import { type ReactNode, useMemo, useRef } from "react";
 import { probeFrame } from "../../audio/probes.ts";
-import { catalog } from "../../store/catalog.ts";
 import { prefersReducedMotion } from "../frameLoop.ts";
 import { chaosView } from "../projection.ts";
+import { sectionValue } from "../sectionValue.ts";
 import { type OverlayContext, type PhaseOverlay, PhaseScreen } from "./PhaseScreen.tsx";
 
 /** Crossings kept on the glass. */
@@ -47,15 +46,6 @@ interface State {
   planeKey: string;
 }
 
-/** The raw value of the watched variable at the threshold (a phase: θ·2π). */
-function planeValue(system: string, section: number, u: number, threshold: number): number {
-  const sys = getSystem(system);
-  if (sys.phaseIndices.includes(section)) return threshold * 2 * Math.PI;
-  const entry = catalog.get(system);
-  const v = sys.variables[section]!;
-  return chaosValue(threshold, entry.mean(v, u), entry.peak(v, u));
-}
-
 /** Index of the newest point of `prev` inside `trail` (searching from the end), or -1. */
 function findPoint(trail: Float32Array, dim: number, prev: Float32Array): number {
   const n = Math.floor(trail.length / dim);
@@ -74,7 +64,8 @@ function ingest(st: State, o: OverlayContext, section: number, plane: number): v
   if (!live || frame === st.lastFrame) return;
   st.lastFrame = frame;
   const gate = live.values.gate ?? 0;
-  if (gate >= 0.5 && st.gate < 0.5) st.flashAt = o.now;
+  // (After the screen was covered, `st.gate` is old: a gate that is up did not just open.)
+  if (gate >= 0.5 && st.gate < 0.5 && !o.s.uncovered) st.flashAt = o.now;
   st.gate = gate;
   const trail = live.trail;
   const dim = live.dim;
@@ -122,22 +113,17 @@ export function ChaosScreen(props: {
   });
   const sectionIndex = ["x", "y", "z"].indexOf(props.section);
   const view = useMemo(() => chaosView(props.system, sectionIndex), [props.system, sectionIndex]);
-  const reduced = prefersReducedMotion();
 
   const overlay: PhaseOverlay = {
     key: (now) => {
       const s = st.current;
       const flash = Math.max(0, 1 - (now - s.flashAt) / FLASH_MS);
-      return `${props.threshold}|${props.section}|${s.dots.length}|${reduced ? s.gate : flash.toFixed(1)}`;
+      return `${props.threshold}|${props.section}|${s.dots.length}|${prefersReducedMotion() ? s.gate : flash.toFixed(1)}`;
     },
     draw: (o) => {
       const s = st.current;
-      let plane: number;
-      try {
-        plane = planeValue(props.system, sectionIndex, o.u, props.threshold);
-      } catch {
-        return; // an unknown system: no plane
-      }
+      const plane = sectionValue(props.system, sectionIndex, o.u, props.threshold);
+      if (plane === null) return; // an unknown system: no plane
       const planeKey = `${props.system}|${sectionIndex}`;
       if (planeKey !== s.planeKey) {
         s.planeKey = planeKey;
@@ -149,7 +135,7 @@ export function ChaosScreen(props: {
         s.gate = 0;
       }
       ingest(s, o, sectionIndex, plane);
-      drawPlane(o, sectionIndex, plane, reduced ? (s.gate >= 0.5 ? 1 : 0) : flashOf(s, o.now));
+      drawPlane(o, sectionIndex, plane, o.s.reduced ? (s.gate >= 0.5 ? 1 : 0) : flashOf(s, o.now));
       drawDots(o, s.dots);
     },
   };

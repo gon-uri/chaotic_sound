@@ -92,9 +92,12 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   await page.getByRole("button", { name: /add a box/i }).tap();
   await page.getByRole("option", { name: /modulator/i }).tap();
   await expect.poll(() => boxCount(page)).toBe(3);
+  // It lands beside the others, not on the one that fills the screen, and the view goes there.
+  await expect(page.locator(".react-flow__node-box_modulator")).toBeInViewport({ ratio: 0.9 });
 
   // Connect two ports by two taps: the Modulator's output, then osc1's Param input.
   const mod = page.locator(".react-flow__node-box_modulator");
+  await page.getByRole("button", { name: "All boxes in view" }).tap(); // it opened on one box
   const from = mod.locator('.react-flow__handle.source[data-handleid="out"]');
   const to = page.locator('.react-flow__handle.target[data-nodeid="osc1"][data-handleid="param"]');
   await from.tap();
@@ -111,7 +114,7 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   // Every overlay opens and closes by touch, without sideways scroll.
   const overlays: [string, RegExp, () => Locator][] = [
     ["Atlas", /^atlas$/i, () => page.getByRole("dialog", { name: /atlas/i })],
-    ["About", /^about$/i, () => page.getByRole("dialog", { name: /about/i })],
+    ["Settings", /^settings$/i, () => page.getByRole("dialog", { name: /settings/i })],
     ["Help", /^help$/i, () => page.getByRole("dialog", { name: /help/i })],
   ];
   for (const [name, button, dialog] of overlays) {
@@ -151,4 +154,38 @@ test("a phone: the port's Connect-to menu makes and removes a cable", async ({ p
   await page.keyboard.press("Enter");
   await menu.getByRole("menuitem", { name: /connect to out/i }).click();
   await expect(page.getByText(/1 cables/)).toBeAttached();
+});
+
+test("in Spanish: a port says its side, and the Envelope's words fit", async ({ page }) => {
+  await page.goto("./?mute&lang=es");
+  const play = page
+    .getByTestId("welcome")
+    .locator(".wl-card")
+    .filter({ hasText: /tócame/i });
+  await play.tap();
+  await expect(page.getByTestId("welcome")).toBeHidden();
+  for (const [side, word] of [
+    ["target", /^entrada /],
+    ["source", /^salida /],
+  ] as const) {
+    const ports = page.locator(`.react-flow__handle.${side}`);
+    for (const port of await ports.all()) await expect(port).toHaveAttribute("aria-label", word);
+  }
+  // Each label ends before the next knob, or before the edge of the box.
+  await page.getByRole("button", { name: "Envolvente", exact: true }).tap();
+  const box = page.locator(".react-flow__node-box_envelope");
+  await expect(box).toBeInViewport({ ratio: 0.9 });
+  const over = await box.evaluate((el) => {
+    const edge = el.getBoundingClientRect().right;
+    return [...el.querySelectorAll(".row.pair")].flatMap((row) => {
+      const knobs = [...row.querySelectorAll(".knob")];
+      return knobs.flatMap((knob, i) => {
+        const text = document.createRange(); // the width of the words, not of their box
+        text.selectNodeContents(knob.querySelector(".label")!);
+        const limit = knobs[i + 1]?.getBoundingClientRect().left ?? edge;
+        return text.getBoundingClientRect().right < limit ? [] : [knob.textContent];
+      });
+    });
+  });
+  expect(over).toEqual([]);
 });

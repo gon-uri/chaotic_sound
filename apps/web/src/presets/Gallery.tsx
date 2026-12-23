@@ -9,6 +9,7 @@ import "./presets.css";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { xt } from "../i18n/strings.ts";
 import { useTokens } from "../learn/look.ts";
+import { useCoarse } from "../touch/layout.ts";
 import { loadPreset } from "./actions.ts";
 import { PRESETS, type Preset, tagLabel, tagsInUse, withTag } from "./catalog.ts";
 import { useGalleryStore } from "./galleryStore.ts";
@@ -24,6 +25,7 @@ function voices(p: Preset): number {
 function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => void }): ReactNode {
   const { preset: p, onChoose } = props;
   const tokens = useTokens();
+  const hint = useCoarse() ? p.tryTouch : p.tryThis;
   const descId = `pg-desc-${p.id}`;
   return (
     <li className="pg-card">
@@ -51,9 +53,9 @@ function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => v
       </button>
       <div className="pg-body" id={descId}>
         {p.description && <p className="pg-desc">{p.description}</p>}
-        {p.tryThis && (
+        {hint && (
           <p className="pg-try">
-            <span className="pg-try-label">{ps.tryThis}</span> {p.tryThis}
+            <span className="pg-try-label">{ps.tryThis}</span> {hint}
           </p>
         )}
       </div>

@@ -88,7 +88,7 @@ the row of the control it drives; output ports sit on the right edge, beside the
 | Dynamical | the attractor as a phase portrait: still at the knob's value when stopped, the live trail with an afterglow while playing; a follower of a leader of the same system also draws the leader's trail, dashed (the ghost); outputs out and sync labelled | ● pitch: note picker with Hz (live Hz and the pitch range when a cable drives it); ● param knob (`ρ = 48.03`, a tick at the classic value); ● amp knob; ● tonality knob; ● drive: "no cable" or "from X". With a drive cable the row opens (ADR 0031): ● coupling knob (`45 % · 4.1 pulls/loop`); variable (x, y, z) with a one-line hint from the study; the lock meter (log bar, LOCKED lamp) | cents, heard variable left and right ("Same" = mono), pitch lock, amp curve, pitch range |
 | Modulator | the shape when stopped; a chart-recorder trace of the live output while playing | shape (five icons); period knob (logarithmic, 50 ms to 10 min) with loop / once | |
 | Sum, Control Sum | a segmented meter (level, or the control value) | ● in (square jack: many cables); gain knob | |
-| Output | scope of the master output and a stereo meter | ● in; volume knob; Export WAV | |
+| Output | scope of the master output and a stereo meter | ● in; volume knob; Export WAV (a patch that waits for keys gets the notes last played, or a short phrase: ADR 0051) | |
 | Filter | its gain against frequency (20 Hz to 20 kHz), sliding with the cutoff; a level meter | ● in; mode (Low, Band, High); ● cutoff knob (in Hz); ● resonance knob (as Q) | |
 | Delay | one click and its echoes against time, left channel up and right down; a level meter | ● in; ● time knob (ms or s); feedback knob; ● mix knob; ping-pong switch | |
 | Reverb | the tail of one click: a dim tail for the lows, a bright one for the highs; a level meter | ● in; decay knob (seconds); size knob; damping knob; ● mix knob | |
@@ -108,15 +108,37 @@ the row of the control it drives; output ports sit on the right edge, beside the
   the echoes sit at the delay length the tape slew has reached.
 - **Add** puts a new box on the free spot nearest to the middle of the view (`freeSpot` in
   `store/patchStore.ts`), so it never lands on another box.
+  The quick-add palette does the same, near the pointer.
+- **Undo (ADR 0049).** Loading a preset, a file, a link or New is an undo step that brings back
+  the replaced patch and its source; lessons stay out of the history. One turn of a knob is one
+  step: it ends when the knob is let go, loses the focus, or rests for 600 ms. A saved patch
+  that cannot be read is kept and can be downloaded from the File menu.
+- **A cable lands anywhere on a box**: the box lights with the name of the port it will take.
+  With several free ports a menu asks; with none, a notice says why.
+- **A box goes into a cable**: double-click the cable, or select it and press A. The palette
+  then lists only the types that fit.
+- **New boxes** carry a few settings written by the editor (`store/newBox.ts`): a Filter starts
+  at 451 Hz. The spec's defaults do not change.
 - **Knobs**: drag up or down (Shift: fine), wheel, arrow / Page / Home / End keys;
-  double-click resets the default; click the readout to type a value. When a cable drives
+  double-click resets the default; click the readout to type a value (every knob in [0, 1]
+  takes "40 %", "40" and "0.4": `parsePercent` in `ui/format.ts`). When a cable drives
   a knob, it shows the live value as an arc in the cable's colour and its own pointer dims.
-- **Cables** sag like real ones, glow softly, and are dashed for control. While playing,
-  light flows along audio cables and control dashes march.
+- **Cables** sag like real ones and are dashed for control. A cable at rest is a thin, dim,
+  still line; the light in it is the signal it carries (ADR 0045, `ui/cables/`), walking from
+  the source to the target at one speed (0.2 to 0.8 s, by length): thickness and glow follow
+  the loudness of an audio output and the value of a control output, and each rise of a gate
+  is one pulse whose arrival makes the target jack blink. Gates faster than 12 a second blend
+  into a steady glow. The cable of a muted box is hollow. The light is one canvas under the
+  boxes; the React Flow edges on top of it do selection, focus and screen readers.
+- **A voice's screen is as bright as its sound** (ADR 0045): the trail's light and width and
+  the head's size follow `boxSignal` (`ui/signal.ts`), and a hit brightens it for 180 ms. A
+  silent voice keeps a dim moving trail: the equations never stop, the amp only opens the
+  door. On Stop the trail fades over 300 ms. Chaos boxes make no sound and stay lit.
 - **Cables are only drawable between compatible ports.** React Flow's `isValidConnection`
   uses the engine's own rules. A rejected edit (for example a second cable into a control
   input) shows the engine's message as a toast.
-- **Header**: mark and wordmark, Add and File menus (with the examples), Undo/Redo, the
+- **Header**: mark (while playing, a dot runs along it, faster and brighter as the Output gets
+  louder) and wordmark, Add and File menus (with the examples), Undo/Redo, the
   transport (Play/Stop, elapsed time, master scope and meter), Atlas, the theme switch
   (Phosphor, Neon, Paper), help and About. Space plays and stops.
 - **Playing (ADR 0025).** One Keyboard box at a time is *armed*: computer keys (A W S E D
@@ -133,6 +155,31 @@ the row of the control it drives; output ports sit on the right edge, beside the
   `?genericfaces` (every box with the generic face), `?slowcatalog=<ms>` (each system's
   tables arrive that much later) and `?failcatalog` (each system's first download fails;
   Retry works). The last two exist only in the dev server.
+
+## 4a. The Stage (ADR 0024, 0047, 0048)
+
+`apps/web/src/stage/`, loaded when it is opened (the toolbar's Stage button, or `S`).
+
+- **What moves means something.** Light: how loud the voice is. Swell, flare and a ring at its
+  foot: the voice struck. A spark along an arc: a gate played that voice (`gateLinks.ts`
+  follows the cables). A line between two voices: one drives the other, brighter as they lock.
+  A pane through a Chaos box's orbit: its section. The picture as a whole flashes at most
+  three times a second (`FlashBudget` in `motion.ts`: ask it before any light jumps); other
+  hits swell and brighten softly, and faster gates glow.
+- **After Stop** the orbits and the small scope fall with the sound: they follow the probes and
+  the analyser, not `playing`. **Under the curtain** no link, arc or ring shows the wiring.
+- **Behind the Stage** (or any full-screen page) the editor's screens and cables do not draw
+  (`ui/covered.ts`); a new full-screen page must be added there.
+- **The label** under an orbit says the note that sounds, not the one that is set.
+- **Places.** A grid bent like seats; a drive loop of 3 to 5 voices stands on a tilted circle.
+  Orbits enter from their boxes in 600 ms.
+- **Reduced motion**: brightness only, and it rises softly.
+- **Drawing: Auto, Full, Light** in the bar at the bottom (`graphics/quality.ts`). Light is for
+  computers without a graphics card. `graphics/View3D.tsx` is the frame for every 3D view: use
+  it instead of react-three-fiber's `<Canvas>`; it gives its children the level.
+- **Files**: `motion.ts` (the shapes in time, pure), `StageScene.tsx` (the scene),
+  `orbitTrace.ts` and `trailLines.ts` (one orbit), `Sparks.tsx`, `stageProps.ts` (rings and
+  panes), `Labels.tsx`, `layout.ts`, `section.ts`, `smooth.ts`.
 
 ## 4b. Words and languages (ADR 0030)
 
@@ -185,15 +232,33 @@ The welcome's first card is the first thing most visitors hear. It follows five 
    a higher dot is a lower note, and the last note is held while the head of the trail is
    on the right wing), and box faces that show the notes you hear.
 3. **Few boxes, each with a one-sentence job**, named by that job (`wings`, `breath`,
-   `transpose`), and laid out so that no cable crosses another and the whole patch fits a
-   375 px screen (at most about 1 360 units wide at the canvas's least zoom, 0.25;
-   `test/presets.test.ts` checks Butterfly Sings).
+   `transpose`), and laid out left to right so that it opens at a readable size (0.6 or
+   more at 1440 × 900; `test/openings.test.ts`, ADR 0050).
 4. **One thing to do with your hands** that answers at once and cannot break the sound
    (pressing a key moves the tune; every "try this" stays in the loudness window).
 5. **One system, one download**: the first sound waits for a single 17 kB file.
 
 The other featured cards complete it: a chord, a lesson, and an instrument that waits for
 the visitor's own playing.
+
+## 4d. The minute after the first Play (ADR 0050)
+
+- **The now-playing card** (`src/nowplaying/`) says what sounds and one thing to try, for as
+  long as a preset or demo is on the canvas. `NowPlaying.tsx` is in the first load (it only
+  decides, and listens for `[` and `]`); `Card.tsx` and the preset list are lazy.
+- **Texts of a preset** (`presets/meta.ts`, `meta.es.ts`): `description` is one sentence;
+  `tryThis` is one action in at most 14 words; `tryTouch` is the same for a finger, when the
+  first one names computer keys; `more` holds what does not fit. A text names a box, a
+  control and a value with the words and the unit the page shows in that language, and says
+  "More" when the control is folded there. Opening a voice's "More" moves the view up when
+  the card or the window's edge would hide the new rows (`nodes/revealMore.ts`).
+- **Positions of a preset**: controllers left, voices next, effects and the Output right, at
+  most two or three rows, no audio cable going back behind a box. The opening zoom has a
+  floor in `test/openings.test.ts`. The card takes the bottom left, the zoom buttons
+  the corner; the view makes room for both.
+- **The header**: Stage, Lessons and Atlas show their names from 1280 px up. Things that are
+  set once (theme, language, About) are in Settings. All the header's break points are in
+  `styles/touch.css`.
 
 ## 5. Open questions for the owner
 

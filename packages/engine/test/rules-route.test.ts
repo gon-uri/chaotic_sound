@@ -96,7 +96,9 @@ describe("the range setting", () => {
     expect(Math.abs(l[0]!)).toBeGreaterThan(1e-3); // still sounding: no fade-in from 0
     eng.edit({ op: "setParams", id: "osc", params: { range: "chaos" } });
     eng.process(128, l, r);
-    expect(Math.abs(l[0]!)).toBeLessThan(1e-3); // rebuilt: the amp fades in again from 0
+    // Rebuilt: the amp fades in again from 0 (at the voice's own output: at the speakers the
+    // old voice still fades out, spec §6 "Cable fades").
+    expect(Math.abs(eng.block("osc")!.outputs[0]![0]![0]!)).toBeLessThan(1e-3);
   });
 });
 
@@ -174,9 +176,10 @@ describe("bifurcationDiagram", () => {
   test("the chaotic range works too, and 200 columns take well under a second", () => {
     const ranges: RangeName[] = ["chaos", "route"];
     for (const range of ranges) {
-      const t = performance.now();
+      // Processor time, not the clock on the wall: other programs must not fail this test.
+      const before = process.cpuUsage();
       const d = bifurcationDiagram(CAT, "rossler", range, KNOBS);
-      const ms = performance.now() - t;
+      const ms = process.cpuUsage(before).user / 1000;
       expect(d.count).toBeGreaterThan(KNOBS.length);
       expect(ms).toBeLessThan(1500); // measured ≈ 0.2 s on an M1 Pro; loose for loaded CI
     }

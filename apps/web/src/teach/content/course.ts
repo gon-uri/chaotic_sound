@@ -1,5 +1,5 @@
 /**
- * The course view of the teachers' page: the seven lessons as a path, two ways to cut it into
+ * The course view of the teachers' page: the lessons as a path, two ways to cut it into
  * classes, and what to stress in a music class and in a mathematics or physics class.
  *
  * A part of a class is a lesson (its minutes are its plan's timeline, so they never drift) or
@@ -31,8 +31,9 @@ export interface Course {
 
 export const course = {
   title: "The course",
+  // {n}: how many lessons there are (TeachPage.tsx counts them, so this cannot go stale).
   intro:
-    "Eight short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
+    "{n} short lessons, each one idea that the class hears before it is named. They build on each other in this order, but each plan says what it needs, so you can also pick one.",
   pathTitle: "The path",
   cuts: [
     {

@@ -3,6 +3,8 @@
  * one orbit per voice (16 of them in the second test, which also measures the frame rate).
  */
 
+import { readFileSync } from "node:fs";
+import { shareLink } from "./catalogHelpers.ts";
 import { expect, openApp, test } from "./fixtures.ts";
 
 /** A patch with `n` dynamical boxes mixed into the output. */
@@ -75,8 +77,9 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   await expect(stage.getByRole("button", { name: /^stop$/i })).toBeVisible();
 
   // Count animation frames for 3 seconds while all sixteen play. Without a graphics card
-  // (GitHub's machines) Chrome draws 3D on the processor, about 1 frame per second: then the
-  // number is only reported. With one, a slow Stage fails (see ADR 0024 for real numbers).
+  // (GitHub's machines) Chrome draws 3D on the processor and the Stage draws lightly
+  // (ADR 0048; four voices are tested in stage-light.spec.ts). Sixteen made 2 frames per second
+  // there on a laptop 30 times overloaded; full drawing makes far less than one.
   const fps = await page.evaluate(
     () =>
       new Promise<number>((resolve) => {
@@ -98,9 +101,58 @@ test("sixteen voices on stage (and the frame rate)", async ({ page }, info) => {
   });
   const software = /swiftshader|llvmpipe|software|none/i.test(gpu);
   console.log(`stage: ${fps.toFixed(1)} frames per second with 16 voices (headless, ${gpu})`);
-  expect(fps).toBeGreaterThan(software ? 0 : 5);
+  expect(fps).toBeGreaterThan(software ? 1 : 5);
 
   await page.keyboard.press("Space");
   await page.keyboard.press("s");
   await expect(stage).toBeHidden();
+});
+
+test("a label says the note that sounds, under its orbit", async ({ page }) => {
+  // Melody and Weather: a quantizer moves the lead's pitch, so its set note (A3) is not heard.
+  const file = new URL("../src/presets/patches/melody_and_weather.json", import.meta.url);
+  const patch = JSON.parse(readFileSync(file, "utf8"));
+  await page.goto(`./?mute&nowelcome&nosw#patch=${shareLink(patch)}`);
+  await expect(page.locator(".screen-pending")).toHaveCount(0);
+  await page.keyboard.press("s");
+  const label = page.locator(".stage-label", { hasText: "lead" });
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText(/ · A3 · lead$/);
+  await page.keyboard.press("Space");
+  const notes = new Set<string>();
+  await expect
+    .poll(
+      async () => {
+        notes.add(/· (\S+) · lead/.exec((await label.textContent()) ?? "")?.[1] ?? "");
+        return notes.size;
+      },
+      { timeout: 20_000, intervals: [100] },
+    )
+    .toBeGreaterThan(2);
+  await page.keyboard.press("Space");
+  await expect(label).toHaveText(/ · A3 · lead$/); // stopped: the set note again
+});
+
+test("after Stop the wave on the Stage rings out with the sound", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("s");
+  const stage = page.getByRole("region", { name: /stage/i });
+  await stage.getByRole("button", { name: /^play$/i }).click();
+  /** How many rows of the small scope hold ink: a flat line fills very few. */
+  const rows = (press: boolean): Promise<number> =>
+    page.evaluate(async (stop) => {
+      if (stop) document.querySelector<HTMLElement>(".stage-play")!.click();
+      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      for (let i = 0; i < 3; i++) await frame();
+      const c = document.querySelector<HTMLCanvasElement>(".stage-scope")!;
+      const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      const lit = new Set<number>();
+      for (let i = 3; i < data.length; i += 4)
+        if (data[i]! > 0) lit.add(Math.floor(i / 4 / c.width));
+      return lit.size;
+    }, press);
+  await expect.poll(() => rows(false)).toBeGreaterThan(6);
+  await page.waitForTimeout(1000);
+  expect(await rows(true)).toBeGreaterThan(6); // three frames after Stop
+  await expect.poll(() => rows(false)).toBeLessThan(4);
 });

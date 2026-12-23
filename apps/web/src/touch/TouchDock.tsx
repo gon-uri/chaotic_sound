@@ -7,12 +7,12 @@
  * desktop `display: none` also hides it from screen readers, so there is one Play button.
  */
 
+import { useReactFlow } from "@xyflow/react";
 import type { ReactNode } from "react";
 import { togglePlay, useAudioStore } from "../audio/engineBridge.ts";
-import { usePaletteOpener } from "../Canvas.tsx";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { deleteEdits } from "../editor/fragment.ts";
-import { usePatchStore } from "../store/patchStore.ts";
+import { boxSize, freeSpot, usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
 import { cancelTap, portName } from "./portActions.ts";
 import { tt } from "./strings.ts";
@@ -33,13 +33,24 @@ export function TouchDock(): ReactNode {
   const selected = selection.size > 0 ? deleteEdits(doc, selection).length : 0;
   const pendingRef = useEditorStore((s) => s.pending?.ref ?? null);
   const pending = pendingRef !== null;
-  const openPalette = usePaletteOpener();
+  const { screenToFlowPosition } = useReactFlow();
 
   const add = (): void => {
     const r = document.querySelector(".canvas")?.getBoundingClientRect();
     const x = r ? r.left + r.width / 2 : window.innerWidth / 2;
     const y = r ? r.top + r.height / 3 : window.innerHeight / 3;
-    openPalette({ x, y });
+    // On a phone one box fills the view, so the middle of it is taken: the new box goes to
+    // the nearest spot where a voice (about the largest box) covers no other. BoxChips.tsx
+    // then moves the view there. (addFromPalette wants the middle of the box's title.)
+    const size = boxSize("dynamical");
+    const middle = screenToFlowPosition({ x, y });
+    const { doc } = usePatchStore.getState();
+    const spot = freeSpot(doc, "dynamical", { x: middle.x - size.width / 2, y: middle.y });
+    useEditorStore.getState().openPalette({
+      screen: { x, y },
+      flow: { x: spot.x + size.width / 2, y: spot.y + 16 },
+      from: null,
+    });
   };
 
   return (

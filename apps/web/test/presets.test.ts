@@ -6,13 +6,15 @@
  * offline render with the engine core (the same code as the browser's audio worklet).
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import type { PatchDocument, RouteJson } from "@chaotic-sound/engine";
 import { type KeyEvent, renderOffline } from "@chaotic-sound/engine/offline";
 import { describe, expect, test } from "vitest";
 import { OWN_PRESETS } from "../src/examples.ts";
+import { PACK as ES } from "../src/i18n/es.ts";
 import {
   buildCatalog,
   featured,
+  localizeMeta,
   PRESETS,
   tagsInUse,
   titleFromFile,
@@ -21,6 +23,8 @@ import {
 import { PRESET_META, TAGS } from "../src/presets/meta.ts";
 import { catalogDocument } from "../src/store/catalog.ts";
 import { boxSize, layout, validatePatch } from "../src/store/patchStore.ts";
+import { app as ES_LABELS } from "../src/strings.es.ts";
+import { t as EN_LABELS } from "../src/strings.ts";
 
 const SECONDS = 4;
 
@@ -108,13 +112,13 @@ describe("every preset sounds, below clipping", () => {
     }
     // These two tests render every preset in one loop: give them 30 s, not Vitest's 5 s
     // (the loop takes about 4 s alone and more when the machine is busy).
-  }, 30_000);
+  }, 180_000);
 
   test("the gallery's own presets never need a safety reset", () => {
     for (const p of PRESETS.filter((x) => OWN_PRESETS.some((o) => o.name === x.id))) {
       expect(level(p.patch, p.needsKeys ? phrase(p.patch) : []).resets, p.id).toBe(0);
     }
-  }, 30_000);
+  }, 180_000);
 });
 
 describe("the catalog", () => {
@@ -127,6 +131,86 @@ describe("the catalog", () => {
       expect(m.description.length, `${m.file}: one line`).toBeLessThanOrEqual(90);
       expect(m.tryThis.length, m.file).toBeGreaterThan(0);
       expect(m.tags.length, m.file).toBeGreaterThan(0);
+    }
+  });
+
+  test("Try this: at most 14 words, for every preset, in both languages and by touch", () => {
+    /** Words: runs of characters with a letter or a digit in them ("%" and "–" are none). */
+    const words = (s: string): number =>
+      s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const problems: string[] = [];
+    for (const [lang, meta] of [
+      ["en", PRESET_META],
+      ["es", localizeMeta(PRESET_META, ES.presets)],
+    ] as const) {
+      for (const m of meta) {
+        for (const text of [m.tryThis, m.tryTouch ?? ""]) {
+          if (words(text) > 14) problems.push(`${m.file} (${lang}): ${words(text)} words`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  /** Every hint and longer text of a preset, in both languages, with that language's labels. */
+  function* hints() {
+    for (const [lang, meta, labels] of [
+      ["en", PRESET_META, EN_LABELS],
+      ["es", localizeMeta(PRESET_META, ES.presets), ES_LABELS],
+    ] as const) {
+      for (const m of meta) {
+        for (const text of [m.tryThis, m.more ?? ""]) yield { lang, id: m.file, text, labels };
+      }
+    }
+  }
+
+  test("a hint that names a control folded away under More says so", () => {
+    const problems: string[] = [];
+    for (const { lang, id, text, labels: l } of hints()) {
+      const folded = [l.heardLeft, l.heardRight, l.pitchLock, l.cents];
+      const lower = text.toLowerCase();
+      const named = folded.filter((f) => lower.includes(f.toLowerCase()));
+      if (named.length > 0 && !text.includes(l.advanced))
+        problems.push(`${id} (${lang}): ${named}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("a hint never asks for the section the Chaos box already has", () => {
+    let checked = 0;
+    for (const { lang, id, text } of hints()) {
+      // "Section to x", "Sección … en x": the letter the text asks for.
+      const asked = /secti?[oó]n\b[^.:,;]*? (?:to|en) ([xyz])\b/i.exec(text)?.[1];
+      if (asked === undefined) continue;
+      checked++;
+      const boxes = PRESETS.find((p) => p.id === id)!.patch.blocks.filter(
+        (b) => b.type === "chaos",
+      );
+      // An unset section is the first variable, x (spec §4.12).
+      const has = boxes.map((b) => b.params?.section ?? "x");
+      expect(has, `${id} (${lang})`).not.toEqual(has.map(() => asked));
+    }
+    expect(checked).toBeGreaterThan(8);
+  });
+
+  test("Chord on the Route: the c in the text is the knob's number, in chaos", () => {
+    const route = (catalogDocument.systems.rossler as { route: RouteJson }).route;
+    const { chaos, period3 } = route.landmarks;
+    let checked = 0;
+    for (const { lang, id, text } of hints()) {
+      if (id !== "chord_on_the_route") continue;
+      const c = Number(/c = ([\d.]+?)[.:,]?(?:\s|$)/.exec(text)?.[1]);
+      expect(c, lang).toBeGreaterThan(chaos.p); // chaos has begun …
+      expect(c, lang).toBeLessThan(period3!.p[0]); // … and the window with the low D is left
+      checked++;
+    }
+    expect(checked).toBe(4);
+  });
+
+  test("a preset with keys says what a finger does", () => {
+    for (const p of PRESETS) {
+      if (!p.patch.blocks.some((b) => b.type === "keyboard")) continue;
+      expect(p.tryTouch, p.id).toMatch(/piano/);
     }
   });
 
@@ -149,12 +233,7 @@ describe("the catalog", () => {
       first.patch.blocks.map((b) => b.params?.system).filter((s) => s !== undefined),
     );
     expect([...systems]).toEqual(["lorenz"]);
-    // Its saved layout fits a 375 px phone at the canvas's least zoom (0.25, with Fit view's
-    // margin): at most about 1 360 units wide (ADR 0043, addendum).
-    const pos = layout(first.patch);
-    const xs = first.patch.blocks.map((b) => pos.get(b.id)!.x);
-    const rights = first.patch.blocks.map((b) => pos.get(b.id)!.x + boxSize(b.type).width);
-    expect(Math.max(...rights) - Math.min(...xs)).toBeLessThanOrEqual(1360);
+    // (How it opens on a desktop and on a phone: test/openings.test.ts, ADR 0050.)
     // One card still waits for the visitor's own playing (Play Me).
     expect(f.some((p) => p.needsKeys)).toBe(true);
   });

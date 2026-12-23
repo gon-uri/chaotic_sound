@@ -59,9 +59,10 @@ export function formatPercent(v: number): string {
   return `${Math.round(v * 100)} %`;
 }
 
-/** "40", "40 %", "0.4" → a value in [0, 1], or null. */
+/** "40", "40 %", "0.4" → a value in [0, 1], or null. Every knob in [0, 1] reads this way. */
 export function parsePercent(text: string): number | null {
-  const v = Number(text.replace(",", ".").replace("%", ""));
-  if (!Number.isFinite(v)) return null;
+  const digits = text.replace(",", ".").replace("%", "").trim();
+  const v = Number(digits);
+  if (digits === "" || !Number.isFinite(v)) return null;
   return Math.max(0, Math.min(1, text.includes("%") || v > 1 ? v / 100 : v));
 }

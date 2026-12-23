@@ -10,6 +10,7 @@
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
+import { midiToNote, safeMidi } from "../ui/notes.ts";
 
 export interface Voice {
   readonly id: string;
@@ -20,6 +21,10 @@ export interface Voice {
   readonly note: string | null;
   /** The knob position of its `param` parameter in [0, 1], if any (for the still portrait). */
   readonly u: number | null;
+  /** A box whose gate watches a section: the variable's index (x 0, y 1, z 2)… */
+  readonly section: number | null;
+  /** …and the threshold it must rise through, in [0, 1]. */
+  readonly threshold: number;
 }
 
 function stringParam(params: Readonly<Record<string, unknown>> | undefined, name: string) {
@@ -54,15 +59,37 @@ export function stageVoices(
     const own = params?.param;
     const fallback = defaults(b.type, "param");
     const u = typeof own === "number" ? own : typeof fallback === "number" ? fallback : null;
-    out.push({ id: b.id, type: b.type, system: known ? system : null, note: pick("note"), u });
+    const section = ["x", "y", "z"].indexOf(pick("section") ?? "");
+    const line = params?.threshold;
+    out.push({
+      id: b.id,
+      type: b.type,
+      system: known ? system : null,
+      note: pick("note"),
+      u,
+      section: section >= 0 ? section : null,
+      threshold: typeof line === "number" ? line : 0.5,
+    });
   }
   return out;
 }
 
-/** "lorenz · A3 · osc1": the small label under an orbit. */
-export function voiceLabel(v: Voice, systemName: (id: string) => string): string {
-  const parts = [v.system !== null ? systemName(v.system) : v.type];
-  if (v.note !== null) parts.push(v.note);
-  parts.push(v.id);
-  return parts.join(" · ");
+/**
+ * The note to show: the one that SOUNDS. `hz` is what the box plays now (its probe), or
+ * undefined when it is stopped. The set note stays, as the visitor spelled it (Bb3), unless
+ * what sounds is another note: a cable, a glide or the Param knob moved it.
+ */
+export function soundingNote(set: string | null, hz: number | undefined): string | null {
+  if (set === null || hz === undefined || !(hz > 0)) return set;
+  const midi = 69 + 12 * Math.log2(hz / 440);
+  // 0.6 and not 0.5: a voice detuned by half a semitone does not flicker between two names.
+  return Math.abs(midi - safeMidi(set, -100)) <= 0.6 ? set : midiToNote(midi);
+}
+
+/** "lorenz · A3 · osc1": the small label under an orbit, in its three parts. */
+export function labelParts(
+  v: Voice,
+  systemName: (id: string) => string,
+): { name: string; note: string | null; id: string } {
+  return { name: v.system !== null ? systemName(v.system) : v.type, note: v.note, id: v.id };
 }

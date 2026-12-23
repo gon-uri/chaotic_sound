@@ -22,12 +22,10 @@ import {
   ControlButton,
   Controls,
   type EdgeChange,
-  type FinalConnectionState,
   type IsValidConnection,
   MiniMap,
   type Node,
   type NodeChange,
-  type OnConnectStartParams,
   ReactFlow,
   useReactFlow,
 } from "@xyflow/react";
@@ -40,24 +38,27 @@ import {
   useRef,
   useState,
 } from "react";
-import { candidatePorts } from "./editor/cableRules.ts";
-import { type CableStart, useEditorStore } from "./editor/editorStore.ts";
+import { useEditorStore } from "./editor/editorStore.ts";
 import { cableId, deleteEdits } from "./editor/fragment.ts";
 import { isMutedInUi } from "./editor/mutes.ts";
 import { setPointer } from "./editor/pointer.ts";
 import { withShortcut } from "./editor/shortcuts.ts";
+import { type PaletteOpener, useCableDrop } from "./editor/useCableDrop.ts";
+import { SlotGuard } from "./guard/SlotGuard.tsx";
 import { xt } from "./i18n/strings.ts";
 import { ls } from "./lessons/strings.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
 import { nodeTypes } from "./nodes/boxes.tsx";
 import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
-import { useUiStore } from "./store/uiStore.ts";
 import { boxName, t } from "./strings.ts";
 import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
-import { COARSE_QUERY, COMPACT_QUERY, matches } from "./touch/layout.ts";
+import { openingBox } from "./touch/boxOrder.ts";
+import { COARSE_QUERY, COMPACT_QUERY, matches, useCoarse, useCompact } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
-import { useFocusGesture } from "./touch/useFocusGesture.ts";
+import { useBoxView, useFocusGesture, useFocusStore } from "./touch/useFocusGesture.ts";
+import { MAX_ZOOM, MIN_ZOOM } from "./touch/viewFit.ts";
+import { CableLayer } from "./ui/cables/CableLayer.tsx";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
 function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
@@ -71,12 +72,12 @@ function signalType(doc: PatchDocument, ref: string): "audio" | "control" {
 const EXPANDED_Z = 1000;
 
 /** Open the quick-add palette at a point of the screen (CSS pixels). */
-export function usePaletteOpener(): (screen: { x: number; y: number }, from?: CableStart) => void {
+export function usePaletteOpener(): PaletteOpener {
   const { screenToFlowPosition } = useReactFlow();
   return useCallback(
-    (screen, from) => {
+    (screen, from, into) => {
       const flow = screenToFlowPosition(screen);
-      useEditorStore.getState().openPalette({ screen, flow, from: from ?? null });
+      useEditorStore.getState().openPalette({ screen, flow, from: from ?? null, into });
     },
     [screenToFlowPosition],
   );
@@ -91,16 +92,37 @@ export function Canvas(): ReactNode {
   // The curtain (teach/curtain.ts): lettered covers instead of boxes, and no cables.
   const curtain = useCurtainStore((s) => s.phase);
   const pins = useCurtainStore((s) => s.pins);
-  const { fitView } = useReactFlow();
+  const { getNodes } = useReactFlow();
   const openPalette = usePaletteOpener();
+  const coarse = useCoarse();
+  const compact = useCompact();
   // Touch screens: double-tap a box to zoom it to the screen, tap outside to zoom back.
   const focus = useFocusGesture();
+  const { focusBox, showAll } = useBoxView();
+  // Where a patch opens (ADR 0050): on a desktop all of it, clear of the now-playing card;
+  // on a phone one box a finger can use (the whole patch is a tap on the canvas away).
+  // A lesson is fitted by its rail alone (Rail.tsx fitSoon): a second fit from here, for the
+  // whole canvas, could come after the rail's and leave boxes under it.
+  // `loads === 0` is the patch a returning visitor finds on opening the page: it opens by the
+  // same rules (React Flow's own first fit knows nothing of the card or the strip of chips).
   useEffect(() => {
-    if (loads === 0) return;
-    // Wait one frame so React Flow has measured the new boxes.
-    const id = requestAnimationFrame(() => void fitView({ maxZoom: 1, padding: 0.12 }));
-    return () => cancelAnimationFrame(id);
-  }, [loads, fitView]);
+    if (loads > 0 && usePatchStore.getState().source?.kind === "lesson") return;
+    let frame = 0;
+    const t0 = performance.now();
+    const open = (): void => {
+      // Wait until React Flow has measured the new boxes (usually one frame).
+      const measured = getNodes().every((n) => (n.measured?.width ?? 0) > 0);
+      if (!measured && performance.now() - t0 < 1500) {
+        frame = requestAnimationFrame(open);
+        return;
+      }
+      showAll(0);
+      const box = matches(COMPACT_QUERY) ? openingBox(usePatchStore.getState().doc) : null;
+      if (box !== null) focusBox(box, 0);
+    };
+    frame = requestAnimationFrame(open);
+    return () => cancelAnimationFrame(frame);
+  }, [loads, getNodes, showAll, focusBox]);
 
   const positions = useMemo(() => layout(doc), [doc]);
   // The boxes' measured sizes, as React Flow reports them. A controlled flow must hand them
@@ -248,41 +270,10 @@ export function Canvas(): ReactNode {
     }
   }, []);
 
-  // A cable starts: light every port it may land on (the engine's rules, computed once).
-  const onConnectStart = useCallback((_e: MouseEvent | TouchEvent, p: OnConnectStartParams) => {
-    if (p.nodeId === null || p.handleId === null || p.handleType === null) return;
-    const start: CableStart = { ref: `${p.nodeId}.${p.handleId}`, side: p.handleType };
-    useEditorStore.getState().setCandidates(candidatePorts(usePatchStore.getState().doc, start));
-  }, []);
-
-  // A cable ends. Dropped on the bare canvas: offer the boxes that can take it.
-  const onConnectEnd = useCallback(
-    (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
-      useEditorStore.getState().setCandidates(new Set());
-      // Dropped on a port that refuses it: say why, when the reason is a coupling loop.
-      if (!state.isValid && state.toHandle && state.fromHandle) {
-        const a = `${state.fromHandle.nodeId}.${state.fromHandle.id}`;
-        const b = `${state.toHandle.nodeId}.${state.toHandle.id}`;
-        const [from, to] = state.fromHandle.type === "source" ? [a, b] : [b, a];
-        const doc = usePatchStore.getState().doc;
-        void import("./nodes/playingFaces.tsx").then(({ refusal }) => {
-          const why = refusal(doc, from, to);
-          if (why !== null) useUiStore.getState().notify(why);
-        });
-        return;
-      }
-      if (state.isValid || state.toHandle || !state.fromHandle || !state.fromNode) return;
-      const target = e.target as Element | null;
-      if (!target?.classList.contains("react-flow__pane")) return;
-      const point = "changedTouches" in e ? e.changedTouches[0] : e;
-      if (!point) return;
-      openPalette(
-        { x: point.clientX, y: point.clientY },
-        { ref: `${state.fromNode.id}.${state.fromHandle.id}`, side: state.fromHandle.type },
-      );
-    },
-    [openPalette],
-  );
+  // A cable being dragged: the ports it can land on light, a drop on a box finds its port, a
+  // drop on the bare canvas offers new boxes, a double-click on a cable puts a box into it
+  // (editor/useCableDrop.ts, ADR 0049).
+  const { onConnectStart, onConnectEnd, onEdgeDoubleClick } = useCableDrop(openPalette);
 
   // React Flow passes the boxes and cables to delete: one undo step for all of them.
   const onDelete = useCallback(
@@ -331,11 +322,18 @@ export function Canvas(): ReactNode {
       onConnect={onConnect}
       onConnectStart={onConnectStart}
       onConnectEnd={onConnectEnd}
+      onEdgeDoubleClick={onEdgeDoubleClick}
       isValidConnection={isValidConnection}
       onDelete={onDelete}
       onDoubleClick={onDoubleClick}
       onPaneClick={onPaneClick}
       onNodeClick={focus.onNodeTap}
+      // Moved by hand (the event is null when the code moves it): no box is in focus now.
+      onMove={(e) => {
+        if (e !== null && useFocusStore.getState().focused !== null) {
+          useFocusStore.setState({ focused: null, before: null });
+        }
+      }}
       // Cables are made by our own tap-to-connect (touch/connect.ts), not React Flow's.
       connectOnClick={false}
       onPointerMove={(e) => setPointer({ x: e.clientX, y: e.clientY })}
@@ -344,29 +342,46 @@ export function Canvas(): ReactNode {
       deleteKeyCode={["Backspace", "Delete"]}
       fitView
       fitViewOptions={{ maxZoom: 1, padding: 0.12 }}
-      minZoom={0.25}
-      maxZoom={2.5}
+      minZoom={MIN_ZOOM}
+      maxZoom={MAX_ZOOM}
       proOptions={{ hideAttribution: false }}
     >
       {/* A lab bench grid: fine dots and a coarser line every five cells. */}
       <Background id="fine" variant={BackgroundVariant.Dots} gap={24} size={1.2} />
       <Background id="coarse" variant={BackgroundVariant.Lines} gap={120} />
-      <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.12 }}>
-        <ControlButton
-          onClick={() => useEditorStore.getState().setMinimap(!minimap)}
-          title={withShortcut(t.minimapTitle, "minimap")}
-          aria-label={t.minimap}
-          aria-pressed={minimap}
-          className={minimap ? "on" : ""}
-        >
-          {/* A small map: a frame with a box in it (drawn, so it takes the theme's colour). */}
-          <svg viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" />
-            <rect x="3" y="4" width="4" height="3" fill="currentColor" />
-          </svg>
-        </ControlButton>
-      </Controls>
-      {minimap && curtain === "up" && (
+      <SlotGuard name="cables">
+        <CableLayer />
+      </SlotGuard>
+      {/* Fingers pinch to zoom, so a touch screen has no zoom buttons; on a phone the strip
+          of chips (touch/BoxChips.tsx) also takes the place of Fit view and the minimap. */}
+      {!(coarse && compact) && (
+        <Controls showInteractive={false} showZoom={!coarse} showFitView={false}>
+          {/* Our own Fit view: React Flow's does not know the now-playing card. */}
+          <ControlButton
+            onClick={() => showAll()}
+            title={withShortcut(xt.flow.fitView, "fit")}
+            aria-label={xt.flow.fitView}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8" fill="none" stroke="currentColor" />
+            </svg>
+          </ControlButton>
+          <ControlButton
+            onClick={() => useEditorStore.getState().setMinimap(!minimap)}
+            title={withShortcut(t.minimapTitle, "minimap")}
+            aria-label={t.minimap}
+            aria-pressed={minimap}
+            className={minimap ? "on" : ""}
+          >
+            {/* A small map: a frame with a box in it (drawn, so it takes the theme's colour). */}
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="1" y="2" width="10" height="8" rx="1" fill="none" stroke="currentColor" />
+              <rect x="3" y="4" width="4" height="3" fill="currentColor" />
+            </svg>
+          </ControlButton>
+        </Controls>
+      )}
+      {minimap && curtain === "up" && !(coarse && compact) && (
         <MiniMap
           pannable
           zoomable

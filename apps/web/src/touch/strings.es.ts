@@ -23,8 +23,11 @@ export const touch: Shape<TouchStrings> = {
   cancelShort: "Cancelar",
   tapHint: "→ toca un conector encendido",
   fit: "Ver todo el patch",
-  portInput: "entrada",
-  portOutput: "salida",
+  chips: "Módulos, en el orden de la señal",
+  allBoxes: "Todos",
+  allBoxesLabel: "Todos los módulos a la vista",
+  settings: "Ajustes",
+  settingsTitle: "Tema, idioma y Acerca de",
   // English says "Lorenz input pitch"; Spanish puts the side first: "entrada Altura de Lorenz".
   portLabel: (side: "input" | "output", port: string, box: string, signal: string, n: number) =>
     `${side === "input" ? "entrada" : "salida"} ${port} de ${box}, ${signal}${n > 0 ? `, ${n === 1 ? "1 cable" : `${n} cables`}` : ""}`,
@@ -45,7 +48,7 @@ export const touch: Shape<TouchStrings> = {
     "Toca un conector y luego uno de los que se encienden para tender un cable. Toca el lienzo para cancelar.",
     "Toca un cable para elegirlo; Borrar, en la barra de abajo, lo quita.",
     "Perillas: arrastra arriba o abajo con un dedo. Doble toque: valor inicial; toca el valor para escribir uno.",
-    "Con dos dedos, pellizca para acercar y arrastra para moverte. Doble toque en un módulo lo amplía a la pantalla; en el lienzo, muestra todo el patch.",
+    "Con dos dedos, pellizca para acercar y arrastra para moverte. Los botones de arriba, o un doble toque, amplían un módulo a la pantalla; Todos (o un doble toque en el lienzo) muestra el patch entero.",
     "El botón + añade un módulo; Tocar está abajo a la derecha.",
   ],
   keyboardHelpItems: [

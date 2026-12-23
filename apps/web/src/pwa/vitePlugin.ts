@@ -33,11 +33,12 @@ function listFiles(dir: string): string[] {
 
 /**
  * Which built files the offline cache holds: all of them, except source maps, the worker
- * itself, and the older font formats (.woff, .ttf). Every browser with service workers
+ * itself, the picture for shared links (share.jpg: only other sites' servers fetch it), and
+ * the older font formats (.woff, .ttf). Every browser with service workers
  * reads .woff2, and the CSS lists it first, so the others are never fetched.
  */
 export function precached(file: string): boolean {
-  if (file === SW_FILE) return false;
+  if (file === SW_FILE || file === "share.jpg") return false;
   return !/\.(map|woff|ttf)$/.test(file);
 }
 

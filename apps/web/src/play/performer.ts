@@ -15,6 +15,7 @@
  *   The engine forgets held keys when Play loads the patch, so they are sent again then.
  */
 
+import type { PatchDocument } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { play, sendNote, useAudioStore } from "../audio/engineBridge.ts";
 import { onEngineMessage, usePatchStore } from "../store/patchStore.ts";
@@ -30,6 +31,7 @@ import {
   type Step,
 } from "./held.ts";
 import { DEFAULT_OCTAVE } from "./keymap.ts";
+import { type TakeKey, TakeLog } from "./take.ts";
 
 export type MidiStatus = "off" | "asking" | "on" | "denied";
 
@@ -53,16 +55,56 @@ export const usePlayStore = create<PlayState>(() => ({
   midiInputs: 0,
 }));
 
+/** What was last played (take.ts), for a WAV export. Never drawn, so not in the store. */
+const take = new TakeLog();
+
+/** The last take on the Keyboard boxes of `patch`, its first note at 0 seconds. */
+export function lastTake(patch: PatchDocument): TakeKey[] {
+  const boxes = patch.blocks.filter((b) => b.type === "keyboard").map((b) => b.id);
+  return take.read(new Set(boxes), performance.now());
+}
+
 /** Apply a step of held.ts: keep its state, send its messages in order. */
 function apply(step: Step): void {
   if (step.state !== usePlayStore.getState().held) usePlayStore.setState({ held: step.state });
-  for (const m of step.messages) sendNote(m.type, m.blockId, m.note);
+  const now = performance.now();
+  for (const m of step.messages) {
+    sendNote(m.type, m.blockId, m.note);
+    take.record(m, now);
+  }
+}
+
+/**
+ * Keys pressed before the sound had started. A quick tap is over by then, so without this the
+ * very first note a visitor plays would be silent (starting takes a few tenths of a second).
+ */
+let early: { blockId: string; note: number }[] = [];
+/** How long such a note sounds (ms). */
+const EARLY_NOTE_MS = 200;
+
+/** The sound has started: play the taps that ended too early (held keys are sent anyway). */
+function playEarly(): void {
+  const held = usePlayStore.getState().held;
+  for (const { blockId, note } of early) {
+    if (notesOf(held, blockId).includes(note)) continue;
+    sendNote("noteOn", blockId, note);
+    setTimeout(() => {
+      // Unless a finger is on the same key by now.
+      if (!notesOf(usePlayStore.getState().held, blockId).includes(note)) {
+        sendNote("noteOff", blockId, note);
+      }
+    }, EARLY_NOTE_MS);
+  }
+  early = [];
 }
 
 /** `source` ("key:KeyA", "pointer:keys1:1", "midi:0:60") presses `note` on box `blockId`. */
 export function pressNote(source: string, blockId: string, note: number): void {
   apply(press(usePlayStore.getState().held, source, { blockId, note }));
-  if (!useAudioStore.getState().playing) void play();
+  if (!useAudioStore.getState().playing) {
+    early.push({ blockId, note });
+    void play();
+  }
 }
 
 /** `source` lets go. Returns true if it was holding a note. */
@@ -116,15 +158,22 @@ function forget(which: (h: Hold) => boolean): void {
 // Stop releases everything; Play (which loads the patch, so the engine forgot its keys) sends
 // the notes still held again, so a key pressed while stopped sounds once the engine runs.
 useAudioStore.subscribe((s, prev) => {
-  if (prev.playing && !s.playing) releaseAll();
+  if (prev.playing && !s.playing) {
+    releaseAll();
+    take.stop(performance.now());
+  }
   if (!prev.playing && s.playing) {
     for (const m of resend(usePlayStore.getState().held)) sendNote(m.type, m.blockId, m.note);
+    playEarly();
   }
 });
 
 // The engine forgets the held keys of every box on a load, and of a box that is removed.
 onEngineMessage((msg) => {
-  if (msg.type === "load") forget(() => true);
+  if (msg.type === "load") {
+    forget(() => true);
+    take.lift(performance.now());
+  }
   if (msg.type === "edit" && msg.edit.op === "removeBlock") {
     const id = msg.edit.id;
     forget((h) => h.blockId === id);
@@ -134,6 +183,9 @@ onEngineMessage((msg) => {
 // Arming follows the patch (armed.ts): a load arms its only Keyboard box, a new box is armed,
 // a removed one is disarmed.
 usePatchStore.subscribe((s, prev) => {
-  if (s.loads !== prev.loads) arm(armedAfterLoad(s.doc));
-  else if (s.doc !== prev.doc) arm(armedAfterEdit(prev.doc, s.doc, usePlayStore.getState().armed));
+  if (s.loads !== prev.loads) {
+    arm(armedAfterLoad(s.doc));
+    take.clear(); // another patch: its keys were never played
+  } else if (s.doc !== prev.doc)
+    arm(armedAfterEdit(prev.doc, s.doc, usePlayStore.getState().armed));
 });

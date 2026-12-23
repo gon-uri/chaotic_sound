@@ -1,7 +1,8 @@
 /**
  * The header: the instrument's front panel. From left to right: the mark and wordmark,
  * the patch tools (Add, File, Undo/Redo), the transport (Play/Stop, Record, elapsed time,
- * master meter and scope), and the app tools (Atlas, theme, help with the shortcuts, About).
+ * master meter and scope), and the app tools (Share, Stage, Lessons, Atlas, help with the
+ * shortcuts, and the settings: theme, language, About).
  */
 
 import {
@@ -26,8 +27,10 @@ import { toggleRecording, useRecorderStore } from "./audio/recorder.ts";
 import { RECORD_CAP_S } from "./audio/recording.ts";
 import { useEditorStore } from "./editor/editorStore.ts";
 import { boxTypeOrder } from "./editor/palette.ts";
+import { RefusedMenuItems } from "./editor/RefusedMenuItems.tsx";
 import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcuts.ts";
-import { LanguageMenu } from "./i18n/LanguageSwitch.tsx";
+import { LanguageSwitch } from "./i18n/LanguageSwitch.tsx";
+import { xt } from "./i18n/strings.ts";
 import { LessonButton } from "./lessons/LessonSlot.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
@@ -38,7 +41,6 @@ import { THEMES } from "./theme.ts";
 import { useCoarse } from "./touch/layout.ts";
 import { tt } from "./touch/strings.ts";
 import { formatElapsed } from "./ui/format.ts";
-import { prefersReducedMotion } from "./ui/frameLoop.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
@@ -138,6 +140,8 @@ function Transport(): ReactNode {
         className={`play-button${playing ? " playing" : ""}`}
         data-lesson="play"
         aria-pressed={playing}
+        // On a narrow window the word is hidden: the name must not depend on it.
+        aria-label={playing ? t.stop : t.play}
         title={withShortcut(t.play, "play")}
         onClick={togglePlay}
       >
@@ -188,6 +192,47 @@ function ThemeSwitch(): ReactNode {
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * What a visitor sets once and then leaves alone: the theme, the language, and the way to
+ * About. One button for the three, so that Stage, Lessons and Atlas have room for their names.
+ */
+function SettingsMenu(): ReactNode {
+  return (
+    <MenuButton
+      kind="dialog"
+      label={<span aria-hidden="true">⚙</span>}
+      className="tool icon"
+      ariaLabel={tt.settings}
+      title={tt.settingsTitle}
+      align="end"
+      panelClassName="settings-panel"
+    >
+      {(close) => (
+        <>
+          <div className="settings-row">
+            <span className="label">{t.theme}</span>
+            <ThemeSwitch />
+          </div>
+          <div className="settings-row">
+            <span className="label">{xt.language}</span>
+            <LanguageSwitch />
+          </div>
+          <button
+            type="button"
+            className="tool settings-about"
+            onClick={() => {
+              close();
+              useUiStore.getState().setAbout(true);
+            }}
+          >
+            {t.about}
+          </button>
+        </>
+      )}
+    </MenuButton>
   );
 }
 
@@ -265,7 +310,7 @@ export function Toolbar(): ReactNode {
   return (
     <header ref={header} className="toolbar" data-drawer={drawer ? "open" : undefined}>
       <div className="brand">
-        <LorenzMark playing={playing} reduced={prefersReducedMotion()} />
+        <LorenzMark playing={playing} />
         <div className="brand-text">
           <span className="wordmark">{t.wordmark}</span>
           <span className="tagline">{t.tagline}</span>
@@ -326,7 +371,7 @@ export function Toolbar(): ReactNode {
             <>
               <MenuItem
                 onSelect={() => {
-                  store().load(defaultPatch());
+                  store().load(defaultPatch(), { kind: "new" });
                   close();
                 }}
               >
@@ -348,6 +393,7 @@ export function Toolbar(): ReactNode {
               >
                 {t.save}
               </MenuItem>
+              <RefusedMenuItems close={close} />
               <MenuSeparator />
               <Suspense fallback={null}>
                 <PresetMenuItems close={close} />
@@ -365,7 +411,7 @@ export function Toolbar(): ReactNode {
             if (!file) return;
             file
               .text()
-              .then((text) => store().load(JSON.parse(text) as PatchDocument))
+              .then((text) => store().load(JSON.parse(text) as PatchDocument, { kind: "file" }))
               .catch((err: unknown) => notify(`${t.error}: ${String(err)}`));
             e.target.value = "";
           }}
@@ -411,8 +457,6 @@ export function Toolbar(): ReactNode {
           <span aria-hidden="true">◎</span>
           <span className="atlas-label">{t.atlas}</span>
         </button>
-        <ThemeSwitch />
-        <LanguageMenu />
         <MenuButton
           label="?"
           kind="dialog"
@@ -436,15 +480,7 @@ export function Toolbar(): ReactNode {
             </>
           )}
         </MenuButton>
-        <button
-          type="button"
-          className="tool icon"
-          title={t.about}
-          aria-label={t.about}
-          onClick={() => useUiStore.getState().setAbout(true)}
-        >
-          i
-        </button>
+        <SettingsMenu />
       </div>
     </header>
   );

@@ -17,6 +17,7 @@ import {
 import { canMute, canSolo, effectiveMutes, exportCopy, parseLength } from "../src/editor/mutes.ts";
 import { boxTypeOrder, searchBoxes } from "../src/editor/palette.ts";
 import { SHORTCUTS, shortcutLabel } from "../src/editor/shortcuts.ts";
+import { EXAMPLES } from "../src/examples.ts";
 import { defaultPatch, onEngineMessage, usePatchStore } from "../src/store/patchStore.ts";
 
 const store = usePatchStore.getState;
@@ -39,6 +40,7 @@ describe("editMany: several edits as one change", () => {
   let unsubscribe: () => void = () => {};
   beforeEach(() => {
     store().load(defaultPatch());
+    usePatchStore.setState({ past: [], future: [], aside: null });
     sent.length = 0;
     unsubscribe();
     unsubscribe = onEngineMessage((m) => sent.push(m));
@@ -294,6 +296,22 @@ describe("mute and solo", () => {
     ]);
     expect(copy.blocks).toBe(doc.blocks);
     expect(exportCopy(doc, new Set())).toBe(doc);
+    // A muted leader still drives its follower: `sync` is its orbit, not a sound (spec §6).
+    const pair = EXAMPLES.find((e) => e.name === "19_two_become_one")!.patch;
+    const alone = exportCopy(pair, new Set(["leader"])).cables.map((c) => `${c.from}->${c.to}`);
+    expect(alone).toContain("leader.sync->follower.drive");
+    expect(alone.some((c) => c.startsWith("leader.out"))).toBe(false);
+  });
+
+  test("a Sum that keeps its level is as loud in the export as with the box muted", () => {
+    const blocks = doc.blocks.map((b) =>
+      b.id === "mix1" ? { ...b, params: { gain: 0.6, law: "even" } } : b,
+    );
+    const mix = exportCopy({ ...doc, blocks }, new Set(["osc2"])).blocks.find(
+      (b) => b.id === "mix1",
+    )!;
+    // Heard: 0.6/√3 (the muted cable counts). In the copy: gain/√2.
+    expect((mix.params!.gain as number) / Math.SQRT2).toBeCloseTo(0.6 / Math.sqrt(3), 12);
   });
 
   test("export length: typed values are rounded and kept in range", () => {

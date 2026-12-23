@@ -110,7 +110,8 @@ export function MeterScreen(props: {
     for (let c = 0; c < n; c++) {
       const target = levels?.[c] ?? 0;
       const prev = state.shown[c] ?? 0;
-      const next = props.linear || target > prev ? target : Math.max(target, prev - 0.025);
+      const jump = props.linear || s.uncovered || target > prev;
+      const next = jump ? target : Math.max(target, prev - 0.025);
       if (Math.abs(next - prev) > 1e-4) moving = true;
       state.shown[c] = next;
       if (!props.linear) {

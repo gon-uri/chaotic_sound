@@ -60,7 +60,8 @@ it and how it makes patching fast and hard to get wrong.
    exists in the engine before it is muted).
 7. **WAV export sounds like what is heard.** The export renders a copy of the patch
    without the cables that leave a silent box's audio outputs (a muted block's steady
-   output is silence; no fade at the start). It renders in our own Web Worker
+   output is silence; no fade at the start). A silent voice's `sync` cables stay, as in the
+   live engine: its followers go on being driven (spec §6). It renders in our own Web Worker
    (`apps/web/src/audio/exportWorker.ts`), slice by slice, reporting progress, and keeps
    only 16-bit samples, written by the engine's `encodeWav`. The Output box offers 5, 10,
    30, 60 s or a typed length up to 300 s, and shows a progress bar while it renders.

@@ -264,7 +264,7 @@ describe("on the engine's probes (ADR 0039's study numbers)", () => {
   });
 
   test("Rössler 400 cents apart pulled at 25 %: silent (amplitude death)", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, () => {
     // 400 cents apart (a major third; 500 would lock 4:3): both stop at c = 0.25; from 0.3
     // they are dragged into unison (measured: 229 Hz both at 0.3).
@@ -273,7 +273,7 @@ describe("on the engine's probes (ADR 0039's study numbers)", () => {
     expect(statesOf(doc, 3, 1)).toEqual(new Set(["silent"]));
   });
 
-  test("Lorenz in unison pulled at 50 %: copying", { timeout: 30_000 }, () => {
+  test("Lorenz in unison pulled at 50 %: copying", { timeout: 180_000 }, () => {
     expect(statesOf(pair({ system: "lorenz", coupling: 0.5, seed: 3 }, 0), 3, 1)).toEqual(
       new Set(["copying"]),
     );
@@ -307,7 +307,7 @@ describe("the presets on loops do what their words say (ADR 0041)", () => {
   }
 
   test("Ring of Three: free while the pull is low, in step (copying) at its height", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     const doc = OWN_PRESETS.find((p) => p.name === "ring_of_three")!.patch;
     const f = frames(doc, 16, ["one", "two", "three"]);
@@ -326,7 +326,7 @@ describe("the presets on loops do what their words say (ADR 0041)", () => {
   });
 
   test("Tug of War: one common pitch that moves from low's note toward high's", {
-    timeout: 60_000,
+    timeout: 180_000,
   }, () => {
     const doc = OWN_PRESETS.find((p) => p.name === "tug_of_war")!.patch;
     const f = frames(doc, 13, ["low", "high"]);

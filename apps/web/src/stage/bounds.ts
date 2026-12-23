@@ -49,6 +49,8 @@ export class Bounds {
   readonly half = new Float64Array([1, 1, 1]);
   private readonly cur = { lo: new Float64Array(3), hi: new Float64Array(3) };
   private readonly prev = { lo: new Float64Array(3), hi: new Float64Array(3) };
+  /** Keep at least the seeded box (see `keepSeed`). */
+  private floor: { lo: ArrayLike<number>; hi: ArrayLike<number> } | null = null;
   private windowAge = 0;
   private seeded = false;
 
@@ -71,6 +73,15 @@ export class Bounds {
       this.half[k] = halfOf(lo[k]!, hi[k]!);
     }
     this.seeded = true;
+  }
+
+  /**
+   * Seed the box and never shrink below it: for a slow orbit (a Chaos box takes seconds per
+   * turn), whose recent points are a short arc and would fill the whole cell.
+   */
+  keepSeed(lo: ArrayLike<number>, hi: ArrayLike<number>): void {
+    this.floor = { lo, hi };
+    this.seed(lo, hi);
   }
 
   /** Take in `count` new x, y, z points. */
@@ -101,8 +112,8 @@ export class Bounds {
     }
     if (!this.seeded) return;
     for (let k = 0; k < 3; k++) {
-      const lo = Math.min(this.cur.lo[k]!, this.prev.lo[k]!);
-      const hi = Math.max(this.cur.hi[k]!, this.prev.hi[k]!);
+      const lo = Math.min(this.cur.lo[k]!, this.prev.lo[k]!, this.floor?.lo[k] ?? Infinity);
+      const hi = Math.max(this.cur.hi[k]!, this.prev.hi[k]!, this.floor?.hi[k] ?? -Infinity);
       if (!Number.isFinite(lo) || !Number.isFinite(hi)) continue; // nothing recent: hold
       const c = (lo + hi) / 2;
       const h = halfOf(lo, hi);

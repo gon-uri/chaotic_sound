@@ -33,7 +33,7 @@ const SPEC_DEFAULTS: Record<BlockType, Record<string, ParamValue>> = {
     tonality: 0.3,
     coupling: 0.5,
   },
-  sum: { gain: 1 },
+  sum: { gain: 1, law: "sum" },
   control_sum: { gain: 1 },
   output: { volume: 0.8 },
   filter: { mode: "lowpass", cutoff: 0.6, resonance: 0.3 },

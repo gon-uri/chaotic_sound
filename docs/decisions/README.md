@@ -58,6 +58,13 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0042](0042-the-face-of-the-neuron.md) | The face of the neuron: a scrolling spike train in the Chaos box (a denser probe trail for bursters), the lesson "A neuron that keeps time", burst histograms in Learn more | Proposed |
 | [0043](0043-the-first-thing-a-visitor-hears.md) | The first thing a visitor hears: Butterfly Sings as welcome card 1 (chosen by a panel of four designs and three judges), the five quiet presets reworked into the loudness window | Proposed |
 | [0044](0044-what-the-first-listening-pass-changed.md) | What the first listening pass changed: the booth played the previous patch (fixed), a measuring tool (`npm run tune`), Butterfly Sings holds one note per swing, Doubling Staircase and Road on the Keys reworked, three demos and a lesson, the two plain lessons kept | Proposed |
+| [0045](0045-motion-that-follows-the-sound.md) | The editor moves with the sound: a voice's screen is as bright as its level, cables carry their real signal and one pulse per gate, the mark's dot follows the Output | Proposed |
+| [0046](0046-no-clicks-and-stop-rings-out.md) | No clicks: audio cables fade in 10 ms, a load crosses silence, Stop rings out in 600 ms; the Sum's law "even"; Param's tick measured and left | Proposed |
+| [0047](0047-a-stage-that-reacts.md) | A Stage that reacts: hits swell the orbit, gates throw sparks to the voice they play, labels say the note that sounds, rings of voices stand on a circle | Proposed |
+| [0048](0048-light-drawing.md) | Light drawing for a computer without a graphics card, chosen by the app or the visitor | Proposed |
+| [0049](0049-work-is-never-lost-and-cables-land-anywhere.md) | A load is an undo step, one undo per gesture, unreadable patches are kept, cables land on a box's body, boxes go into cables | Proposed |
+| [0050](0050-now-playing-and-readable-openings.md) | A lasting now-playing card, short things to try, presets that open readable on computers and phones | Proposed |
+| [0051](0051-a-fault-in-one-part-and-a-page-that-travels.md) | A fault stays in its part, exports never save silence, shared links show a picture, publishing waits for a browser test | Proposed |
 
 Template:
 

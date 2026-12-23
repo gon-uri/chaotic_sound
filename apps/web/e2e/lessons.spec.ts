@@ -138,3 +138,29 @@ test("the rail and the menu have no serious accessibility problems", async ({ pa
     [],
   );
 });
+
+test("a lesson opens with every box beside the rail, on a slow computer too", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Chrome's own brake: every script takes six times as long. The systems a lesson needs and
+  // the measures of its boxes then arrive late, in another order than on a fast computer.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const over = () =>
+    page.evaluate(() => {
+      const limit = document.querySelector(".lesson-rail")!.getBoundingClientRect().left;
+      const boxes = [...document.querySelectorAll(".react-flow__node")];
+      const out = boxes.filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > limit || r.left < 0;
+      });
+      return out.map((b) => b.getAttribute("data-id"));
+    });
+  for (const id of ["what-is-chaos", "section"]) {
+    await openApp(page, `&lesson=${id}`);
+    await expect(rail(page)).toBeVisible();
+    await expect.poll(() => boxCount(page)).toBe(6);
+    await page.waitForTimeout(3000); // whatever still moves the view has moved it
+    expect(await over(), id).toEqual([]);
+  }
+});

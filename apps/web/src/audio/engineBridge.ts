@@ -9,6 +9,7 @@ import {
   DEFAULT_PROBE_FPS,
   decodeProbeFrame,
   PROCESSOR_NAME,
+  RING_OUT_S,
 } from "@chaotic-sound/engine/worklet/protocol";
 import processorUrl from "@chaotic-sound/engine/worklet?worker&url";
 import { create } from "zustand";
@@ -18,7 +19,7 @@ import { xt } from "../i18n/strings.ts";
 import { catalogDocument, systemsOf } from "../store/catalog.ts";
 import { onEngineMessage, patchReady, usePatchStore } from "../store/patchStore.ts";
 import { ks } from "../store/strings.ts";
-import { clearProbes, getProbe, onProbeFrame, publishProbes } from "./probes.ts";
+import { clearProbes, fadeLevels, getProbe, onProbeFrame, publishProbes } from "./probes.ts";
 import { engineRate } from "./sampleRate.ts";
 import { WorkletCatalog } from "./workletCatalog.ts";
 
@@ -104,9 +105,24 @@ const HIDDEN_PAUSE_MS = 1000;
 let hiddenForLong = false;
 let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Probe while playing and while the page is visible (a hidden tab draws nothing). */
+/**
+ * After Stop the engine rings out for 600 ms (ADR 0046). `playing` is false at once, so the
+ * button answers, but the probe frames go on until the worklet says `silent`. The timer is
+ * for a worklet that cannot answer (the browser suspended the audio).
+ */
+let ringing = false;
+let ringTimer: ReturnType<typeof setTimeout> | undefined;
+
+function setRinging(on: boolean): void {
+  clearTimeout(ringTimer);
+  ringing = on;
+  if (on) ringTimer = setTimeout(() => setRinging(false), RING_OUT_S * 1000 + 400);
+  updateProbing();
+}
+
+/** Probe while something sounds and the page is visible (a hidden tab draws nothing). */
 function updateProbing(): void {
-  const on = node !== null && useAudioStore.getState().playing && !hiddenForLong;
+  const on = node !== null && (useAudioStore.getState().playing || ringing) && !hiddenForLong;
   if (on === probing) return;
   probing = on;
   send({ type: "probe", enabled: on, framesPerSecond: DEFAULT_PROBE_FPS });
@@ -137,7 +153,7 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
   }
   // A frame that was already on its way when probing stopped is dropped.
   if (probing && probeLayout !== null && m.version === probeLayout.version) {
-    publishProbes(decodeProbeFrame(probeLayout, m.frame));
+    publishProbes(fadeLevels(decodeProbeFrame(probeLayout, m.frame), m.gain));
   }
   // Give the buffer back (transferred, not copied): the worklet reuses it for a later frame.
   const back: ToWorklet = { type: "probeBuffer", frame: m.frame };
@@ -274,7 +290,22 @@ function wakeOnGesture(): void {
 globalThis.addEventListener?.("pointerdown", wakeOnGesture, true);
 globalThis.addEventListener?.("keydown", wakeOnGesture, true);
 
-export async function play(): Promise<void> {
+/** The start in progress, if any. */
+let starting: Promise<void> | null = null;
+
+/**
+ * Start the sound. Starting takes a moment (the browser loads the worklet), and a second
+ * call in that moment, such as a piano key pressed just after Play, must not run ahead of
+ * the first one: it gets the same promise.
+ */
+export function play(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start(): Promise<void> {
   try {
     if (dead && ctx !== null) {
       void ctx.close(); // the old node can never play again
@@ -301,17 +332,18 @@ export async function play(): Promise<void> {
       // An exception inside the processor stops it for good (the engine guards against this).
       node.onprocessorerror = () => {
         dead = true;
-        probing = false;
-        clearProbes();
         useAudioStore.setState({
           playing: false,
           error: xt.audioStopped,
         });
+        setRinging(false); // a dead engine rings no more: clear the probes now
       };
       node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
         const m = e.data;
         if (m.type === "error") useAudioStore.setState({ error: m.message });
         if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
+        // (Play may have been pressed while this message was on its way: then it plays on.)
+        if (m.type === "silent" && ringing) setRinging(false);
         if (m.type === "diagnostics") {
           useAudioStore.setState({
             diagnostics: m.diagnostics,
@@ -331,16 +363,18 @@ export async function play(): Promise<void> {
     sendLoad();
     send({ type: "play", playing: true });
     useAudioStore.setState({ playing: true, sampleRate: ctx.sampleRate, error: null });
-    updateProbing();
+    setRinging(false);
   } catch (e) {
     useAudioStore.setState({ error: `could not start audio: ${String(e)}` });
   }
 }
 
 export function stop(): void {
+  const wasPlaying = useAudioStore.getState().playing;
   send({ type: "play", playing: false });
   useAudioStore.setState({ playing: false });
-  updateProbing(); // switches probing off and clears the probes
+  // The probes are switched off and cleared when the sound has rung out.
+  if (wasPlaying) setRinging(true);
 }
 
 /** Play or stop (the transport button and the space bar). */

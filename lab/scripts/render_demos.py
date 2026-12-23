@@ -460,6 +460,16 @@ def noise_or_chaos() -> Patch:
     p.connect("dice.out", "mix.in")
     p.connect("mix.out", "room.in")
     p.connect("room.out", "out.in")
+    # Where the editor puts the boxes (ADR 0050): its automatic layout made this patch too wide
+    # to read. The engines ignore `ui`.
+    places = {
+        "clock": (40, 155), "hat": (40, 665),
+        "hold_noise": (388, 150), "hold_chaos": (388, 410), "env": (388, 670),
+        "low": (692, 50), "high": (692, 420), "dice": (692, 790),
+        "bass": (996, 40), "lead": (996, 575),
+        "mix": (1336, 460), "room": (1616, 351), "out": (1920, 413),
+    }  # fmt: skip
+    p.ui.update({name: {"x": x, "y": y} for name, (x, y) in places.items()})
     return p
 
 

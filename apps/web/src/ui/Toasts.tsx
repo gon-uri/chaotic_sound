@@ -7,14 +7,17 @@
 import { type ReactNode, useEffect } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
 import { usePatchStore } from "../store/patchStore.ts";
-import { useUiStore } from "../store/uiStore.ts";
+import { type ToastAction, useUiStore } from "../store/uiStore.ts";
 import { t } from "../strings.ts";
 
 const NOTICE_MS = 4000;
+/** A notice with a button stays longer: there is something to decide. */
+const ACTION_MS = 12000;
 
 function Toast(props: {
   kind: "error" | "notice";
   text: string;
+  action?: ToastAction | null;
   onDismiss: () => void;
 }): ReactNode {
   return (
@@ -23,6 +26,18 @@ function Toast(props: {
         {props.kind === "error" ? "!" : "·"}
       </span>
       <span className="toast-text">{props.text}</span>
+      {props.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            props.action?.run();
+            props.onDismiss();
+          }}
+        >
+          {props.action.label}
+        </button>
+      )}
       <button
         type="button"
         className="toast-close"
@@ -39,11 +54,12 @@ export function Toasts(): ReactNode {
   const patchError = usePatchStore((s) => s.error);
   const audioError = useAudioStore((s) => s.error);
   const notice = useUiStore((s) => s.toast);
+  const action = useUiStore((s) => s.toastAction);
   useEffect(() => {
     if (notice === null || notice === t.rendering) return;
-    const id = setTimeout(() => useUiStore.getState().notify(null), NOTICE_MS);
+    const id = setTimeout(() => useUiStore.getState().notify(null), action ? ACTION_MS : NOTICE_MS);
     return () => clearTimeout(id);
-  }, [notice]);
+  }, [notice, action]);
   return (
     <div className="toasts" aria-live="polite">
       {patchError && (
@@ -62,7 +78,12 @@ export function Toasts(): ReactNode {
         />
       )}
       {notice && (
-        <Toast kind="notice" text={notice} onDismiss={() => useUiStore.getState().notify(null)} />
+        <Toast
+          kind="notice"
+          text={notice}
+          action={action}
+          onDismiss={() => useUiStore.getState().notify(null)}
+        />
       )}
     </div>
   );

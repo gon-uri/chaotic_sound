@@ -6,11 +6,15 @@
  * files; from the app, types only (test/i18n.test.ts checks it).
  */
 
+import { exporting } from "../audio/strings.es.ts";
+import { editing } from "../editor/strings.es.ts";
+import { guard } from "../guard/strings.es.ts";
 import { learn } from "../learn/strings.es.ts";
 import { lessonList } from "../lessons/catalog.es.ts";
 import { lessons } from "../lessons/content/index.es.ts";
 import { lessonMenu } from "../lessons/strings.es.ts";
 import { rail } from "../lessons/strings-rail.es.ts";
+import { nowPlaying } from "../nowplaying/strings.es.ts";
 import { presets, tags } from "../presets/meta.es.ts";
 import { presetUi } from "../presets/strings.es.ts";
 import { pwa } from "../pwa/strings.es.ts";
@@ -50,13 +54,17 @@ export const PACK: Pack = {
   touch,
   welcome,
   pwa,
+  exporting,
+  guard,
   lessonMenu,
   rail,
   stage,
+  nowPlaying,
   presetUi,
   share,
   more,
   catalog,
+  editing,
   presets,
   tags,
   lessonList,

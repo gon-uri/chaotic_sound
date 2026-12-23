@@ -70,7 +70,7 @@ function portProps(
     role: "button",
     "aria-haspopup": "menu" as const,
     "aria-label": tt.portLabel(
-      side === "source" ? tt.portOutput : tt.portInput,
+      side === "source" ? "output" : "input", // each language says it in its own word
       labelOf(port.name),
       `${boxName(type)} ${blockId}`,
       port.type,

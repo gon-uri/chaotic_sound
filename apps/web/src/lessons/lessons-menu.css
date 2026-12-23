@@ -97,9 +97,3 @@
   font-size: var(--text-lg);
   color: var(--control);
 }
-
-@media (max-width: 1360px) {
-  .lesson-button-label {
-    display: none;
-  }
-}

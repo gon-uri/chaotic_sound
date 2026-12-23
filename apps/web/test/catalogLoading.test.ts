@@ -203,6 +203,88 @@ describe("the patch store with systems that arrive late", () => {
     expect(s().doc.blocks[0]!.params).toEqual({ system: "lorenz" });
   });
 
+  test("changes that wait run in the order they were asked for, each with its own system", async () => {
+    const { store, release } = await freshApp();
+    const s = store.usePatchStore.getState;
+    await release("rossler");
+    const seen: string[] = [];
+    store.usePatchStore.subscribe((now, before) => {
+      if (now.doc !== before.doc) seen.push(JSON.stringify(now.doc.blocks[0]!.params));
+    });
+    s().load(voice("chua"));
+    s().setParam("v", "system", "aizawa"); // also missing, and only known when its turn comes
+    s().setParam("v", "amp", 0.123);
+    await release("chua");
+    expect(s().doc.blocks[0]!.params).toEqual({ system: "chua" });
+    expect(s().waitingFor).toEqual(["aizawa"]);
+    await release("aizawa");
+    expect(seen).toEqual([
+      '{"system":"chua"}',
+      '{"system":"aizawa"}',
+      '{"system":"aizawa","amp":0.123}',
+    ]);
+    expect(s().waitingFor).toEqual([]);
+    s().setParam("v", "amp", 0.5); // nothing waits any more
+    expect(s().doc.blocks[0]!.params?.amp).toBe(0.5);
+  });
+
+  test("a waiting change whose system fails is dropped; the ones after it still run", async () => {
+    const { store, release, fail } = await freshApp();
+    const s = store.usePatchStore.getState;
+    await release("rossler");
+    s().load(voice("chua"));
+    s().setParam("v", "system", "aizawa");
+    s().setParam("v", "amp", 0.123);
+    await release("chua");
+    await fail("aizawa");
+    expect(s().doc.blocks[0]!.params).toEqual({ system: "chua", amp: 0.123 });
+    expect(s().waitingFor).toEqual([]);
+  });
+
+  test("a preset chosen again after a failed download counts as loaded", async () => {
+    const { store, release, fail } = await freshApp();
+    const { loadPreset } = await import("../src/presets/actions.ts");
+    const s = store.usePatchStore.getState;
+    await release("rossler");
+    const preset = { id: "p", title: "P", patch: voice("aizawa"), tryThis: "", tryTouch: "" };
+    const choose = () => loadPreset(preset as unknown as Parameters<typeof loadPreset>[0], false);
+    choose();
+    await fail("aizawa");
+    expect(s().error).toMatch(/Could not load Aizawa/);
+    expect(choose()).toBe(true); // the gallery closes on this
+    expect(s().error).toBeNull();
+    await release("aizawa");
+    expect(s().source).toEqual({ kind: "preset", id: "p" });
+  });
+
+  test("'bring back my patch' keeps the patch until its system is here", async () => {
+    const saved = new Map<string, string>([
+      ["chaotic-sound:lesson-stash", JSON.stringify(voice("aizawa"))],
+    ]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => saved.get(k) ?? null,
+      setItem: (k: string, v: string) => saved.set(k, v),
+      removeItem: (k: string) => saved.delete(k),
+    });
+    try {
+      const { store, release, fail } = await freshApp();
+      const { useLessonStore } = await import("../src/lessons/lessonStore.ts");
+      const s = store.usePatchStore.getState;
+      await release("rossler");
+      useLessonStore.getState().restoreStash();
+      await fail("aizawa");
+      expect(useLessonStore.getState().stashed).toBe(true);
+      expect(saved.has("chaotic-sound:lesson-stash")).toBe(true);
+      useLessonStore.getState().restoreStash(); // again
+      await release("aizawa");
+      expect(s().doc.blocks[0]!.params).toEqual({ system: "aizawa" });
+      expect(useLessonStore.getState().stashed).toBe(false);
+      expect(saved.has("chaotic-sound:lesson-stash")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("a saved patch the engine refuses is replaced by the default one", async () => {
     vi.resetModules();
     const saved = new Map<string, string>([

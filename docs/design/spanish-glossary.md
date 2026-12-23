@@ -54,6 +54,8 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Lessons | Lecciones | |
 | Learn more | Saber más | |
 | Atlas | Atlas | |
+| (now-playing) card | tarjeta | |
+| worksheet (for a class) | ficha | only the printed sheet, never the card |
 | Theme: Phosphor, Neon, Paper | Fósforo, Neón, Papel | |
 | Shift, Delete, Space, Esc | Mayús, Supr, Espacio, Esc | the names printed on Spanish keyboards |
 

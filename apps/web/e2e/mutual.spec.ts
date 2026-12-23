@@ -70,6 +70,9 @@ test("the state words follow the Coupling: free, then copying", async ({ page })
   await openApp(page, "&lesson=two-become-one");
   await cable(page, "leader.sync", "follower.drive");
   await cable(page, "follower.sync", "leader.drive");
+  // The leader's Coupling starts at 50 % (the default), which locks the pair within a moment of
+  // Play: "free" would then be a state that a slow computer never gets to show.
+  await setCoupling(page, "leader", 0);
   await page.getByRole("button", { name: /^play$/i }).click();
   await expect(word(page, "follower")).toHaveText("free", { timeout: 8_000 });
   // Two Lorenz voices in unison pulling each other at 50 %: one orbit (measured: copying).

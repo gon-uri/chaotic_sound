@@ -25,8 +25,3 @@
 .stage-button .stage-button-label {
   font-size: inherit;
 }
-@media (max-width: 900px) {
-  .stage-button-label {
-    display: none;
-  }
-}

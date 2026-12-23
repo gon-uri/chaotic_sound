@@ -19,6 +19,7 @@ import { shortSystemName } from "../i18n/strings.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
 import { Segmented } from "../ui/controls.tsx";
+import { parsePercent } from "../ui/format.ts";
 import { Knob, type KnobLive } from "../ui/Knob.tsx";
 import { linearScale } from "../ui/knobMath.ts";
 import { coupleHint, pullsText } from "../ui/lock.ts";
@@ -31,11 +32,6 @@ const UNIT = linearScale(0, 1);
 
 const formatCoupling = (c: number): string =>
   `${Math.round(100 * c)} % · ${cs.pulls(pullsText(c))}`;
-const parseCoupling = (text: string): number | null => {
-  const v = Number(text.replace(",", ".").replace("%", "").trim());
-  if (!Number.isFinite(v)) return null;
-  return Math.max(0, Math.min(1, text.includes("%") || v > 1 ? v / 100 : v));
-};
 
 /** The rows under the Drive row while a cable is in `drive`. */
 export function CouplingRows(props: {
@@ -72,7 +68,7 @@ export function CouplingRows(props: {
           value={props.coupling}
           scale={UNIT}
           format={formatCoupling}
-          parse={parseCoupling}
+          parse={parsePercent}
           live={live}
           drivenNote={t.driven}
           onChange={(v) => set("coupling", v)}

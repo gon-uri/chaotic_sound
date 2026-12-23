@@ -33,7 +33,16 @@ export class ProbeSender {
   private readonly post: PostFn;
   private readonly sampleRate: number;
 
-  constructor(engine: EnginePort, post: PostFn, sampleRate: number) {
+  /** [the gain the output has now]: sent with each frame (a typed array is shared, not copied). */
+  private readonly gain: Float64Array;
+
+  constructor(
+    engine: EnginePort,
+    post: PostFn,
+    sampleRate: number,
+    gain: Float64Array = Float64Array.of(1),
+  ) {
+    this.gain = gain;
     this.engine = engine;
     this.post = post;
     this.sampleRate = sampleRate;
@@ -72,7 +81,9 @@ export class ProbeSender {
     }
     const frame = this.take(layout.length);
     const version = engine.readProbes(frame);
-    this.post({ type: "probeFrame", version, frame }, [frame.buffer as ArrayBuffer]);
+    this.post({ type: "probeFrame", version, frame, gain: this.gain[0]! }, [
+      frame.buffer as ArrayBuffer,
+    ]);
   }
 
   /** A pooled buffer of exactly `length` floats, or a new one (stale sizes are dropped). */

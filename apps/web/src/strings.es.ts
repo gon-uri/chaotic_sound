@@ -47,6 +47,8 @@ export const app: Shape<AppStrings> = {
     noise: "Ruido blanco o rosa, y un valor al azar en cada muestra",
     ringmod: "Multiplica dos voces: campanas y metal",
   },
+  lawSumTitle: "Cada cable nuevo suena más fuerte",
+  lawEvenTitle: "Baja la mezcla al añadir cables, para que el nivel se quede casi igual",
   labels: {
     in: "Entrada",
     out: "Salida",
@@ -55,6 +57,9 @@ export const app: Shape<AppStrings> = {
     pitch: "Altura",
     tonality: "Tonalidad",
     gain: "Ganancia",
+    law: "Nivel",
+    sum: "Suma",
+    even: "Estable",
     volume: "Volumen",
     shape: "Forma",
     period_s: "Período",
@@ -221,6 +226,7 @@ export const app: Shape<AppStrings> = {
   shortcutNames: {
     play: "Tocar o parar",
     record: "Grabar o dejar de grabar",
+    browse: "Preset anterior, siguiente (no mientras las teclas tocan notas)",
     mute: "Silenciar o activar los módulos elegidos",
     solo: "Dejar solas las voces elegidas",
     add: "Añadir un módulo rápido",

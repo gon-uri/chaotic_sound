@@ -78,3 +78,99 @@ export function fitDistance(
   const forWidth = width / 2 / (tanHalf * Math.max(0.1, aspect));
   return Math.max(forHeight, forWidth) * margin + 1; // + 1: the orbits have depth
 }
+
+// -- A ring of voices (ADR 0047) ----------------------------------------------------------------
+
+/** Rings of these sizes stand on a circle; larger loops keep the grid. */
+const RING_MIN = 3;
+const RING_MAX = 5;
+/** Seen slightly from above: how much higher the back of the circle stands than its front. */
+const RING_RISE = 0.62;
+/** Two orbits of a ring are at least this far apart on the screen, across or up. */
+const RING_GAP = 2.15;
+
+/**
+ * The voices that drive each other in one loop, in the order the loop visits them; [] when
+ * there is no loop of 3 to 5. `mutual` pairs (both ways) alone are not a ring.
+ */
+export function ringOf(
+  pairs: readonly { leader: string; follower: string; mutual?: true }[],
+): string[] {
+  const next = new Map<string, string[]>();
+  const add = (a: string, b: string): void => void next.set(a, [...(next.get(a) ?? []), b]);
+  for (const p of pairs) {
+    add(p.leader, p.follower);
+    if (p.mutual) add(p.follower, p.leader);
+  }
+  let best: string[] = [];
+  // Walk every path without repeats, and keep the longest that comes back to its start.
+  const walk = (path: string[]): void => {
+    for (const to of next.get(path[path.length - 1]!) ?? []) {
+      if (to === path[0] && path.length >= RING_MIN && path.length > best.length) best = path;
+      if (path.length < RING_MAX && !path.includes(to)) walk([...path, to]);
+    }
+  };
+  for (const start of next.keys()) walk([start]);
+  return best;
+}
+
+/** Places on a circle for `n` orbits, one at the back, as wide as it takes to stay apart. */
+export function ringLayout(n: number): StageLayout {
+  const spots = (r: number): Cell[] =>
+    Array.from({ length: n }, (_, i) => {
+      const angle = Math.PI + (2 * Math.PI * i) / n; // 180°: the back of the circle
+      const z = r * Math.cos(angle);
+      return { x: r * Math.sin(angle), y: -RING_RISE * z, z: z };
+    });
+  const apart = (cells: readonly Cell[]): boolean =>
+    cells.every((a, i) =>
+      cells.every(
+        (b, j) => j <= i || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) >= RING_GAP,
+      ),
+    );
+  let r = 1.5;
+  while (!apart(spots(r)) && r < 10) r += 0.05;
+  const cells = spots(r);
+  const span = (values: number[]): number => Math.max(...values) - Math.min(...values);
+  const height = span(cells.map((c) => c.y)) + CELL;
+  // Centre it: with 3 voices the back is further from the middle than the front.
+  const ys = cells.map((c) => c.y);
+  const mid = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return {
+    cells: cells.map((c) => ({ ...c, y: c.y - mid })),
+    cols: n,
+    rows: 1,
+    // The front orbits are nearer, so they need more room on the screen.
+    width: (span(cells.map((c) => c.x)) + CELL) * 1.1,
+    height: height * 1.1,
+  };
+}
+
+/**
+ * The whole stage: voices of a ring on their circle, every other voice in a grid beside it (or
+ * below it, in a tall window). Without a ring it is `stageLayout`.
+ */
+export function layoutWithRing(
+  ids: readonly string[],
+  ring: readonly string[],
+  aspect: number,
+): StageLayout {
+  if (ring.length < RING_MIN || !ring.every((id) => ids.includes(id)))
+    return stageLayout(ids.length, aspect);
+  const circle = ringLayout(ring.length);
+  const others = ids.filter((id) => !ring.includes(id));
+  const wide = aspect >= 1;
+  const grid = stageLayout(others.length, wide ? aspect / 3 : aspect * 2);
+  const width = wide ? circle.width + grid.width : Math.max(circle.width, grid.width);
+  const height = wide ? Math.max(circle.height, grid.height) : circle.height + grid.height;
+  const place = (id: string): Cell => {
+    const inRing = ring.indexOf(id);
+    const c = inRing >= 0 ? circle.cells[inRing]! : grid.cells[others.indexOf(id)]!;
+    const half = inRing >= 0 ? -1 : 1; // the ring to the left (or above), the rest opposite
+    const other = inRing >= 0 ? grid : circle;
+    return wide
+      ? { ...c, x: c.x + (half * other.width) / 2 }
+      : { ...c, y: c.y - (half * other.height) / 2 };
+  };
+  return { cells: ids.map(place), cols: circle.cols + grid.cols, rows: grid.rows, width, height };
+}

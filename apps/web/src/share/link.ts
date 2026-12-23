@@ -212,7 +212,7 @@ export async function loadPatchFromLink(): Promise<void> {
       throw new LinkError(ks.failed(failed.map(systemLabel).join(", ")));
     });
     validatePatch(doc); // throws the engine's own message if the patch is not valid
-    usePatchStore.getState().load(doc);
+    usePatchStore.getState().load(doc, { kind: "link" });
     useUiStore.getState().notify(ss.linkLoaded);
   } catch (e) {
     const why = e instanceof LinkError ? e.message : (e as Error).message;

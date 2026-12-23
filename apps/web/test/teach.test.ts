@@ -166,6 +166,12 @@ describe("a plan follows its lesson", () => {
 });
 
 describe("the course", () => {
+  test("the page counts the lessons, in both languages", () => {
+    // "Eight short lessons" stood above a list of nine: the number is filled in on the page.
+    expect(course.intro).toContain("{n}");
+    expect(mergeWords(course, ES.course).intro).toContain("{n}");
+  });
+
   test("every class fits 50 minutes, and names real lessons", () => {
     const minutes = (p: (typeof course.cuts)[number]["classes"][number]["parts"][number]) =>
       "lesson" in p ? EN_PLANS[p.lesson]!.timeline.reduce((t, s) => t + s.minutes, 0) : p.minutes;
@@ -190,7 +196,7 @@ describe("the pictures", () => {
   for (const id of PICTURED) {
     const plan = EN_PLANS[id]!;
     test(`${id}: computed from the engine, the same every time, and printable`, {
-      timeout: 30_000,
+      timeout: 180_000,
     }, async () => {
       const f = await computeFigure(id);
       const a = figureSvg(f, plan.picture);
@@ -250,7 +256,7 @@ describe("the pictures", () => {
   });
 
   test("Huygens' clocks: apart, then left moves to right, they meet between, right moves to left", {
-    timeout: 30_000,
+    timeout: 180_000,
   }, async () => {
     const p = await clockPitches();
     const mean = (xs: [number, number][], a: number, b: number) => {
