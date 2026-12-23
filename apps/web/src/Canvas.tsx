@@ -92,7 +92,7 @@ export function Canvas(): ReactNode {
   // The curtain (teach/curtain.ts): lettered covers instead of boxes, and no cables.
   const curtain = useCurtainStore((s) => s.phase);
   const pins = useCurtainStore((s) => s.pins);
-  const { fitView, getNodes } = useReactFlow();
+  const { getNodes } = useReactFlow();
   const openPalette = usePaletteOpener();
   const coarse = useCoarse();
   const compact = useCompact();
@@ -101,8 +101,10 @@ export function Canvas(): ReactNode {
   const { focusBox, showAll } = useBoxView();
   // Where a patch opens (ADR 0050): on a desktop all of it, clear of the now-playing card;
   // on a phone one box a finger can use (the whole patch is a tap on the canvas away).
+  // A lesson is fitted by its rail alone (Rail.tsx fitSoon): a second fit from here, for the
+  // whole canvas, could come after the rail's and leave boxes under it.
   useEffect(() => {
-    if (loads === 0) return;
+    if (loads === 0 || usePatchStore.getState().source?.kind === "lesson") return;
     let frame = 0;
     const t0 = performance.now();
     const open = (): void => {
@@ -112,18 +114,13 @@ export function Canvas(): ReactNode {
         frame = requestAnimationFrame(open);
         return;
       }
-      const { doc, source } = usePatchStore.getState();
-      if (source?.kind === "lesson") {
-        void fitView({ maxZoom: 1, padding: 0.12 }); // the lesson rail then fits it beside itself
-        return;
-      }
       showAll(0);
-      const box = matches(COMPACT_QUERY) ? openingBox(doc) : null;
+      const box = matches(COMPACT_QUERY) ? openingBox(usePatchStore.getState().doc) : null;
       if (box !== null) focusBox(box, 0);
     };
     frame = requestAnimationFrame(open);
     return () => cancelAnimationFrame(frame);
-  }, [loads, fitView, getNodes, showAll, focusBox]);
+  }, [loads, getNodes, showAll, focusBox]);
 
   const positions = useMemo(() => layout(doc), [doc]);
   // The boxes' measured sizes, as React Flow reports them. A controlled flow must hand them
