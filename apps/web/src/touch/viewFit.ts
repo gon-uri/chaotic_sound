@@ -38,7 +38,7 @@ export const MAX_ZOOM = 2.5;
 const OPENING_MAX_ZOOM = 1;
 /** Air around the patch, as a share of the canvas (as React Flow's `padding`). */
 const PADDING = 0.06;
-/** The gap kept between a box and the now-playing card. */
+/** The gap kept between a box and what floats over the canvas (the card, the zoom buttons). */
 const CARD_GAP = 10;
 
 /** The smallest rectangle around `rects`. */
@@ -86,30 +86,83 @@ export function touches(a: Rect, b: Rect, gap = 0): boolean {
 }
 
 /**
- * The opening view of a desktop: the whole patch, with no box under the now-playing `card`
- * (null: there is none). If the plain view would put a box there, the patch goes above the
- * card.
+ * The opening view of a desktop: the whole patch, with no box under the now-playing `card` or
+ * the zoom `buttons` (null: not there). Only if the plain view would put a box there, the
+ * patch goes above the card, or right of the buttons.
  */
-export function openingView(boxes: readonly Rect[], canvas: Size, card: Rect | null): Viewport {
+export function openingView(
+  boxes: readonly Rect[],
+  canvas: Size,
+  card: Rect | null,
+  buttons: Rect | null = null,
+): Viewport {
   const bounds = boundsOf(boxes);
   const px = ((1 - 1 / (1 + PADDING)) / 2) * canvas.width;
   const py = ((1 - 1 / (1 + PADDING)) / 2) * canvas.height;
-  const plain: Insets = { top: py, right: px, bottom: py, left: px };
-  const place = (insets: Insets) => fitInside(bounds, canvas, insets, OPENING_MAX_ZOOM);
-  const view = place(plain);
-  if (card === null || !boxes.some((b) => touches(onScreen(b, view), card, CARD_GAP))) return view;
-  return place({ ...plain, bottom: canvas.height - card.y + CARD_GAP });
+  const insets: Insets = { top: py, right: px, bottom: py, left: px };
+  const place = () => fitInside(bounds, canvas, insets, OPENING_MAX_ZOOM);
+  let view = place();
+  const covered = (by: Rect | null): by is Rect =>
+    by !== null && boxes.some((b) => touches(onScreen(b, view), by, CARD_GAP));
+  const clearCard = (): void => {
+    if (!covered(card)) return;
+    insets.bottom = canvas.height - card.y + CARD_GAP;
+    view = place();
+  };
+  clearCard();
+  if (covered(buttons)) {
+    insets.left = buttons.x + buttons.width + CARD_GAP;
+    view = place();
+    clearCard(); // moving right may have brought a box over the card
+  }
+  return view;
 }
 
 /**
  * What covers the canvas on a compact screen, in pixels (styles/touch.css): the strip of box
  * chips above; the dock below and, over it, the now-playing line. On a phone lying on its
- * side there is no height to spare: the line sits left of the dock, and the box may pass
- * under it.
+ * side (`sideways`) there is no height to spare: the dock is at the right, and the whole
+ * patch may pass under the line at the bottom left. (One box may not: `sidewaysInsets`.)
  */
-export function compactInsets(canvas: Size, card: boolean): Insets {
-  if (canvas.height < 480) return { top: 56, right: 160, bottom: 8, left: 8 };
+export function compactInsets(card: boolean, sideways: boolean): Insets {
+  if (sideways) return { top: 56, right: 160, bottom: 8, left: 8 };
   return { top: 56, right: 8, bottom: card ? 152 : 100, left: 8 };
+}
+
+/**
+ * On a phone lying on its side, with one box in view: the folded now-playing line stands left
+ * of the box, not across it. From left to right, in pixels: the line, the box at life size,
+ * the dock (with its third button, Delete or Cancel, where there is room for it).
+ */
+const SIDE = { min: 210, max: 300, box: 280, gap: 8, dock: 160, dockWide: 290 } as const;
+
+/** What a notch takes at each side of the screen (0 on most screens). */
+export interface Notch {
+  left: number;
+  right: number;
+}
+/** The edges as styles/touch.css and nowplaying.css keep them: 8 px left, 16 px right. */
+const edges = (n: Notch): Notch => ({ left: Math.max(8, n.left), right: Math.max(16, n.right) });
+/** All that stands beside the line except the two edges. */
+const BESIDE = 2 * SIDE.gap + SIDE.box + (SIDE.dockWide - 16);
+
+/** The width of the folded line there: the same sum as `SIDE_WIDTH_CSS`. */
+export function sideWidth(canvas: Size, notch: Notch): number {
+  const e = edges(notch);
+  const free = canvas.width - BESIDE - e.left - e.right;
+  return Math.max(SIDE.min, Math.min(free, SIDE.max));
+}
+/** For nowplaying.css (Card.tsx hands it over), so that the numbers are written once. */
+export const SIDE_WIDTH_CSS = `clamp(${SIDE.min}px, 100% - ${BESIDE}px - max(8px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)), ${SIDE.max}px)`;
+
+/** The room around one box on a phone lying on its side. */
+export function sidewaysInsets(canvas: Size, card: boolean, notch: Notch): Insets {
+  const e = edges(notch);
+  const left = e.left + (card ? sideWidth(canvas, notch) + SIDE.gap : 0);
+  const past = e.right - 16; // the notch pushes the dock inward by this much
+  const spare = canvas.width - left - SIDE.box - past; // what life size leaves for the dock
+  const dock = Math.max(SIDE.dock, Math.min(spare, SIDE.dockWide));
+  return { top: 56, right: dock + past, bottom: 8, left };
 }
 
 /**

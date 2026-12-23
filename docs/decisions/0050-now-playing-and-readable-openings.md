@@ -23,19 +23,25 @@ stay valid; the first load has a budget (300 kB of JavaScript, 16 kB of CSS, gzi
    the 4-second notice; a screen reader still hears title and hint when a preset loads. It
    folds to its title and remembers it; until the visitor chooses, it starts folded on a
    canvas under 1100 × 640. It hides in a lesson and under the teacher's curtain. The keys
-   `[` and `]` walk the list, unless a Keyboard box has the computer's keys.
+   `[` and `]` walk the list, also while a Keyboard box has the computer's keys (its piano
+   does not use them) and after a knob was turned; a text field, a list or a menu keeps
+   them. Notices stand to the right of the open card, never on it.
 2. **"From X, changed" compares sounds**, not a history: the boxes, knobs and cables against
    the preset's, without positions and defaults. Moving a box is no change; undo takes the
    mark away.
 3. **Short words.** `tryThis` has at most 14 words in both languages (tested); the longer
    text moved to `more`. A preset with keys has a second line for fingers (`tryTouch`).
 4. **The opening view is computed, not fitted** (`touch/viewFit.ts`, pure). On a desktop it
-   shows every box, up to life size, and moves up when a box would lie under the card. On a
+   shows every box, up to life size; it moves up when a box would lie under the card, and
+   right when one would lie under the zoom buttons. On a
    compact screen it shows one box at a readable size (the piano if there is one, else the
    first voice), and a strip of chips at the top, in the order of the signal, moves between
    the boxes; "All" shows the whole patch. A box added there lands beside the others and the
-   view goes to it. The least zoom is 0.1 (it was 0.25), which fits
-   every preset in 390 × 844. Lessons keep React Flow's own fit.
+   view goes to it. On a phone lying on its side the folded card is a short title to the left
+   of that box, so that it covers none of its knobs and leaves the dock its third button; a
+   box too tall for the screen shows from its top. The least zoom is 0.1 (it was 0.25), which fits
+   every preset in 390 × 844. A lesson is fitted by its rail
+   alone, each time its patch arrives on the canvas.
 5. **New positions** for ten patches: Butterfly Sings, Strange Attractor Choir, Play Me,
    Weather Pad, Captured Choir, Melody and Weather, Ring of Three, Held Unison, Tug of War,
    and the demo 22 (Noise or chaos). `test/openings.test.ts` guards the opening zoom at
@@ -59,4 +65,5 @@ stay valid; the first load has a budget (300 kB of JavaScript, 16 kB of CSS, gzi
   its boxes positions in `ui`.
 - Three demos (14, 16 and 20) open between 0.58 and 0.6 with the automatic
   layout. They are fixtures shared with the Python lab, so they were left alone.
-- Zoom buttons are gone on touch screens: fingers pinch. "Fit view" stays on tablets.
+- Zoom buttons are gone on touch screens: fingers pinch. "Fit view" stays on tablets. A
+  narrow window with a mouse keeps them, above the card's line.

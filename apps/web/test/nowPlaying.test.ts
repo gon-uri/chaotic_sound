@@ -1,11 +1,13 @@
 /** The now-playing card's pure parts (ADR 0050): stepping, "changed", folding, its room. */
 
+import { readFileSync } from "node:fs";
 import { normalizePatch } from "@chaotic-sound/engine";
 import { describe, expect, test } from "vitest";
 import { soundText, stepIndex } from "../src/nowplaying/browse.ts";
-import { cardRect, isFolded } from "../src/nowplaying/nowPlayingStore.ts";
+import { CARD, cardRect, isFolded } from "../src/nowplaying/nowPlayingStore.ts";
 import { PRESETS } from "../src/presets/catalog.ts";
 import { usePatchStore } from "../src/store/patchStore.ts";
+import { SIDEWAYS_QUERY } from "../src/touch/layout.ts";
 
 describe("previous, next, random", () => {
   test("the list is a ring; off the list, next is the first and previous the last", () => {
@@ -58,4 +60,11 @@ test("folded on a small canvas until the visitor chooses; the choice wins everyw
   // It never reaches past the canvas.
   const r = cardRect({ width: 500, height: 600 }, false);
   expect(r.x + r.width).toBeLessThanOrEqual(500);
+});
+
+test("the CSS has the same numbers as the code", () => {
+  const css = readFileSync(new URL("../src/nowplaying/nowplaying.css", import.meta.url), "utf8");
+  expect(css).toContain(`@media ${SIDEWAYS_QUERY} {`);
+  // The notices stand right of the open card.
+  expect(css).toContain(`left: calc((${CARD.left + CARD.width}px + 100vw) / 2)`);
 });

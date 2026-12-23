@@ -19,6 +19,8 @@ import {
   openingView,
   type Rect,
   readableView,
+  sideWidth,
+  sidewaysInsets,
   touches,
 } from "../src/touch/viewFit.ts";
 
@@ -34,6 +36,14 @@ function rectsOf(doc: PatchDocument): Map<string, Rect> {
   return new Map(doc.blocks.map((b) => [b.id, { ...at.get(b.id)!, ...blockSize(doc, b) }]));
 }
 
+/** The zoom buttons of a desktop: four of 28 px and a border, 15 px from the corner. */
+const buttonsOf = (canvas: { height: number }): Rect => ({
+  x: 15,
+  y: canvas.height - 15 - 118,
+  width: 30,
+  height: 118,
+});
+
 /** Presets the gallery made (not the engine's demos), and the welcome's cards. */
 const OWN = PRESETS.filter(
   (p) => OWN_PRESETS.some((o) => o.name === p.id) || featured().includes(p),
@@ -43,18 +53,23 @@ describe("on a desktop", () => {
   test("every preset opens at 0.55 or more at 1440 × 900, the gallery's own at 0.6", () => {
     for (const p of PRESETS) {
       const boxes = [...rectsOf(p.patch).values()];
-      const zoom = openingView(boxes, DESKTOP, cardRect(DESKTOP, false)).zoom;
+      const zoom = openingView(boxes, DESKTOP, cardRect(DESKTOP, false), buttonsOf(DESKTOP)).zoom;
       expect(zoom, p.id).toBeGreaterThanOrEqual(OWN.includes(p) ? 0.6 : 0.55);
     }
   });
 
-  test("no box lies under the now-playing card, open or folded", () => {
-    for (const canvas of [DESKTOP, LAPTOP, canvasOf(1024, 700), canvasOf(950, 560)]) {
+  test("no box lies under the now-playing card, open or folded, or the zoom buttons", () => {
+    const windows = [DESKTOP, LAPTOP, canvasOf(1280, 720), canvasOf(1024, 700), canvasOf(950, 560)];
+    for (const canvas of windows) {
       const card = cardRect(canvas, isFolded(null, canvas));
+      const buttons = buttonsOf(canvas);
       for (const p of PRESETS) {
         const boxes = [...rectsOf(p.patch).values()];
-        const view = openingView(boxes, canvas, card);
-        for (const b of boxes) expect(touches(onScreen(b, view), card), p.id).toBe(false);
+        const view = openingView(boxes, canvas, card, buttons);
+        for (const b of boxes) {
+          expect(touches(onScreen(b, view), card), p.id).toBe(false);
+          expect(touches(onScreen(b, view), buttons), p.id).toBe(false);
+        }
       }
     }
   });
@@ -87,7 +102,7 @@ describe("the presets' own positions", () => {
 
 describe("on a phone", () => {
   test("the overview shows every box of every preset at 390 × 844", () => {
-    const insets = compactInsets(PHONE, true);
+    const insets = compactInsets(true, false);
     for (const p of PRESETS) {
       const boxes = [...rectsOf(p.patch).values()];
       const view = fitInside(boundsOf(boxes), PHONE, insets, 1);
@@ -102,7 +117,7 @@ describe("on a phone", () => {
   });
 
   test("the opening box is at least life size and starts below the chips", () => {
-    const insets = compactInsets(PHONE, true);
+    const insets = compactInsets(true, false);
     for (const p of PRESETS) {
       const box = rectsOf(p.patch).get(openingBox(p.patch)!)!;
       const view = readableView(box, PHONE, insets);
@@ -111,6 +126,31 @@ describe("on a phone", () => {
       expect(r.x, p.id).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width, p.id).toBeLessThanOrEqual(PHONE.width);
       expect(r.y, p.id).toBeGreaterThanOrEqual(insets.top - 1);
+    }
+  });
+
+  test("on its side, a box stands between the now-playing line and the dock, at life size", () => {
+    // Phones of 667 to 932 px; the last two have a notch of 47 and 59 px at each side.
+    for (const [width, side] of [
+      [667, 0],
+      [740, 0],
+      [844, 0],
+      [844, 47],
+      [932, 59],
+    ] as const) {
+      const canvas = { width, height: 314 };
+      const notch = { left: side, right: side };
+      const line = Math.max(8, side) + sideWidth(canvas, notch);
+      const insets = sidewaysInsets(canvas, true, notch);
+      for (const p of PRESETS) {
+        for (const box of rectsOf(p.patch).values()) {
+          const view = readableView(box, canvas, insets);
+          const r = onScreen(box, view);
+          expect(view.zoom, `${p.id} at ${width}`).toBeGreaterThanOrEqual(1);
+          expect(r.x, `${p.id} at ${width}`).toBeGreaterThanOrEqual(line);
+          expect(r.x + r.width).toBeLessThanOrEqual(width - 144 - Math.max(16, side));
+        }
+      }
     }
   });
 

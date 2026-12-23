@@ -18,15 +18,18 @@ import { create } from "zustand";
 import { cardRect, isFolded, useNowPlayingStore } from "../nowplaying/nowPlayingStore.ts";
 import { blockSize, layout, usePatchStore } from "../store/patchStore.ts";
 import { prefersReducedMotion } from "../ui/frameLoop.ts";
-import { COARSE_QUERY, COMPACT_QUERY, matches } from "./layout.ts";
+import { COARSE_QUERY, COMPACT_QUERY, matches, SIDEWAYS_QUERY } from "./layout.ts";
 import {
   boundsOf,
   compactInsets,
   fitInside,
+  type Insets,
+  type Notch,
   openingView,
   type Rect,
   readableView,
   type Size,
+  sidewaysInsets,
   type Viewport,
 } from "./viewFit.ts";
 
@@ -74,6 +77,28 @@ const TABLET_INSETS = { top: 16, right: 16, bottom: 16, left: 16 };
 /** Is the now-playing card on screen (a preset, and no lesson)? */
 function hasCard(): boolean {
   return usePatchStore.getState().source?.kind === "preset";
+}
+
+/** The width of a phone's notch at each side, from CSS (`--notch-*` in styles/touch.css). */
+function notch(): Notch {
+  const css = getComputedStyle(document.documentElement);
+  const px = (name: string) => Number.parseFloat(css.getPropertyValue(name)) || 0;
+  return { left: px("--notch-left"), right: px("--notch-right") };
+}
+
+/** The room to keep around one box that fills the screen. */
+function boxInsets(canvas: Size): Insets {
+  if (!matches(COMPACT_QUERY)) return TABLET_INSETS;
+  if (matches(SIDEWAYS_QUERY)) return sidewaysInsets(canvas, hasCard(), notch());
+  return compactInsets(hasCard(), false);
+}
+
+/** The zoom buttons' rectangle on the canvas, or null when there are none. */
+function zoomButtons(): Rect | null {
+  const canvas = document.querySelector("main.canvas")?.getBoundingClientRect();
+  const r = document.querySelector(".react-flow__controls")?.getBoundingClientRect();
+  if (canvas === undefined || r === undefined) return null;
+  return { x: r.x - canvas.x, y: r.y - canvas.y, width: r.width, height: r.height };
 }
 
 export interface BoxView {
@@ -124,8 +149,7 @@ export function useBoxView(): BoxView {
       if (box === undefined) return;
       const canvas = canvasSize();
       useFocusStore.setState((s) => ({ focused: id, before: s.before ?? getViewport() }));
-      const insets = matches(COMPACT_QUERY) ? compactInsets(canvas, hasCard()) : TABLET_INSETS;
-      go(readableView(box, canvas, insets), ms);
+      go(readableView(box, canvas, boxInsets(canvas)), ms);
     },
     [rects, canvasSize, getViewport, go],
   );
@@ -137,11 +161,13 @@ export function useBoxView(): BoxView {
       const canvas = canvasSize();
       useFocusStore.setState({ focused: ALL_BOXES, before: null });
       if (matches(COMPACT_QUERY)) {
-        go(fitInside(boundsOf(boxes), canvas, compactInsets(canvas, hasCard()), 1), ms);
+        const insets = compactInsets(hasCard(), matches(SIDEWAYS_QUERY));
+        go(fitInside(boundsOf(boxes), canvas, insets, 1), ms);
         return;
       }
       const folded = isFolded(useNowPlayingStore.getState().folded, canvas);
-      go(openingView(boxes, canvas, hasCard() ? cardRect(canvas, folded) : null), ms);
+      const card = hasCard() ? cardRect(canvas, folded) : null;
+      go(openingView(boxes, canvas, card, zoomButtons()), ms);
     },
     [rects, canvasSize, go],
   );

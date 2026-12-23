@@ -250,7 +250,8 @@ the visitor's own playing.
   first one names computer keys; `more` holds what does not fit.
 - **Positions of a preset**: controllers left, voices next, effects and the Output right, at
   most two or three rows, no audio cable going back behind a box. The opening zoom has a
-  floor in `test/openings.test.ts`. The card takes the bottom left; the view makes room.
+  floor in `test/openings.test.ts`. The card takes the bottom left, the zoom buttons
+  the corner; the view makes room for both.
 - **The header**: Stage, Lessons and Atlas show their names from 1280 px up. Things that are
   set once (theme, language, About) are in Settings. All the header's break points are in
   `styles/touch.css`.

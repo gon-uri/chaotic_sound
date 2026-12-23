@@ -16,6 +16,11 @@
 
 /* ---- Everywhere ---------------------------------------------------------------------- */
 
+:root {
+  /* The notch at each side, where the script can read it (touch/useFocusGesture.ts). */
+  --notch-left: env(safe-area-inset-left, 0px);
+  --notch-right: env(safe-area-inset-right, 0px);
+}
 html {
   /* `manipulation`: pan and pinch work, but a double tap does not zoom the page, so taps
      answer at once (no wait to see if a second tap comes). */

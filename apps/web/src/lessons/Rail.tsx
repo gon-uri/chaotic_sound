@@ -9,7 +9,7 @@
  * learner keeps using the editor, its shortcuts and its knobs while a lesson runs.
  */
 
-import { getViewportForBounds, useReactFlow } from "@xyflow/react";
+import { getViewportForBounds, useReactFlow, type Viewport } from "@xyflow/react";
 import {
   type ReactNode,
   type RefObject,
@@ -54,6 +54,8 @@ import "./lessons.css";
 
 /** How often a condition is checked (ms). Probe frames arrive about 30 times a second. */
 const TICK_MS = 100;
+/** The view after a load has this long to arrive (ms); then the visitor has moved it. */
+const ARRIVE_MS = 3000;
 
 // Notes played on Keyboard boxes since the page loaded: a running count for the `key`
 // condition. A note is "played" when the set of held notes grows.
@@ -90,27 +92,32 @@ function save(lesson: Lesson, place: Place): void {
 
 /**
  * Keep the view on the lesson: fit the boxes (or one box) into the part of the canvas the
- * rail does not cover. `useReactFlow` gives the canvas's helpers (it works here because
+ * rail does not cover. Returns the view it moves to (null: there was nothing to fit).
+ * `useReactFlow` gives the canvas's helpers (it works here because
  * App.tsx renders the rail inside React Flow's provider).
  */
 function useFitter(rail: RefObject<HTMLElement | null>, reduced: boolean) {
   const flow = useReactFlow();
   return useCallback(
-    (ids?: string[]) => {
+    (ids?: string[]): Viewport | null => {
       const area = visibleCanvas(rail.current);
       const canvas = canvasRect();
-      if (area === null || canvas === null) return;
+      if (area === null || canvas === null) return null;
       const nodes = flow.getNodes().filter((n) => ids === undefined || ids.includes(n.id));
-      if (nodes.length === 0) return;
+      if (nodes.length === 0) return null;
       // The hook's version reads the measured sizes React Flow keeps internally.
       const bounds = flow.getNodesBounds(nodes);
       const w = area.right - area.left;
       const h = area.bottom - area.top;
       const vp = getViewportForBounds(bounds, w, h, 0.2, 1, 0.06);
       // The viewport is relative to the canvas's corner; the free area may start further in.
-      const x = vp.x + area.left - canvas.left;
-      const y = vp.y + area.top - canvas.top;
-      void flow.setViewport({ x, y, zoom: vp.zoom }, { duration: reduced ? 0 : 350 });
+      const goal: Viewport = {
+        x: vp.x + area.left - canvas.left,
+        y: vp.y + area.top - canvas.top,
+        zoom: vp.zoom,
+      };
+      void flow.setViewport(goal, { duration: reduced ? 0 : 350 });
+      return goal;
     },
     [flow, rail, reduced],
   );
@@ -150,16 +157,36 @@ export function Rail({ id }: { id: string }): ReactNode {
   useRecorders(lesson);
   usePlacement(rail);
 
-  /** After a patch load the canvas fits the whole pane; fit again beside the rail. */
+  /** After a patch load: fit it beside the rail (Canvas.tsx leaves lessons to us). */
+  // That fit, until the view has arrived: when it was asked for, and where it goes (null:
+  // it has not started yet).
+  const fitting = useRef<{ since: number; goal: Viewport | null } | null>(null);
+  /** Is the fit after a load still to come, or still moving the view? */
+  const isFitting = useCallback((): boolean => {
+    const f = fitting.current;
+    if (f === null) return false;
+    const v = flow.getViewport();
+    const there = f.goal !== null && Math.hypot(v.x - f.goal.x, v.y - f.goal.y) < 1;
+    if (there || (f.goal !== null && performance.now() - f.since > ARRIVE_MS)) {
+      fitting.current = null;
+    }
+    return fitting.current !== null;
+  }, [flow]);
   const fitSoon = useCallback(
     (ids?: string[]) => {
-      // Canvas.tsx fits the view one frame after a load; wait for it and for the boxes'
-      // sizes (React Flow measures each box once it is drawn), then fit beside the rail.
+      fitting.current = { since: performance.now(), goal: null };
+      // React Flow measures each box once it is drawn: wait until it has measured the boxes
+      // of this patch, and 120 ms more for parts of a face that arrive a little later.
       const t0 = performance.now();
       const attempt = (): void => {
-        const measured = flow.getNodes().every((n) => (n.measured?.width ?? 0) > 0);
-        if ((measured && performance.now() - t0 > 120) || performance.now() - t0 > 1500) {
-          fitBoxes(ids);
+        const { doc } = usePatchStore.getState();
+        const width = (id: string) => flow.getInternalNode(id)?.measured?.width ?? 0;
+        const measured = doc.blocks.every((b) => width(b.id) > 0);
+        const waited = performance.now() - t0;
+        // (After 5 s fit whatever there is: no fit comes after this one.)
+        if ((measured && waited > 120) || waited > 5000) {
+          const goal = fitBoxes(ids);
+          fitting.current = goal && { since: performance.now(), goal };
         } else {
           requestAnimationFrame(attempt);
         }
@@ -184,8 +211,15 @@ export function Rail({ id }: { id: string }): ReactNode {
       runActions(lesson, setupActions(lesson, st.place.index));
     }
     st.started();
-    fitSoon();
   }, []);
+
+  // A patch of the lesson is on the canvas (`loads` counts them): fit it. Not right after the
+  // "load" action: a patch whose systems are still being downloaded comes later (ADR 0032).
+  const loads = usePatchStore((s) => s.loads);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `loads` is the trigger
+  useEffect(() => {
+    if (usePatchStore.getState().source?.kind === "lesson") fitSoon();
+  }, [loads, fitSoon]);
 
   // The curtain swaps boxes for covers of another size (teach/curtain.ts): fit again.
   const curtain = useCurtainStore((s) => s.phase === "up");
@@ -219,16 +253,24 @@ export function Rail({ id }: { id: string }): ReactNode {
     setPicked(null);
     const t = step?.target;
     if (t === undefined || !("box" in t)) return;
-    const timer = setTimeout(() => {
+    let timer = 0;
+    const look = (): void => {
+      // While a new patch is being fitted, boxes are not yet where they will be: judged now,
+      // the target may seem out of view, and this one box would take the place of the patch.
+      if (isFitting()) {
+        timer = window.setTimeout(look, 100);
+        return;
+      }
       const el = boxElement(t.box);
       const area = visibleCanvas(rail.current);
       if (el === null || area === null) return;
       const r = el.getBoundingClientRect();
       const rect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
       if (!inside(rect, area)) fitBoxes([t.box]);
-    }, 250);
+    };
+    timer = window.setTimeout(look, 250);
     return () => clearTimeout(timer);
-  }, [step, fitBoxes]);
+  }, [step, fitBoxes, isFitting]);
 
   if (lesson === undefined || meta === undefined) return null;
 
@@ -256,7 +298,6 @@ export function Rail({ id }: { id: string }): ReactNode {
     const actions = arriveActions(lesson, to.index);
     runActions(lesson, actions);
     save(lesson, to);
-    if (actions.some((a) => a.do === "load")) fitSoon();
   };
 
   const leave = (): void => useLessonStore.getState().leave();

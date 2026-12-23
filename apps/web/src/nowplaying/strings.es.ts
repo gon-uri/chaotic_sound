@@ -13,6 +13,6 @@ export const nowPlaying: Shape<NowPlayingStrings> = {
   previous: "Sonido anterior",
   next: "Sonido siguiente",
   random: "Un sonido al azar",
-  fold: "Plegar la ficha a su título",
+  fold: "Plegar la tarjeta a su título",
   unfold: "Mostrar qué probar",
 };

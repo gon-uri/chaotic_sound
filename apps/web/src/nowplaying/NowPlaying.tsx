@@ -5,9 +5,8 @@
  */
 
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
-import { isKeyedControl } from "../editor/shortcuts.ts";
+import { isTextField } from "../editor/shortcuts.ts";
 import { useLessonStore } from "../lessons/lessonStore.ts";
-import { usePlayStore } from "../play/performer.ts";
 import { anyOverlayOpen } from "../store/overlays.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
@@ -15,7 +14,20 @@ import { useCurtainStore } from "../teach/curtain.ts";
 
 const Card = lazy(() => import("./Card.tsx").then((m) => ({ default: m.Card })));
 
-/** Something else has the keyboard: a dialog, a page, a text field, or the piano's keys. */
+/**
+ * The focus is where a typed character means something: a text field, a <select> or a menu.
+ * A knob is not: it uses the arrows, not [ and ], and it keeps the focus after a drag.
+ */
+function takesCharacters(target: EventTarget | null): boolean {
+  if (isTextField(target)) return true;
+  const list = "select, [role='menuitem'], [role='listbox'], [role='option']";
+  return target instanceof Element && target.closest(list) !== null;
+}
+
+/**
+ * Something else has the keyboard: a dialog, a page, a text field or a menu. An armed
+ * Keyboard box does not count: [ and ] are not among the piano's keys (play/keymap.ts).
+ */
 function keysTaken(e: KeyboardEvent): boolean {
   const ui = useUiStore.getState();
   return (
@@ -24,13 +36,12 @@ function keysTaken(e: KeyboardEvent): boolean {
     e.metaKey ||
     // Many keyboards type [ with AltGr, which Windows reports as Ctrl + Alt: that is allowed.
     (e.ctrlKey && !e.altKey) ||
-    isKeyedControl(e.target) ||
+    takesCharacters(e.target) ||
     anyOverlayOpen() ||
     ui.aboutOpen ||
     ui.atlasOpen ||
     ui.learnMoreBlock !== null ||
     ui.learnMoreSystem !== null ||
-    usePlayStore.getState().armed !== null ||
     useLessonStore.getState().active !== null
   );
 }

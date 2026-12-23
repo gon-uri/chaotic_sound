@@ -21,8 +21,6 @@ const en = {
   settings: "Settings",
   settingsTitle: "Theme, language and About",
   // Ports
-  portInput: "input",
-  portOutput: "output",
   portLabel: (side: "input" | "output", port: string, box: string, signal: string, n: number) =>
     `${box} ${side} ${port}, ${signal}${n > 0 ? `, ${n === 1 ? "1 cable" : `${n} cables`}` : ""}`,
   portHint: "Enter: connect to…",

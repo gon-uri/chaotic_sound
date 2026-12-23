@@ -5,7 +5,7 @@
  */
 
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, openApp, test } from "./fixtures.ts";
 
 const card = (page: Page) => page.getByRole("complementary", { name: "Now playing" });
@@ -22,6 +22,20 @@ const zoomOf = (page: Page, id: string) =>
   page
     .locator(`.react-flow__node[data-id="${id}"]`)
     .evaluate((e: HTMLElement) => e.getBoundingClientRect().width / e.offsetWidth);
+
+/**
+ * Is the middle of `part` free, with nothing drawn over it? Asked of the page itself: a
+ * Playwright click may first scroll the canvas until the part comes out from under a cover.
+ */
+async function expectFree(part: Locator): Promise<void> {
+  const cover = () =>
+    part.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return top !== null && el.contains(top) ? "nothing" : (top?.outerHTML ?? "off the screen");
+    });
+  await expect.poll(cover).toBe("nothing");
+}
 
 test.describe("on a desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -43,11 +57,21 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("dialog").filter({ hasText: /lorenz/i })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // Its Keyboard box is armed, so ] belongs to the piano; the card's button still works.
+    // Its Keyboard box is armed (the letters play), and the next preset's too: ] goes on.
     await page.keyboard.press("]");
-    await expect(card(page)).toContainText("Butterfly Sings");
-    await card(page).getByRole("button", { name: "Next sound" }).click();
-    await expect(card(page)).not.toContainText("Butterfly Sings");
+    await expect(card(page)).toContainText("Play Me");
+    await page.keyboard.press("]");
+    await expect(card(page)).not.toContainText("Play Me");
+
+    // By keyboard: the button keeps the focus while the presets change.
+    for (const name of ["Next sound", "Previous sound", "A random sound"]) {
+      const button = card(page).getByRole("button", { name });
+      const before = await card(page).locator(".np-name").textContent();
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(card(page).locator(".np-name")).not.toHaveText(before ?? "");
+      await expect(button).toBeFocused();
+    }
 
     // Folded, it is remembered after a reload with another preset.
     const title = card(page).getByRole("button", { expanded: true }).first();
@@ -92,6 +116,14 @@ test.describe("on a desktop", () => {
     await expect(card(page)).toContainText("from Strange Attractor Choir, changed");
     await page.getByRole("button", { name: /^undo/i }).click();
     await expect(card(page)).not.toContainText("changed");
+
+    // A knob keeps the focus after it was turned; [ and ] still walk the list. The notice
+    // about the replaced work stands beside the card: its link can be pressed.
+    await knob.focus();
+    await page.keyboard.press("ArrowUp");
+    await next("]");
+    await expect(page.locator(".toast-action")).toBeVisible();
+    await expectFree(card(page).getByRole("button", { name: /^meet/i }));
   });
 });
 
@@ -135,5 +167,48 @@ test.describe("on a phone", () => {
     await expect(card(page).getByRole("button", { name: /meet lorenz/i })).toBeVisible();
     expect(await seriousViolations(page, ".now-playing")).toEqual([]);
     expect(await seriousViolations(page, ".box-chips")).toEqual([]);
+  });
+});
+
+test.describe("on a phone lying on its side", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test("the line covers neither the box in view nor its own arrows", async ({ page }) => {
+    await page.goto("./?mute");
+    const play = page
+      .getByTestId("welcome")
+      .locator(".wl-card")
+      .filter({ hasText: /play me/i });
+    await play.tap();
+    const chips = page.getByRole("navigation", { name: /boxes, in signal order/i });
+    await chips.getByRole("button", { name: "Output" }).tap();
+    await expectFree(page.locator('[data-id="out"]').getByRole("slider").first());
+    await chips.getByRole("button", { name: "Envelope" }).tap();
+    const knobs = page.locator(".react-flow__node-box_envelope").getByRole("slider");
+    for (const knob of await knobs.all()) await expectFree(knob);
+
+    // A selected box brings a third button to the dock (Delete).
+    await page.locator(".react-flow__node-box_envelope .box-title").first().tap();
+    await expect(page.locator(".touch-dock .dock-button")).toHaveCount(3);
+    await expectFree(card(page).getByRole("button", { name: "Previous sound" }));
+    await expectFree(card(page).getByRole("button", { name: "Next sound" }));
+  });
+});
+
+test.describe("a desktop at 200 % zoom", () => {
+  test.use({ viewport: { width: 720, height: 450 } });
+
+  test("the zoom buttons stay free, and Random does not lose the focus", async ({ page }) => {
+    await page.goto("./?mute");
+    await page.getByTestId("welcome").locator(".wl-card").first().click();
+    await expect(card(page)).toBeVisible();
+    const buttons = page.locator(".react-flow__controls-button");
+    await expect(buttons).toHaveCount(4);
+    for (const b of await buttons.all()) await expectFree(b);
+    // The next preset folds the card and takes Random away: the focus goes to the title.
+    await card(page).getByRole("button", { expanded: false }).first().click();
+    await card(page).getByRole("button", { name: "A random sound" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(card(page).locator(".np-title")).toBeFocused();
   });
 });
