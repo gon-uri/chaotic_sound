@@ -4,6 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Make music with strange attractors: a modular synth whose boxes solve chaotic equations." />
+    <!-- The page's one true address (a share link adds its patch after a #, the lessons and
+         tests add ?flags): search engines and link previews use this one. -->
+    <link rel="canonical" href="https://gon-uri.github.io/chaotic_sound/" />
+    <!-- What a chat or a social network shows when somebody shares the address (ADR 0051).
+         Their servers fetch only this file and run no code, so everything is written out,
+         and the picture's address must be absolute. It is drawn by
+         scripts/make-share-picture.ts. X reads the og: tags too; it only needs the card. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="chaotic_sound" />
+    <meta property="og:title" content="chaotic_sound: make music with strange attractors" />
+    <meta property="og:description" content="A modular synthesizer in your browser. Each box solves a chaotic equation, tuned to a note. Play it, see it, and learn the mathematics and the history behind it." />
+    <meta property="og:url" content="https://gon-uri.github.io/chaotic_sound/" />
+    <meta property="og:image" content="https://gon-uri.github.io/chaotic_sound/share.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Lorenz attractor, a glowing amber butterfly on a dark screen, beside the words Chaotic Sound." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Installable app (ADR 0024): icons, manifest and the colour of the browser's frame. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

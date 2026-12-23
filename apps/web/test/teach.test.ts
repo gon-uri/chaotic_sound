@@ -166,6 +166,12 @@ describe("a plan follows its lesson", () => {
 });
 
 describe("the course", () => {
+  test("the page counts the lessons, in both languages", () => {
+    // "Eight short lessons" stood above a list of nine: the number is filled in on the page.
+    expect(course.intro).toContain("{n}");
+    expect(mergeWords(course, ES.course).intro).toContain("{n}");
+  });
+
   test("every class fits 50 minutes, and names real lessons", () => {
     const minutes = (p: (typeof course.cuts)[number]["classes"][number]["parts"][number]) =>
       "lesson" in p ? EN_PLANS[p.lesson]!.timeline.reduce((t, s) => t + s.minutes, 0) : p.minutes;

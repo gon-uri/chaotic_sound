@@ -46,6 +46,7 @@ import { cableId, deleteEdits } from "./editor/fragment.ts";
 import { isMutedInUi } from "./editor/mutes.ts";
 import { setPointer } from "./editor/pointer.ts";
 import { withShortcut } from "./editor/shortcuts.ts";
+import { SlotGuard } from "./guard/SlotGuard.tsx";
 import { xt } from "./i18n/strings.ts";
 import { ls } from "./lessons/strings.ts";
 import type { BoxData } from "./nodes/BoxFrame.tsx";
@@ -352,7 +353,9 @@ export function Canvas(): ReactNode {
       {/* A lab bench grid: fine dots and a coarser line every five cells. */}
       <Background id="fine" variant={BackgroundVariant.Dots} gap={24} size={1.2} />
       <Background id="coarse" variant={BackgroundVariant.Lines} gap={120} />
-      <CableLayer />
+      <SlotGuard name="cables">
+        <CableLayer />
+      </SlotGuard>
       <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: 0.12 }}>
         <ControlButton
           onClick={() => useEditorStore.getState().setMinimap(!minimap)}

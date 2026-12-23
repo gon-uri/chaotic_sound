@@ -6,6 +6,8 @@
  * Only types here (`import type`, `interface`): this file adds nothing to the build.
  */
 
+import type { ExportStrings } from "../audio/strings.ts";
+import type { GuardStrings } from "../guard/strings.ts";
 import type { LearnStrings } from "../learn/strings.ts";
 import type { LessonMenuStrings } from "../lessons/strings.ts";
 import type { RailStrings } from "../lessons/strings-rail.ts";
@@ -64,6 +66,8 @@ export interface Pack {
   readonly touch: Shape<TouchStrings>;
   readonly welcome: Shape<WelcomeStrings>;
   readonly pwa: Shape<PwaStrings>;
+  readonly exporting: Shape<ExportStrings>;
+  readonly guard: Shape<GuardStrings>;
   readonly lessonMenu: Shape<LessonMenuStrings>;
   readonly rail: Shape<RailStrings>;
   readonly stage: Shape<StageStrings>;

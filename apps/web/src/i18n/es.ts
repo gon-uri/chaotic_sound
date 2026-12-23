@@ -6,6 +6,8 @@
  * files; from the app, types only (test/i18n.test.ts checks it).
  */
 
+import { exporting } from "../audio/strings.es.ts";
+import { guard } from "../guard/strings.es.ts";
 import { learn } from "../learn/strings.es.ts";
 import { lessonList } from "../lessons/catalog.es.ts";
 import { lessons } from "../lessons/content/index.es.ts";
@@ -50,6 +52,8 @@ export const PACK: Pack = {
   touch,
   welcome,
   pwa,
+  exporting,
+  guard,
   lessonMenu,
   rail,
   stage,

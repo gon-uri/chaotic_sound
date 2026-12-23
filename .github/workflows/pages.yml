@@ -22,16 +22,31 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       # Never deploy an engine that fails its checks or the cross-engine tests.
       - run: npm run check
       - run: npm test
       - run: npm run build:web
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # Open the site just built, as a visitor would, in Chrome (already on the machine) and in
+      # WebKit, Safari's engine: load, play, a knob, a preset, a WAV, a share link, Learn more.
+      # E2E_BUILT: test dist/ as it is, do not build again.
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test smoke
+        working-directory: apps/web
+        env: { E2E_BUILT: "1", E2E_WEBKIT: "1" }
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-results
+          path: apps/web/node_modules/.e2e-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with: { path: apps/web/dist }
 
   deploy:
@@ -42,4 +57,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

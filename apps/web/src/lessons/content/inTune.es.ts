@@ -14,7 +14,7 @@ export const inTune: LessonText = {
       after: "El dibujo de la pantalla no cambió. Solo cambió su velocidad.",
     },
     clock: {
-      text: "Un atractor no tiene altura propia. El módulo acelera el reloj de Lorenz hasta que una vuelta dura exactamente un período de la nota.",
+      text: "El módulo acelera el reloj de Lorenz hasta que una vuelta media dura un período de la nota. Ninguna vuelta es exacta: por eso la voz en bruto suena áspera.",
     },
     octave: {
       text: "Así que la altura es velocidad: el doble de rápido es una octava más arriba. La forma de la vuelta, y con ella el timbre, sigue igual.",

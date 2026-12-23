@@ -28,7 +28,7 @@ function startExport(seconds: number): void {
         editor.setExportProgress(p),
       ),
     )
-    .then((renderS) => notify(t.exportDone(seconds, renderS)))
+    .then(({ message, action }) => notify(message, action))
     .catch((e: unknown) => notify(`${t.error}: ${String(e)}`))
     .finally(() => editor.setExportProgress(null));
 }
