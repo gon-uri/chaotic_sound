@@ -52,6 +52,10 @@ musicians curious about math.
   `SlotGuard` or `guardFace` (`guard/`) keeps a fault in its part of the page. New editor
   presets need a `tryThis` of at most 14 words (and `more`) in both languages, and must open
   at a zoom of 0.6 or more at 1440×900 (`test/openings.test.ts`).
+- **Every visit starts at the welcome** (ADR 0052), which holds every preset
+  (`presets/PresetList.tsx`, shared with the gallery); a reload does not open it again. On a
+  phone a patch opens whole ("All"); under `OVERVIEW_ZOOM` one tap on a box opens it and its
+  controls are still. Browser tests that need the editor at once use `?nowelcome`.
 - **Every preset and every demo the gallery shows sits in a loudness window** (−16 LUFS ±
   2.5, ADR 0036). `apps/web/test/presetLevels.test.ts` fails otherwise and says what to
   change. Envelope, glide, filter and delay knobs are positions, not seconds or hertz.
