@@ -69,6 +69,12 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
   await expect(welcome).toBeHidden();
   const stop = page.getByRole("button", { name: /^stop$/i });
   await expect(stop).toBeVisible(); // the dock's Play turned into Stop
+  // Its picture stands in the middle of the round button.
+  const off = await stop.evaluate((b) => {
+    const [r, q] = [b, b.querySelector("svg")!].map((e) => e.getBoundingClientRect());
+    return [q!.x + q!.width / 2 - r!.x - r!.width / 2, q!.y + q!.height / 2 - r!.y - r!.height / 2];
+  });
+  for (const d of off) expect(Math.abs(d)).toBeLessThan(0.6);
   await noSideScroll(page);
 
   // The dock stops and plays again.
@@ -97,7 +103,7 @@ test("a phone: a preset from the welcome, a knob, a cable by taps, every overlay
 
   // Connect two ports by two taps: the Modulator's output, then osc1's Param input.
   const mod = page.locator(".react-flow__node-box_modulator");
-  await page.getByRole("button", { name: "All boxes in view" }).tap(); // it opened on one box
+  await page.getByRole("button", { name: "All boxes in view" }).tap(); // it went to the new box
   const from = mod.locator('.react-flow__handle.source[data-handleid="out"]');
   const to = page.locator('.react-flow__handle.target[data-nodeid="osc1"][data-handleid="param"]');
   await from.tap();

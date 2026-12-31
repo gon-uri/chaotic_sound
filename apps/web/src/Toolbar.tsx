@@ -44,6 +44,7 @@ import { formatElapsed } from "./ui/format.ts";
 import { LorenzMark } from "./ui/LorenzMark.tsx";
 import { MenuButton, MenuItem, MenuSeparator } from "./ui/Menu.tsx";
 import { MeterScreen, readLevels, ScopeScreen } from "./ui/screens/meters.tsx";
+import { useWelcomeStore } from "./welcome/welcomeStore.ts";
 
 // The presets of the File menu (their list and pictures) load when the menu first opens.
 const PresetMenuItems = lazy(() =>
@@ -309,13 +310,20 @@ export function Toolbar(): ReactNode {
 
   return (
     <header ref={header} className="toolbar" data-drawer={drawer ? "open" : undefined}>
-      <div className="brand">
+      {/* The logo leads home, as on most sites: to the welcome and all its presets. */}
+      <button
+        type="button"
+        className="brand"
+        title={t.homeTitle}
+        onClick={() => useWelcomeStore.getState().show()}
+      >
         <LorenzMark playing={playing} />
-        <div className="brand-text">
+        <span className="brand-text">
           <span className="wordmark">{t.wordmark}</span>
           <span className="tagline">{t.tagline}</span>
-        </div>
-      </div>
+        </span>
+        <span className="sr-only">{t.homeTitle}</span>
+      </button>
 
       {/* Shown only on compact screens (styles/touch.css). */}
       <button

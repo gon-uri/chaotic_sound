@@ -34,7 +34,8 @@ at once.
    colour: additive light in the dark themes, ink in Paper. Chua is drawn in (x, y) with each
    axis scaled to its own range, like an oscilloscope's two gains; one common scale makes
    its double scroll a thin line.
-3. **The welcome**, shown at the start of a visit until the visitor has used it (played a
+3. **The welcome** (when it opens, and how many presets it shows, changed in ADR 0052), shown
+   at the start of a visit until the visitor has used it (played a
    preset, chosen Start, the Atlas or All presets) or pressed "Don't show again"; ✕ and Esc
    only mean "not now". It never opens by itself with `?nowelcome` (end-to-end tests) or a
    patch link. A large attractor draws itself behind the title, one system after another

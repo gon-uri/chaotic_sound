@@ -33,6 +33,8 @@ export interface Viewport {
 
 /** Zoomed out this far, the widest preset fits a 390 px phone (test/openings.test.ts). */
 export const MIN_ZOOM = 0.1;
+/** Under this zoom a finger cannot use a box's controls: a tap opens the box instead. */
+export const OVERVIEW_ZOOM = 0.5;
 export const MAX_ZOOM = 2.5;
 /** A patch never opens larger than life. */
 const OPENING_MAX_ZOOM = 1;
@@ -121,8 +123,8 @@ export function openingView(
 /**
  * What covers the canvas on a compact screen, in pixels (styles/touch.css): the strip of box
  * chips above; the dock below and, over it, the now-playing line. On a phone lying on its
- * side (`sideways`) there is no height to spare: the dock is at the right, and the whole
- * patch may pass under the line at the bottom left. (One box may not: `sidewaysInsets`.)
+ * side (`sideways`) there is no height to spare: the dock is at the right, and the line
+ * at the bottom left is `sidewaysOverview`'s and `sidewaysInsets`' affair.
  */
 export function compactInsets(card: boolean, sideways: boolean): Insets {
   if (sideways) return { top: 56, right: 160, bottom: 8, left: 8 };
@@ -154,6 +156,33 @@ export function sideWidth(canvas: Size, notch: Notch): number {
 }
 /** For nowplaying.css (Card.tsx hands it over), so that the numbers are written once. */
 export const SIDE_WIDTH_CSS = `clamp(${SIDE.min}px, 100% - ${BESIDE}px - max(8px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)), ${SIDE.max}px)`;
+
+/** The folded line on a phone lying on its side: its height, and the gap under it
+ * (nowplaying.css). */
+const LINE = { height: 46, gap: 24 } as const;
+
+/**
+ * The whole patch on a phone lying on its side: as large as it goes, and only if a box would
+ * then lie under the now-playing line at the bottom left, above that line.
+ */
+export function sidewaysOverview(
+  boxes: readonly Rect[],
+  canvas: Size,
+  card: boolean,
+  notch: Notch,
+): Viewport {
+  const insets = compactInsets(card, true);
+  const view = fitInside(boundsOf(boxes), canvas, insets, 1);
+  const line: Rect = {
+    x: edges(notch).left,
+    y: canvas.height - LINE.gap - LINE.height,
+    width: sideWidth(canvas, notch),
+    height: LINE.height,
+  };
+  if (!card || !boxes.some((b) => touches(onScreen(b, view), line, CARD_GAP))) return view;
+  const above = { ...insets, bottom: canvas.height - line.y + CARD_GAP };
+  return fitInside(boundsOf(boxes), canvas, above, 1);
+}
 
 /** The room around one box on a phone lying on its side. */
 export function sidewaysInsets(canvas: Size, card: boolean, notch: Notch): Insets {

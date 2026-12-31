@@ -36,7 +36,10 @@ test("a first visit in Spanish: the welcome, a preset that plays, a lesson's fir
   await expect(welcome.getByRole("heading", { name: /cómo funciona/i })).toBeVisible();
 
   // A featured preset, by its Spanish title: it loads and plays (muted).
-  await welcome.getByRole("button", { name: /coro de atractores extraños/i }).click();
+  await welcome
+    .locator(".wl-card")
+    .filter({ hasText: /coro de atractores extraños/i })
+    .click();
   await expect(welcome).toBeHidden();
   // Playing. (At this width the Spanish label is folded away and the button is named by its
   // tooltip, "Tocar (Espacio)"; the pressed state says it plays.)
@@ -103,7 +106,7 @@ test("the language switch goes to Spanish and back, and remembers", async ({ pag
   // The choice is saved: a plain visit (no flag) opens in Spanish, welcome included.
   await page.goto("./?mute");
   const welcome = page.getByTestId("welcome");
-  await expect(welcome.getByRole("button", { name: /todos los presets/i })).toBeVisible();
+  await expect(welcome.getByRole("button", { name: /los \d+ presets/i })).toBeVisible();
 
   // And back to English from the welcome's own switch (a pair of radio buttons).
   const lang = welcome.getByRole("radiogroup", { name: /^idioma$/i });
@@ -113,7 +116,7 @@ test("the language switch goes to Spanish and back, and remembers", async ({ pag
   );
   await lang.getByRole("radio", { name: /english/i }).click();
   await expect(
-    page.getByTestId("welcome").getByRole("button", { name: /all presets/i }),
+    page.getByTestId("welcome").getByRole("button", { name: /all \d+ presets/i }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.goto("./?mute&nowelcome");

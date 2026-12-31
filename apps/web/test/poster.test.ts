@@ -136,18 +136,22 @@ describe("poster words", () => {
 });
 
 describe("the welcome", () => {
-  test("opens on a first visit only, never with ?nowelcome or a patch link", () => {
+  test("opens on every visit, but not over what the address asks for", () => {
     expect(shouldOpenAtStart("", false, false)).toBe(true);
     expect(shouldOpenAtStart("?mute", false, false)).toBe(true);
     expect(shouldOpenAtStart("", false, true)).toBe(false);
     expect(shouldOpenAtStart("?nowelcome", false, false)).toBe(false);
     expect(shouldOpenAtStart("?mute&nowelcome", false, false)).toBe(false);
     expect(shouldOpenAtStart("", true, false)).toBe(false);
+    for (const flag of ["?lesson=order", "?teach", "?mute&curtain", "?booth"]) {
+      expect(shouldOpenAtStart(flag, false, false), flag).toBe(false);
+    }
   });
 
   test("the drawing stays on screen at any size", () => {
     for (const [w, h] of [
       [375, 812],
+      [667, 375],
       [800, 600],
       [1440, 900],
       [2560, 1440],

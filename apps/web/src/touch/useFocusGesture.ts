@@ -3,7 +3,8 @@
  *
  * - Double-tap a box (on its title, screen or empty parts, not on a knob or a button): the
  *   view zooms so that the box fills the screen, and its knobs are big enough for a finger.
- *   A chip of the strip (BoxChips.tsx) does the same with one tap.
+ *   A chip of the strip (BoxChips.tsx) does the same with one tap, and so does one tap on
+ *   a box while a phone shows a large patch whole (a patch opens like that, ADR 0052).
  * - Tap the bare canvas: back to the view from before the focus.
  * - Double-tap the bare canvas, or the chip "All": the whole patch in view.
  *
@@ -15,6 +16,7 @@
 import { type Node, useReactFlow } from "@xyflow/react";
 import { type MouseEvent, useCallback, useMemo, useRef } from "react";
 import { create } from "zustand";
+import { useEditorStore } from "../editor/editorStore.ts";
 import { cardRect, isFolded, useNowPlayingStore } from "../nowplaying/nowPlayingStore.ts";
 import { blockSize, layout, usePatchStore } from "../store/patchStore.ts";
 import { prefersReducedMotion } from "../ui/frameLoop.ts";
@@ -25,11 +27,13 @@ import {
   fitInside,
   type Insets,
   type Notch,
+  OVERVIEW_ZOOM,
   openingView,
   type Rect,
   readableView,
   type Size,
   sidewaysInsets,
+  sidewaysOverview,
   type Viewport,
 } from "./viewFit.ts";
 
@@ -63,10 +67,12 @@ function onControl(target: EventTarget | null): boolean {
  * Which box fills the screen ("all": the whole patch is in view; null: the visitor moved the
  * view by hand), and the view to go back to when the bare canvas is tapped.
  */
-export const useFocusStore = create<{ focused: string | null; before: Viewport | null }>(() => ({
-  focused: null,
-  before: null,
-}));
+export const useFocusStore = create<{
+  focused: string | null;
+  before: Viewport | null;
+  /** Was `before` the whole patch? Then the way back is `showAll`. */
+  fromAll: boolean;
+}>(() => ({ focused: null, before: null, fromAll: false }));
 /** The value of `focused` for the whole patch. Not a possible id: ids have no spaces. */
 export const ALL_BOXES = "all boxes";
 
@@ -86,11 +92,35 @@ function notch(): Notch {
   return { left: px("--notch-left"), right: px("--notch-right") };
 }
 
+/** On a phone a lesson is a sheet across the top of the canvas: the box goes under it. */
+function belowLesson(insets: Insets): Insets {
+  const sheet = document.querySelector(".lesson-rail")?.getBoundingClientRect();
+  const canvas = document.querySelector("main.canvas")?.getBoundingClientRect();
+  if (!sheet || !canvas || sheet.width < 0.6 * window.innerWidth) return insets;
+  return { ...insets, top: Math.max(insets.top, sheet.bottom - canvas.top + 8) };
+}
+
 /** The room to keep around one box that fills the screen. */
 function boxInsets(canvas: Size): Insets {
   if (!matches(COMPACT_QUERY)) return TABLET_INSETS;
-  if (matches(SIDEWAYS_QUERY)) return sidewaysInsets(canvas, hasCard(), notch());
-  return compactInsets(hasCard(), false);
+  if (matches(SIDEWAYS_QUERY)) return belowLesson(sidewaysInsets(canvas, hasCard(), notch()));
+  return belowLesson(compactInsets(hasCard(), false));
+}
+
+/**
+ * One tap opened a box and the view moves: the second tap of somebody who double-taps would
+ * hit whatever comes under the finger. For a moment the canvas hears nothing. (`capture`:
+ * the window gets the event first, before React Flow and the boxes.)
+ */
+function deafForAMoment(): void {
+  const events = ["pointerdown", "mousedown", "touchstart", "click", "dblclick"];
+  const swallow = (e: Event): void => {
+    if (e.target instanceof Element && e.target.closest(".react-flow")) e.stopPropagation();
+  };
+  for (const name of events) window.addEventListener(name, swallow, { capture: true });
+  setTimeout(() => {
+    for (const name of events) window.removeEventListener(name, swallow, { capture: true });
+  }, DOUBLE_TAP_MS);
 }
 
 /** The zoom buttons' rectangle on the canvas, or null when there are none. */
@@ -148,7 +178,11 @@ export function useBoxView(): BoxView {
       const box = rects().get(id);
       if (box === undefined) return;
       const canvas = canvasSize();
-      useFocusStore.setState((s) => ({ focused: id, before: s.before ?? getViewport() }));
+      useFocusStore.setState((s) => ({
+        focused: id,
+        before: s.before ?? getViewport(),
+        fromAll: s.before === null ? s.focused === ALL_BOXES : s.fromAll,
+      }));
       go(readableView(box, canvas, boxInsets(canvas)), ms);
     },
     [rects, canvasSize, getViewport, go],
@@ -161,8 +195,10 @@ export function useBoxView(): BoxView {
       const canvas = canvasSize();
       useFocusStore.setState({ focused: ALL_BOXES, before: null });
       if (matches(COMPACT_QUERY)) {
-        const insets = compactInsets(hasCard(), matches(SIDEWAYS_QUERY));
-        go(fitInside(boundsOf(boxes), canvas, insets, 1), ms);
+        const view = matches(SIDEWAYS_QUERY)
+          ? sidewaysOverview(boxes, canvas, hasCard(), notch())
+          : fitInside(boundsOf(boxes), canvas, belowLesson(compactInsets(hasCard(), false)), 1);
+        go(view, ms);
         return;
       }
       const folded = isFolded(useNowPlayingStore.getState().folded, canvas);
@@ -179,7 +215,7 @@ export function useFocusGesture(): {
   onNodeTap: (e: MouseEvent, node: Node) => void;
   onPaneTap: (e: MouseEvent) => void;
 } {
-  const { setViewport } = useReactFlow();
+  const { getViewport, setViewport } = useReactFlow();
   const { focusBox, showAll } = useBoxView();
   const last = useRef<Tap | null>(null);
 
@@ -193,10 +229,23 @@ export function useFocusGesture(): {
   const onNodeTap = useCallback(
     (e: MouseEvent, node: Node) => {
       if (!(matches(COARSE_QUERY) || matches(COMPACT_QUERY))) return;
+      if (node.type === "curtain") return; // a cover has nothing to read or turn
+      // The whole patch on a phone: one tap anywhere on a box opens it, but a port is a port.
+      const small = matches(COARSE_QUERY) && matches(COMPACT_QUERY);
+      if (small && getViewport().zoom < OVERVIEW_ZOOM) {
+        const port = e.target instanceof Element && e.target.closest(".react-flow__handle");
+        if (!port && useEditorStore.getState().pending === null) {
+          // React Flow has just selected it: Delete would appear over the box's controls.
+          useEditorStore.getState().setSelection([]);
+          focusBox(node.id);
+          deafForAMoment();
+        }
+        return;
+      }
       if (onControl(e.target)) return;
       if (tap(e, node.id)) focusBox(node.id);
     },
-    [tap, focusBox],
+    [tap, focusBox, getViewport],
   );
 
   const onPaneTap = useCallback(
@@ -205,8 +254,12 @@ export function useFocusGesture(): {
         showAll();
         return;
       }
-      const back = useFocusStore.getState().before;
+      const { before: back, fromAll } = useFocusStore.getState();
       if (back === null) return;
+      if (fromAll) {
+        showAll();
+        return;
+      }
       useFocusStore.setState({ focused: null, before: null });
       void setViewport(back, { duration: ZOOM_MS });
     },

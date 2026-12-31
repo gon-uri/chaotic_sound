@@ -22,6 +22,7 @@ import { isLoaded, systemsOf } from "../store/catalog.ts";
 import { loadSystemsShown, usePatchStore, validatePatch } from "../store/patchStore.ts";
 import { ks, systemLabel } from "../store/strings.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { useWelcomeStore } from "../welcome/welcomeStore.ts";
 /** The fragment's key: `#patch=…`. */
 import { KEY, patchFromHash } from "./linkStart.ts";
 import { ss } from "./strings.ts";
@@ -218,4 +219,6 @@ export async function loadPatchFromLink(): Promise<void> {
     const why = e instanceof LinkError ? e.message : (e as Error).message;
     usePatchStore.setState({ error: ss.linkFailed(why) });
   }
+  // A link pasted while the welcome is open: show the patch, or why it did not load.
+  useWelcomeStore.getState().close();
 }

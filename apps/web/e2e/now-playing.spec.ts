@@ -170,7 +170,7 @@ test.describe("on a desktop", () => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("opens on the piano; the chips move between the boxes; the card is one line", async ({
+  test("opens whole; a tap on a small box opens it, and turns nothing; the chips; the card", async ({
     page,
   }) => {
     await page.goto("./?mute");
@@ -180,11 +180,50 @@ test.describe("on a phone", () => {
       .filter({ hasText: /play me/i })
       .tap();
     const chips = page.getByRole("navigation", { name: /boxes, in signal order/i });
+    const all = chips.getByRole("button", { name: "All boxes in view" });
+    await expect(all).toHaveAttribute("aria-current", "true");
+    for (const box of await page.locator(".react-flow__node").all()) {
+      await expect(box).toBeInViewport({ ratio: 0.99 });
+    }
+
+    // One tap in the middle of the piano, on whatever small control is there.
+    const saved = () => page.evaluate(() => JSON.stringify(localStorage));
+    const before = await saved();
+    await page.locator('.react-flow__node[data-id="keys"]').tap();
     await expect(chips.getByRole("button", { name: "Keyboard" })).toHaveAttribute(
       "aria-current",
       "true",
     );
     await expect.poll(() => zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
+    expect(await saved()).toBe(before); // nothing was changed or moved
+    // The tap did not select it: no Delete over its controls.
+    await expect(page.locator(".touch-dock").getByRole("button", { name: /delete/i })).toHaveCount(
+      0,
+    );
+
+    await page.waitForTimeout(500); // (just after opening a box the canvas hears no tap)
+    // A tap below the box goes back to the whole patch, and the chips say so.
+    const open = (await page.locator('.react-flow__node[data-id="keys"]').boundingBox())!;
+    await page.touchscreen.tap(60, open.y + open.height + 40);
+    await expect(all).toHaveAttribute("aria-current", "true");
+    await expect.poll(() => zoomOf(page, "keys")).toBeLessThan(0.5);
+    // A finger that taps twice does not hit what comes under it.
+    const at = (await page.locator('.react-flow__node[data-id="keys"]').boundingBox())!;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(x, y);
+    await expect.poll(() => zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(500);
+    expect(await zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
+    expect(await saved()).toBe(before);
+    // Large enough: the controls answer again.
+    const pointer = () =>
+      page
+        .locator('[data-id="keys"] .box button')
+        .first()
+        .evaluate((e) => getComputedStyle(e).pointerEvents);
+    await expect.poll(pointer).not.toBe("none");
 
     await chips.getByRole("button", { name: "Lorenz" }).tap();
     await expect(chips.getByRole("button", { name: "Lorenz" })).toHaveAttribute(
@@ -234,14 +273,12 @@ test.describe("on a phone lying on its side", () => {
     await expectFree(card(page).getByRole("button", { name: "Next sound" }));
   });
 
-  test("the patch of an earlier visit opens on one box, with its title in view", async ({
-    page,
-  }) => {
+  test("the patch of an earlier visit opens whole, clear of the chips", async ({ page }) => {
     await page.goto("./?mute&nowelcome");
-    const voice = page.locator(".react-flow__node").first();
-    await expectFree(voice.locator(".box-title").first());
-    const id = (await voice.getAttribute("data-id"))!;
-    await expect.poll(() => zoomOf(page, id)).toBeGreaterThanOrEqual(0.9);
+    for (const box of await page.locator(".react-flow__node").all()) {
+      await expectFree(box.locator(".box-title").first());
+      await expect(box).toBeInViewport({ ratio: 0.99 });
+    }
   });
 });
 

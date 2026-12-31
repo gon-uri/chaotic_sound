@@ -9,6 +9,7 @@ import { endGesture, Gesture } from "../src/store/gesture.ts";
 import { defaultPatch, onEngineMessage, usePatchStore } from "../src/store/patchStore.ts";
 import { onWorkNews, type WorkNews } from "../src/store/savedPatch.ts";
 import { useUiStore } from "../src/store/uiStore.ts";
+import { useWelcomeStore } from "../src/welcome/welcomeStore.ts";
 
 const store = usePatchStore.getState;
 const system = (): unknown => store().doc.blocks[0]?.params?.system;
@@ -27,6 +28,7 @@ listen();
 onEngineMessage((m) => sent.push(m));
 
 beforeEach(() => {
+  useWelcomeStore.setState({ open: false }); // the notices wait for its end
   store().load(defaultPatch());
   usePatchStore.setState({ past: [], future: [], aside: null, source: null, edited: false });
   endGesture();

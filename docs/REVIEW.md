@@ -1,6 +1,6 @@
 # Review: decisions waiting for the owner
 
-- Last updated: 2026-12-23: section G, items 109 to 117 (batch 5).
+- Last updated: 2026-12-31: section G, item 118 (the start page, after your notes from the phone).
 - Before that: 2026-10-26, after the owner's third round of answers (section A3).
 - Section A records how those answers were applied.
 - Section B lists the new choices I made that need a look. Each has a recommendation; edit or
@@ -1524,3 +1524,10 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      steps ran on GitHub and passed; the live page was then opened, muted, at desktop and
      phone sizes in Chrome and in Safari's engine. *Not known to be tried yet: listening to
      batch 5, a real phone, and real Safari.*
+118. **The start page and the phone, after your notes** (2026-12-31, ADR 0052, branch
+     `improve/start-page`). You asked for the whole patch as the first view on a phone, a
+     centred Play picture, the welcome at every start and every preset on it. My own choices:
+     a reload of the same tab does not open the welcome again; "Continue with your patch"
+     stands first; six big cards instead of four (Melody and Weather and Weather Pad are new);
+     the logo leads to the welcome; in a phone's small view one tap opens a box and its
+     controls stay still. *You heard most presets on 2026-12-31 and they sound right.*

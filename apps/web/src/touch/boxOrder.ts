@@ -1,6 +1,6 @@
 /**
  * The boxes of a patch in the order the signal meets them (ADR 0050): for the strip of chips
- * on a phone, and for the box a patch opens on. Pure, tested in test/openings.test.ts.
+ * on a phone. Pure, tested in test/openings.test.ts.
  */
 
 import type { PatchDocument } from "@chaotic-sound/engine";
@@ -36,12 +36,4 @@ export function signalOrder(doc: PatchDocument): string[] {
   return doc.blocks
     .map((b) => b.id)
     .sort((a, b) => Math.max(rank.get(a)!, last(a)) - Math.max(rank.get(b)!, last(b)) || 0);
-}
-
-/** The box a patch opens on when one box fills the screen: the piano, else the first voice. */
-export function openingBox(doc: PatchDocument): string | null {
-  const order = signalOrder(doc);
-  const first = (type: string): string | undefined =>
-    order.find((id) => doc.blocks.find((b) => b.id === id)?.type === type);
-  return first("keyboard") ?? first("dynamical") ?? order[0] ?? null;
 }

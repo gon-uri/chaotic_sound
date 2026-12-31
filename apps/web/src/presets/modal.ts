@@ -20,13 +20,15 @@ export function focusables(root: HTMLElement): HTMLElement[] {
 }
 
 /**
- * Wire a modal overlay. `name` registers it with the app; `onClose` runs on Esc. Returns the
+ * Wire a modal overlay. `name` registers it with the app; `onClose` runs on Esc. Set
+ * `giveBack.current` to false before closing to leave the focus on the page. Returns the
  * `onKeyDown` handler to put on the overlay's root element (the focus trap).
  */
 export function useModal(
   name: string,
   root: RefObject<HTMLElement | null>,
   onClose: () => void,
+  giveBack?: RefObject<boolean>,
 ): (e: KeyboardEvent) => void {
   // Register while mounted; give the focus back on unmount. (An effect's returned function
   // runs when the component leaves the page.)
@@ -36,9 +38,9 @@ export function useModal(
     return () => {
       setOverlayOpen(name, false);
       // The element may be gone (a menu that closed): then the focus stays on the page.
-      if (before?.isConnected) before.focus({ preventScroll: true });
+      if (giveBack?.current !== false && before?.isConnected) before.focus({ preventScroll: true });
     };
-  }, [name]);
+  }, [name, giveBack]);
 
   // Esc closes, wherever the focus is inside the page.
   useEffect(() => {

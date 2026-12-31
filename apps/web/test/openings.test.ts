@@ -10,7 +10,7 @@ import { OWN_PRESETS } from "../src/examples.ts";
 import { cardRect, isFolded } from "../src/nowplaying/nowPlayingStore.ts";
 import { featured, PRESETS } from "../src/presets/catalog.ts";
 import { blockSize, layout } from "../src/store/patchStore.ts";
-import { openingBox, signalOrder } from "../src/touch/boxOrder.ts";
+import { signalOrder } from "../src/touch/boxOrder.ts";
 import {
   boundsOf,
   compactInsets,
@@ -21,6 +21,7 @@ import {
   readableView,
   sideWidth,
   sidewaysInsets,
+  sidewaysOverview,
   touches,
 } from "../src/touch/viewFit.ts";
 
@@ -116,16 +117,17 @@ describe("on a phone", () => {
     }
   });
 
-  test("the opening box is at least life size and starts below the chips", () => {
+  test("a box a tap opens is at least life size and starts below the chips", () => {
     const insets = compactInsets(true, false);
     for (const p of PRESETS) {
-      const box = rectsOf(p.patch).get(openingBox(p.patch)!)!;
-      const view = readableView(box, PHONE, insets);
-      const r = onScreen(box, view);
-      expect(view.zoom, p.id).toBeGreaterThanOrEqual(1);
-      expect(r.x, p.id).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.width, p.id).toBeLessThanOrEqual(PHONE.width);
-      expect(r.y, p.id).toBeGreaterThanOrEqual(insets.top - 1);
+      for (const box of rectsOf(p.patch).values()) {
+        const view = readableView(box, PHONE, insets);
+        const r = onScreen(box, view);
+        expect(view.zoom, p.id).toBeGreaterThanOrEqual(1);
+        expect(r.x, p.id).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width, p.id).toBeLessThanOrEqual(PHONE.width);
+        expect(r.y, p.id).toBeGreaterThanOrEqual(insets.top - 1);
+      }
     }
   });
 
@@ -154,11 +156,30 @@ describe("on a phone", () => {
     }
   });
 
-  test("it is the piano if there is one, else a voice", () => {
-    for (const p of PRESETS) {
-      const type = p.patch.blocks.find((b) => b.id === openingBox(p.patch))!.type;
-      const keys = p.patch.blocks.some((b) => b.type === "keyboard");
-      expect(type, p.id).toBe(keys ? "keyboard" : "dynamical");
+  test("on its side, the overview shows every box, none under the now-playing line", () => {
+    for (const [width, side] of [
+      [667, 0],
+      [844, 0],
+      [932, 59],
+    ] as const) {
+      const canvas = { width, height: 314 };
+      const notch = { left: side, right: side };
+      const line = {
+        x: Math.max(8, side),
+        y: 314 - 24 - 46,
+        width: sideWidth(canvas, notch),
+        height: 46,
+      };
+      for (const p of PRESETS) {
+        const boxes = [...rectsOf(p.patch).values()];
+        const view = sidewaysOverview(boxes, canvas, true, notch);
+        for (const b of boxes) {
+          const r = onScreen(b, view);
+          expect(touches(r, line), `${p.id} at ${width}`).toBe(false);
+          expect(r.y, `${p.id} at ${width}`).toBeGreaterThanOrEqual(55);
+          expect(r.x + r.width, `${p.id} at ${width}`).toBeLessThanOrEqual(width - 159);
+        }
+      }
     }
   });
 });

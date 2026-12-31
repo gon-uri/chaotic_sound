@@ -219,9 +219,9 @@ describe("the catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("four featured presets, in order: the first sounds at one press, another is played", () => {
+  test("six featured presets, in order: the first sounds at one press, another is played", () => {
     const f = featured();
-    expect(f.map((p) => p.featured)).toEqual([1, 2, 3, 4]);
+    expect(f.map((p) => p.featured)).toEqual([1, 2, 3, 4, 5, 6]);
     // ADR 0043: the first card sounds at once (no keys to find), composes with a Chaos box,
     // answers the keys, and waits for one system's download only.
     const first = f[0]!;

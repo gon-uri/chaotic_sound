@@ -231,7 +231,7 @@ function Overlays(): ReactNode {
         name={gallery ? "gallery" : "welcome"}
         open={welcome || gallery}
         close={() => {
-          useWelcomeStore.getState().close(false);
+          useWelcomeStore.getState().close();
           useGalleryStore.getState().setOpen(false);
         }}
       >

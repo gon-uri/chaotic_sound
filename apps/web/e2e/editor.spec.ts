@@ -48,7 +48,10 @@ test("the main journey through the editor", async ({ page }) => {
   await knob.focus();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
-  await expect.poll(() => knob.getAttribute("aria-valuenow")).not.toBe(start);
+  // Both steps of 0.01: read after the first one only, `after` would be a value on the way.
+  await expect
+    .poll(async () => Number(await knob.getAttribute("aria-valuenow")) - Number(start))
+    .toBeCloseTo(0.02, 3);
   const after = await knob.getAttribute("aria-valuenow");
 
   // Undo brings the knob back, redo moves it again.

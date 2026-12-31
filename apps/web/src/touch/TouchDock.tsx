@@ -17,6 +17,9 @@ import { t } from "../strings.ts";
 import { cancelTap, portName } from "./portActions.ts";
 import { tt } from "./strings.ts";
 
+/** A triangle with its centre of mass in the middle of a 24 × 24 field. */
+const PLAY = "M7 3.5 L22 12 L7 20.5 Z";
+
 /** Delete the selected boxes and cables (one undo step), as the Delete key does. */
 function deleteSelection(): void {
   const editor = useEditorStore.getState();
@@ -76,7 +79,9 @@ export function TouchDock(): ReactNode {
         </button>
       )}
       <button type="button" className="dock-button dock-add" aria-label={tt.addBox} onClick={add}>
-        <span aria-hidden="true">＋</span>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" strokeWidth="2.4" />
+        </svg>
       </button>
       <button
         type="button"
@@ -86,7 +91,11 @@ export function TouchDock(): ReactNode {
         data-lesson="play"
         onClick={togglePlay}
       >
-        <span aria-hidden="true">{playing ? "■" : "▶"}</span>
+        {/* Drawn, not letters: a font puts ▶ and ■ where it likes, never quite in the middle.
+            The triangle's centre of mass (a third of its width from the flat side) is at 12. */}
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          {playing ? <rect x="5" y="5" width="14" height="14" rx="1.5" /> : <path d={PLAY} />}
+        </svg>
       </button>
     </nav>
   );

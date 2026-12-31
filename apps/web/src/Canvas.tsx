@@ -28,6 +28,7 @@ import {
   type NodeChange,
   ReactFlow,
   useReactFlow,
+  useStore,
 } from "@xyflow/react";
 import {
   type MouseEvent as ReactMouseEvent,
@@ -53,11 +54,10 @@ import { type CableEdgeType, edgeTypes } from "./nodes/CableEdge.tsx";
 import { layout, type Position, usePatchStore } from "./store/patchStore.ts";
 import { boxName, t } from "./strings.ts";
 import { curtainLetters, useCurtainStore } from "./teach/curtain.ts";
-import { openingBox } from "./touch/boxOrder.ts";
 import { COARSE_QUERY, COMPACT_QUERY, matches, useCoarse, useCompact } from "./touch/layout.ts";
 import { cancelTap } from "./touch/portActions.ts";
 import { useBoxView, useFocusGesture, useFocusStore } from "./touch/useFocusGesture.ts";
-import { MAX_ZOOM, MIN_ZOOM } from "./touch/viewFit.ts";
+import { MAX_ZOOM, MIN_ZOOM, OVERVIEW_ZOOM } from "./touch/viewFit.ts";
 import { CableLayer } from "./ui/cables/CableLayer.tsx";
 
 /** The signal type of an output reference such as "lfo1.out", from the engine's port specs. */
@@ -98,9 +98,13 @@ export function Canvas(): ReactNode {
   const compact = useCompact();
   // Touch screens: double-tap a box to zoom it to the screen, tap outside to zoom back.
   const focus = useFocusGesture();
-  const { focusBox, showAll } = useBoxView();
+  const { showAll } = useBoxView();
+  // A phone that shows a large patch whole: the boxes are too small to use (ADR 0052). A
+  // finger can neither turn a knob nor move a box there by accident: a tap opens the box.
+  const tiny = useStore((s) => s.transform[2] < OVERVIEW_ZOOM);
+  const overview = tiny && coarse && compact;
   // Where a patch opens (ADR 0050): on a desktop all of it, clear of the now-playing card;
-  // on a phone one box a finger can use (the whole patch is a tap on the canvas away).
+  // on a phone all of it too, between the chips and the dock (ADR 0052).
   // A lesson is fitted by its rail alone (Rail.tsx fitSoon): a second fit from here, for the
   // whole canvas, could come after the rail's and leave boxes under it.
   // `loads === 0` is the patch a returning visitor finds on opening the page: it opens by the
@@ -117,12 +121,10 @@ export function Canvas(): ReactNode {
         return;
       }
       showAll(0);
-      const box = matches(COMPACT_QUERY) ? openingBox(usePatchStore.getState().doc) : null;
-      if (box !== null) focusBox(box, 0);
     };
     frame = requestAnimationFrame(open);
     return () => cancelAnimationFrame(frame);
-  }, [loads, getNodes, showAll, focusBox]);
+  }, [loads, getNodes, showAll]);
 
   const positions = useMemo(() => layout(doc), [doc]);
   // The boxes' measured sizes, as React Flow reports them. A controlled flow must hand them
@@ -312,6 +314,8 @@ export function Canvas(): ReactNode {
 
   return (
     <ReactFlow
+      className={overview ? "overview" : undefined}
+      nodesDraggable={!overview}
       ariaLabelConfig={flowLabels()}
       nodes={nodes}
       edges={edges}

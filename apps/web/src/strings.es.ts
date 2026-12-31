@@ -11,6 +11,7 @@ export const app: Shape<AppStrings> = {
   appTitle: "chaotic_sound",
   wordmark: "CHAOTIC SOUND",
   tagline: "Música con atractores extraños",
+  homeTitle: "La página de bienvenida, con todos los presets",
   add: "Añadir",
   addTitle: "Añadir un módulo",
   boxNames: {
