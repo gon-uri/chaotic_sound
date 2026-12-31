@@ -3,7 +3,8 @@
  *
  * - Double-tap a box (on its title, screen or empty parts, not on a knob or a button): the
  *   view zooms so that the box fills the screen, and its knobs are big enough for a finger.
- *   A chip of the strip (BoxChips.tsx) does the same with one tap.
+ *   A chip of the strip (BoxChips.tsx) does the same with one tap, and so does one tap on
+ *   a box while a phone shows a large patch whole (a patch opens like that, ADR 0052).
  * - Tap the bare canvas: back to the view from before the focus.
  * - Double-tap the bare canvas, or the chip "All": the whole patch in view.
  *
@@ -15,6 +16,7 @@
 import { type Node, useReactFlow } from "@xyflow/react";
 import { type MouseEvent, useCallback, useMemo, useRef } from "react";
 import { create } from "zustand";
+import { useEditorStore } from "../editor/editorStore.ts";
 import { cardRect, isFolded, useNowPlayingStore } from "../nowplaying/nowPlayingStore.ts";
 import { blockSize, layout, usePatchStore } from "../store/patchStore.ts";
 import { prefersReducedMotion } from "../ui/frameLoop.ts";
@@ -25,11 +27,13 @@ import {
   fitInside,
   type Insets,
   type Notch,
+  OVERVIEW_ZOOM,
   openingView,
   type Rect,
   readableView,
   type Size,
   sidewaysInsets,
+  sidewaysOverview,
   type Viewport,
 } from "./viewFit.ts";
 
@@ -161,8 +165,10 @@ export function useBoxView(): BoxView {
       const canvas = canvasSize();
       useFocusStore.setState({ focused: ALL_BOXES, before: null });
       if (matches(COMPACT_QUERY)) {
-        const insets = compactInsets(hasCard(), matches(SIDEWAYS_QUERY));
-        go(fitInside(boundsOf(boxes), canvas, insets, 1), ms);
+        const view = matches(SIDEWAYS_QUERY)
+          ? sidewaysOverview(boxes, canvas, hasCard(), notch())
+          : fitInside(boundsOf(boxes), canvas, compactInsets(hasCard(), false), 1);
+        go(view, ms);
         return;
       }
       const folded = isFolded(useNowPlayingStore.getState().folded, canvas);
@@ -179,7 +185,7 @@ export function useFocusGesture(): {
   onNodeTap: (e: MouseEvent, node: Node) => void;
   onPaneTap: (e: MouseEvent) => void;
 } {
-  const { setViewport } = useReactFlow();
+  const { getViewport, setViewport } = useReactFlow();
   const { focusBox, showAll } = useBoxView();
   const last = useRef<Tap | null>(null);
 
@@ -193,10 +199,17 @@ export function useFocusGesture(): {
   const onNodeTap = useCallback(
     (e: MouseEvent, node: Node) => {
       if (!(matches(COARSE_QUERY) || matches(COMPACT_QUERY))) return;
+      // The whole patch on a phone: one tap anywhere on a box opens it, but a port is a port.
+      const small = matches(COARSE_QUERY) && matches(COMPACT_QUERY);
+      if (small && getViewport().zoom < OVERVIEW_ZOOM) {
+        const port = e.target instanceof Element && e.target.closest(".react-flow__handle");
+        if (!port && useEditorStore.getState().pending === null) focusBox(node.id);
+        return;
+      }
       if (onControl(e.target)) return;
       if (tap(e, node.id)) focusBox(node.id);
     },
-    [tap, focusBox],
+    [tap, focusBox, getViewport],
   );
 
   const onPaneTap = useCallback(

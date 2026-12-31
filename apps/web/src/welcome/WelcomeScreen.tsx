@@ -1,20 +1,23 @@
 /**
- * The welcome (a lazy chunk): a large attractor drawing itself behind the title, one sentence
- * on what this is, the featured presets as big cards that play at a press, how it works in
- * three steps, and plain ways out. No sound until the visitor presses something.
+ * The welcome (a lazy chunk), the page every visit starts on (ADR 0052): a large attractor
+ * drawing itself behind the title, one sentence on what this is, a way back to the visitor's
+ * own patch, the featured presets as big cards that play at a press, plain ways out, how it
+ * works in three steps, and then every preset. No sound until the visitor presses something.
  */
 
 import "../presets/presets.css";
 import "./welcome.css";
-import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { normalizePatch } from "@chaotic-sound/engine";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { LanguageSwitch } from "../i18n/LanguageSwitch.tsx";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { LessonEntry } from "../lessons/LessonSlot.tsx";
 import { loadPreset } from "../presets/actions.ts";
-import { featured, type Preset } from "../presets/catalog.ts";
-import { useGalleryStore } from "../presets/galleryStore.ts";
+import { featured, PRESETS, type Preset } from "../presets/catalog.ts";
 import { Miniature } from "../presets/Miniature.tsx";
 import { useModal } from "../presets/modal.ts";
+import { PresetList } from "../presets/PresetList.tsx";
+import { samePatch } from "../store/history.ts";
 import { defaultPatch, usePatchStore } from "../store/patchStore.ts";
 import { useUiStore } from "../store/uiStore.ts";
 import { useCoarse } from "../touch/layout.ts";
@@ -25,11 +28,18 @@ import { useWelcomeStore } from "./welcomeStore.ts";
 
 const FEATURED = featured();
 
+/** Is there a patch to go back to: anything but the one voice a first visit starts with? */
+function hasOwnPatch(): boolean {
+  return !samePatch(usePatchStore.getState().doc, normalizePatch(defaultPatch()));
+}
+
 export function WelcomeScreen(): ReactNode {
   const tokens = useTokens();
   const reduced = useReducedMotion();
   const close = useWelcomeStore((s) => s.close);
-  const notNow = useCallback(() => close(false), [close]);
+  const notNow = useCallback(() => close(), [close]);
+  const [own] = useState(hasOwnPatch);
+  const all = useRef<HTMLHeadingElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const onKeyDown = useModal("welcome", root, notNow);
   // A phone has no computer keys: there a card that waits for keys just says Play (its
@@ -41,20 +51,20 @@ export function WelcomeScreen(): ReactNode {
     root.current?.querySelector<HTMLElement>(".wl-card")?.focus({ preventScroll: true });
   }, []);
 
-  const playPreset = (p: Preset): void => {
-    if (loadPreset(p, true)) close(true);
+  const choose = (p: Preset, play: boolean): void => {
+    if (loadPreset(p, play)) close();
   };
   const start = (): void => {
     usePatchStore.getState().load(defaultPatch());
-    close(true);
+    close();
   };
   const atlas = (): void => {
-    close(true);
+    close();
     useUiStore.getState().setAtlas(true);
   };
   const browse = (): void => {
-    close(true);
-    useGalleryStore.getState().setOpen(true);
+    all.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    all.current?.focus({ preventScroll: true }); // Tab goes on from there
   };
 
   return (
@@ -89,6 +99,16 @@ export function WelcomeScreen(): ReactNode {
             {ws.lead}
           </p>
           <p className="wl-sub">{ws.sub}</p>
+          <div className="wl-first">
+            {own && (
+              <button type="button" className="wl-button wl-own" onClick={notNow}>
+                {ws.own} <span aria-hidden="true">→</span>
+              </button>
+            )}
+            <button type="button" className="wl-button wl-all" onClick={browse}>
+              {ws.browse(PRESETS.length)} <span aria-hidden="true">↓</span>
+            </button>
+          </div>
         </header>
 
         <section aria-labelledby="wl-featured">
@@ -103,7 +123,7 @@ export function WelcomeScreen(): ReactNode {
                   className="wl-card"
                   // No aria-label: the card's name is its visible text (title, line, action),
                   // so what a voice-control user reads is what they can say (WCAG 2.5.3).
-                  onClick={() => playPreset(p)}
+                  onClick={() => choose(p, true)}
                 >
                   <Miniature
                     className="pg-screen wl-card-screen"
@@ -125,6 +145,21 @@ export function WelcomeScreen(): ReactNode {
           </ul>
         </section>
 
+        <nav className="wl-actions" aria-label={ws.waysOut}>
+          <button type="button" className="wl-button" onClick={start} title={ws.startTitle}>
+            {ws.start}
+          </button>
+          <button type="button" className="wl-button" onClick={atlas}>
+            {ws.atlas}
+          </button>
+          <LessonEntry leave={() => close()} />
+          <span className="wl-spacer" />
+          <LanguageSwitch className="wl-lang" />
+          <button type="button" className="wl-button quiet" onClick={() => close(true)}>
+            {ws.never}
+          </button>
+        </nav>
+
         <section className="wl-how-box" aria-labelledby="wl-how">
           <h2 id="wl-how" className="wl-label">
             {ws.how}
@@ -132,23 +167,12 @@ export function WelcomeScreen(): ReactNode {
           <Steps />
         </section>
 
-        <nav className="wl-actions" aria-label={ws.waysOut}>
-          <button type="button" className="wl-button" onClick={start} title={ws.startTitle}>
-            {ws.start}
-          </button>
-          <button type="button" className="wl-button" onClick={browse}>
-            {ws.browse}
-          </button>
-          <button type="button" className="wl-button" onClick={atlas}>
-            {ws.atlas}
-          </button>
-          <LessonEntry leave={() => close(true)} />
-          <span className="wl-spacer" />
-          <LanguageSwitch className="wl-lang" />
-          <button type="button" className="wl-button quiet" onClick={() => close(true)}>
-            {ws.never}
-          </button>
-        </nav>
+        <section aria-labelledby="wl-all">
+          <h2 id="wl-all" ref={all} className="wl-label" tabIndex={-1}>
+            {ws.allLabel}
+          </h2>
+          <PresetList onChoose={choose} />
+        </section>
       </div>
     </div>
   );

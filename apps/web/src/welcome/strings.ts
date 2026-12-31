@@ -28,7 +28,10 @@ const en = {
   waysOut: "Other ways to start",
   start: "Start with one voice",
   startTitle: "A single Rössler voice, ready to play",
-  browse: "All presets",
+  browse: (n: number) => `All ${n} presets`,
+  allLabel: "Every preset",
+  /** Back to the patch on the canvas. */
+  own: "Continue with your patch",
   atlas: "Atlas of attractors",
   never: "Don't show again",
   close: "Close the welcome",

@@ -65,6 +65,7 @@ When Claude makes a decision while the owner is away, it is written as *Proposed
 | [0049](0049-work-is-never-lost-and-cables-land-anywhere.md) | A load is an undo step, one undo per gesture, unreadable patches are kept, cables land on a box's body, boxes go into cables | Proposed |
 | [0050](0050-now-playing-and-readable-openings.md) | A lasting now-playing card, short things to try, presets that open readable on computers and phones | Proposed |
 | [0051](0051-a-fault-in-one-part-and-a-page-that-travels.md) | A fault stays in its part, exports never save silence, shared links show a picture, publishing waits for a browser test | Proposed |
+| [0052](0052-every-visit-starts-at-the-welcome.md) | Every visit starts at the welcome, which holds every preset; a phone opens the whole patch and one tap opens a box | Proposed |
 
 Template:
 

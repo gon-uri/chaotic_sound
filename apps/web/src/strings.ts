@@ -9,6 +9,7 @@ const en = {
   appTitle: "chaotic_sound",
   wordmark: "CHAOTIC SOUND",
   tagline: "Make music with strange attractors",
+  homeTitle: "The welcome page, with every preset",
   add: "Add",
   addTitle: "Add a box",
   /** Box names by block type. A type missing here shows its own name (`humanize`). */

@@ -36,9 +36,9 @@ stay valid; the first load has a budget (300 kB of JavaScript, 16 kB of CSS, gzi
    shows every box, up to life size; it moves up when a box would lie under the card (or
    when a voice's opened "More" would: `nodes/revealMore.ts`), and right when one would lie
    under the zoom buttons. On a
-   compact screen it shows one box at a readable size (the piano if there is one, else the
-   first voice), and a strip of chips at the top, in the order of the signal, moves between
-   the boxes; "All" shows the whole patch. A box added there lands beside the others and the
+   compact screen it shows the whole patch too (until 2026-12-31 it showed one box; see ADR
+   0052), and a strip of chips at the top, in the order of the signal, moves between the
+   boxes; "All" shows the whole patch. A box added there lands beside the others and the
    view goes to it. On a phone lying on its side the folded card is a short title to the left
    of that box, so that it covers none of its knobs and leaves the dock its third button; a
    box too tall for the screen shows from its top. The least zoom is 0.1 (it was 0.25), which fits

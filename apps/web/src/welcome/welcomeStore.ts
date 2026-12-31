@@ -1,36 +1,41 @@
 /**
- * When the welcome shows. On a first visit it opens by itself; it keeps opening at the start
- * of later visits until the visitor has used it (played a preset, started a patch, opened the
- * Atlas or the gallery from it) or pressed "Don't show again". Closing it with ✕ or Esc only
- * says "not now". The File menu's "Welcome…" opens it at any time.
+ * When the welcome shows: at the start of every visit (ADR 0052), until the visitor presses
+ * "Don't show again". A reload of the same tab is the same visit: once the welcome was closed
+ * there it stays closed (sessionStorage: what a browser keeps for one tab, until it closes).
+ * The logo and the File menu's "Welcome…" open it at any time.
  *
- * It never opens by itself when the address carries `?nowelcome` (automated tests rely on
- * this) or a patch link (the visitor came for that patch).
+ * It never opens by itself when the address asks for something else: a patch link, a lesson,
+ * the teacher's page, or `?nowelcome` (automated tests rely on this).
  */
 
 import { create } from "zustand";
 import { STARTED_WITH_LINK } from "../share/linkStart.ts";
 
-const DONE_KEY = "chaotic-sound:welcome-done";
+/** Only "Don't show again" writes it. (The old key, `welcome-done`, also meant "used once".) */
+const NEVER_KEY = "chaotic-sound:welcome-never";
+/** In sessionStorage: this tab has closed the welcome. */
+const SEEN_KEY = "chaotic-sound:welcome-seen";
+
+/** Address flags that say what to open instead. */
+const ELSEWHERE = ["nowelcome", "lesson", "teach", "curtain", "booth"];
 
 /** Should the welcome open by itself? Pure, for the tests. */
-export function shouldOpenAtStart(search: string, withLink: boolean, done: boolean): boolean {
-  if (new URLSearchParams(search).has("nowelcome")) return false;
-  if (withLink) return false;
-  return !done;
+export function shouldOpenAtStart(search: string, withLink: boolean, closed: boolean): boolean {
+  const flags = new URLSearchParams(search);
+  return !withLink && !closed && !ELSEWHERE.some((f) => flags.has(f));
 }
 
-function readDone(): boolean {
+// A browser may refuse its storage (private windows, settings): then the welcome just shows.
+function read(area: "localStorage" | "sessionStorage", key: string): boolean {
   try {
-    return globalThis.localStorage?.getItem(DONE_KEY) === "1";
+    return (globalThis[area]?.getItem(key) ?? null) !== null;
   } catch {
-    return false; // storage unavailable (private mode): show it, it is harmless
+    return false;
   }
 }
-
-function writeDone(): void {
+function write(area: "localStorage" | "sessionStorage", key: string): void {
   try {
-    globalThis.localStorage?.setItem(DONE_KEY, "1");
+    globalThis[area]?.setItem(key, "1");
   } catch {
     // saving is a convenience only
   }
@@ -38,17 +43,22 @@ function writeDone(): void {
 
 interface WelcomeState {
   open: boolean;
-  /** Open it (the File menu's "Welcome…"). */
+  /** Open it (the logo, the File menu's "Welcome…"). */
   show: () => void;
-  /** Close it; with `done`, it no longer opens by itself. */
-  close: (done: boolean) => void;
+  /** Close it for this visit; with `never`, it no longer opens by itself. */
+  close: (never?: boolean) => void;
 }
 
 export const useWelcomeStore = create<WelcomeState>((set) => ({
-  open: shouldOpenAtStart(globalThis.location?.search ?? "", STARTED_WITH_LINK, readDone()),
+  open: shouldOpenAtStart(
+    globalThis.location?.search ?? "",
+    STARTED_WITH_LINK,
+    read("localStorage", NEVER_KEY) || read("sessionStorage", SEEN_KEY),
+  ),
   show: () => set({ open: true }),
-  close: (done) => {
-    if (done) writeDone();
+  close: (never = false) => {
+    write("sessionStorage", SEEN_KEY);
+    if (never) write("localStorage", NEVER_KEY);
     set({ open: false });
   },
 }));

@@ -52,8 +52,8 @@ export interface PresetMeta {
 }
 
 export const PRESET_META: readonly PresetMeta[] = [
-  // Featured: the welcome's big cards (ADR 0043): one that sings at once and answers the keys,
-  // one chord, one lesson, one to play yourself.
+  // Featured: the welcome's big cards (ADR 0043, ADR 0052): one that sings at once and answers
+  // the keys, a melody, a chord, a slow pad, one lesson, one to play yourself.
   {
     file: "butterfly_sings",
     title: "Butterfly Sings",
@@ -74,8 +74,8 @@ export const PRESET_META: readonly PresetMeta[] = [
     tryThis: "Hold A and press another key: the note glides.",
     tryTouch: "Slide a finger along the piano: the note glides.",
     more: "Play the piano on the Keyboard box, or A S D F G H J K (W E T Y U for the sharps); Z and X change the octave. Hold one key and press another to hear the glide.",
-    featured: 4,
     needsKeys: true,
+    featured: 6,
   },
   {
     file: "strange_attractor_choir",
@@ -85,7 +85,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "rikitake",
     tryThis: "Turn one voice's Tonality to 0: its smooth tone turns into raw chaos.",
     more: "Turn one voice's Tonality down to 0: its smooth tone turns back into raw chaos.",
-    featured: 2,
+    featured: 3,
   },
   {
     file: "butterfly_wings",
@@ -113,7 +113,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "rossler",
     tryThis: "Press Stop, then Play: one voice splits into two within a second.",
     more: "They start as one voice and part within a fraction of a second: the butterfly effect. Press Stop, then Play, to hear the start again.",
-    featured: 3,
+    featured: 5,
   },
   {
     file: "16_endless_melody",
@@ -134,6 +134,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     system: "chua",
     tryThis: "Set the weather box's Period to 2 s: the weather turns stormy.",
     more: "Change the Period of the slow Chaos box (weather) from 20 s to 2 s: the weather turns stormy.",
+    featured: 2,
   },
   {
     file: "dynamo_drummer",
@@ -161,6 +162,7 @@ export const PRESET_META: readonly PresetMeta[] = [
     tags: ["drone", "chord", "movement", "effects"],
     system: "chua",
     tryThis: "Shorten the Chaos box's period to 1 s: the slow weather becomes a wobble.",
+    featured: 4,
   },
   // Coupling and synchronization (batch 3, ADR 0026 and 0031).
   {

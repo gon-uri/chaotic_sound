@@ -250,8 +250,53 @@
   .pg-grid {
     grid-template-columns: 1fr;
   }
+  .pg-grid {
+    gap: var(--space-2);
+  }
+  /* The picture beside the words, as on the welcome's cards: three presets fit where one did.
+     The tags are the filter's job here. */
+  .pg-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .pg-load {
+    grid-column: 1 / 3;
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    grid-template-rows: 1fr 1fr;
+    column-gap: var(--space-3);
+  }
   .pg-load .pg-screen {
-    aspect-ratio: 5 / 2;
+    grid-row: 1 / 3;
+    aspect-ratio: 1;
+    margin: 0;
+  }
+  .pg-title {
+    align-self: end;
+  }
+  .pg-foot {
+    align-self: end;
+    padding-top: 0;
+  }
+  .pg-body {
+    padding-bottom: var(--space-3);
+  }
+  .pg-tags,
+  .pg-try {
+    display: none;
+  }
+  /* One line of tags that scrolls sideways, not five. */
+  .pg-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: var(--space-3) 0;
+  }
+  .pg-filter > * {
+    flex: none;
+  }
+  .pg-count {
+    margin-left: 0;
   }
 }
 

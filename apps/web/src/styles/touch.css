@@ -330,6 +330,17 @@ body {
     color: var(--accent);
     font-size: var(--text-xl);
   }
+  .dock-add,
+  .dock-play {
+    display: grid;
+    place-items: center;
+  }
+  .dock-play svg {
+    fill: currentColor;
+    stroke: currentColor; /* rounds the corners a little */
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
   .dock-play.playing {
     background: var(--accent);
     color: var(--accent-ink);
@@ -435,4 +446,10 @@ body {
 .menu-item:hover .port-menu-box,
 .menu-item:focus .port-menu-box {
   color: var(--ink);
+}
+
+/* A phone that shows a large patch whole (Canvas.tsx, ADR 0052): the controls are too small
+   for a finger, so they stay still and a tap opens the box. The ports still take a tap. */
+.react-flow.overview .react-flow__node .box *:not(.react-flow__handle) {
+  pointer-events: none;
 }
