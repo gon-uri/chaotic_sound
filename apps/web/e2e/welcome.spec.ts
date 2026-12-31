@@ -93,6 +93,7 @@ test("Start with one voice over an unchanged patch is one Undo away", async ({ p
 
 test("after a choice Space plays and stops; it does not press the logo again", async ({ page }) => {
   await page.goto("./?mute");
+  await expect(welcome(page)).toBeVisible(); // before it is drawn nothing hears the key
   await page.keyboard.press("Escape");
   await page.locator("button.brand").click();
   await welcome(page).locator(".wl-card").first().click();
@@ -104,6 +105,7 @@ test("after a choice Space plays and stops; it does not press the logo again", a
 
 test("the language switch keeps a visitor on the welcome they came back to", async ({ page }) => {
   await page.goto("./?mute");
+  await expect(welcome(page)).toBeVisible(); // before it is drawn nothing hears the key
   await page.keyboard.press("Escape");
   await page.locator("button.brand").click();
   await welcome(page)
