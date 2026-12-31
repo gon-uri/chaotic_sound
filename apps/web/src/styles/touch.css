@@ -407,6 +407,12 @@ body {
   .transport {
     height: 40px;
   }
+  /* On the row of the buttons, as wide as its words; a tap on a port behind it goes through. */
+  .dock-hint {
+    flex-basis: auto;
+    max-width: 220px;
+    pointer-events: none;
+  }
 }
 
 /* ---- Preferences --------------------------------------------------------------------- */

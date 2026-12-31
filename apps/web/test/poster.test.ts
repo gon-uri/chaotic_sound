@@ -151,6 +151,7 @@ describe("the welcome", () => {
   test("the drawing stays on screen at any size", () => {
     for (const [w, h] of [
       [375, 812],
+      [667, 375],
       [800, 600],
       [1440, 900],
       [2560, 1440],

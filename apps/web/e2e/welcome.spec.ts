@@ -5,8 +5,20 @@
  */
 
 import type { Page } from "@playwright/test";
+import { shareLink } from "./catalogHelpers.ts";
 import { boxCount, expect, test } from "./fixtures.ts";
 
+/** A patch of three boxes, for a share link. */
+const LINKED = {
+  format: "chaotic-sound-patch",
+  version: 0,
+  blocks: [
+    { id: "keys", type: "keyboard", params: {} },
+    { id: "osc", type: "dynamical", params: { system: "rossler" } },
+    { id: "out", type: "output", params: {} },
+  ],
+  cables: [{ from: "osc.out", to: "out.in" }],
+};
 const welcome = (page: Page) => page.getByTestId("welcome");
 
 test("every visit starts there, and the way back leads to the visitor's own patch", async ({
@@ -64,4 +76,78 @@ test("a lesson in the address is not covered", async ({ page }) => {
   await page.goto("./?mute&lesson=order");
   await expect(page.getByText(/step 1 of/i)).toBeVisible();
   await expect(welcome(page)).toBeHidden();
+});
+
+test("Start with one voice over an unchanged patch is one Undo away", async ({ page }) => {
+  await page.goto("./?mute");
+  await welcome(page).locator(".wl-card").first().click();
+  await expect(welcome(page)).toBeHidden();
+  const boxes = await boxCount(page);
+  const next = await page.context().newPage();
+  await next.goto("./?mute");
+  await next.getByRole("button", { name: /start with one voice/i }).click();
+  await expect.poll(() => boxCount(next)).toBe(2);
+  await next.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => boxCount(next)).toBe(boxes);
+});
+
+test("after a choice Space plays and stops; it does not press the logo again", async ({ page }) => {
+  await page.goto("./?mute");
+  await page.keyboard.press("Escape");
+  await page.locator("button.brand").click();
+  await welcome(page).locator(".wl-card").first().click();
+  await expect(page.getByRole("button", { name: /^stop$/i })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: /^play$/i })).toBeVisible();
+  await expect(welcome(page)).toBeHidden();
+});
+
+test("the language switch keeps a visitor on the welcome they came back to", async ({ page }) => {
+  await page.goto("./?mute");
+  await page.keyboard.press("Escape");
+  await page.locator("button.brand").click();
+  await welcome(page)
+    .getByRole("radio", { name: /español/i })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(welcome(page)).toBeVisible();
+});
+
+test("a patch that cannot be read is told when the welcome closes", async ({ page }) => {
+  await page.goto("./?mute");
+  await page.evaluate(() => {
+    localStorage.setItem("chaotic-sound:patch", '{"version":9,"blocks":[],"cables":[]}');
+  });
+  const next = await page.context().newPage();
+  await next.goto("./?mute");
+  await expect(welcome(next)).toBeVisible();
+  await expect(next.getByText(/could not be read/i)).toHaveCount(0);
+  await next.keyboard.press("Escape");
+  await expect(next.getByText(/could not be read/i)).toBeVisible();
+});
+
+test("a patch link: no welcome, nor after a reload; one pasted later closes it", async ({
+  page,
+}) => {
+  const hash = `#patch=${shareLink(LINKED)}`;
+  await page.goto(`./?mute&nosw${hash}`);
+  await expect.poll(() => boxCount(page)).toBe(3);
+  await expect(welcome(page)).toBeHidden();
+  await page.reload();
+  await expect.poll(() => boxCount(page)).toBe(3);
+  await expect(welcome(page)).toBeHidden();
+  await page.locator("button.brand").click();
+  await expect(welcome(page)).toBeVisible();
+  await page.evaluate((h) => {
+    location.hash = h;
+  }, hash);
+  await expect(welcome(page)).toBeHidden();
+});
+
+test("a preset chosen during a lesson ends the lesson", async ({ page }) => {
+  await page.goto("./?mute&lesson=order");
+  await expect(page.locator(".lesson-rail")).toBeVisible();
+  await page.locator("button.brand").click();
+  await welcome(page).locator(".wl-card").first().click();
+  await expect(page.locator(".lesson-rail")).toHaveCount(0);
 });

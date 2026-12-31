@@ -43,9 +43,11 @@ function orbitOf(system: string): FlatOrbit {
   return o;
 }
 
-/** Where the drawing goes: right of the title on wide screens, across the top on narrow. */
+/** Where the drawing goes: right of the title on wide and low screens, else across the top. */
 export function backdropRect(w: number, h: number): Rect {
   if (w >= 900) return { x: w * 0.34, y: h * 0.04, w: w * 0.62, h: h * 0.62 };
+  // A phone on its side: beside the text, left of the close button.
+  if (h <= 480) return { x: w * 0.62, y: h * 0.06, w: w * 0.26, h: h * 0.6 };
   return { x: w * 0.06, y: h * 0.03, w: w * 0.88, h: h * 0.24 };
 }
 

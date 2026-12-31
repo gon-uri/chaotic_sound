@@ -53,3 +53,20 @@ welcome is a good place for it.
   needs memory, and would throw the visitor out of the editor.
 - **All presets as big cards**: about 60 of them. Six chosen ones first keep the choice easy.
 - **Open on the whole patch, then zoom in by itself**: movement nobody asked for.
+
+## After an independent review (2026-12-31)
+
+Fifteen faults were found and mended before publishing. The ones that are rules:
+
+- "Start with one voice" is an undo step over any patch, also one that was never changed.
+- A tab remembers whether its welcome was open or closed: a reload or the language switch
+  finds it as it was. A visit that began with a patch link counts as closed.
+- News about the visitor's work (a patch that could not be read) waits until the welcome
+  closes, because the welcome covers notices.
+- After a choice the focus goes to the page, not back to the logo: Space must play and stop.
+  Escape and the close button do give it back.
+- A preset or a new patch loaded during a lesson ends the lesson.
+- A tap that opens a box does not select it, and for 320 ms after it the canvas hears no
+  tap, so a double tap does no harm. The way back lights "All".
+- On the welcome a list card plays, like the big cards; in the File menu it only loads.
+- During a lesson on a phone, a box opens below the lesson's sheet; covers do not open.

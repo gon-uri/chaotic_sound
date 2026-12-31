@@ -196,6 +196,27 @@ test.describe("on a phone", () => {
     );
     await expect.poll(() => zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
     expect(await saved()).toBe(before); // nothing was changed or moved
+    // The tap did not select it: no Delete over its controls.
+    await expect(page.locator(".touch-dock").getByRole("button", { name: /delete/i })).toHaveCount(
+      0,
+    );
+
+    await page.waitForTimeout(500); // (just after opening a box the canvas hears no tap)
+    // A tap below the box goes back to the whole patch, and the chips say so.
+    const open = (await page.locator('.react-flow__node[data-id="keys"]').boundingBox())!;
+    await page.touchscreen.tap(60, open.y + open.height + 40);
+    await expect(all).toHaveAttribute("aria-current", "true");
+    await expect.poll(() => zoomOf(page, "keys")).toBeLessThan(0.5);
+    // A finger that taps twice does not hit what comes under it.
+    const at = (await page.locator('.react-flow__node[data-id="keys"]').boundingBox())!;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(x, y);
+    await expect.poll(() => zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(500);
+    expect(await zoomOf(page, "keys")).toBeGreaterThanOrEqual(1);
+    expect(await saved()).toBe(before);
     // Large enough: the controls answer again.
     const pointer = () =>
       page

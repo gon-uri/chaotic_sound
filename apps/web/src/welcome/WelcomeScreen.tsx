@@ -12,7 +12,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { LanguageSwitch } from "../i18n/LanguageSwitch.tsx";
 import { useReducedMotion, useTokens } from "../learn/look.ts";
 import { LessonEntry } from "../lessons/LessonSlot.tsx";
-import { loadPreset } from "../presets/actions.ts";
+import { leaveLesson, loadPreset } from "../presets/actions.ts";
 import { featured, PRESETS, type Preset } from "../presets/catalog.ts";
 import { Miniature } from "../presets/Miniature.tsx";
 import { useModal } from "../presets/modal.ts";
@@ -41,7 +41,10 @@ export function WelcomeScreen(): ReactNode {
   const [own] = useState(hasOwnPatch);
   const all = useRef<HTMLHeadingElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const onKeyDown = useModal("welcome", root, notNow);
+  // Esc and ✕ give the focus back to where it was (the logo, the File menu). After a choice it
+  // must not go there: Space would then press the logo again instead of stopping the sound.
+  const giveBack = useRef(true);
+  const onKeyDown = useModal("welcome", root, notNow, giveBack);
   // A phone has no computer keys: there a card that waits for keys just says Play (its
   // Keyboard box has an on-screen piano).
   const coarse = useCoarse();
@@ -51,12 +54,19 @@ export function WelcomeScreen(): ReactNode {
     root.current?.querySelector<HTMLElement>(".wl-card")?.focus({ preventScroll: true });
   }, []);
 
-  const choose = (p: Preset, play: boolean): void => {
-    if (loadPreset(p, play)) close();
+  /** Something was chosen: on to the canvas, and the focus with it (`giveBack`). */
+  const go = (): void => {
+    giveBack.current = false;
+    close();
+  };
+  const choose = (p: Preset): void => {
+    if (loadPreset(p, true)) go();
   };
   const start = (): void => {
-    usePatchStore.getState().load(defaultPatch());
-    close();
+    // As File > New: with a source, so that it is an undo step over any patch, changed or not.
+    leaveLesson();
+    usePatchStore.getState().load(defaultPatch(), { kind: "new" });
+    go();
   };
   const atlas = (): void => {
     close();
@@ -101,7 +111,7 @@ export function WelcomeScreen(): ReactNode {
           <p className="wl-sub">{ws.sub}</p>
           <div className="wl-first">
             {own && (
-              <button type="button" className="wl-button wl-own" onClick={notNow}>
+              <button type="button" className="wl-button wl-own" onClick={go}>
                 {ws.own} <span aria-hidden="true">→</span>
               </button>
             )}
@@ -123,7 +133,7 @@ export function WelcomeScreen(): ReactNode {
                   className="wl-card"
                   // No aria-label: the card's name is its visible text (title, line, action),
                   // so what a voice-control user reads is what they can say (WCAG 2.5.3).
-                  onClick={() => choose(p, true)}
+                  onClick={() => choose(p)}
                 >
                   <Miniature
                     className="pg-screen wl-card-screen"
@@ -171,7 +181,7 @@ export function WelcomeScreen(): ReactNode {
           <h2 id="wl-all" ref={all} className="wl-label" tabIndex={-1}>
             {ws.allLabel}
           </h2>
-          <PresetList onChoose={choose} />
+          <PresetList onChoose={choose} alwaysPlays />
         </section>
       </div>
     </div>

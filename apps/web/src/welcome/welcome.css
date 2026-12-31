@@ -319,6 +319,7 @@
 @media (max-height: 480px) {
   .wl-hero {
     padding-top: 0;
+    max-width: 58%; /* the drawing stands at the right (Backdrop.tsx) */
   }
 }
 @media (max-width: 520px) {
@@ -355,4 +356,15 @@
 }
 .wl-spacer {
   flex: 1;
+}
+/* A finger needs 44 px. */
+@media (pointer: coarse) {
+  .wl-button,
+  .wl-lang button {
+    min-height: 44px;
+  }
+  .wl-close {
+    width: 44px;
+    height: 44px;
+  }
 }

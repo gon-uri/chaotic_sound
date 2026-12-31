@@ -310,3 +310,16 @@
 .pg-overlay .pg-load:focus-visible {
   box-shadow: inset 0 0 0 2px var(--control);
 }
+
+/* A finger needs 44 px (docs/design/touch-and-accessibility.md). */
+@media (pointer: coarse) {
+  .pg-chip,
+  .pg-play {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .pg-close {
+    width: 44px;
+    height: 44px;
+  }
+}

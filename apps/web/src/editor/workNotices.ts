@@ -10,6 +10,7 @@ import type { HistoryEntry } from "../store/history.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { onWorkNews, type RefusedCopy, type WorkNews } from "../store/savedPatch.ts";
 import { useUiStore } from "../store/uiStore.ts";
+import { useWelcomeStore } from "../welcome/welcomeStore.ts";
 import { eds } from "./strings.ts";
 
 function downloadText(name: string, text: string): void {
@@ -55,11 +56,24 @@ function say(news: WorkNews): void {
   }
 }
 
+/** The welcome covers the notices, and a notice goes after some seconds: wait for its end. */
+function whenSeen(tell: () => void): void {
+  if (!useWelcomeStore.getState().open) {
+    tell();
+    return;
+  }
+  const stop = useWelcomeStore.subscribe((s) => {
+    if (s.open) return;
+    stop();
+    tell();
+  });
+}
+
 /**
  * Start listening (App.tsx, once the page has its language). There is one notice at a time,
  * and whoever loads a patch often says something right after ("Loaded: …"). `setTimeout(…, 0)`
  * runs our message after the code that is running now, so the Undo button is the one that stays.
  */
 export function startWorkNotices(): () => void {
-  return onWorkNews((news) => setTimeout(() => say(news), 0));
+  return onWorkNews((news) => setTimeout(() => whenSeen(() => say(news)), 0));
 }

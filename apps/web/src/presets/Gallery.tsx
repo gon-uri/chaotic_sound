@@ -16,7 +16,8 @@ export function Gallery(): ReactNode {
   const setOpen = useGalleryStore((s) => s.setOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);
   const root = useRef<HTMLDivElement>(null);
-  const onKeyDown = useModal("presets", root, close);
+  const giveBack = useRef(true); // not after a choice: Space must then play, not press File
+  const onKeyDown = useModal("presets", root, close, giveBack);
 
   // On open, the focus goes to the first card, so Enter loads it and Tab walks the cards.
   useEffect(() => {
@@ -24,7 +25,9 @@ export function Gallery(): ReactNode {
   }, []);
 
   const choose = (p: Preset, play: boolean): void => {
-    if (loadPreset(p, play)) close();
+    if (!loadPreset(p, play)) return;
+    giveBack.current = false;
+    close();
   };
 
   return (

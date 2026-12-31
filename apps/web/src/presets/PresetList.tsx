@@ -19,7 +19,11 @@ function voices(p: Preset): number {
   return p.patch.blocks.filter((b) => b.type === "dynamical").length;
 }
 
-function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => void }): ReactNode {
+function Card(props: {
+  preset: Preset;
+  onChoose: (p: Preset, play: boolean) => void;
+  plays: boolean;
+}): ReactNode {
   const { preset: p, onChoose } = props;
   const tokens = useTokens();
   const hint = useCoarse() ? p.tryTouch : p.tryThis;
@@ -40,9 +44,9 @@ function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => v
           tokens={tokens}
           decorative
         />
-        {/* The name is "Load" (for screen readers only) and the visible text, so a voice-
+        {/* The name is "Load" or "Play" (for screen readers only) and the visible text, so a voice-
             control user can say what they see (WCAG 2.5.3, label in name). */}
-        <span className="sr-only">{ps.loadVerb} </span>
+        <span className="sr-only">{props.plays ? ps.play : ps.loadVerb} </span>
         <span className="pg-title">{p.title}</span>
         <span className="pg-meta">
           {systemName(p.system)} · {ps.voices(voices(p))}
@@ -77,7 +81,11 @@ function Card(props: { preset: Preset; onChoose: (p: Preset, play: boolean) => v
   );
 }
 
-export function PresetList(props: { onChoose: (p: Preset, play: boolean) => void }): ReactNode {
+export function PresetList(props: {
+  onChoose: (p: Preset, play: boolean) => void;
+  /** The welcome: the card itself plays too, as its big cards do. */
+  alwaysPlays?: boolean;
+}): ReactNode {
   const [tag, setTag] = useState<Tag | null>(null);
   const tags = useMemo(() => tagsInUse(PRESETS), []);
   const shown = useMemo(() => withTag(PRESETS, tag), [tag]);
@@ -103,7 +111,12 @@ export function PresetList(props: { onChoose: (p: Preset, play: boolean) => void
 
       <ul className="pg-grid">
         {shown.map((p) => (
-          <Card key={p.id} preset={p} onChoose={props.onChoose} />
+          <Card
+            key={p.id}
+            preset={p}
+            onChoose={props.onChoose}
+            plays={props.alwaysPlays ?? false}
+          />
         ))}
       </ul>
     </>

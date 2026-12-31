@@ -48,7 +48,7 @@ export const touch: Shape<TouchStrings> = {
     "Toca un conector y luego uno de los que se encienden para tender un cable. Toca el lienzo para cancelar.",
     "Toca un cable para elegirlo; Borrar, en la barra de abajo, lo quita.",
     "Perillas: arrastra arriba o abajo con un dedo. Doble toque: valor inicial; toca el valor para escribir uno.",
-    "Con dos dedos, pellizca para acercar y arrastra para moverte. Los botones de arriba, o un doble toque, amplían un módulo a la pantalla; Todos (o un doble toque en el lienzo) muestra el patch entero.",
+    "Con dos dedos, pellizca para acercar y arrastra para moverte. Toca un módulo pequeño, o su botón de arriba, para ampliarlo; Todos (o un doble toque en el lienzo) muestra el patch entero.",
     "El botón + añade un módulo; Tocar está abajo a la derecha.",
   ],
   keyboardHelpItems: [
