@@ -1,0 +1,167 @@
+/** The pad of the Play view (ADR 0053): what a position does to a patch, as pure functions. */
+
+import { normalizePatch, type PatchDocument } from "@chaotic-sound/engine";
+import { describe, expect, test } from "vitest";
+import { GLIDE_MS, glideStep } from "../src/pad/glide.ts";
+import {
+  autoPad,
+  homeOf,
+  homePoint,
+  isFree,
+  isOn,
+  noteAt,
+  ownValue,
+  type PadSpec,
+  padFor,
+  settingsAt,
+  throughHome,
+} from "../src/pad/plan.ts";
+import { PAD_SPECS } from "../src/pad/specs/index.ts";
+import { PRESETS } from "../src/presets/catalog.ts";
+import { catalog } from "../src/store/catalog.ts";
+
+const knobDefault = (system: string, onRoute: boolean): number =>
+  catalog.get(system).forRange(onRoute ? "route" : "chaos").uDefault;
+
+const PATCH: PatchDocument = normalizePatch({
+  format: "chaotic-sound-patch",
+  version: 0,
+  blocks: [
+    { id: "lfo", type: "modulator", params: {} },
+    { id: "v", type: "dynamical", params: { system: "lorenz", note: "A2", tonality: 0.4 } },
+    { id: "f", type: "filter", params: { cutoff: 0.5 } },
+    { id: "out", type: "output", params: {} },
+  ],
+  cables: [
+    { from: "lfo.out", to: "v.param" },
+    { from: "v.out", to: "f.in" },
+    { from: "f.out", to: "out.in" },
+  ],
+});
+
+const PAD: PadSpec = {
+  x: { low: "low", high: "high", moves: [{ kind: "steps", boxes: ["v"], steps: [-12, 0, 7] }] },
+  y: {
+    low: "dark",
+    high: "bright",
+    home: 0.25,
+    moves: [{ kind: "knob", box: "f", param: "cutoff", lo: 0.2, hi: 0.9 }],
+  },
+  switches: [{ word: "pure", sets: [{ box: "v", param: "tonality", off: 0.4, on: 1 }] }],
+};
+
+describe("positions", () => {
+  test("an axis passes exactly through the patch's own value at home", () => {
+    expect(throughHome(0, 0.3, 0.1, 0.37, 0.9)).toBe(0.1);
+    expect(throughHome(0.3, 0.3, 0.1, 0.37, 0.9)).toBe(0.37);
+    expect(throughHome(1, 0.3, 0.1, 0.37, 0.9)).toBeCloseTo(0.9, 12);
+    expect(throughHome(7, 0.3, 0.1, 0.37, 0.9)).toBeCloseTo(0.9, 12); // clipped
+  });
+
+  test("at home the pad's settings are the patch's own", () => {
+    const home = homePoint(PAD);
+    expect(home).toEqual({ x: 0.5, y: 0.25 });
+    expect(settingsAt(PATCH, PAD, home, knobDefault)).toEqual([
+      { box: "v", param: "note", value: "A2" },
+      { box: "f", param: "cutoff", value: 0.5 },
+    ]);
+  });
+
+  test("steps are equal cells, in semitones from the voice's own note", () => {
+    const note = (x: number) => settingsAt(PATCH, PAD, { x, y: 0.25 }, knobDefault)[0]!.value;
+    expect([note(0), note(0.3), note(0.4), note(0.7), note(1)]).toEqual([
+      "A1",
+      "A1",
+      "A2",
+      "E3",
+      "E3",
+    ]);
+  });
+
+  test("keys: the note under the finger", () => {
+    const keys: PadSpec = {
+      ...PAD,
+      x: { low: "low", high: "high", moves: [{ kind: "keys", box: "k", notes: [57, 60, 64] }] },
+    };
+    expect(noteAt(keys, { x: 0.5, y: 0 })).toEqual({ box: "k", note: 60 });
+    expect(noteAt(PAD, { x: 0.5, y: 0 })).toBeNull();
+  });
+});
+
+describe("what can be moved", () => {
+  test("not a knob whose input has a cable, nor a setting that rebuilds the box", () => {
+    expect(isFree(PATCH, "v", "param")).toBe(false); // the modulator moves it
+    expect(isFree(PATCH, "v", "tonality")).toBe(true);
+    expect(isFree(PATCH, "v", "system")).toBe(false);
+    expect(isFree(PATCH, "lfo", "period_s")).toBe(false); // a new period restarts a modulator
+    expect(isFree(PATCH, "gone", "param")).toBe(false);
+  });
+
+  test("a spec whose boxes are gone falls back to the automatic pad", () => {
+    const gone: PadSpec = {
+      ...PAD,
+      y: { ...PAD.y, moves: [{ kind: "knob", box: "x", param: "cutoff", lo: 0, hi: 1 }] },
+    };
+    expect(padFor(PATCH, gone, knobDefault)).toEqual(autoPad(PATCH, knobDefault));
+    expect(padFor(PATCH, PAD, knobDefault)).toEqual(PAD);
+  });
+
+  test("a switch is lit when the patch already has its settings", () => {
+    expect(isOn(PATCH, PAD.switches[0]!, knobDefault)).toBe(false);
+  });
+});
+
+test("the knobs reach the finger smoothly and stop there", () => {
+  let at = { x: 0, y: 1 };
+  const to = { x: 1, y: 1 };
+  at = glideStep(at, to, GLIDE_MS);
+  expect(at.x).toBeCloseTo(1 - Math.exp(-1), 6);
+  for (let i = 0; i < 60; i++) at = glideStep(at, to, 16);
+  expect(at).toEqual(to);
+});
+
+/** Every place where a pad can lead must be a setting the patch really has. */
+describe("every preset has a pad that works", () => {
+  test("no spec is written for a preset that does not exist", () => {
+    const ids = new Set(PRESETS.map((p) => p.id));
+    expect(Object.keys(PAD_SPECS).filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  test.each(PRESETS.map((p) => [p.id] as const))("%s", (id) => {
+    const doc = normalizePatch(PRESETS.find((p) => p.id === id)!.patch);
+    const written = PAD_SPECS[id];
+    const pad = padFor(doc, written, knobDefault)!;
+    expect(pad).not.toBeNull();
+    // Nothing of a written spec was dropped: every box and knob in it is there and free.
+    if (written !== undefined) expect(pad).toEqual(written);
+
+    for (const axis of [pad.x, pad.y]) {
+      expect(homeOf(axis)).toBeGreaterThanOrEqual(0);
+      expect(homeOf(axis)).toBeLessThanOrEqual(1);
+      for (const m of axis.moves) {
+        if (m.kind === "steps") {
+          expect(m.steps).toContain(0);
+          expect([...m.steps].sort((a, b) => a - b)).toEqual(m.steps);
+        }
+        if (m.kind === "knob") expect(Math.abs(m.hi - m.lo)).toBeGreaterThan(0);
+      }
+    }
+    // Home is the patch.
+    for (const s of settingsAt(doc, pad, homePoint(pad), knobDefault)) {
+      expect(s.value, `${s.box}.${s.param}`).toBe(ownValue(doc, s.box, s.param, knobDefault));
+    }
+    expect(pad.switches.length).toBeLessThanOrEqual(2);
+    for (const sw of pad.switches) {
+      for (const t of sw.sets) {
+        expect(t.off, `${t.box}.${t.param}`).toBe(ownValue(doc, t.box, t.param, knobDefault));
+        expect(t.on).not.toBe(t.off);
+      }
+    }
+    // No setting is moved by two things at once.
+    const knobs = [
+      ...settingsAt(doc, pad, { x: 0, y: 0 }, knobDefault).map((s) => `${s.box}.${s.param}`),
+      ...pad.switches.flatMap((s) => s.sets.map((t) => `${t.box}.${t.param}`)),
+    ];
+    expect(new Set(knobs).size).toBe(knobs.length);
+  });
+});

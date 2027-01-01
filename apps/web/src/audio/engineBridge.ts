@@ -3,7 +3,7 @@
  * AudioWorkletNode that runs the engine core, and forwards the store's messages to it.
  */
 
-import type { ProbeLayout } from "@chaotic-sound/engine";
+import type { ParamValue, ProbeLayout } from "@chaotic-sound/engine";
 import type { FromWorklet, ToWorklet } from "@chaotic-sound/engine/worklet/protocol";
 import {
   DEFAULT_PROBE_FPS,
@@ -88,6 +88,14 @@ function send(msg: ToWorklet): void {
  */
 export function sendNote(type: "noteOn" | "noteOff", blockId: string, note: number): void {
   send({ type, blockId, note });
+}
+
+/**
+ * Move a setting of the running engine and not of the patch (the Play view's pad, ADR 0053):
+ * performance state too. `null` is the setting's default. The engine forgets it on `load`.
+ */
+export function sendSetting(blockId: string, name: string, value: ParamValue | null): void {
+  send({ type: "setParam", blockId, name, value });
 }
 
 // ---------------------------------------------------------------------------------------
