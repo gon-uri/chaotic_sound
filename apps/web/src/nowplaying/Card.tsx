@@ -11,7 +11,7 @@ import "./nowplaying.css";
 import { normalizePatch } from "@chaotic-sound/engine";
 import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
 import { PadIcon } from "../pad/PadIcon.tsx";
-import { openPad } from "../pad/padView.ts";
+import { openPad, usePadAllowed, usePadView } from "../pad/padView.ts";
 import { PRESETS, type Preset } from "../presets/catalog.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -59,6 +59,8 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
   // Each holds the id of the preset it was opened for, so another preset starts closed.
   const [sheetOf, setSheetOf] = useState<string | null>(null); // unfolded on a phone
   const [moreOf, setMoreOf] = useState<string | null>(null);
+  const padKnown = usePadView((s) => s.known);
+  const padAllowed = usePadAllowed();
   const sheet = sheetOf === p.id;
   const more = moreOf === p.id;
   const title = useRef<HTMLButtonElement>(null);
@@ -103,7 +105,11 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
             <span className={`np-name${changed ? " changed" : ""}`}>
               {changed ? ns.changed(p.title) : p.title}
             </span>
-            {compact && folded && <span className="np-peek">{hint}</span>}
+            {compact && folded && (
+              // On a phone the whole patch is too small to play: until the visitor has found
+              // the pad, this line names it.
+              <span className="np-peek">{padKnown || !padAllowed ? hint : ns.padPeek}</span>
+            )}
           </span>
         </button>
         <StepButton step="previous" icon="‹" />

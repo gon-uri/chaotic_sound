@@ -8,7 +8,18 @@ import { prepareAudio } from "../audio/engineBridge.ts";
 import { useLessonStore } from "../lessons/lessonStore.ts";
 import { useCurtainStore } from "../teach/curtain.ts";
 
-export const usePadView = create<{ open: boolean }>(() => ({ open: false }));
+const KNOWN_KEY = "chaotic-sound:pad-known";
+
+interface PadViewState {
+  open: boolean;
+  /** Has this visitor ever opened the pad? Until then a phone says what it is. */
+  known: boolean;
+}
+
+export const usePadView = create<PadViewState>(() => ({
+  open: false,
+  known: globalThis.localStorage?.getItem(KNOWN_KEY) === "yes",
+}));
 
 /**
  * Not during a lesson (its rail talks about boxes that the pad would cover) nor under the
@@ -36,7 +47,12 @@ export function openPad(): void {
   if (navigator.userActivation?.isActive) {
     prepareAudio().catch(() => {}); // what is wrong will be said when the sound starts
   }
-  usePadView.setState({ open: true });
+  usePadView.setState({ open: true, known: true });
+  try {
+    localStorage.setItem(KNOWN_KEY, "yes");
+  } catch {
+    // a private window may not save: it will be told again next time
+  }
 }
 
 export function closePad(): void {

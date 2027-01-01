@@ -13,6 +13,8 @@ const en = {
   meet: (system: string) => `Meet ${system}`,
   /** Opens the Play view (ADR 0053). */
   pad: "Play it on the Pad",
+  /** On a phone, in the folded card, until the visitor has opened the pad once. */
+  padPeek: "Tap Pad to play it with one finger",
   previous: "Previous sound",
   next: "Next sound",
   random: "A random sound",

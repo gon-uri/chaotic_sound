@@ -94,11 +94,11 @@ body {
 
 /* The header, from wide to narrow. All its break points are here. What gives way first is
    what says least: the tagline, the word on Record (its red ring says it), the word on
-   Share. Stage, Lessons and Atlas keep their words down to 1280 px: they are places a
+   Share. Pad, Stage, Lessons and Atlas keep their words down to 1310 px: they are places a
    newcomer cannot guess from an icon. Spanish words are longer, so in Spanish the first
    steps come sooner (`:lang(es)`, from <html lang>). e2e/editor.spec.ts and
    e2e/spanish.spec.ts check that the header fits at every width. */
-@media (max-width: 1400px) {
+@media (max-width: 1460px) {
   .tagline,
   .sh-label,
   .record-button:not(.recording) .record-time,
@@ -106,22 +106,30 @@ body {
     display: none;
   }
 }
-@media (max-width: 1500px) {
+@media (max-width: 1560px) {
   :lang(es) .tagline,
   :lang(es) .sh-label {
     display: none;
   }
 }
-@media (max-width: 1340px) {
-  .toolbar,
-  .transport {
+@media (max-width: 1500px) {
+  :lang(es) :is(.toolbar, .transport) {
     gap: var(--space-2);
   }
   :lang(es) .play-label {
     display: none;
   }
 }
-@media (max-width: 1279px) {
+@media (max-width: 1345px) {
+  .toolbar,
+  .transport {
+    gap: var(--space-2);
+  }
+  :lang(es) :is(.pad-button-label, .stage-button-label, .lesson-button-label, .atlas-label) {
+    display: none;
+  }
+}
+@media (max-width: 1310px) {
   .play-label,
   .pad-button-label,
   .stage-button-label,
@@ -135,7 +143,7 @@ body {
   min-width: 44px;
   justify-content: center;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1130px) {
   .brand-text {
     display: none;
   }

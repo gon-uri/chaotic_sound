@@ -4,7 +4,6 @@
  */
 
 import { homePoint, type PadSpec, type Point } from "./plan.ts";
-import { playsKeys } from "./reading.ts";
 
 export interface Rect {
   readonly left: number;
@@ -46,15 +45,20 @@ export function pixelOf(field: Rect, at: Point): { x: number; y: number } {
 /** The home ring's radius; a finger inside it is at home exactly. */
 export const HOME_RADIUS = 14;
 
+/** For each axis: has it no home, because its keys sound only under a finger (`momentary`)? */
+export interface Homeless {
+  readonly x: boolean;
+  readonly y: boolean;
+}
+
 /**
- * Nobody can put a finger on one pixel, so the whole ring is home. An axis of keys has no
- * home: there only the other axis counts.
+ * Nobody can put a finger on one pixel, so the whole ring is home. On an axis without a home
+ * only the other one counts.
  */
-export function pulledHome(pad: PadSpec, field: Rect, at: Point): Point {
+export function pulledHome(pad: PadSpec, field: Rect, at: Point, homeless: Homeless): Point {
   const home = homePoint(pad);
-  const keys = { x: playsKeys(pad.x), y: playsKeys(pad.y) };
-  const dx = keys.x ? 0 : (at.x - home.x) * field.width;
-  const dy = keys.y ? 0 : (at.y - home.y) * field.height;
+  const dx = homeless.x ? 0 : (at.x - home.x) * field.width;
+  const dy = homeless.y ? 0 : (at.y - home.y) * field.height;
   if (Math.hypot(dx, dy) > HOME_RADIUS) return at;
-  return { x: keys.x ? at.x : home.x, y: keys.y ? at.y : home.y };
+  return { x: homeless.x ? at.x : home.x, y: homeless.y ? at.y : home.y };
 }

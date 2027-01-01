@@ -56,6 +56,11 @@ musicians curious about math.
   (`presets/PresetList.tsx`, shared with the gallery); a reload does not open it again. On a
   phone a patch opens whole ("All"); under `OVERVIEW_ZOOM` one tap on a box opens it and its
   controls are still. Browser tests that need the editor at once use `?nowelcome`.
+- **The Play view** (ADR 0053, `apps/web/src/pad/`, branch `improve/play-view`): one finger on
+  the whole screen plays the patch, without changing it. Every preset has a pad in
+  `pad/specs/`; a new preset needs one too (`npm run pad -- <id>` measures it, and
+  `test/pad.test.ts` checks it). The words on it come from `pad/words.ts` and must be true of
+  the sound: for a Lorenz or Aizawa voice "calm" is the top of the Param knob. `?pad` opens it.
 - **Every preset and every demo the gallery shows sits in a loudness window** (−16 LUFS ±
   2.5, ADR 0036). `apps/web/test/presetLevels.test.ts` fails otherwise and says what to
   change. Envelope, glide, filter and delay knobs are positions, not seconds or hertz.
@@ -129,6 +134,9 @@ TypeScript (run from the repo root; Node 24 is in `~/.local/node`, see `docs/REV
   minutes) and rewrites `docs/studies/preset-audit.md`, `docs/figures/audit/` and the data
   of the listening booth (`?booth`, development only). Rerun it after changing a patch.
 - `npm run tune -- <patch.json> [--seconds 40] [--keys]`: renders one patch as the audit does and prints JSON numbers for level, harshness, change over time (`secondsToFirstChange`), tone vs chaos (`periodicity10`) and, for a voice whose pitch a cable moves, its melody (`pitchChangesWithinNote`, `longestScaleRun`). What each number means: the header of `apps/web/scripts/audit/tune.ts`.
+- `npm run pad -- <presetId>... [--jobs 3]`: renders a preset's pad at home, in the corners,
+  on every note and with each switch, and says what is too loud, silent or not to be heard.
+  `npm run pad -- --all --jobs 3` (about 25 minutes) rewrites `docs/studies/pad-audit.md`.
 - Run one engine test from `packages/engine` (`npx vitest run <name>`): from the root, a
   path filter also matches copies in `.claude/worktrees/`.
 - `npm run playground`: developer page on http://localhost:5173 (launch config `playground`)

@@ -22,16 +22,24 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
 3. **Playing changes nothing.** The pad moves the running engine, not the patch: performance
    state, like keys and mutes (spec §6). No undo steps, nothing saved, and leaving the view
    gives every knob back its value. **Keep** writes the sound of the moment into the patch, as
-   one undo step.
+   one undo step, with an Undo button beside it for some seconds. After Keep every place on the
+   pad sounds as before, and home is now where the finger was: that is the patch's own sound.
 4. **It stays where you leave it.** Lifting the finger keeps the sound, so a hand is free for
-   the switches; **Home** brings the preset back. Keys are the exception: a note ends with the
-   touch.
+   the switches; **Original** (the button with the home ring; "Home" would be the start page)
+   brings the patch's own sound back. Keys are the exception: a note ends with the touch. But
+   where no cable leaves the Keyboard box's `gate`, its keys only move a tune that plays by
+   itself (Butterfly Sings): there the last key stays, and Original and leaving bring back the
+   box's own note, with a silent press of its key.
 5. **Three kinds of movement**: knobs, steps of notes (all voices together, in a scale), and the
    keys of a Keyboard box. Only settings that change inside the running box without a click
    (spec §6), and only where no cable already moves them. Knobs follow the finger with a glide
    of 45 ms, so that the finger's reports are not heard as steps.
 6. **Words, not parameter names**, at the ends of the axes ("calm" to "wild"), from one small
-   vocabulary translated once (`pad/words.ts`).
+   vocabulary translated once (`pad/words.ts`). A word must be true of the sound, not of the
+   number: a Lorenz or an Aizawa voice is calmest near the top of its Param knob and flutters
+   most at 0, so there the axis runs backwards (measured; `CALM_TO_WILD` in `plan.ts`).
+   **The same sound has the same pad**: a preset is recognised by its sound when nobody knows
+   where the patch came from (`pad/presetOf.ts`: after a reload, or by a link).
 
 ### How it looks
 
@@ -39,10 +47,15 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
    (`stage/StageScene.tsx`); the finger is a light on the glass with thin lines to the edges,
    and it breathes with the sound (`ui/signal.ts`). The home position is a small ring.
 8. Top: the preset's name with previous and next, and the way out. Bottom, by the thumbs: the
-   switches, Home, Keep (only when something was moved), Play and Stop. Targets are at least
+   switches, Original, Keep (only when something was moved), Play and Stop. Targets are at least
    44 px, the switches larger.
 9. It opens from the phone's dock, the toolbar, the now-playing card and the Stage, with `P`,
-   and with `?pad` in the address. Not during a lesson or under the curtain.
+   and with `?pad` in the address. Not during a lesson or under the curtain. On a phone the
+   folded card says what the Pad button is until the visitor has opened the pad once. A preset
+   still opens on its whole patch (ADR 0052), not on the pad: that is the owner's decision.
+   Opening the pad gets the sound ready but silent (an iPhone does not let a finger that comes
+   down start it); only a touch, a key or Play starts it, and after Stop a finger that is still
+   down stays silent until it comes down again.
 10. Without a finger: arrow keys move the light, `1` and `2` are the switches, `0` goes home,
     `[` and `]` change the preset, Esc leaves, Space plays and stops. A screen reader gets two
     sliders with the words of the axes.

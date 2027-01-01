@@ -8,7 +8,7 @@
  * the patch. Here is only what is seen and pressed.
  */
 
-import { normalizePatch } from "@chaotic-sound/engine";
+import { normalizePatch, type PatchDocument } from "@chaotic-sound/engine";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { togglePlay, useAudioStore } from "../audio/engineBridge.ts";
 import { useRecorderStore } from "../audio/recorder.ts";
@@ -16,7 +16,6 @@ import { soundText } from "../nowplaying/browse.ts";
 import { go } from "../nowplaying/go.ts";
 import { ns } from "../nowplaying/strings.ts";
 import { arm, usePlayStore } from "../play/performer.ts";
-import { PRESETS } from "../presets/catalog.ts";
 import { StageScene } from "../stage/StageScene.tsx";
 import { useStageFeed } from "../stage/useStageFeed.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -28,12 +27,13 @@ import { Press } from "./Press.tsx";
 import { closePad } from "./padView.ts";
 import type { PadSpec } from "./plan.ts";
 import { canKeep, goHome, keep, startPad, usePadStore } from "./player.ts";
+import { presetOf } from "./presetOf.ts";
 import { pt } from "./strings.ts";
 import "../stage/stage.css";
 import "./pad.css";
 
-/** How long "Kept in the patch" stays (ms). */
-const KEPT_MS = 3000;
+/** How long "Kept", with its way back, stays (ms). */
+const KEPT_MS = 8000;
 
 /** The live orbits, as on the Stage but without names: here the words are the pad's. */
 function Scene(): ReactNode {
@@ -48,8 +48,7 @@ function Scene(): ReactNode {
 
 /** The name of the sound: the preset's, marked once the patch is no longer the preset. */
 function Title(): ReactNode {
-  const source = usePatchStore((s) => s.source);
-  const preset = source?.kind === "preset" ? PRESETS.find((p) => p.id === source.id) : undefined;
+  const preset = usePatchStore((s) => presetOf(s.doc, s.source));
   const original = useMemo(
     () => (preset === undefined ? "" : soundText(normalizePatch(preset.patch))),
     [preset],
@@ -140,12 +139,15 @@ function Switches({ pad }: { pad: PadSpec }): ReactNode {
 function Keep({ onKept }: { onKept: () => void }): ReactNode {
   // A change of the patch ends in a new state of the pad too (player.ts), so this is current.
   const possible = usePadStore(canKeep);
-  const [kept, setKept] = useState(false);
+  /** The patch that was made by the last "Keep", for a while. */
+  const [made, setMade] = useState<PatchDocument | null>(null);
+  const doc = usePatchStore((s) => s.doc);
+  const kept = made !== null && made === doc; // not after an undo or another patch
   useEffect(() => {
-    if (!kept) return;
-    const timer = setTimeout(() => setKept(false), KEPT_MS);
+    if (made === null) return;
+    const timer = setTimeout(() => setMade(null), KEPT_MS);
     return () => clearTimeout(timer);
-  }, [kept]);
+  }, [made]);
   return (
     <div className="pad-keep">
       {possible && (
@@ -155,15 +157,27 @@ function Keep({ onKept }: { onKept: () => void }): ReactNode {
           title={pt.keepTitle}
           onClick={() => {
             if (!keep()) return;
-            setKept(true);
+            setMade(usePatchStore.getState().doc);
             onKept();
           }}
         >
           {pt.keep}
         </button>
       )}
-      <span className="pad-kept" role="status">
-        {kept && !possible && pt.kept}
+      <span className="pad-kept">
+        <span role="status">{kept && !possible && pt.kept}</span>
+        {kept && !possible && (
+          <button
+            type="button"
+            className="pad-small"
+            onClick={() => {
+              usePatchStore.getState().undo();
+              onKept();
+            }}
+          >
+            {t.undo}
+          </button>
+        )}
       </span>
     </div>
   );

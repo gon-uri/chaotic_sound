@@ -5,7 +5,7 @@
 
 import { noteToMidi, type PatchDocument } from "@chaotic-sound/engine";
 import { midiToNote } from "../ui/notes.ts";
-import { type Axis, cellAt, homeOf, ownValue } from "./plan.ts";
+import { type Axis, cellAt, homeOf, keysStay, ownValue } from "./plan.ts";
 
 /** What an axis says: its two end words and the phrases around them, in the reader's language. */
 export interface AxisWords {
@@ -15,8 +15,15 @@ export interface AxisWords {
   readonly toward: (percent: number, word: string) => string;
 }
 
-/** Does this axis play a Keyboard box? (Then a place on it is a key, and has no home.) */
+/** Does this axis play a Keyboard box? */
 export const playsKeys = (axis: Axis): boolean => axis.moves.some((m) => m.kind === "keys");
+
+/**
+ * Do its keys sound only while a finger is on them? Then no key is home. (On other patches the
+ * keys move a tune that plays by itself: there home is the tune's own key.)
+ */
+export const momentary = (doc: PatchDocument, axis: Axis): boolean =>
+  axis.moves.some((m) => m.kind === "keys" && !keysStay(doc, m.box));
 
 /**
  * The note names of an axis in cells, from left to right or from bottom to top. Null: the axis

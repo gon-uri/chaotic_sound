@@ -9,6 +9,7 @@ import {
   homePoint,
   isFree,
   isOn,
+  keptPad,
   noteAt,
   ownValue,
   type PadSpec,
@@ -108,6 +109,75 @@ describe("what can be moved", () => {
 
   test("a switch is lit when the patch already has its settings", () => {
     expect(isOn(PATCH, PAD.switches[0]!, knobDefault)).toBe(false);
+  });
+
+  test("a switch that is off means the patch as it is now, also after the visitor's changes", () => {
+    const pad = padFor(changed("v", { tonality: 0.7 }), PAD, knobDefault);
+    expect(pad?.switches[0]?.sets[0]?.off).toBe(0.7);
+  });
+
+  test("no step leaves the notes that the engine has: another octave takes its place", () => {
+    const pad = padFor(changed("v", { note: "C0" }), PAD, knobDefault);
+    expect(pad?.x.moves[0]).toMatchObject({ steps: [0, 0, 7] });
+  });
+
+  test("a knob that the visitor turned to one end of its axis still leaves an axis to play", () => {
+    const pad = padFor(changed("f", { cutoff: 0.9 }), PAD, knobDefault);
+    expect(homeOf(pad!.y)).toBe(1);
+    expect(
+      settingsAt(changed("f", { cutoff: 0.9 }), pad!, { x: 0.5, y: 0 }, knobDefault)[1],
+    ).toEqual({ box: "f", param: "cutoff", value: 0.2 });
+  });
+});
+
+/** PATCH with other settings of one box. */
+function changed(id: string, params: Record<string, string | number>): PatchDocument {
+  const blocks = PATCH.blocks.map((b) =>
+    b.id === id ? { ...b, params: { ...b.params, ...params } } : b,
+  );
+  return normalizePatch({ ...PATCH, blocks });
+}
+
+test("the automatic pad goes from calm to wild the way the system does", () => {
+  const ends = (system: string) => {
+    const doc = normalizePatch({
+      ...PATCH,
+      blocks: changed("v", { system }).blocks,
+      cables: PATCH.cables.filter((c) => c.to !== "v.param"),
+    });
+    const move = autoPad(doc, knobDefault)!.y.moves[0]!;
+    return move.kind === "knob" ? move.hi - move.lo : 0;
+  };
+  expect(ends("rossler")).toBeGreaterThan(0);
+  expect(ends("lorenz")).toBeLessThan(0);
+});
+
+describe("after Keep", () => {
+  const at = { x: 0.9, y: 0.6 };
+  const kept = keptPad(PAD, at);
+  const [note, cutoff] = settingsAt(PATCH, PAD, at, knobDefault);
+  const doc = normalizePatch({
+    ...changed("v", { note: String(note!.value) }),
+    blocks: [
+      ...changed("v", { note: String(note!.value) }).blocks.filter((b) => b.id !== "f"),
+      { id: "f", type: "filter", params: { cutoff: Number(cutoff!.value) } },
+    ],
+  });
+
+  test("home is where the finger was, and it is the patch's own sound", () => {
+    expect(homePoint(kept)).toEqual({ x: 2.5 / 3, y: 0.6 });
+    expect(settingsAt(doc, kept, homePoint(kept), knobDefault)).toEqual([note, cutoff]);
+  });
+
+  test("every other place keeps its note, and the ends keep their knobs", () => {
+    for (const x of [0.1, 0.5, 0.9]) {
+      for (const y of [0, 1]) {
+        const before = settingsAt(PATCH, PAD, { x, y }, knobDefault);
+        const after = settingsAt(doc, kept, { x, y }, knobDefault);
+        expect(after[0]).toEqual(before[0]);
+        expect(after[1]!.value).toBeCloseTo(Number(before[1]!.value), 9);
+      }
+    }
   });
 });
 

@@ -213,7 +213,7 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     y: {
       low: "order",
       high: "chaos",
-      home: 0,
+      home: 0.12, // not at the very edge, where a finger cannot find it
       moves: [knob("low", "param", 0, 1), knob("high", "param", 0, 1)],
     },
     switches: [
@@ -225,11 +225,11 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     ],
   },
 
-  // The climb goes on by itself: the hand plays its note and how loud it buzzes.
+  // The climb goes on by itself: the hand plays its note, and hides its buzz or lets it through.
   windows_of_order: {
     x: { low: "low", high: "high", moves: [steps(["rossler"], FROM_A)] },
-    y: { low: "soft", high: "loud", home: 0.7, moves: [knob("out", "volume", 0.58, 0.9)] },
-    switches: [{ word: "pure", sets: [set("rossler", "tonality", 0, 1)] }],
+    y: { low: "raw", high: "pure", home: 0.12, moves: [knob("rossler", "tonality", 0, 1)] },
+    switches: [{ word: "soft", sets: [set("out", "volume", 0.8, 0.5)] }],
   },
 
   // A melody on the pendulum; upward, it is pushed harder.
@@ -246,22 +246,22 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     switches: [{ word: "steady", sets: [set("osc", "param", 0.4974093264248704, 0.03)] }],
   },
 
-  // High notes, because each doubling adds a tone an octave lower; "pure" hides those tones.
+  // High notes, because each doubling adds a tone an octave lower; up, "pure" hides those tones.
   "01_voice_sprottjerk": {
     x: {
       low: "low",
       high: "high",
       moves: [steps(["osc"], [-12, -9, -5, 0, 3, 5, 7, 10, 12, 15, 19, 24])],
     },
-    y: { low: "soft", high: "loud", home: 0.7, moves: [knob("out", "volume", 0.45, 0.72)] },
-    switches: [{ word: "pure", sets: [set("osc", "tonality", 0, 1)] }],
+    y: { low: "raw", high: "pure", home: 0.12, moves: [knob("osc", "tonality", 0, 1)] },
+    switches: [{ word: "soft", sets: [set("out", "volume", 0.63, 0.4)] }],
   },
 
   // The sweep with its pitch held, and the switch that lets the pitch go.
   "03_lorenz_sweep_locked": {
     x: { low: "low", high: "high", moves: [steps(["lorenz"], FROM_A)] },
     y: { low: "raw", high: "pure", home: 0.4, moves: [knob("lorenz", "tonality", 0, 1)] },
-    switches: [{ word: "drifting", sets: [set("lorenz", "pitch_lock", true, false)] }],
+    switches: [{ word: "free", sets: [set("lorenz", "pitch_lock", true, false)] }],
   },
 
   // A three-chord song for five systems: A, D and E, from low to high.
@@ -401,7 +401,7 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     y: {
       low: "order",
       high: "chaos",
-      home: 0,
+      home: 0.12, // not at the very edge, where a finger cannot find it
       moves: [knob("left", "param", 0, 1), knob("right", "param", 0, 1)],
     },
     switches: [
@@ -421,7 +421,7 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     switches: [
       // The pulls are swapped: now both meet at the higher note.
       {
-        word: "sharp",
+        word: "high",
         sets: [set("pull_stubborn", "gain", 0.05, 0.2), set("pull_pliant", "gain", 0.2, 0.05)],
       },
       { word: "chaos", sets: [set("stubborn", "param", 0, 1), set("pliant", "param", 0, 1)] },

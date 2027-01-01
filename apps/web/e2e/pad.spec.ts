@@ -102,6 +102,50 @@ test.describe("on a phone", () => {
     await expect(page.locator(".dock-play")).toHaveAccessibleName(/stop/i);
   });
 
+  test("a look at the pad starts no sound, also not with the next preset", async ({ page }) => {
+    // The live numbers say nothing before Play, so this listens to the master output itself.
+    await page.addInitScript(() => {
+      const make = AudioContext.prototype.createAnalyser;
+      AudioContext.prototype.createAnalyser = function () {
+        const analyser = make.call(this);
+        (globalThis as { heard?: () => number }).heard = () => {
+          const samples = new Float32Array(analyser.fftSize);
+          analyser.getFloatTimeDomainData(samples);
+          return Math.max(...samples.map(Math.abs));
+        };
+        return analyser;
+      };
+    });
+    const loudest = () =>
+      page.evaluate(() => (globalThis as unknown as { heard: () => number }).heard());
+    await openApp(page);
+    await page.locator(".dock-pad").tap();
+    await expect(glass(page)).toBeVisible();
+    await view(page).getByRole("button", { name: "Next sound" }).tap();
+    await expect(view(page).getByRole("heading")).toHaveText("Butterfly Sings");
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(200);
+      expect(await loudest()).toBe(0);
+    }
+    const play = view(page).getByRole("button", { name: "Play", exact: true });
+    await play.tap();
+    await expect.poll(loudest).toBeGreaterThan(0.01); // it does listen
+    await expect(page.locator(".toast-error")).toHaveCount(0);
+  });
+
+  test("until the pad has been opened once, the card says what the Pad button is", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.keyboard.press("]");
+    const line = page.locator(".np-peek");
+    await expect(line).toHaveText("Tap Pad to play it with one finger");
+    await page.locator(".dock-pad").tap();
+    await expect(glass(page)).toBeVisible();
+    await view(page).getByRole("button", { name: "Leave the Play view" }).tap();
+    await expect(line).not.toHaveText("Tap Pad to play it with one finger");
+  });
+
   /**
    * An iPhone starts sound only in answer to a finger that lifts, a tap or a key, not to one
    * that comes down. This gives Chrome the same rule (no iPhone runs these tests).
@@ -144,9 +188,10 @@ test.describe("on a phone", () => {
     await page.locator(".dock-pad").tap(); // this tap prepares the sound
     const hand = await fingers(page);
     await expect(glass(page)).toBeVisible();
-    await hand.press(1, ...(await spot(page, 0.5, 0.5)));
+    await hand.press(1, ...(await spot(page, 0.9, 0.9)));
     await expect.poll(() => pitch(page)).toBeGreaterThan(0); // the finger is still down
     await hand.lift(1);
+    await expect(page.locator(".toast")).toHaveCount(0); // and nothing went wrong on the way
   });
 
   test("with the iPhone's rule and the pad in the address, a short tap is enough", async ({
@@ -250,9 +295,20 @@ test("Keep writes the sound into the patch: one undo step", async ({ page }) => 
   await page.mouse.up();
   await expect.poll(() => pitch(page)).toBeGreaterThan(0);
   await keep.click();
-  await expect(view(page).getByText("Kept in the patch")).toBeVisible();
+  await expect(view(page).getByText("Kept", { exact: true })).toBeVisible();
   await expect(keep).toHaveCount(0);
   const kept = await pitch(page);
+
+  // The way back is beside it, and the light goes back with it. Then once more, for good.
+  await view(page).getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => pitch(page)).toBeLessThan(kept * 0.9);
+  await expect(view(page).getByText("Kept", { exact: true })).toHaveCount(0);
+  await page.mouse.move(...(await spot(page, 0.5, 0.5)));
+  await page.mouse.down();
+  await page.mouse.move(...(await spot(page, 0.97, 0.2)), { steps: 12 });
+  await page.mouse.up();
+  await keep.click();
+  await expect.poll(() => pitch(page)).toBeCloseTo(kept, 0);
 
   await page.keyboard.press("Escape");
   await expect(undo(page)).toBeEnabled();
@@ -296,7 +352,7 @@ test("two sliders for who cannot see the light, and no serious problems", async 
     expect(await seriousViolations(page), theme).toEqual([]);
   }
   const up = view(page).getByRole("slider", { name: "Bottom to top: calm to wild" });
-  await expect(up).toHaveAttribute("aria-valuetext", "home, as it was made");
+  await expect(up).toHaveAttribute("aria-valuetext", "the original sound");
   await up.focus();
   await page.keyboard.press("ArrowUp");
   await expect(up).toHaveAttribute("aria-valuetext", /^\d+ % toward wild$/);
@@ -315,7 +371,7 @@ test("in Spanish", async ({ page }) => {
   const spanish = page.getByRole("region", { name: "Vista para tocar" });
   await expect(spanish).toBeVisible();
   await expect(spanish.locator(".pad-word-top")).toHaveText("salvaje");
-  await expect(spanish.getByRole("button", { name: "Inicio" })).toBeVisible();
+  await expect(spanish.getByRole("button", { name: "Original" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(spanish).toHaveCount(0);
 });

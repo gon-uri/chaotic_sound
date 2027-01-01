@@ -29,8 +29,12 @@ body:has(.pad) .react-flow__node {
 /* Messages (an error of the sound) come to the front, under the top bar. */
 body:has(.pad) .toasts {
   z-index: 51;
-  top: calc(64px + env(safe-area-inset-top));
+  top: calc(96px + env(safe-area-inset-top)); /* under the word at the top edge */
   bottom: auto;
+  pointer-events: none; /* the finger plays through them */
+}
+body:has(.pad) .toasts button {
+  pointer-events: auto;
 }
 
 .pad-scene,
@@ -235,6 +239,9 @@ body:has(.pad) .toasts {
   align-items: center;
 }
 .pad-kept {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 13px;
   line-height: 1.25;
 }
@@ -335,6 +342,15 @@ body:has(.pad) .toasts {
   right: max(8px, env(safe-area-inset-right));
   top: 50%;
   transform: translateY(-50%);
+}
+/* The home ring has the middle of that edge: the word stands beside it. */
+.home-top .pad-word-top,
+.home-bottom .pad-word-bottom {
+  left: 20%;
+}
+.home-left .pad-word-left,
+.home-right .pad-word-right {
+  top: 36%;
 }
 
 .pad-hint {

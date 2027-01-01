@@ -126,6 +126,7 @@ const SAME_IN_SPANISH = new Set<string>([
   // Names: the app, the Atlas, the module types kept in English (glossary).
   "chaotic_sound",
   "Pad",
+  "Original",
   "Chaotic Sound",
   "CHAOTIC SOUND",
   "Atlas",

@@ -20,10 +20,10 @@ import { usePatchStore } from "../store/patchStore.ts";
 import { onThemeChange } from "../theme.ts";
 import { onFrame, prefersReducedMotion } from "../ui/frameLoop.ts";
 import { boxSignal, SILENT } from "../ui/signal.ts";
-import { fieldOf, HOME_RADIUS, pixelOf, type Rect } from "./geometry.ts";
+import { fieldOf, HOME_RADIUS, type Homeless, pixelOf, type Rect } from "./geometry.ts";
 import { cellAt, homePoint, type PadSpec } from "./plan.ts";
 import { usePadStore } from "./player.ts";
-import { cellNotes, playsKeys } from "./reading.ts";
+import { cellNotes, momentary } from "./reading.ts";
 
 /** How long the trail lasts (ms). */
 const TRAIL_MS = 420;
@@ -66,20 +66,26 @@ function inksOf(t: Tokens): Inks {
   };
 }
 
-/** The notes of both axes. They change only with the pad or the patch, so they are kept. */
-function notesReader(): (pad: PadSpec) => {
-  x: readonly string[] | null;
-  y: readonly string[] | null;
-} {
+/** What is written along both axes. It changes only with the pad or the patch. */
+interface Notes {
+  readonly x: readonly string[] | null;
+  readonly y: readonly string[] | null;
+  readonly homeless: Homeless;
+}
+function notesReader(): (pad: PadSpec) => Notes {
   let of: PadSpec | null = null;
   let doc: unknown = null;
-  let notes: { x: readonly string[] | null; y: readonly string[] | null } = { x: null, y: null };
+  let notes: Notes = { x: null, y: null, homeless: { x: false, y: false } };
   return (pad) => {
     const now = usePatchStore.getState().doc;
     if (pad !== of || now !== doc) {
       of = pad;
       doc = now;
-      notes = { x: cellNotes(now, pad.x), y: cellNotes(now, pad.y) };
+      notes = {
+        x: cellNotes(now, pad.x),
+        y: cellNotes(now, pad.y),
+        homeless: { x: momentary(now, pad.x), y: momentary(now, pad.y) },
+      };
     }
     return notes;
   };
@@ -92,6 +98,7 @@ interface Frame {
   readonly glass: Rect;
   readonly field: Rect;
   readonly pad: PadSpec;
+  readonly homeless: Homeless;
   /** The light's place, as shown. */
   readonly x: number;
   readonly y: number;
@@ -149,22 +156,20 @@ function drawCells(f: Frame, axis: "x" | "y", count: number, lit: number | null)
   g.stroke();
 }
 
-/** Home: a small ring, or a dashed line across an axis of keys (any key is as much home). */
+/** Home: a small ring, or a dashed line across an axis whose keys sound only while touched. */
 function drawHome(f: Frame, atHome: boolean): void {
-  const { g, inks, glass, field, pad } = f;
+  const { g, inks, glass, field, pad, homeless } = f;
   const home = pixelOf(field, homePoint(pad));
   g.strokeStyle = atHome ? inks.control(0.95) : inks.ink(0.6);
   g.lineWidth = 1.5;
-  const keysX = playsKeys(pad.x);
-  const keysY = playsKeys(pad.y);
-  if (keysX || keysY) {
+  if (homeless.x || homeless.y) {
     g.strokeStyle = atHome ? inks.control(0.6) : inks.ink(0.35);
     g.setLineDash([3, 7]);
     g.beginPath();
-    if (!keysY) {
+    if (!homeless.y) {
       g.moveTo(glass.left, home.y);
       g.lineTo(glass.left + glass.width, home.y);
-    } else if (!keysX) {
+    } else if (!homeless.x) {
       g.moveTo(home.x, glass.top);
       g.lineTo(home.x, glass.top + glass.height);
     }
@@ -379,18 +384,19 @@ export function startLight(canvas: HTMLCanvasElement, glassOf: () => Rect): () =
     const g = prepareCanvas(canvas)?.g;
     if (g === undefined) return;
 
-    const f: Frame = { g, inks, glass, field, pad, x, y, touching, glow };
+    const { homeless } = notes;
+    const f: Frame = { g, inks, glass, field, pad, homeless, x, y, touching, glow };
     const home = homePoint(pad);
-    // A key sounds only under a finger; a step of notes stays when the finger leaves.
+    // Most keys sound only under a finger; a step of notes stays when the finger leaves.
     const cellOf = (axis: "x" | "y"): number | null => {
       const list = notes[axis];
-      if (list === null || (!touching && playsKeys(pad[axis]))) return null;
+      if (list === null || (!touching && homeless[axis])) return null;
       return cellAt(at[axis], list.length);
     };
     const cell = { x: cellOf("x"), y: cellOf("y") };
     if (notes.x !== null) drawCells(f, "x", notes.x.length, cell.x);
     if (notes.y !== null) drawCells(f, "y", notes.y.length, cell.y);
-    drawHome(f, (playsKeys(pad.x) || at.x === home.x) && (playsKeys(pad.y) || at.y === home.y));
+    drawHome(f, (homeless.x || at.x === home.x) && (homeless.y || at.y === home.y));
     drawCross(f);
     if (trail.length > 1) drawTrail(f, trail, now);
     if (ring !== null) {

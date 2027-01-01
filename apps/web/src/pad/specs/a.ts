@@ -112,17 +112,14 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
     ],
   },
 
-  // The unison opens into an A minor chord; up, the leader's pull captures the voices.
+  // The choir sings a tune across; up, the leader's pull captures the voices.
   captured_choir: {
     x: {
       low: "low",
       high: "high",
       moves: [
-        steps(["voice_1"], [-12, -12, 0, 0, 0, 0, 7, 7, 7]),
-        steps(["voice_2"], [-5, 0, 0, 0, 7, 7, 12, 15, 15]),
-        steps(["voice_3"], [0, 0, 0, 7, 12, 15, 15, 19, 22]),
-        // Different notes add up softer than a unison: the volume makes up for it.
-        knob("out", "volume", 1, 0.99),
+        // The leader too: a voice that kept another note would be pulled down to the leader's.
+        steps(["leader", "voice_1", "voice_2", "voice_3"], PENTATONIC),
       ],
     },
     y: {
@@ -150,13 +147,13 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
         sets: ["leader", "voice_1", "voice_2", "voice_3"].flatMap((box) => [
           { box, param: "tonality", off: 0.3, on: 1 },
           // Steady tones add up louder than restless ones.
-          { box, param: "amp", off: 1, on: 0.93 },
+          { box, param: "amp", off: 1, on: 0.9 },
         ]),
       },
       {
         word: "space",
         sets: [
-          { box: "hall", param: "mix", off: 0.3, on: 0.7 },
+          { box: "hall", param: "mix", off: 0.3, on: 0.6 },
           { box: "hall", param: "decay", off: 0.5, on: 0.8 },
         ],
       },
@@ -168,7 +165,7 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
     x: {
       low: "low",
       high: "high",
-      moves: [steps(["duffing", "chua"], [-7, -5, -4, -2, 0, 3, 5, 7, 8, 10, 12])],
+      moves: [steps(["duffing", "chua"], [-7, -5, -2, 0, 3, 5, 7, 10, 12])],
     },
     y: {
       low: "raw",
@@ -338,7 +335,7 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
 
   // Its pitch is exact wherever the knob stands: open fifths, and the swell from still to restless.
   "01_voice_aizawa": {
-    x: { low: "still", high: "restless", home: 0.5, moves: [knob("osc", "param", 0, 1)] },
+    x: { low: "still", high: "restless", home: 0.45, moves: [knob("osc", "param", 0.9, 0)] },
     y: {
       low: "low",
       high: "high",
@@ -357,7 +354,8 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
         knob("out", "volume", 0.77, 0.61),
       ],
     },
-    y: { low: "calm", high: "wild", home: 0.5, moves: [knob("osc", "param", 0, 1)] },
+    // A Lorenz voice flutters most at 0 and least near 0.9 (measured).
+    y: { low: "calm", high: "wild", home: 0.45, moves: [knob("osc", "param", 0.88, 0)] },
     switches: [{ word: "pure", sets: [{ box: "osc", param: "tonality", off: 0.3, on: 1 }] }],
   },
 
@@ -434,7 +432,8 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
   // The same slow fade on every note of D minor, calm or wild.
   "11_amp_envelope": {
     x: { low: "low", high: "high", moves: [steps(["lorenz"], [...PENTATONIC, 15, 17])] },
-    y: { low: "calm", high: "wild", home: 0.5, moves: [knob("lorenz", "param", 0, 1)] },
+    // A Lorenz voice flutters most at 0 and least near 0.9 (measured).
+    y: { low: "calm", high: "wild", home: 0.45, moves: [knob("lorenz", "param", 0.88, 0)] },
     switches: [
       // The same ramp read as amplitude instead of loudness: the note stays longer.
       {
@@ -445,7 +444,7 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
     ],
   },
 
-  // The chords of A major in a hall whose tail grows from a room's to a cathedral's.
+  // The chords of A major in a hall whose tail grows from a church's to a cathedral's.
   "14_chord_reverb": {
     x: {
       low: "low",
@@ -471,17 +470,6 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
           off: 0.3,
           on: 1,
         })),
-      },
-      {
-        // Every knob from the middle of its chaotic range to the end.
-        word: "wild",
-        sets: [
-          { box: "rossler", param: "param", off: 0.5079039999999999, on: 1 },
-          { box: "chua", param: "param", off: 0.48275862068965536, on: 1 },
-          { box: "lorenz", param: "param", off: 0.5203252032520324, on: 1 },
-          { box: "rikitake", param: "param", off: 0.4974093264248704, on: 1 },
-          { box: "duffing", param: "param", off: 0.5000000000000004, on: 1 },
-        ],
       },
     ],
   },
@@ -572,9 +560,10 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
         ],
       },
       {
+        // The Lorenz voice is calmest near 0.8, the Rössler voice at 0.
         word: "calm",
         sets: [
-          { box: "a", param: "param", off: 0.5203252032520324, on: 0 },
+          { box: "a", param: "param", off: 0.5203252032520324, on: 0.8 },
           { box: "b", param: "param", off: 0.5079039999999999, on: 0 },
         ],
       },

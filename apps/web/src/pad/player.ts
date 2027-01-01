@@ -10,16 +10,21 @@
  * sent again after that: `sent` remembers what the engine was told.
  */
 
-import type { ParamValue, PatchDocument } from "@chaotic-sound/engine";
+import { noteToMidi, type ParamValue, type PatchDocument } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { play, sendSetting, useAudioStore } from "../audio/engineBridge.ts";
+import { soundText } from "../nowplaying/browse.ts";
 import { pressNote, releaseNote } from "../play/performer.ts";
 import { catalog, systemFacts } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
+import { roundSig } from "../ui/knobMath.ts";
+import { midiToNote } from "../ui/notes.ts";
 import { glideStep } from "./glide.ts";
 import {
   homePoint,
   isOn,
+  keptPad,
+  keysStay,
   noteAt,
   ownValue,
   type PadSpec,
@@ -28,6 +33,7 @@ import {
   type Setting,
   settingsAt,
 } from "./plan.ts";
+import { presetOf } from "./presetOf.ts";
 import { PAD_SPECS } from "./specs/index.ts";
 
 export interface PadState {
@@ -39,14 +45,26 @@ export interface PadState {
   touching: boolean;
   /** One per switch of `pad`. */
   lit: readonly boolean[];
+  /** The last key that was played, on a Keyboard box that keeps it (`keysStay`). */
+  key: { box: string; note: number } | null;
 }
 
 const CENTRE: Point = { x: 0.5, y: 0.5 };
-const EMPTY: PadState = { pad: null, at: CENTRE, touching: false, lit: [] };
+const EMPTY: PadState = { pad: null, at: CENTRE, touching: false, lit: [], key: null };
 export const usePadStore = create<PadState>(() => EMPTY);
 
 /** The finger as one of the performer's sources of notes. */
 const SOURCE = "pad";
+/** And the pad itself, when it brings a tune back to its own key. */
+const HOME_SOURCE = "pad:home";
+/** That key is held this long (ms): the engine must see it for at least one block of sound. */
+const TAP_MS = 40;
+
+/**
+ * The pads of the patches that "Keep" has made, by their sound (so that Undo and Redo find
+ * them): home is where the patch was kept (plan.ts, `keptPad`).
+ */
+const keptPads = new Map<string, PadSpec>();
 
 /** The catalog's knob position for a box that does not set `param`. */
 function knobDefault(system: string, onRoute: boolean): number {
@@ -62,6 +80,8 @@ let knobs: Point = CENTRE;
 let frame = 0;
 let last = 0;
 let running = false;
+/** A touch has asked for the sound, and it is on its way. */
+let asked = false;
 
 function tell(s: Setting): void {
   const key = `${s.box}.${s.param}`;
@@ -102,13 +122,20 @@ function wake(): void {
   frame = requestAnimationFrame(tick);
 }
 
+const isPlaying = (): boolean => useAudioStore.getState().playing;
+
 /** The finger is at `at` (positions in [0, 1]; y grows upward). */
 export function moveTo(at: Point): void {
-  const { pad, touching } = usePadStore.getState();
+  const { pad, touching, key: before } = usePadStore.getState();
   if (pad === null) return;
-  usePadStore.setState({ at });
+  // After Stop a finger that is still down is silent until it comes down again: pressing a
+  // key starts the sound, and a finger is never perfectly still.
+  const key = touching && (isPlaying() || asked) ? noteAt(pad, at) : null;
+  usePadStore.setState({
+    at,
+    key: key !== null && keysStay(patch(), key.box) ? key : before,
+  });
   for (const s of settingsAt(patch(), pad, at, knobDefault)) if (s.param === "note") tell(s);
-  const key = touching ? noteAt(pad, at) : null;
   if (key !== null) pressNote(SOURCE, key.box, key.note);
   wake();
 }
@@ -116,8 +143,29 @@ export function moveTo(at: Point): void {
 /** A finger comes down. An instrument answers: if the patch is stopped, it starts. */
 export function touch(at: Point): void {
   usePadStore.setState({ touching: true });
+  if (!isPlaying()) {
+    asked = true;
+    void play().finally(() => {
+      asked = false;
+    });
+  }
   moveTo(at);
-  if (!useAudioStore.getState().playing) void play();
+}
+
+/** A Keyboard box that keeps its last key goes to `note`, without a finger. */
+function tapKey(box: string, note: number): void {
+  if (!isPlaying()) return; // Play starts every Keyboard box at its own note
+  pressNote(HOME_SOURCE, box, note);
+  setTimeout(() => releaseNote(HOME_SOURCE), TAP_MS);
+}
+
+/** The tune goes back to the patch's own key, if a finger has moved it. */
+function giveBackKey(): void {
+  const { key } = usePadStore.getState();
+  if (key === null) return;
+  usePadStore.setState({ key: null });
+  const own = ownValue(patch(), key.box, "note", knobDefault);
+  if (typeof own === "string") tapKey(key.box, noteToMidi(own));
 }
 
 /** The finger leaves. The knobs stay where they are; a key is released. */
@@ -133,6 +181,7 @@ export function goHome(): void {
   const lit = pad.switches.map((s) => isOn(patch(), s, knobDefault));
   usePadStore.setState({ lit });
   for (const s of switchSettings(pad, lit)) tell(s);
+  giveBackKey();
   moveTo(homePoint(pad));
 }
 
@@ -144,43 +193,43 @@ export function toggleSwitch(index: number): void {
   for (const s of switchSettings(pad, next)) tell(s);
 }
 
-/** Is the sound the patch's own (nothing moved, no switch changed)? */
-export function isHome(s: PadState): boolean {
-  if (s.pad === null) return true;
-  const home = homePoint(s.pad);
-  return (
-    s.at.x === home.x &&
-    s.at.y === home.y &&
-    s.pad.switches.every((sw, i) => isOn(patch(), sw, knobDefault) === s.lit[i])
-  );
-}
-
 /** The settings that are not the patch's own now, by box: what "Keep" would write. */
 function moved(): Map<string, Record<string, ParamValue>> {
-  const { pad, at, lit } = usePadStore.getState();
+  const { pad, at, lit, key } = usePadStore.getState();
   const byBox = new Map<string, Record<string, ParamValue>>();
   if (pad === null) return byBox;
   const settings = [...settingsAt(patch(), pad, at, knobDefault), ...switchSettings(pad, lit)];
+  if (key !== null) settings.push({ box: key.box, param: "note", value: midiToNote(key.note) });
   for (const s of settings) {
-    if (ownValue(patch(), s.box, s.param, knobDefault) === s.value) continue;
-    byBox.set(s.box, { ...byBox.get(s.box), [s.param]: s.value });
+    const own = ownValue(patch(), s.box, s.param, knobDefault);
+    // As tidy as a knob of the editor writes it.
+    const value = typeof s.value === "number" ? roundSig(s.value, 4) : s.value;
+    if (own === s.value || own === value) continue;
+    byBox.set(s.box, { ...byBox.get(s.box), [s.param]: value });
   }
   return byBox;
 }
 
 /**
- * Is there something to keep? Not the same as `isHome`: a key that was played, or another
- * place in the home cell of an axis of notes, moves the light but no setting.
+ * Is there something to keep? Not whenever the light has moved: another place in the home cell
+ * of an axis of notes, for example, changes no setting.
  */
 export const canKeep = (): boolean => moved().size > 0;
 
+/** The pad for the patch that `keep` is writing, until `setUp` has it. */
+let keeping: PadSpec | null = null;
+
 /** Write the sound of this moment into the patch: one undo step. */
 export function keep(): boolean {
+  const { pad, at } = usePadStore.getState();
   const byBox = moved();
-  if (byBox.size === 0) return false;
+  if (pad === null || byBox.size === 0) return false;
   const edits = [...byBox].map(([id, params]) => ({ op: "setParams" as const, id, params }));
-  if (!usePatchStore.getState().editMany(edits)) return false;
-  return true; // the patch has changed, so `startPad` sets the pad up anew, at home
+  keeping = keptPad(pad, at);
+  // The patch changes, so `startPad` sets the pad up anew: home is where the light is now.
+  const done = usePatchStore.getState().editMany(edits);
+  keeping = null;
+  return done;
 }
 
 /** The pad of the patch as it is now, everything at home. */
@@ -191,11 +240,14 @@ function setUp(): void {
     usePadStore.setState(EMPTY);
     return;
   }
-  const written = source?.kind === "preset" ? PAD_SPECS[source.id ?? ""] : undefined;
-  const pad = padFor(doc, written, knobDefault);
+  const sound = soundText(doc);
+  if (keeping !== null) keptPads.set(sound, keeping);
+  const written = PAD_SPECS[presetOf(doc, source)?.id ?? ""];
+  const pad = keptPads.get(sound) ?? padFor(doc, written, knobDefault);
   knobs = pad === null ? CENTRE : homePoint(pad);
   const lit = pad === null ? [] : pad.switches.map((s) => isOn(doc, s, knobDefault));
-  usePadStore.setState({ pad, at: knobs, lit, touching: false });
+  // A finger that is down stays down: its next move plays the new patch.
+  usePadStore.setState({ pad, at: knobs, lit, key: null });
 }
 
 /** Every setting that was moved goes back to the patch's own value. */
@@ -221,7 +273,10 @@ export function startPad(): () => void {
       releaseNote(SOURCE);
       // The same patch, changed ("Keep", or an Undo): the knobs take their new own values. A
       // new patch needs nothing: the engine forgets the settings with the old one.
-      if (s.loads === prev.loads) giveBack();
+      if (s.loads === prev.loads) {
+        giveBack();
+        giveBackKey();
+      }
       sent.clear();
       setUp();
     }),
@@ -229,6 +284,8 @@ export function startPad(): () => void {
     useAudioStore.subscribe((s, prev) => {
       if (s.playing && !prev.playing) {
         for (const x of sent.values()) sendSetting(x.box, x.param, x.value);
+        const { key, touching } = usePadStore.getState();
+        if (key !== null && !touching) tapKey(key.box, key.note);
       }
     }),
   ];
@@ -238,6 +295,7 @@ export function startPad(): () => void {
     frame = 0;
     releaseNote(SOURCE);
     giveBack();
+    giveBackKey();
     sent.clear();
     usePadStore.setState(EMPTY);
     running = false;

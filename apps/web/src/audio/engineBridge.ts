@@ -76,8 +76,15 @@ export function audioGraph(): { ctx: AudioContext; engine: AudioWorkletNode } | 
 /** Set when the processor crashed: the next Play builds a new context and node. */
 let dead = false;
 
+/**
+ * Has the engine been given a patch? `prepareAudio` makes it without one: until the first Play
+ * sends the whole patch, everything else is about nothing and is dropped. So an early message
+ * is no error, and choosing another preset does not start the sound by itself.
+ */
+let loaded = false;
+
 function send(msg: ToWorklet): void {
-  node?.port.postMessage(msg);
+  if (loaded || msg.type === "probe") node?.port.postMessage(msg);
 }
 
 /**
@@ -245,6 +252,7 @@ const workletCatalog = new WorkletCatalog();
 
 /** Load the store's patch into the worklet, with every system downloaded so far. */
 function sendLoad(): void {
+  loaded = true;
   send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
   workletCatalog.loaded(catalogDocument);
   sendAllMutes();
@@ -252,6 +260,7 @@ function sendLoad(): void {
 
 // Forward every accepted patch change to the worklet (if it is running).
 onEngineMessage((msg) => {
+  if (!loaded) return; // Play sends the patch as it is then
   if (msg.type !== "load" && node !== null) {
     // The store sends an edit after it has updated its patch, and only once every system
     // that patch names is downloaded (its queue waits for them): send the ones the worklet
@@ -346,6 +355,7 @@ async function makeGraph(): Promise<void> {
   if (node === null) {
     await ctx.audioWorklet.addModule(processorUrl);
     node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
+    loaded = false;
     // engine → analyser (a pass-through tap) → master gain → speakers
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;

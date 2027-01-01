@@ -18,7 +18,7 @@ import {
   type ParamValue,
   type PatchDocument,
 } from "@chaotic-sound/engine";
-import { midiToNote } from "../ui/notes.ts";
+import { MIDI_MAX, MIDI_MIN, midiToNote } from "../ui/notes.ts";
 import type { PadWord } from "./words.ts";
 
 /** One knob, and its values at the two ends of the axis. */
@@ -59,7 +59,7 @@ export interface Axis {
   /** What the two ends sound like. */
   readonly low: PadWord;
   readonly high: PadWord;
-  /** Where the patch's own sound is (ignored with "steps": the middle of the 0 cell). */
+  /** Where the patch's own sound is. With "steps" it is the middle of the (first) 0 cell. */
   readonly home?: number;
   readonly moves: readonly Move[];
 }
@@ -147,7 +147,10 @@ export function cellAt(t: number, n: number): number {
 
 export function homeOf(axis: Axis): number {
   for (const m of axis.moves) {
-    if (m.kind === "steps") return (m.steps.indexOf(0) + 0.5) / m.steps.length;
+    if (m.kind !== "steps") continue;
+    const count = m.steps.length;
+    const cell = axis.home === undefined ? m.steps.indexOf(0) : cellAt(axis.home, count);
+    return (cell + 0.5) / count;
   }
   return axis.home ?? 0.5;
 }
@@ -221,6 +224,33 @@ export function noteAt(pad: PadSpec, at: Point): { box: string; note: number } |
   return null;
 }
 
+/**
+ * Do the keys of this Keyboard box only move the pitch of a patch that plays by itself (no
+ * cable leaves its gate)? Then the last key stays after the finger has left, like a knob, and
+ * the patch has a home among the keys: the box's own note.
+ */
+export function keysStay(doc: PatchDocument, box: string): boolean {
+  return !doc.cables.some((c) => c.from === `${box}.gate`);
+}
+
+/**
+ * The same pad after "Keep" at `at`: every place sounds as it did, and home is now where the
+ * finger was, because that is the patch's own sound from then on.
+ */
+export function keptPad(pad: PadSpec, at: Point): PadSpec {
+  const kept = (axis: Axis, t: number): Axis => {
+    const count = axis.moves.find((m) => m.kind === "steps")?.steps.length;
+    const home = count === undefined ? clip(t) : (cellAt(t, count) + 0.5) / count;
+    const moves = axis.moves.map((m): Move => {
+      if (m.kind !== "steps") return m;
+      const here = m.steps[cellAt(t, m.steps.length)] ?? 0;
+      return { ...m, steps: m.steps.map((s) => s - here) };
+    });
+    return { ...axis, home, moves };
+  };
+  return { ...pad, x: kept(pad.x, at.x), y: kept(pad.y, at.y) };
+}
+
 /** Is this switch on in the patch as it is? (After "Keep" it can be.) */
 export function isOn(doc: PatchDocument, sw: PadSwitch, knobDefault: KnobDefault): boolean {
   return sw.sets.every((s) => ownValue(doc, s.box, s.param, knobDefault) === s.on);
@@ -229,14 +259,56 @@ export function isOn(doc: PatchDocument, sw: PadSwitch, knobDefault: KnobDefault
 // ---------------------------------------------------------------------------------------
 // Checking and repairing a spec against a patch (the visitor may have changed the preset).
 
-function usable(doc: PatchDocument, axis: Axis): Axis | null {
+function usable(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis | null {
   const moves = axis.moves.flatMap((m): Move[] => {
     if (m.kind === "knob") return isFree(doc, m.box, m.param) ? [m] : [];
     if (m.kind === "keys") return findBox(doc, m.box)?.type === "keyboard" ? [m] : [];
     const boxes = m.boxes.filter((b) => notesFree(doc, b));
-    return boxes.length > 0 ? [{ ...m, boxes }] : [];
+    if (boxes.length === 0) return [];
+    // A note outside the engine's range would be refused: the nearest octave inside sounds.
+    const notes = boxes.map((b) => noteToMidi(String(ownValue(doc, b, "note", knobDefault))));
+    const fits = (s: number): boolean => notes.every((n) => n + s >= MIDI_MIN && n + s <= MIDI_MAX);
+    const steps = m.steps.map((s) => {
+      let inside = s;
+      while (!fits(inside) && inside < 0) inside = Math.min(0, inside + 12);
+      while (!fits(inside) && inside > 0) inside = Math.max(0, inside - 12);
+      return inside;
+    });
+    return [{ ...m, boxes, steps }];
   });
-  return moves.length > 0 ? { ...axis, moves } : null;
+  if (moves.length === 0) return null;
+  return lively(doc, atOwnKey(doc, { ...axis, moves }, knobDefault), knobDefault);
+}
+
+/** Where the keys stay (`keysStay`), home is the box's own note, whichever it is now. */
+function atOwnKey(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis {
+  const keys = axis.moves.find((m) => m.kind === "keys");
+  if (keys === undefined || !keysStay(doc, keys.box)) return axis;
+  const own = noteToMidi(String(ownValue(doc, keys.box, "note", knobDefault)));
+  let near = 0;
+  keys.notes.forEach((n, i) => {
+    if (Math.abs(n - own) < Math.abs(keys.notes[near]! - own)) near = i;
+  });
+  const notes = keys.notes.map((n, i) => (i === near ? own : n));
+  const moves = axis.moves.map((m) => (m === keys ? { ...keys, notes } : m));
+  return { ...axis, home: (near + 0.5) / notes.length, moves };
+}
+
+/**
+ * When the patch's own values are already at one end of the axis (the visitor turned the knob
+ * there), home goes to that end, so that the whole axis still changes the sound.
+ */
+function lively(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis {
+  const at = axis.moves.flatMap((m) => {
+    if (m.kind !== "knob") return [];
+    const own = ownValue(doc, m.box, m.param, knobDefault);
+    return typeof own === "number" ? [(own - m.lo) / (m.hi - m.lo)] : [];
+  });
+  if (at.length < axis.moves.length) return axis; // notes and keys have a home of their own
+  const near = 0.03;
+  if (at.every((v) => v <= near)) return homeOf(axis) <= 0.2 ? axis : { ...axis, home: 0 };
+  if (at.every((v) => v >= 1 - near)) return homeOf(axis) >= 0.8 ? axis : { ...axis, home: 1 };
+  return axis;
 }
 
 /** The settings a spec touches, as "box.param". */
@@ -265,10 +337,20 @@ export function padFor(
 ): PadSpec | null {
   const auto = autoPad(doc, knobDefault);
   if (written === undefined) return auto;
-  const x = usable(doc, written.x);
-  const y = usable(doc, written.y);
+  const x = usable(doc, written.x, knobDefault);
+  const y = usable(doc, written.y, knobDefault);
   if (x === null || y === null) return auto;
-  const switches = written.switches.filter((s) => s.sets.every((t) => isFree(doc, t.box, t.param)));
+  const switches = written.switches
+    .filter((s) => s.sets.every((t) => isFree(doc, t.box, t.param)))
+    .map((s) => {
+      // Off is the patch as it is now, which the visitor may have changed.
+      if (isOn(doc, s, knobDefault)) return s;
+      const sets = s.sets.map((t) => ({
+        ...t,
+        off: ownValue(doc, t.box, t.param, knobDefault) ?? t.off,
+      }));
+      return { ...s, sets };
+    });
   return { x, y, switches };
 }
 
@@ -282,6 +364,30 @@ function keyNotes(doc: PatchDocument, box: string, knobDefault: KnobDefault): nu
   const note = ownValue(doc, box, "note", knobDefault);
   const root = typeof note === "string" ? noteToMidi(note) : 57;
   return MINOR_PENTATONIC.map((s) => root + s);
+}
+
+/**
+ * Where a system's knob sounds calmest and where wildest. For most systems that is from 0 to
+ * 1, but a Lorenz or an Aizawa voice flutters most at 0, and Rikitake's most in the middle
+ * (measured: loudness flutter, onsets and steadiness of the tone over the knob's range).
+ */
+const CALM_TO_WILD: Readonly<Record<string, readonly [number, number]>> = {
+  lorenz: [0.88, 0.03],
+  aizawa: [0.9, 0.03],
+  rikitake: [0.05, 0.5],
+};
+
+/** From calm to wild around the knob's own place `v`, at most 0.4 to each side. */
+function calmToWild(doc: PatchDocument, box: string, v: number): [number, number] {
+  const { params } = findBox(doc, box) ?? {};
+  // On the route (ADR 0033) the knob goes from order to chaos for every system.
+  const system = String(params?.system ?? defaultParam("dynamical", "system"));
+  const turned = params?.range === "route" ? undefined : CALM_TO_WILD[system];
+  const [calm, wild] = turned ?? [0.03, 0.97];
+  const toward = (end: number): number => v + Math.max(-0.4, Math.min(0.4, end - v));
+  if ((calm - v) * (wild - v) < 0) return [toward(calm), toward(wild)];
+  // The knob is already past one of the ends: that end is its own place.
+  return Math.abs(calm - v) < Math.abs(wild - v) ? [v, toward(wild)] : [toward(calm), v];
 }
 
 /**
@@ -306,6 +412,11 @@ export function autoPad(doc: PatchDocument, knobDefault: KnobDefault): PadSpec |
       return { kind: "knob", box, param, lo, hi };
     });
 
+  /** From `lo` to `hi`, or as far as the knob's own place if that lies outside. */
+  const between =
+    (lo: number, hi: number) =>
+    (v: number): [number, number] => [Math.min(lo, v), Math.max(hi, v)];
+
   const axes: Axis[] = [];
   const keyboard = doc.blocks.find((b) => b.type === "keyboard");
   if (keyboard !== undefined) {
@@ -319,25 +430,29 @@ export function autoPad(doc: PatchDocument, knobDefault: KnobDefault): PadSpec |
   }
   const wild = free("dynamical", "param");
   if (wild.length > 0) {
-    const moves = knobs(wild, "param", (v) => [Math.max(0.03, v - 0.4), Math.min(0.97, v + 0.4)]);
+    const moves = wild.map((box): Move => {
+      const [lo, hi] = calmToWild(doc, box, own(box, "param"));
+      return { kind: "knob", box, param: "param", lo, hi };
+    });
     axes.push({ low: "calm", high: "wild", moves });
   }
   const bright = free("filter", "cutoff");
   if (bright.length > 0) {
-    axes.push({ low: "dark", high: "bright", moves: knobs(bright, "cutoff", () => [0.3, 0.95]) });
+    axes.push({ low: "dark", high: "bright", moves: knobs(bright, "cutoff", between(0.3, 0.95)) });
   }
   const pure = free("dynamical", "tonality");
   if (pure.length > 0) {
-    axes.push({ low: "raw", high: "pure", moves: knobs(pure, "tonality", () => [0, 1]) });
+    axes.push({ low: "raw", high: "pure", moves: knobs(pure, "tonality", between(0, 1)) });
   }
   const far = free("reverb", "mix");
   if (far.length > 0) {
-    axes.push({ low: "near", high: "far", moves: knobs(far, "mix", () => [0, 0.7]) });
+    axes.push({ low: "near", high: "far", moves: knobs(far, "mix", between(0, 0.7)) });
   }
   const volume = free("output", "volume");
-  axes.push({ low: "soft", high: "loud", moves: knobs(volume, "volume", (v) => [v * 0.4, v]) });
+  const loud = knobs(volume, "volume", (v) => [v * 0.4, Math.min(1, v * 1.25)]);
+  axes.push({ low: "soft", high: "loud", moves: loud });
 
-  const [x, y, ...rest] = axes;
+  const [x, y, ...rest] = axes.flatMap((a) => usable(doc, a, knobDefault) ?? []);
   if (x === undefined || y === undefined) return null;
   const switches: PadSwitch[] = [];
   for (const axis of rest) {

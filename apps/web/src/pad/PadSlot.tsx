@@ -7,6 +7,7 @@
  */
 
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { usePlayStore } from "../play/performer.ts";
 import { typingIn } from "../stage/StageSlot.tsx";
 import { useStageStore } from "../stage/stageStore.ts";
 import { anyOverlayOpen } from "../store/overlays.ts";
@@ -75,13 +76,15 @@ export function PadSlot(): ReactNode {
 }
 
 export function PadButton(): ReactNode {
+  // While a Keyboard box is armed the letters are its keys, and P plays a note.
+  const letters = usePlayStore((s) => s.armed === null);
   return (
     <button
       type="button"
       className="tool pad-button"
-      title={pt.buttonTitle}
+      title={letters ? `${pt.buttonTitle} (P)` : pt.buttonTitle}
       aria-label={pt.button} // the word may be hidden on a narrow window: the name stays
-      aria-keyshortcuts="P"
+      aria-keyshortcuts={letters ? "P" : undefined}
       disabled={!usePadAllowed()}
       onClick={openPad}
     >

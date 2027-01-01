@@ -160,7 +160,7 @@ export const PADS_B: Readonly<Record<string, PadSpec>> = {
     switches: [
       { word: "pure", sets: [{ box: "chua", param: "tonality", off: 0.5, on: 1 }] },
       // Echoes of half a second, in step with the plucks.
-      { word: "half", sets: [{ box: "echo", param: "time", off: 0.5643, on: 0.6858 }] },
+      { word: "slow", sets: [{ box: "echo", param: "time", off: 0.5643, on: 0.6858 }] },
     ],
   },
 
@@ -365,24 +365,24 @@ export const PADS_B: Readonly<Record<string, PadSpec>> = {
     x: { low: "low", high: "high", moves: [steps(["lorenz"], MINOR_PENTATONIC)] },
     y: { low: "raw", high: "pure", home: 0.25, moves: [knob("lorenz", "tonality", 0, 1)] },
     switches: [
-      { word: "steady", sets: [{ box: "lorenz", param: "pitch_lock", off: false, on: true }] },
+      { word: "inTune", sets: [{ box: "lorenz", param: "pitch_lock", off: false, on: true }] },
     ],
   },
 
-  // Played like a theremin: notes across, loudness up. The switch cleans the tone.
+  // Notes across; up, the drive's rattle gives way to a clean tone.
   "05_duffing_drive": {
     x: {
       low: "low",
       high: "high",
       moves: [steps(["duffing"], [-9, -7, -5, -2, 0, 3, 5, 7, 10, 12, 15])],
     },
-    y: { low: "soft", high: "loud", home: 0.7, moves: [knob("out", "volume", 0.5, 0.86)] },
-    switches: [{ word: "pure", sets: [{ box: "duffing", param: "tonality", off: 0.3, on: 1 }] }],
+    y: { low: "raw", high: "pure", home: 0.3, moves: [knob("duffing", "tonality", 0, 1)] },
+    switches: [{ word: "soft", sets: [{ box: "out", param: "volume", off: 0.76, on: 0.5 }] }],
   },
 
   // The glide plays the notes; the hands shape the dynamo, and the switch shortens its way.
   "09_pitch_glide": {
-    x: { low: "calm", high: "wild", home: 0.5, moves: [knob("rikitake", "param", 1, 0.3)] },
+    x: { low: "calm", high: "wild", home: 0.85, moves: [knob("rikitake", "param", 1, 0.54)] },
     y: { low: "raw", high: "pure", home: 0.3, moves: [knob("rikitake", "tonality", 0, 1)] },
     switches: [
       {
@@ -514,7 +514,8 @@ export const PADS_B: Readonly<Record<string, PadSpec>> = {
   // The ramp walks the road; the hand plays octaves and fifths, in tune with each doubling.
   "24_route_to_chaos": {
     x: { low: "low", high: "high", moves: [steps(["ross"], [-12, -5, 0, 7, 12, 19, 24])] },
-    y: { low: "soft", high: "loud", home: 0.7, moves: [knob("out", "volume", 0.46, 0.82)] },
-    switches: [{ word: "pure", sets: [{ box: "ross", param: "tonality", off: 0, on: 1 }] }],
+    // (Home a little above the edge, where a finger can find it.)
+    y: { low: "raw", high: "pure", home: 0.12, moves: [knob("ross", "tonality", 0, 1)] },
+    switches: [{ word: "soft", sets: [{ box: "out", param: "volume", off: 0.69, on: 0.44 }] }],
   },
 };

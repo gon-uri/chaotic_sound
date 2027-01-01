@@ -15,9 +15,9 @@ import { useCoarse } from "../touch/layout.ts";
 import { fieldOf, positionAt, pulledHome, type Rect } from "./geometry.ts";
 import { type AxisName, place } from "./hands.ts";
 import { startLight } from "./light.ts";
-import { type Axis, cellAt, homeOf, type PadSpec, type Point } from "./plan.ts";
+import { type Axis, cellAt, homeOf, homePoint, type PadSpec, type Point } from "./plan.ts";
 import { lift, moveTo, touch, usePadStore } from "./player.ts";
-import { cellNotes, playsKeys, sayPosition } from "./reading.ts";
+import { cellNotes, momentary, sayPosition } from "./reading.ts";
 import { pt } from "./strings.ts";
 
 /** Has a finger played the pad in this visit? Then it needs no hint any more. */
@@ -76,14 +76,31 @@ function Hint({ pad }: { pad: PadSpec }): ReactNode {
       }),
     [],
   );
+  const doc = usePatchStore((s) => s.doc);
   if (!shown) return null;
-  const keys = playsKeys(pad.x) || playsKeys(pad.y);
+  // The keys of this pad sound only while a finger is on them: say that, and not that the
+  // patch plays already.
+  const silent = momentary(doc, pad.x) || momentary(doc, pad.y);
   return (
     <div className={`pad-hint${homeOf(pad.y) < 0.45 ? " pad-hint-high" : ""}`}>
       <p className="pad-hint-title">{coarse ? pt.hintTouch : pt.hintMouse}</p>
-      <p>{playing ? (keys ? pt.hintLine : pt.hintHome) : pt.hintStart}</p>
+      <p>{silent ? pt.hintKeys : playing ? pt.hintHome : pt.hintStart}</p>
     </div>
   );
+}
+
+/**
+ * Where the words at the edges would cover the home ring, they step aside: the class names of
+ * the glass say at which edges (pad.css).
+ */
+function wordsAside(pad: PadSpec): string {
+  const { x, y } = homePoint(pad);
+  const sides: string[] = [];
+  if (Math.abs(x - 0.5) < 0.25 && y < 0.12) sides.push(" home-bottom");
+  if (Math.abs(x - 0.5) < 0.25 && y > 0.88) sides.push(" home-top");
+  if (Math.abs(y - 0.5) < 0.12 && x < 0.2) sides.push(" home-left");
+  if (Math.abs(y - 0.5) < 0.12 && x > 0.8) sides.push(" home-right");
+  return sides.join("");
 }
 
 export function Glass({ pad }: { pad: PadSpec }): ReactNode {
@@ -95,7 +112,9 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
   const rect = (): Rect => glass.current!.getBoundingClientRect();
   const placeOf = (e: PointerEvent): Point => {
     const field = fieldOf(rect());
-    return pulledHome(pad, field, positionAt(field, e.clientX, e.clientY));
+    const { doc } = usePatchStore.getState();
+    const homeless = { x: momentary(doc, pad.x), y: momentary(doc, pad.y) };
+    return pulledHome(pad, field, positionAt(field, e.clientX, e.clientY), homeless);
   };
   const letGo = (): void => {
     if (finger.current === null) return;
@@ -130,6 +149,7 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", onHide);
     return () => {
+      release(); // the glass itself goes: another patch has nothing to move
       window.removeEventListener("blur", release);
       document.removeEventListener("visibilitychange", onHide);
     };
@@ -142,7 +162,7 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
       {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> is for the fields of a form */}
       <div
         ref={glass}
-        className="pad-glass"
+        className={`pad-glass${wordsAside(pad)}`}
         role="group"
         aria-label={pt.button}
         onPointerDown={(e) => {
@@ -152,10 +172,8 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
           touch(placeOf(e));
         }}
         onPointerMove={(e) => {
-          if (e.pointerId !== finger.current) return;
-          // Another patch came under the finger ("next"): it goes on playing the new one.
-          if (usePadStore.getState().touching) moveTo(placeOf(e));
-          else touch(placeOf(e));
+          // Another patch may have come under the finger ("next"): it plays the new one.
+          if (e.pointerId === finger.current) moveTo(placeOf(e));
         }}
         onPointerUp={(e) => e.pointerId === finger.current && letGo()}
         onPointerCancel={(e) => e.pointerId === finger.current && letGo()}
