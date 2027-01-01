@@ -83,7 +83,18 @@ let dead = false;
  */
 let loaded = false;
 
+/**
+ * A patch is on its way to the engine, which fades the old one out before it takes the new one.
+ * Until it says "loaded" its probe frames are about the old patch, and boxes of both often have
+ * the same id: a display would draw the old orbit as the new one's. So they are dropped.
+ */
+let swapping = false;
+
 function send(msg: ToWorklet): void {
+  if (msg.type === "load") {
+    swapping = true;
+    clearProbes();
+  }
   if (loaded || msg.type === "probe") node?.port.postMessage(msg);
 }
 
@@ -167,7 +178,8 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
     return;
   }
   // A frame that was already on its way when probing stopped is dropped.
-  if (probing && probeLayout !== null && m.version === probeLayout.version) {
+  const wanted = probing && !swapping;
+  if (wanted && probeLayout !== null && m.version === probeLayout.version) {
     publishProbes(fadeLevels(decodeProbeFrame(probeLayout, m.frame), m.gain));
   }
   // Give the buffer back (transferred, not copied): the worklet reuses it for a later frame.
@@ -376,6 +388,8 @@ async function makeGraph(): Promise<void> {
     node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
       const m = e.data;
       if (m.type === "error") useAudioStore.setState({ error: m.message });
+      // (A patch that the engine refused leaves the old one running: its frames count again.)
+      if (m.type === "loaded" || m.type === "error") swapping = false;
       if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
       // (Play may have been pressed while this message was on its way: then it plays on.)
       if (m.type === "silent" && ringing) setRinging(false);

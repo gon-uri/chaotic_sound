@@ -353,6 +353,7 @@ export function startLight(canvas: HTMLCanvasElement, glassOf: () => Rect): () =
       const near = Math.hypot(to.x - shown.x, to.y - shown.y) < 0.4;
       shown = near ? to : { x: shown.x + a * (to.x - shown.x), y: shown.y + a * (to.y - shown.y) };
     }
+    if (pad !== shownPad) trail = []; // no finger went from the old home to the new one
     shownPad = pad;
     const { x, y } = shown;
 
@@ -373,6 +374,7 @@ export function startLight(canvas: HTMLCanvasElement, glassOf: () => Rect): () =
       ...[x, y, glass.left, glass.top, glass.width, glass.height].map((v) => v.toFixed(1)),
       glow.toFixed(reduced ? 1 : 2), // with reduced motion the light changes in few, calm steps
       touching,
+      trail.length > 1, // the first frame without a trail wipes the last one with it
       looks,
       canvas.clientWidth,
       canvas.clientHeight,

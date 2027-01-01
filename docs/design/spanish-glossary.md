@@ -53,7 +53,7 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Stage | Escenario | |
 | Pad | Pad | the button and the name on a phone (ADR 0053) |
 | Play view | Vista para tocar | in help and for screen readers; "tocar" as in Play |
-| Home (on the pad) | Inicio | the sound as it was made: "el sonido original" |
+| Original (on the pad) | Original | the sound as it was made: "el sonido original" |
 | Keep (on the pad) | Conservar | not "Guardar", which writes a file (File menu) |
 | the pad's switches | interruptores | |
 | Lessons | Lecciones | |

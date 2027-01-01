@@ -138,7 +138,10 @@ function Switches({ pad }: { pad: PadSpec }): ReactNode {
 /** Keep, in a place that stays reserved for it: nothing else moves when it comes and goes. */
 function Keep({ onKept }: { onKept: () => void }): ReactNode {
   // A change of the patch ends in a new state of the pad too (player.ts), so this is current.
-  const possible = usePadStore(canKeep);
+  const movedSome = usePadStore(canKeep);
+  // While the next preset is on its way this is still the old pad: there is nothing to keep.
+  const loading = usePatchStore((s) => s.waitingFor.length > 0);
+  const possible = movedSome && !loading;
   /** The patch that was made by the last "Keep", for a while. */
   const [made, setMade] = useState<PatchDocument | null>(null);
   const doc = usePatchStore((s) => s.doc);
@@ -165,7 +168,10 @@ function Keep({ onKept }: { onKept: () => void }): ReactNode {
         </button>
       )}
       <span className="pad-kept">
-        <span role="status">{kept && !possible && pt.kept}</span>
+        {kept && !possible && <span aria-hidden="true">✓</span>}
+        <span className="pad-kept-word" role="status">
+          {kept && !possible && pt.kept}
+        </span>
         {kept && !possible && (
           <button
             type="button"

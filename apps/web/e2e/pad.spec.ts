@@ -24,10 +24,10 @@ const pitch = (page: Page) =>
 async function fingers(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   const down = new Map<number, { x: number; y: number }>();
-  const send = (type: "touchStart" | "touchMove" | "touchEnd") =>
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", which = [...down]) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
-      touchPoints: [...down].map(([id, at]) => ({ id, ...at })),
+      touchPoints: which.map(([id, at]) => ({ id, ...at })),
     });
   return {
     async press(id: number, x: number, y: number): Promise<void> {
@@ -42,8 +42,9 @@ async function fingers(page: Page) {
       }
     },
     async lift(id: number): Promise<void> {
+      const at = down.get(id)!;
       down.delete(id);
-      await send("touchEnd");
+      await send("touchEnd", [[id, at]]); // "touchEnd" names the finger that goes up
     },
   };
 }
@@ -52,6 +53,42 @@ async function fingers(page: Page) {
 async function spot(page: Page, across: number, down: number): Promise<[number, number]> {
   const box = (await glass(page).boundingBox())!;
   return [box.x + across * box.width, box.y + down * box.height];
+}
+
+/** What is wrong with the places of the buttons and the words: cut, too small, one on another. */
+function faultsOf(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls");
+    const rects = (selector: string) =>
+      [...document.querySelectorAll<HTMLElement>(selector)].map((e) => ({
+        e,
+        r: e.getBoundingClientRect(),
+      }));
+    for (const { e, r } of rects(".pad button, .pad-word, .pad-hint, .pad-title")) {
+      const name = e.textContent || e.className;
+      if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) {
+        out.push(`${name} leaves the screen`);
+      }
+      if (e.scrollWidth > e.clientWidth + 1) out.push(`${name} is cut`);
+    }
+    for (const { e, r } of rects(".pad button")) {
+      if (r.width < 44 || r.height < 44) out.push(`${e.className} is small for a finger`);
+    }
+    const parts = rects(".pad button, .pad-word, .pad-hint");
+    for (const a of parts) {
+      for (const b of parts) {
+        if (a.e === b.e || a.e.compareDocumentPosition(b.e) & 2) continue;
+        const apart =
+          a.r.right <= b.r.left ||
+          b.r.right <= a.r.left ||
+          a.r.bottom <= b.r.top ||
+          b.r.bottom <= a.r.top;
+        if (!apart) out.push(`${a.e.textContent} touches ${b.e.textContent}`);
+      }
+    }
+    return out;
+  });
 }
 
 async function seriousViolations(page: Page): Promise<string[]> {
@@ -84,6 +121,9 @@ test.describe("on a phone", () => {
     await expect.poll(() => pitch(page)).toBeGreaterThan(before * 1.5);
 
     // The first finger stays down; another one presses the switch, and it lights up.
+    await glass(page).evaluate((e) => {
+      e.addEventListener("pointerdown", () => e.setAttribute("data-down-again", ""));
+    });
     const button = page.locator(".pad-switch").first();
     await expect(button).toHaveAttribute("aria-pressed", "false");
     const box = (await button.boundingBox())!;
@@ -94,6 +134,7 @@ test.describe("on a phone", () => {
     await expect.poll(() => pitch(page)).toBeLessThan(before);
     await hand.lift(1);
     await expect(button).toHaveAttribute("aria-pressed", "true"); // one press, not two
+    await expect(glass(page)).not.toHaveAttribute("data-down-again");
 
     // Out: the patch's own pitch is back, and the sound goes on.
     await view(page).getByRole("button", { name: "Leave the Play view" }).tap();
@@ -215,43 +256,30 @@ test.describe("on a phone", () => {
         [390, 844],
         [360, 640],
         [844, 390],
+        [844, 340], // what the bars of a browser leave of it
         [667, 375],
+        [640, 360],
       ] as const) {
         await page.setViewportSize({ width, height });
         await expect(glass(page)).toBeVisible();
-        const faults = await page.evaluate(() => {
-          const out: string[] = [];
-          if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls");
-          const rects = (selector: string) =>
-            [...document.querySelectorAll<HTMLElement>(selector)].map((e) => ({
-              e,
-              r: e.getBoundingClientRect(),
-            }));
-          for (const { e, r } of rects(".pad button, .pad-word, .pad-hint, .pad-title")) {
-            const name = e.textContent || e.className;
-            if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) {
-              out.push(`${name} leaves the screen`);
-            }
-            if (e.scrollWidth > e.clientWidth + 1) out.push(`${name} is cut`);
-          }
-          for (const { e, r } of rects(".pad button")) {
-            if (r.width < 44 || r.height < 44) out.push(`${e.className} is small for a finger`);
-          }
-          const parts = rects(".pad button, .pad-word, .pad-hint");
-          for (const a of parts) {
-            for (const b of parts) {
-              if (a.e === b.e || a.e.compareDocumentPosition(b.e) & 2) continue;
-              const apart =
-                a.r.right <= b.r.left ||
-                b.r.right <= a.r.left ||
-                a.r.bottom <= b.r.top ||
-                b.r.bottom <= a.r.top;
-              if (!apart) out.push(`${a.e.textContent} touches ${b.e.textContent}`);
-            }
-          }
-          return out;
-        });
-        expect(faults, `${lang} ${width}×${height}`).toEqual([]);
+        expect(await faultsOf(page), `${lang} ${width}×${height}`).toEqual([]);
+      }
+    }
+  });
+
+  test("after Keep the way back and the way out fit too, in both languages", async ({ page }) => {
+    for (const [lang, keep] of [
+      ["en", "Keep"],
+      ["es", "Conservar"],
+    ] as const) {
+      for (const width of [412, 390, 360, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(`./?mute&nosw&nowelcome&pad&lang=${lang}`);
+        await expect(glass(page)).toBeVisible();
+        await page.touchscreen.tap(...(await spot(page, 0.9, 0.3)));
+        await page.getByRole("button", { name: keep, exact: true }).tap();
+        await expect(page.locator(".pad-kept button")).toBeVisible();
+        expect(await faultsOf(page), `${lang} ${width} px`).toEqual([]);
       }
     }
   });
@@ -317,6 +345,47 @@ test("Keep writes the sound into the patch: one undo step", async ({ page }) => 
   await undo(page).click();
   await expect(undo(page)).toBeDisabled();
   await expect.poll(() => pitch(page)).toBeLessThan(kept * 0.9);
+});
+
+test("the next preset is never drawn with the orbit of the one before", async ({ page }) => {
+  // Many voices are called "osc". Moore–Spiegel's orbit is many times larger than Aizawa's: one
+  // old frame after "next" and the new orbit stays a speck for seconds.
+  await openApp(page, "&pad");
+  const title = view(page).getByRole("heading");
+  for (let i = 0; i < 60; i++) {
+    if ((await title.textContent()) === "Moore–Spiegel Voice") break;
+    await page.keyboard.press("]");
+    await page.waitForTimeout(30);
+  }
+  await expect(title).toHaveText("Moore–Spiegel Voice");
+  await page.keyboard.press("Space");
+  const largest = () =>
+    page.evaluate(() => {
+      type Hook = { getProbe(id: string): { trail: Float32Array | null } | undefined };
+      const hook = (globalThis as unknown as { chaoticSoundProbes: Hook }).chaoticSoundProbes;
+      return Math.max(0, ...(hook.getProbe("osc")?.trail ?? []).map(Math.abs));
+    });
+  await expect.poll(largest).toBeGreaterThan(5);
+  // From the moment that the patch is the new one, the largest number of every frame.
+  await page.evaluate(() => {
+    type Hook = {
+      getProbe(id: string): { trail: Float32Array | null } | undefined;
+      onProbeFrame(fn: () => void): () => void;
+    };
+    const hook = (globalThis as unknown as { chaoticSoundProbes: Hook }).chaoticSoundProbes;
+    const seen: number[] = [];
+    (globalThis as unknown as { seen: number[] }).seen = seen;
+    hook.onProbeFrame(() => {
+      if (document.querySelector(".pad-title")?.textContent !== "Aizawa Voice") return;
+      const trail = hook.getProbe("osc")?.trail;
+      if (trail) seen.push(Math.max(...trail.map(Math.abs)));
+    });
+  });
+  await page.keyboard.press("]");
+  await expect(title).toHaveText("Aizawa Voice");
+  const seen = () => page.evaluate(() => (globalThis as unknown as { seen: number[] }).seen);
+  await expect.poll(async () => (await seen()).length).toBeGreaterThan(10);
+  expect(Math.max(...(await seen()))).toBeLessThan(4);
 });
 
 test("the next preset plays on, and the card opens the pad too", async ({ page }) => {

@@ -23,13 +23,15 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
    state, like keys and mutes (spec §6). No undo steps, nothing saved, and leaving the view
    gives every knob back its value. **Keep** writes the sound of the moment into the patch, as
    one undo step, with an Undo button beside it for some seconds. After Keep every place on the
-   pad sounds as before, and home is now where the finger was: that is the patch's own sound.
+   pad sounds as before (the line of each knob still bends where home was), and home is now
+   where the finger was: that is the patch's own sound.
 4. **It stays where you leave it.** Lifting the finger keeps the sound, so a hand is free for
    the switches; **Original** (the button with the home ring; "Home" would be the start page)
    brings the patch's own sound back. Keys are the exception: a note ends with the touch. But
    where no cable leaves the Keyboard box's `gate`, its keys only move a tune that plays by
-   itself (Butterfly Sings): there the last key stays, and Original and leaving bring back the
-   box's own note, with a silent press of its key.
+   itself (Butterfly Sings): there the last key stays, and Original, Undo and leaving bring
+   back the box's own note, with a silent press of its key. If another keyboard moved the tune
+   before the pad was opened, the light starts on that key.
 5. **Three kinds of movement**: knobs, steps of notes (all voices together, in a scale), and the
    keys of a Keyboard box. Only settings that change inside the running box without a click
    (spec §6), and only where no cable already moves them. Knobs follow the finger with a glide
@@ -46,6 +48,9 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
 7. The whole screen is the pad. Behind it the Stage's scene draws the live orbits
    (`stage/StageScene.tsx`); the finger is a light on the glass with thin lines to the edges,
    and it breathes with the sound (`ui/signal.ts`). The home position is a small ring.
+   The next preset while the sound plays: boxes of both patches often have the same id, so the
+   audio bridge drops the live numbers of the old patch until the engine says that it has
+   loaded the new one; otherwise the new orbit is drawn at the old one's size.
 8. Top: the preset's name with previous and next, and the way out. Bottom, by the thumbs: the
    switches, Original, Keep (only when something was moved), Play and Stop. Targets are at least
    44 px, the switches larger.

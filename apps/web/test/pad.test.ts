@@ -53,10 +53,16 @@ const PAD: PadSpec = {
 
 describe("positions", () => {
   test("an axis passes exactly through the patch's own value at home", () => {
-    expect(throughHome(0, 0.3, 0.1, 0.37, 0.9)).toBe(0.1);
-    expect(throughHome(0.3, 0.3, 0.1, 0.37, 0.9)).toBe(0.37);
-    expect(throughHome(1, 0.3, 0.1, 0.37, 0.9)).toBeCloseTo(0.9, 12);
-    expect(throughHome(7, 0.3, 0.1, 0.37, 0.9)).toBeCloseTo(0.9, 12); // clipped
+    const knob = { lo: 0.1, hi: 0.9 };
+    expect(throughHome(0, 0.3, knob, 0.37)).toBe(0.1);
+    expect(throughHome(0.3, 0.3, knob, 0.37)).toBe(0.37);
+    expect(throughHome(1, 0.3, knob, 0.37)).toBe(0.9);
+    expect(throughHome(7, 0.3, knob, 0.37)).toBe(0.9); // clipped
+    expect(throughHome(0.15, 0.3, knob, 0.37)).toBeCloseTo(0.235, 12); // halfway
+    // Home at an end of the axis: the patch's own value counts there, and not the end's.
+    expect(throughHome(0, 0, knob, 0.5)).toBe(0.5);
+    expect(throughHome(0.5, 0, knob, 0.5)).toBeCloseTo(0.7, 12);
+    expect(throughHome(0.5, 1, knob, 0.5)).toBeCloseTo(0.3, 12);
   });
 
   test("at home the pad's settings are the patch's own", () => {
@@ -119,6 +125,7 @@ describe("what can be moved", () => {
   test("no step leaves the notes that the engine has: another octave takes its place", () => {
     const pad = padFor(changed("v", { note: "C0" }), PAD, knobDefault);
     expect(pad?.x.moves[0]).toMatchObject({ steps: [0, 0, 7] });
+    expect(homeOf(pad!.x)).toBe(0.5); // still the cell of the note itself, not the first 0
   });
 
   test("a knob that the visitor turned to one end of its axis still leaves an axis to play", () => {
@@ -152,9 +159,70 @@ test("the automatic pad goes from calm to wild the way the system does", () => {
   expect(ends("lorenz")).toBeLessThan(0);
 });
 
+test("Rikitake's voice is wildest in the middle: from above, calm is the top of the knob", () => {
+  const ends = (param: number) => {
+    const doc = normalizePatch({
+      ...PATCH,
+      blocks: changed("v", { system: "rikitake", param }).blocks,
+      cables: PATCH.cables.filter((c) => c.to !== "v.param"),
+    });
+    const move = autoPad(doc, knobDefault)!.y.moves[0]!;
+    return move.kind === "knob" ? [move.lo, move.hi].map((v) => Number(v.toFixed(6))) : [];
+  };
+  expect(ends(0.9)).toEqual([0.97, 0.5]);
+  expect(ends(0.3)).toEqual([0.05, 0.5]);
+});
+
+describe("the automatic pad of a patch with a Keyboard box", () => {
+  const withKeys = (note: string, cabled: boolean): PatchDocument =>
+    normalizePatch({
+      ...PATCH,
+      blocks: [...PATCH.blocks, { id: "k", type: "keyboard", params: { note } }],
+      cables: cabled ? [...PATCH.cables, { from: "k.pitch", to: "v.pitch" }] : PATCH.cables,
+    });
+  const keysOf = (doc: PatchDocument): readonly number[] | null => {
+    const move = autoPad(doc, knobDefault)!.x.moves[0]!;
+    return move.kind === "keys" ? move.notes : null;
+  };
+
+  test("plays its keys only if a cable leaves it", () => {
+    expect(keysOf(withKeys("A3", true))).toHaveLength(11);
+    expect(keysOf(withKeys("A3", false))).toBeNull(); // the voice's own notes instead
+  });
+
+  test("has only keys that Keep can write", () => {
+    expect(Math.min(...keysOf(withKeys("C0", true))!)).toBe(12);
+    expect(Math.max(...keysOf(withKeys("C8", true))!)).toBe(108);
+  });
+});
+
+test("one word of a switch is true of all its knobs: they go to the same end", () => {
+  const voice = (id: string, tonality: number) => ({
+    id,
+    type: "dynamical",
+    params: { system: "rossler", note: "A2", tonality },
+  });
+  const doc = normalizePatch({
+    ...PATCH,
+    blocks: [
+      voice("a", 0.3),
+      voice("b", 0.8),
+      { id: "m", type: "sum", params: {} },
+      { id: "out", type: "output", params: {} },
+    ],
+    cables: [
+      { from: "a.out", to: "m.in" },
+      { from: "b.out", to: "m.in" },
+      { from: "m.out", to: "out.in" },
+    ],
+  } as never);
+  const pure = autoPad(doc, knobDefault)!.switches.find((s) => s.word === "pure");
+  expect(pure?.sets.map((s) => s.on)).toEqual([1, 1]);
+});
+
 describe("after Keep", () => {
   const at = { x: 0.9, y: 0.6 };
-  const kept = keptPad(PAD, at);
+  const kept = keptPad(PATCH, PAD, at, knobDefault);
   const [note, cutoff] = settingsAt(PATCH, PAD, at, knobDefault);
   const doc = normalizePatch({
     ...changed("v", { note: String(note!.value) }),
@@ -169,15 +237,25 @@ describe("after Keep", () => {
     expect(settingsAt(doc, kept, homePoint(kept), knobDefault)).toEqual([note, cutoff]);
   });
 
-  test("every other place keeps its note, and the ends keep their knobs", () => {
-    for (const x of [0.1, 0.5, 0.9]) {
-      for (const y of [0, 1]) {
-        const before = settingsAt(PATCH, PAD, { x, y }, knobDefault);
-        const after = settingsAt(doc, kept, { x, y }, knobDefault);
-        expect(after[0]).toEqual(before[0]);
-        expect(after[1]!.value).toBeCloseTo(Number(before[1]!.value), 9);
+  test("every other place sounds as it did, also after a second Keep", () => {
+    const places = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.77, 0.9, 1];
+    const expectSame = (now: PatchDocument, pad: PadSpec): void => {
+      for (const x of places) {
+        for (const y of places) {
+          const before = settingsAt(PATCH, PAD, { x, y }, knobDefault);
+          const after = settingsAt(now, pad, { x, y }, knobDefault);
+          expect(after[0]).toEqual(before[0]);
+          expect(after[1]!.value).toBeCloseTo(Number(before[1]!.value), 9);
+        }
       }
-    }
+    };
+    expectSame(doc, kept);
+    const again = keptPad(doc, kept, { x: 0.9, y: 0.1 }, knobDefault);
+    const [, value] = settingsAt(doc, kept, { x: 0.9, y: 0.1 }, knobDefault);
+    const blocks = doc.blocks.map((b) =>
+      b.id === "f" ? { ...b, params: { cutoff: Number(value!.value) } } : b,
+    );
+    expectSame({ ...doc, blocks }, again);
   });
 });
 

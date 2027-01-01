@@ -29,7 +29,10 @@ export interface KnobMove {
   /** The value at position 0 and at position 1, in the knob's own unit. */
   readonly lo: number;
   readonly hi: number;
+  /** Other places that the line goes through, as [position, value] (see `keptPad`). */
+  readonly bends?: readonly Bend[];
 }
+type Bend = readonly [position: number, value: number];
 
 /**
  * The notes of some voices, moved together in steps (semitones from each voice's own note).
@@ -157,11 +160,28 @@ export function homeOf(axis: Axis): number {
 
 export const homePoint = (pad: PadSpec): Point => ({ x: homeOf(pad.x), y: homeOf(pad.y) });
 
-/** From `lo` at 0 through the patch's own value at `home` to `hi` at 1. */
-export function throughHome(t: number, home: number, lo: number, own: number, hi: number): number {
+/** From `lo` at 0 through the patch's own value at `home` to `hi` at 1, in straight lines. */
+export function throughHome(
+  t: number,
+  home: number,
+  { lo, hi, bends = [] }: Pick<KnobMove, "lo" | "hi" | "bends">,
+  own: number,
+): number {
   const p = clip(t);
   if (p === home) return own; // exactly, without rounding
-  return p < home ? lo + (own - lo) * (p / home) : own + (hi - own) * ((p - home) / (1 - home));
+  // The nearest known places on both sides of p. Home comes first: where two are at the same
+  // position (home at an end of the axis), it is the one that counts.
+  const known: readonly Bend[] = [[home, own], ...bends, [0, lo], [1, hi]];
+  let [before, after]: [Bend, Bend] = [
+    [-1, lo],
+    [2, hi],
+  ];
+  for (const k of known) {
+    if (k[0] === p) return k[1];
+    if (k[0] < p && k[0] > before[0]) before = k;
+    if (k[0] > p && k[0] < after[0]) after = k;
+  }
+  return before[1] + (after[1] - before[1]) * ((p - before[0]) / (after[0] - before[0]));
 }
 
 /** One change for the engine. */
@@ -183,7 +203,7 @@ function axisSettings(
     if (m.kind === "knob") {
       const own = ownValue(doc, m.box, m.param, knobDefault);
       if (typeof own !== "number") continue;
-      const value = throughHome(t, home, m.lo, own, m.hi);
+      const value = throughHome(t, home, m, own);
       out.push({ box: m.box, param: m.param, value });
     } else if (m.kind === "steps") {
       const step = m.steps[cellAt(t, m.steps.length)] ?? 0;
@@ -224,6 +244,18 @@ export function noteAt(pad: PadSpec, at: Point): { box: string; note: number } |
   return null;
 }
 
+/** The place of a key of the pad's Keyboard box, at home in the other direction; or null. */
+export function placeOfKey(pad: PadSpec, note: number): Point | null {
+  for (const axis of ["x", "y"] as const) {
+    for (const m of pad[axis].moves) {
+      const cell = m.kind === "keys" ? m.notes.indexOf(note) : -1;
+      if (m.kind !== "keys" || cell < 0) continue;
+      return { ...homePoint(pad), [axis]: (cell + 0.5) / m.notes.length };
+    }
+  }
+  return null;
+}
+
 /**
  * Do the keys of this Keyboard box only move the pitch of a patch that plays by itself (no
  * cable leaves its gate)? Then the last key stays after the finger has left, like a knob, and
@@ -235,14 +267,26 @@ export function keysStay(doc: PatchDocument, box: string): boolean {
 
 /**
  * The same pad after "Keep" at `at`: every place sounds as it did, and home is now where the
- * finger was, because that is the patch's own sound from then on.
+ * finger was, because that is the patch's own sound from then on. `doc` is the patch before:
+ * the line of a knob still bends where home was, at the value that the knob had there.
  */
-export function keptPad(pad: PadSpec, at: Point): PadSpec {
+export function keptPad(
+  doc: PatchDocument,
+  pad: PadSpec,
+  at: Point,
+  knobDefault: KnobDefault,
+): PadSpec {
   const kept = (axis: Axis, t: number): Axis => {
+    const old = homeOf(axis);
     const count = axis.moves.find((m) => m.kind === "steps")?.steps.length;
     const home = count === undefined ? clip(t) : (cellAt(t, count) + 0.5) / count;
     const moves = axis.moves.map((m): Move => {
-      if (m.kind !== "steps") return m;
+      if (m.kind === "keys") return m;
+      if (m.kind === "knob") {
+        const own = ownValue(doc, m.box, m.param, knobDefault);
+        if (old === home || typeof own !== "number") return m;
+        return { ...m, bends: [[old, own], ...(m.bends ?? [])] };
+      }
       const here = m.steps[cellAt(t, m.steps.length)] ?? 0;
       return { ...m, steps: m.steps.map((s) => s - here) };
     });
@@ -259,10 +303,18 @@ export function isOn(doc: PatchDocument, sw: PadSwitch, knobDefault: KnobDefault
 // ---------------------------------------------------------------------------------------
 // Checking and repairing a spec against a patch (the visitor may have changed the preset).
 
+/** The Keyboard boxes that play something: a cable leaves them. */
+function keyboards(doc: PatchDocument): string[] {
+  return doc.blocks
+    .filter((b) => b.type === "keyboard" && doc.cables.some((c) => c.from.startsWith(`${b.id}.`)))
+    .map((b) => b.id);
+}
+
 function usable(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis | null {
+  let { home } = axis;
   const moves = axis.moves.flatMap((m): Move[] => {
     if (m.kind === "knob") return isFree(doc, m.box, m.param) ? [m] : [];
-    if (m.kind === "keys") return findBox(doc, m.box)?.type === "keyboard" ? [m] : [];
+    if (m.kind === "keys") return keyboards(doc).includes(m.box) ? [m] : [];
     const boxes = m.boxes.filter((b) => notesFree(doc, b));
     if (boxes.length === 0) return [];
     // A note outside the engine's range would be refused: the nearest octave inside sounds.
@@ -274,10 +326,15 @@ function usable(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis 
       while (!fits(inside) && inside > 0) inside = Math.max(0, inside - 12);
       return inside;
     });
+    // Another step may have become 0 as well: home stays in the cell that was 0 before.
+    if (steps.indexOf(0) !== m.steps.indexOf(0)) {
+      home ??= (m.steps.indexOf(0) + 0.5) / m.steps.length;
+    }
     return [{ ...m, boxes, steps }];
   });
   if (moves.length === 0) return null;
-  return lively(doc, atOwnKey(doc, { ...axis, moves }, knobDefault), knobDefault);
+  const whole = { ...axis, ...(home === undefined ? {} : { home }), moves };
+  return lively(doc, atOwnKey(doc, whole, knobDefault), knobDefault);
 }
 
 /** Where the keys stay (`keysStay`), home is the box's own note, whichever it is now. */
@@ -363,7 +420,8 @@ const MINOR_PENTATONIC = [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12];
 function keyNotes(doc: PatchDocument, box: string, knobDefault: KnobDefault): number[] {
   const note = ownValue(doc, box, "note", knobDefault);
   const root = typeof note === "string" ? noteToMidi(note) : 57;
-  return MINOR_PENTATONIC.map((s) => root + s);
+  // "Keep" writes a key as the box's note, and that must be one the engine takes.
+  return MINOR_PENTATONIC.map((s) => root + s).filter((n) => n >= MIDI_MIN && n <= MIDI_MAX);
 }
 
 /**
@@ -383,7 +441,9 @@ function calmToWild(doc: PatchDocument, box: string, v: number): [number, number
   // On the route (ADR 0033) the knob goes from order to chaos for every system.
   const system = String(params?.system ?? defaultParam("dynamical", "system"));
   const turned = params?.range === "route" ? undefined : CALM_TO_WILD[system];
-  const [calm, wild] = turned ?? [0.03, 0.97];
+  let [calm, wild] = turned ?? [0.03, 0.97];
+  // Wildest in the middle, so both ends are calm: take the one on the knob's own side.
+  if (turned === CALM_TO_WILD.rikitake && v > wild) calm = 0.97;
   const toward = (end: number): number => v + Math.max(-0.4, Math.min(0.4, end - v));
   if ((calm - v) * (wild - v) < 0) return [toward(calm), toward(wild)];
   // The knob is already past one of the ends: that end is its own place.
@@ -418,10 +478,10 @@ export function autoPad(doc: PatchDocument, knobDefault: KnobDefault): PadSpec |
     (v: number): [number, number] => [Math.min(lo, v), Math.max(hi, v)];
 
   const axes: Axis[] = [];
-  const keyboard = doc.blocks.find((b) => b.type === "keyboard");
+  const [keyboard] = keyboards(doc);
   if (keyboard !== undefined) {
-    const notes = keyNotes(doc, keyboard.id, knobDefault);
-    axes.push({ low: "low", high: "high", moves: [{ kind: "keys", box: keyboard.id, notes }] });
+    const notes = keyNotes(doc, keyboard, knobDefault);
+    axes.push({ low: "low", high: "high", moves: [{ kind: "keys", box: keyboard, notes }] });
   }
   const tuned = doc.blocks.filter((b) => notesFree(doc, b.id)).map((b) => b.id);
   if (tuned.length > 0 && keyboard === undefined) {
@@ -457,15 +517,17 @@ export function autoPad(doc: PatchDocument, knobDefault: KnobDefault): PadSpec |
   const switches: PadSwitch[] = [];
   for (const axis of rest) {
     if (switches.length === 2 || axis.high === "loud" || axis.high === "wild") continue;
-    const sets = axis.moves.flatMap((m) => {
-      if (m.kind !== "knob") return [];
-      const off = own(m.box, m.param);
-      // To the end that is farther from where the knob is now.
-      return [{ box: m.box, param: m.param, off, on: m.hi - off >= off - m.lo ? m.hi : m.lo }];
-    });
-    const first = sets[0];
+    const knobsOf = axis.moves.filter((m) => m.kind === "knob");
+    const first = knobsOf[0];
     if (first === undefined) continue;
-    switches.push({ word: first.on > Number(first.off) ? axis.high : axis.low, sets });
+    // To the end that is farther from where the first knob is now, and every knob to the same
+    // end: one word must be true of them all.
+    const now = own(first.box, first.param);
+    const up = first.hi - now >= now - first.lo;
+    const sets = knobsOf.map(({ box, param, lo, hi }) => {
+      return { box, param, off: own(box, param), on: up ? hi : lo };
+    });
+    switches.push({ word: up ? axis.high : axis.low, sets });
   }
   return { x, y, switches };
 }

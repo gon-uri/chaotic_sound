@@ -5,7 +5,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { boxCount, expect, openApp, test } from "./fixtures.ts";
+import { boxCount, expect, expectToolbarFits, openApp, test } from "./fixtures.ts";
 
 test("the main journey through the editor", async ({ page }) => {
   await openApp(page);
@@ -117,21 +117,10 @@ test("the main journey through the editor", async ({ page }) => {
 
 test("the toolbar fits every window width, from a phone to a wide desktop", async ({ page }) => {
   await openApp(page);
-  for (const width of [
-    1600, 1561, 1560, 1501, 1500, 1461, 1460, 1440, 1366, 1346, 1345, 1311, 1310, 1300, 1280, 1241,
-    1240, 1200, 1131, 1130, 1120, 1100, 1024, 900, 801, 800, 600, 390,
-  ]) {
-    await page.setViewportSize({ width, height: 800 });
-    const sizes = await page.evaluate(() => ({
-      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
-      page: document.documentElement.scrollWidth,
-      // The name of the page is whole, or not there at all.
-      name:
-        (document.querySelector(".brand")?.scrollWidth ?? 0) -
-        (document.querySelector(".brand")?.clientWidth ?? 0),
-    }));
-    expect(sizes.name, `the name is cut at ${width} px`).toBeLessThanOrEqual(0);
-    expect(sizes.toolbar, `toolbar at ${width} px`).toBeLessThanOrEqual(width);
-    expect(sizes.page, `page at ${width} px`).toBeLessThanOrEqual(width);
-  }
+  await expectToolbarFits(page);
+  // A recording shows its time, and the time is longer than the word.
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.locator(".record-button").click();
+  await expect(page.locator(".record-button.recording")).toBeVisible();
+  await expectToolbarFits(page, "a recording");
 });

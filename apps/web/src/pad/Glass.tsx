@@ -90,17 +90,25 @@ function Hint({ pad }: { pad: PadSpec }): ReactNode {
 }
 
 /**
- * Where the words at the edges would cover the home ring, they step aside: the class names of
- * the glass say at which edges (pad.css).
+ * Where the words at the edges would cover the home ring, they step aside, away from it: the
+ * class names of the glass say at which edges and to which side (pad.css).
  */
 function wordsAside(pad: PadSpec): string {
   const { x, y } = homePoint(pad);
   const sides: string[] = [];
-  if (Math.abs(x - 0.5) < 0.25 && y < 0.12) sides.push(" home-bottom");
-  if (Math.abs(x - 0.5) < 0.25 && y > 0.88) sides.push(" home-top");
-  if (Math.abs(y - 0.5) < 0.12 && x < 0.2) sides.push(" home-left");
-  if (Math.abs(y - 0.5) < 0.12 && x > 0.8) sides.push(" home-right");
-  return sides.join("");
+  if (Math.abs(x - 0.5) < 0.25) {
+    const to = x < 0.5 ? "word-to-right" : "word-to-left";
+    if (y <= 0.15) sides.push("home-bottom", to);
+    if (y >= 0.85) sides.push("home-top", to);
+  }
+  if (Math.abs(y - 0.5) < 0.12) {
+    // Up in both cases, past the ring if need be: below is the place of the hint. (From 0.6 on,
+    // because a long word reaches far into a small phone.)
+    if (x <= 0.4) sides.push("home-left");
+    if (x >= 0.6) sides.push("home-right");
+    if (y > 0.5) sides.push("word-higher");
+  }
+  return ["", ...sides].join(" ");
 }
 
 export function Glass({ pad }: { pad: PadSpec }): ReactNode {

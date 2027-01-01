@@ -16,6 +16,7 @@ import { getProbe, probeFrame } from "../audio/probes.ts";
 import { View3D } from "../graphics/View3D.tsx";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
+import { usePatchStore } from "../store/patchStore.ts";
 import { meterPosition } from "../ui/lock.ts";
 import {
   NO_STEP,
@@ -467,6 +468,7 @@ export function StageScene(props: {
     return () => clearTimeout(timer);
   }, []);
   const shown = cells.filter((c) => c !== null).length;
+  const loads = usePatchStore((s) => s.loads);
   return (
     <>
       <View3D
@@ -485,9 +487,10 @@ export function StageScene(props: {
               <Sparks links={props.gates} actors={actors} tokens={tokens} reduced={reduced} />
               {voices.map((v, i) => (
                 <VoiceOrbit
-                  // Another system is another orbit: it starts at its own size, without the
-                  // dust of the one before (many presets call their voice "osc").
-                  key={`${v.id} ${v.system} ${v.range}`}
+                  // Another patch or another system is another orbit: it starts in its own
+                  // place and at its own size, without the dust of the one before (many
+                  // presets call their voice "osc").
+                  key={`${loads} ${v.id} ${v.system} ${v.range}`}
                   voice={v}
                   index={i}
                   cell={cells[i] ?? null}

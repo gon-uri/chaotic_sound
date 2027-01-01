@@ -138,6 +138,23 @@ body {
     display: none;
   }
 }
+/* While a recording runs, its time needs the room of some words (up to " / 10:00.0"). */
+@media (max-width: 1640px) {
+  .toolbar:has(.record-button.recording) :is(.tagline, .record-cap, .sh-label, .play-label) {
+    display: none;
+  }
+}
+@media (max-width: 1400px) {
+  .toolbar:has(.record-button.recording)
+    :is(.pad-button-label, .stage-button-label, .lesson-button-label, .atlas-label) {
+    display: none;
+  }
+}
+@media (max-width: 1190px) {
+  .toolbar:has(.record-button.recording) .brand-text {
+    display: none;
+  }
+}
 /* Without its word, Play is still a wide button. */
 .play-button {
   min-width: 44px;

@@ -25,6 +25,8 @@ const { useAudioStore } = await import("../src/audio/engineBridge.ts");
 const { usePatchStore } = await import("../src/store/patchStore.ts");
 const { PRESETS } = await import("../src/presets/catalog.ts");
 const player = await import("../src/pad/player.ts");
+const { clearProbes, publishProbes } = await import("../src/audio/probes.ts");
+const { go } = await import("../src/nowplaying/go.ts");
 
 const { usePadStore } = player;
 let leave: () => void = () => {};
@@ -48,6 +50,7 @@ beforeEach(() => {
 afterEach(() => {
   leave();
   leave = () => {};
+  clearProbes();
   told.length = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -88,6 +91,80 @@ test("a tune that plays by itself keeps the last key, and Home brings its own ba
   vi.advanceTimersByTime(100);
   expect(told).toEqual(["pad:home keys 57", "pad:home up"]);
   expect(player.canKeep()).toBe(false);
+});
+
+/** The keys that the pad has tapped by itself, without a finger. */
+const taps = () => told.filter((t) => t.startsWith("pad:home keys"));
+
+test("Undo after Keep brings the tune back too, and Redo takes it there again", () => {
+  open("butterfly_sings");
+  leave = player.startPad();
+  player.touch({ x: 0.99, y: 0.5 });
+  player.lift();
+  expect(player.keep()).toBe(true);
+  expect(own("keys", "note")).toBe("E4");
+  told.length = 0;
+  usePatchStore.getState().undo();
+  expect(taps()).toEqual(["pad:home keys 57"]);
+  usePatchStore.getState().redo();
+  expect(taps().at(-1)).toBe("pad:home keys 64");
+});
+
+test("a tune that another keyboard has moved: the light is on its key, and Home works", () => {
+  open("butterfly_sings");
+  publishProbes(new Map([["keys", { values: { note: 48 }, trail: null, dim: 0 }]]));
+  leave = player.startPad();
+  const { pad, at } = usePadStore.getState();
+  expect(at.x).toBeLessThan(0.5);
+  expect(player.canKeep()).toBe(true);
+  player.goHome();
+  expect(taps()).toEqual(["pad:home keys 57"]);
+  expect(usePadStore.getState()).toMatchObject({ pad, key: null });
+  expect(player.canKeep()).toBe(false);
+  // Also when the key is pressed while the pad is open, of which the pad hears nothing.
+  told.length = 0;
+  player.goHome();
+  expect(taps()).toEqual(["pad:home keys 57"]);
+});
+
+test("a finger that slides after Stop takes the key along: Play and Keep mean the light", () => {
+  open("butterfly_sings");
+  leave = player.startPad();
+  player.touch({ x: 0.99, y: 0.5 });
+  useAudioStore.setState({ playing: false } as never);
+  told.length = 0;
+  player.moveTo({ x: 0.01, y: 0.5 });
+  player.lift();
+  expect(told).toEqual(["pad up"]); // silent
+  useAudioStore.setState({ playing: true } as never);
+  expect(taps()).toEqual(["pad:home keys 45"]);
+  const { at } = usePadStore.getState();
+  player.keep();
+  expect(own("keys", "note")).toBe("A2");
+  expect(usePadStore.getState().at.x).toBeCloseTo(at.x, 1);
+});
+
+test("a note written with a flat is not a change", () => {
+  open("01_voice_rossler");
+  usePatchStore.getState().edit({ op: "setParams", id: "osc", params: { note: "Bb2" } });
+  leave = player.startPad();
+  expect(player.canKeep()).toBe(false);
+});
+
+test("nothing is kept while the next preset is on its way", () => {
+  open("01_voice_rossler");
+  leave = player.startPad();
+  player.moveTo({ x: 0.93, y: 0.8 });
+  usePatchStore.setState({ waitingFor: ["rucklidge"] });
+  expect(player.keep()).toBe(false);
+  usePatchStore.setState({ waitingFor: [] });
+  expect(player.keep()).toBe(true);
+});
+
+test("next goes on from a preset that is known only by its sound (after a reload)", () => {
+  open(PRESETS[3]!.id, false);
+  go("next");
+  expect(usePatchStore.getState().source).toMatchObject({ id: PRESETS[4]!.id });
 });
 
 test("a key that sounds only while it is held leaves nothing behind", () => {

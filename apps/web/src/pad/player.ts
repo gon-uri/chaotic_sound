@@ -13,6 +13,7 @@
 import { noteToMidi, type ParamValue, type PatchDocument } from "@chaotic-sound/engine";
 import { create } from "zustand";
 import { play, sendSetting, useAudioStore } from "../audio/engineBridge.ts";
+import { getProbe } from "../audio/probes.ts";
 import { soundText } from "../nowplaying/browse.ts";
 import { pressNote, releaseNote } from "../play/performer.ts";
 import { catalog, systemFacts } from "../store/catalog.ts";
@@ -30,6 +31,7 @@ import {
   type PadSpec,
   type Point,
   padFor,
+  placeOfKey,
   type Setting,
   settingsAt,
 } from "./plan.ts";
@@ -128,15 +130,15 @@ const isPlaying = (): boolean => useAudioStore.getState().playing;
 export function moveTo(at: Point): void {
   const { pad, touching, key: before } = usePadStore.getState();
   if (pad === null) return;
-  // After Stop a finger that is still down is silent until it comes down again: pressing a
-  // key starts the sound, and a finger is never perfectly still.
-  const key = touching && (isPlaying() || asked) ? noteAt(pad, at) : null;
+  const key = touching ? noteAt(pad, at) : null;
   usePadStore.setState({
     at,
     key: key !== null && keysStay(patch(), key.box) ? key : before,
   });
   for (const s of settingsAt(patch(), pad, at, knobDefault)) if (s.param === "note") tell(s);
-  if (key !== null) pressNote(SOURCE, key.box, key.note);
+  // After Stop a finger that is still down is silent until it comes down again: pressing a
+  // key starts the sound, and a finger is never perfectly still.
+  if (key !== null && (isPlaying() || asked)) pressNote(SOURCE, key.box, key.note);
   wake();
 }
 
@@ -152,20 +154,44 @@ export function touch(at: Point): void {
   moveTo(at);
 }
 
+let tapped: ReturnType<typeof setTimeout> | undefined;
+
 /** A Keyboard box that keeps its last key goes to `note`, without a finger. */
 function tapKey(box: string, note: number): void {
   if (!isPlaying()) return; // Play starts every Keyboard box at its own note
+  clearTimeout(tapped);
   pressNote(HOME_SOURCE, box, note);
-  setTimeout(() => releaseNote(HOME_SOURCE), TAP_MS);
+  tapped = setTimeout(() => releaseNote(HOME_SOURCE), TAP_MS);
 }
 
-/** The tune goes back to the patch's own key, if a finger has moved it. */
+/** The Keyboard box of the pad, if its last key stays (`keysStay`). */
+function tuneBox(): string | null {
+  const { pad, at } = usePadStore.getState();
+  const box = pad === null ? undefined : noteAt(pad, at)?.box;
+  return box !== undefined && keysStay(patch(), box) ? box : null;
+}
+
+/**
+ * The tune goes to the patch's own key. Also when the pad has not moved it: the computer keys
+ * or the piano on the box may have, before the pad was opened.
+ */
 function giveBackKey(): void {
-  const { key } = usePadStore.getState();
-  if (key === null) return;
+  const box = tuneBox();
   usePadStore.setState({ key: null });
-  const own = ownValue(patch(), key.box, "note", knobDefault);
-  if (typeof own === "string") tapKey(key.box, noteToMidi(own));
+  const own = box === null ? undefined : ownValue(patch(), box, "note", knobDefault);
+  if (box !== null && typeof own === "string") tapKey(box, noteToMidi(own));
+}
+
+/** When the pad opens on a tune that another keyboard has moved, the light is on that key. */
+function findKey(): void {
+  const { pad } = usePadStore.getState();
+  const box = tuneBox();
+  if (pad === null || box === null || !isPlaying()) return;
+  const note = Math.round(getProbe(box)?.values.note ?? Number.NaN);
+  const place = placeOfKey(pad, note);
+  if (place === null || note === noteAt(pad, homePoint(pad))?.note) return;
+  knobs = place;
+  usePadStore.setState({ at: place, key: { box, note } });
 }
 
 /** The finger leaves. The knobs stay where they are; a key is released. */
@@ -205,6 +231,8 @@ function moved(): Map<string, Record<string, ParamValue>> {
     // As tidy as a knob of the editor writes it.
     const value = typeof s.value === "number" ? roundSig(s.value, 4) : s.value;
     if (own === s.value || own === value) continue;
+    // The same key under another name: the pad says A#3 where the patch says Bb3.
+    if (s.param === "note" && noteToMidi(String(own)) === noteToMidi(String(value))) continue;
     byBox.set(s.box, { ...byBox.get(s.box), [s.param]: value });
   }
   return byBox;
@@ -219,13 +247,17 @@ export const canKeep = (): boolean => moved().size > 0;
 /** The pad for the patch that `keep` is writing, until `setUp` has it. */
 let keeping: PadSpec | null = null;
 
-/** Write the sound of this moment into the patch: one undo step. */
+/**
+ * Write the sound of this moment into the patch: one undo step. Not while another preset is
+ * being downloaded: the store would write it into that one, when it has come.
+ */
 export function keep(): boolean {
   const { pad, at } = usePadStore.getState();
   const byBox = moved();
   if (pad === null || byBox.size === 0) return false;
+  if (usePatchStore.getState().waitingFor.length > 0) return false;
   const edits = [...byBox].map(([id, params]) => ({ op: "setParams" as const, id, params }));
-  keeping = keptPad(pad, at);
+  keeping = keptPad(patch(), pad, at, knobDefault);
   // The patch changes, so `startPad` sets the pad up anew: home is where the light is now.
   const done = usePatchStore.getState().editMany(edits);
   keeping = null;
@@ -267,6 +299,7 @@ export function startPad(): () => void {
   running = true;
   sent.clear();
   setUp();
+  findKey();
   const offs = [
     usePatchStore.subscribe((s, prev) => {
       if (s.doc === prev.doc && s.ready === prev.ready) return;
@@ -284,8 +317,8 @@ export function startPad(): () => void {
     useAudioStore.subscribe((s, prev) => {
       if (s.playing && !prev.playing) {
         for (const x of sent.values()) sendSetting(x.box, x.param, x.value);
-        const { key, touching } = usePadStore.getState();
-        if (key !== null && !touching) tapKey(key.box, key.note);
+        const { key } = usePadStore.getState();
+        if (key !== null) tapKey(key.box, key.note);
       }
     }),
   ];
@@ -295,7 +328,7 @@ export function startPad(): () => void {
     frame = 0;
     releaseNote(SOURCE);
     giveBack();
-    giveBackKey();
+    if (usePadStore.getState().key !== null) giveBackKey();
     sent.clear();
     usePadStore.setState(EMPTY);
     running = false;

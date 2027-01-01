@@ -8,6 +8,7 @@
 
 .pad {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen, whatever is in it */
   grid-template-rows: auto minmax(0, 1fr) auto;
   /* Fingers play here: no scrolling, no zoom, no text selection, no callout on a long press. */
   touch-action: none;
@@ -245,6 +246,22 @@ body:has(.pad) .toasts button {
   font-size: 13px;
   line-height: 1.25;
 }
+/* A small phone: the sign says it, and the word is for a screen reader. */
+@media (max-width: 430px) {
+  .pad-kept-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  .pad-small {
+    padding-inline: var(--space-3);
+  }
+}
 .pad-play {
   flex: none;
   width: 60px;
@@ -343,14 +360,22 @@ body:has(.pad) .toasts button {
   top: 50%;
   transform: translateY(-50%);
 }
-/* The home ring has the middle of that edge: the word stands beside it. */
+/* The home ring has the middle of that edge: the word stands beside it, on the free side. */
 .home-top .pad-word-top,
 .home-bottom .pad-word-bottom {
   left: 20%;
 }
+.home-top.word-to-right .pad-word-top,
+.home-bottom.word-to-right .pad-word-bottom {
+  left: 80%;
+}
 .home-left .pad-word-left,
 .home-right .pad-word-right {
   top: 36%;
+}
+.home-left.word-higher .pad-word-left,
+.home-right.word-higher .pad-word-right {
+  top: 22%;
 }
 
 .pad-hint {
@@ -448,6 +473,17 @@ body:has(.pad) .toasts button {
   }
   .pad-switch {
     min-height: 54px;
+  }
+  /* One line, between the word at the top edge and the home ring. */
+  .pad-hint {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+    white-space: nowrap;
+  }
+  .pad-hint-title {
+    margin: 0 !important;
   }
   .pad-play {
     width: 54px;
