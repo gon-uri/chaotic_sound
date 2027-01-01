@@ -475,9 +475,10 @@ export const PADS_B: Readonly<Record<string, PadSpec>> = {
       {
         word: "space",
         sets: [
-          { box: "room", param: "mix", off: 0.25, on: 0.65 },
-          { box: "room", param: "size", off: 0.5, on: 0.8 },
-          { box: "room", param: "decay", off: 0.5, on: 0.75 },
+          // (At size 0.8 and decay 0.75 a pure C3 rings 6 LU louder than its neighbours.)
+          { box: "room", param: "mix", off: 0.25, on: 0.6 },
+          { box: "room", param: "size", off: 0.5, on: 0.9 },
+          { box: "room", param: "decay", off: 0.5, on: 0.65 },
         ],
       },
     ],

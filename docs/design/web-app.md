@@ -181,6 +181,27 @@ the row of the control it drives; output ports sit on the right edge, beside the
   `orbitTrace.ts` and `trailLines.ts` (one orbit), `Sparks.tsx`, `stageProps.ts` (rings and
   panes), `Labels.tsx`, `layout.ts`, `section.ts`, `smooth.ts`.
 
+## 4e. The Play view (ADR 0053)
+
+`apps/web/src/pad/`, loaded when it is opened (the Pad button of the toolbar, the phone's dock,
+the now-playing card and the Stage; `P`; `?pad`). One finger on the whole screen plays the
+patch; the ADR says what it may change and why playing never changes the patch.
+
+- **Pure, shared with the measuring tool**: `plan.ts` (what a position does to a patch, the
+  automatic pad), `words.ts` (the vocabulary), `glide.ts`, and `specs/` (a pad for each preset,
+  by preset id; `index.ts` joins the three files).
+- **The sound**: `player.ts` remembers what the running engine was told and gives every knob
+  back at the end. `prepareAudio` (audio/engineBridge.ts) gets the sound ready in the tap that
+  opens the view, because an iPhone does not let a finger that comes *down* start audio.
+- **The picture**: the Stage's scene (`stage/useStageFeed.ts` feeds both), and over it
+  `light.ts`, one canvas drawn in the shared frame loop and never through React.
+- **The hands**: `Glass.tsx` follows one pointer, `Press.tsx` is a button that answers a second
+  finger, `hands.ts` has the keys and the sliders of a screen reader.
+- **A new preset**: write its pad in `specs/`, then `npm run pad -- <id>` from the repo root
+  until it has no verdicts. Without one it gets the automatic pad. `test/pad.test.ts` checks that
+  every knob in a spec exists and is free, `test/padSound.test.ts` that no corner clips or goes
+  silent.
+
 ## 4b. Words and languages (ADR 0030)
 
 Every word a visitor reads lives in a strings file, never in a component. The app speaks

@@ -585,7 +585,8 @@ export function prepare(
 }
 
 /** The switches as the patch has them. */
-const atHome = (p: Played): boolean[] => p.pad.switches.map((s) => isOn(p.doc, s, p.knobDefault));
+export const atHome = (p: Played): boolean[] =>
+  p.pad.switches.map((s) => isOn(p.doc, s, p.knobDefault));
 
 /** Render a place of the pad (after a second at home) and cut out the part to measure. */
 function renderPlace(p: Played, at: Point, lit: readonly boolean[], seconds: number): Stereo {
@@ -837,7 +838,7 @@ const GUARD_OVER_LU = 5;
 const GUARD_AGAIN_S = 6;
 
 /** One place to try: where the finger is and which switches are lit. */
-interface Stop {
+export interface Stop {
   name: string;
   at: Point;
   lit: readonly boolean[];
@@ -849,7 +850,7 @@ const levelOf = (r: Stereo): { lufs: number; peak: number } => ({
 });
 
 /** The level of many places, from one render in which the finger jumps from one to the next. */
-function quickLevels(p: Played, stops: readonly Stop[]): { lufs: number; peak: number }[] {
+export function quickLevels(p: Played, stops: readonly Stop[]): { lufs: number; peak: number }[] {
   const paths = stops.map((s) => playKeys(p.pad, s.at));
   const stopAt = (t: number): number => Math.min(stops.length - 1, Math.floor(t / GUARD_STAY_S));
   const r = renderHand(p, {
@@ -864,7 +865,7 @@ function quickLevels(p: Played, stops: readonly Stop[]): { lufs: number; peak: n
 }
 
 /** Every note of the axes that have notes, with the switches off and with all of them on. */
-function noteStops(p: Played): Stop[] {
+export function noteStops(p: Played): Stop[] {
   const home = homePoint(p.pad);
   const off = atHome(p);
   const on = off.map(() => true);

@@ -270,7 +270,11 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
     x: {
       low: "low",
       high: "high",
-      moves: [steps(["duffing"], [-9, -7, -5, -2, 0, 3, 5, 7, 10, 12, 15, 17, 19])],
+      moves: [
+        steps(["duffing"], [-9, -7, -5, -2, 0, 3, 5, 7, 10, 12, 15, 17, 19]),
+        // The high notes ring louder in the filter.
+        knob("out", "volume", 0.99, 0.85),
+      ],
     },
     y: {
       low: "still",
@@ -535,8 +539,11 @@ export const PADS_A: Readonly<Record<string, PadSpec>> = {
       {
         word: "space",
         sets: [
+          // With "pure", the same hall at size 0.6 rings 6 LU louder on one of the notes.
+          { box: "hall", param: "size", off: 0.6, on: 0.5 },
           { box: "hall", param: "mix", off: 0.3, on: 0.7 },
-          { box: "hall", param: "decay", off: 0.5, on: 0.8 },
+          { box: "hall", param: "decay", off: 0.5, on: 0.75 },
+          { box: "out", param: "volume", off: 1, on: 0.9 },
         ],
       },
     ],

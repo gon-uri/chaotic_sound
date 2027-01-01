@@ -96,7 +96,15 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     y: { low: "low", high: "high", moves: [steps(["voice"], FROM_A)] },
     switches: [
       { word: "pure", sets: [set("voice", "tonality", 0, 1)] },
-      { word: "space", sets: [set("room", "mix", 0.2, 0.6), set("room", "decay", 0.45, 0.7)] },
+      {
+        word: "space",
+        // At the old size a pure C4 rings 9 LU louder than its neighbours.
+        sets: [
+          set("room", "size", 0.6, 0.85),
+          set("room", "mix", 0.2, 0.65),
+          set("room", "decay", 0.45, 0.7),
+        ],
+      },
     ],
   },
 
@@ -118,7 +126,10 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
     y: {
       low: "low",
       high: "high",
-      moves: [steps(["one", "two", "three"], [-12, -7, -5, 0, 3, 5, 7, 12])],
+      moves: [
+        steps(["one", "two", "three"], [-12, -7, -5, 0, 3, 5, 7, 12]),
+        knob("out", "volume", 0.57, 0.6), // three voices that lock on one note are loud
+      ],
     },
     switches: [
       {
@@ -130,7 +141,11 @@ export const PADS_C: Readonly<Record<string, PadSpec>> = {
       },
       {
         word: "space",
-        sets: [set("room", "mix", 0.25, 0.65), set("room", "decay", 0.5, 0.75)],
+        sets: [
+          set("room", "size", 0.5, 0.85),
+          set("room", "mix", 0.25, 0.55),
+          set("room", "decay", 0.5, 0.65),
+        ],
       },
     ],
   },
