@@ -285,21 +285,38 @@ function preferPlaybackSession(): void {
   }
 }
 
-/**
- * A phone may suspend the audio while the patch "plays" (a call, the screen locked, another
- * app took the sound). The next tap or key press on the page wakes it up again: browsers
- * allow `resume()` only in answer to the visitor.
- */
-function wakeOnGesture(): void {
-  if (ctx !== null && ctx.state !== "running" && useAudioStore.getState().playing) {
-    void ctx.resume();
-  }
-}
-globalThis.addEventListener?.("pointerdown", wakeOnGesture, true);
-globalThis.addEventListener?.("keydown", wakeOnGesture, true);
-
 /** The start in progress, if any. */
 let starting: Promise<void> | null = null;
+/** The preparation in progress, if any (`prepareAudio`). */
+let preparing: Promise<void> | null = null;
+
+/**
+ * Browsers allow `resume()` only in answer to the visitor, so every tap and key press on the
+ * page wakes the sound if it should be running and is not. Two cases:
+ * - a phone suspended the audio while the patch "plays" (a call, the screen locked, another
+ *   app took the sound);
+ * - the sound was asked for when a finger came *down* (the pad, a piano key). An iPhone counts
+ *   only the finger that *lifts* as an answer, so the start waits for that.
+ */
+function wakeOnGesture(): void {
+  const wanted = starting !== null || preparing !== null || useAudioStore.getState().playing;
+  if (wanted && ctx !== null && ctx.state !== "running") void ctx.resume();
+}
+for (const gesture of ["pointerdown", "pointerup", "touchend", "keydown"]) {
+  globalThis.addEventListener?.(gesture, wakeOnGesture, true);
+}
+
+/**
+ * Get the sound ready without playing: the audio context and the engine in its worklet. Called
+ * in a tap that leads to an instrument (opening the pad), it lets the first touch sound at
+ * once, on an iPhone too, where that touch alone could not start the audio.
+ */
+export function prepareAudio(): Promise<void> {
+  preparing ??= makeGraph().finally(() => {
+    preparing = null;
+  });
+  return preparing;
+}
 
 /**
  * Start the sound. Starting takes a moment (the browser loads the worklet), and a second
@@ -313,53 +330,59 @@ export function play(): Promise<void> {
   return starting;
 }
 
+/** The audio context and the engine's node, made once (and again after the engine died). */
+async function makeGraph(): Promise<void> {
+  if (dead && ctx !== null) {
+    void ctx.close(); // the old node can never play again
+    ctx = null;
+    node = null;
+    analyser = null;
+    dead = false;
+    probeLayout = null; // the new worklet sends its own
+    probing = false;
+    workletCatalog.forget(); // the new worklet has no catalog until its first load
+  }
+  ctx ??= await createContext();
+  if (node === null) {
+    await ctx.audioWorklet.addModule(processorUrl);
+    node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
+    // engine → analyser (a pass-through tap) → master gain → speakers
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    const master = ctx.createGain();
+    master.gain.value = MUTED ? 0 : 1;
+    node.connect(analyser);
+    analyser.connect(master);
+    master.connect(ctx.destination);
+    // An exception inside the processor stops it for good (the engine guards against this).
+    node.onprocessorerror = () => {
+      dead = true;
+      useAudioStore.setState({
+        playing: false,
+        error: xt.audioStopped,
+      });
+      setRinging(false); // a dead engine rings no more: clear the probes now
+    };
+    node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
+      const m = e.data;
+      if (m.type === "error") useAudioStore.setState({ error: m.message });
+      if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
+      // (Play may have been pressed while this message was on its way: then it plays on.)
+      if (m.type === "silent" && ringing) setRinging(false);
+      if (m.type === "diagnostics") {
+        useAudioStore.setState({
+          diagnostics: m.diagnostics,
+          seconds: m.frames / (ctx?.sampleRate ?? 48_000),
+        });
+      }
+    };
+  }
+}
+
 async function start(): Promise<void> {
   try {
-    if (dead && ctx !== null) {
-      void ctx.close(); // the old node can never play again
-      ctx = null;
-      node = null;
-      analyser = null;
-      dead = false;
-      probeLayout = null; // the new worklet sends its own
-      probing = false;
-      workletCatalog.forget(); // the new worklet has no catalog until its first load
-    }
-    if (ctx === null) {
-      ctx = await createContext();
-      await ctx.audioWorklet.addModule(processorUrl);
-      node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
-      // engine → analyser (a pass-through tap) → master gain → speakers
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
-      const master = ctx.createGain();
-      master.gain.value = MUTED ? 0 : 1;
-      node.connect(analyser);
-      analyser.connect(master);
-      master.connect(ctx.destination);
-      // An exception inside the processor stops it for good (the engine guards against this).
-      node.onprocessorerror = () => {
-        dead = true;
-        useAudioStore.setState({
-          playing: false,
-          error: xt.audioStopped,
-        });
-        setRinging(false); // a dead engine rings no more: clear the probes now
-      };
-      node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
-        const m = e.data;
-        if (m.type === "error") useAudioStore.setState({ error: m.message });
-        if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
-        // (Play may have been pressed while this message was on its way: then it plays on.)
-        if (m.type === "silent" && ringing) setRinging(false);
-        if (m.type === "diagnostics") {
-          useAudioStore.setState({
-            diagnostics: m.diagnostics,
-            seconds: m.frames / (ctx?.sampleRate ?? 48_000),
-          });
-        }
-      };
-    }
+    await prepareAudio();
+    if (ctx === null) return; // (for the types: the line above made it)
     await ctx.resume();
     // The tables of the patch's systems may still be downloading (ADR 0032): wait for them.
     try {

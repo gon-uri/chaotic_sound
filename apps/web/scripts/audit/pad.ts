@@ -5,7 +5,8 @@
  * loud each place is and how different it sounds.
  *
  *   npm run pad -- <presetId> [<presetId> ...] [--seconds 10]     compact JSON
- *   npm run pad -- --all                  every preset, and docs/studies/pad-audit.md
+ *   npm run pad -- --all [--jobs 3]       every preset, and docs/studies/pad-audit.md
+ *                                         (jobs: how many processes share the work)
  *
  * The exit code is 1 when something breaks a rule. One preset takes about 10 s of computing
  * (a big patch 20 s), all of them about 10 minutes, and longer on a busy computer: for --all
@@ -17,6 +18,11 @@
  * 1 s that is not measured while the old sound rings out, and then `--seconds` of sound that
  * is. The places are home, the four edges (one axis at its end, the other at home), the four
  * corners, each switch at home, and all switches together at the two loudest corners.
+ *
+ * Along an axis of notes every note is tried too, with the switches off and with all of them
+ * on: a reverb makes some steady notes several LU louder than their neighbours. That is one
+ * render in which the finger jumps from note to note; a note that seems loud there is measured
+ * like the other places and appears among them ("note 3 of 7 from the left").
  *
  * On a pad with keys the finger plays at every place: a held note, a slide over two more keys
  * and back, a tap, a rest (`playKeys`). A patch that waits for keys on a pad without keys gets
@@ -78,6 +84,7 @@
  * listen.
  */
 
+import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -712,6 +719,15 @@ export function measurePad(
       );
     }
   }
+  const notes = noteStops(p);
+  if (notes.length > 0) {
+    const [rest, ...quick] = quickLevels(p, [{ name: "home", at: home, lit: off }, ...notes]);
+    notes.forEach((n, i) => {
+      const q = quick[i]!;
+      const loud = q.lufs > rest!.lufs + NOTE_SUSPECT_LU || q.peak > 0.95 * KNEE;
+      if (loud || q.lufs < SILENT) listen(n.name, n.at, n.lit);
+    });
+  }
   const other = hear(renderPlace({ ...p, doc: reseeded(p.doc, 1) }, home, off, seconds));
   const swept = cut(
     renderHand(p, { path: sweepPath, lit: () => off, seconds: HOME_S + SWEEP_S }),
@@ -820,6 +836,58 @@ const GUARD_OVER_LU = 5;
 /** Seconds of the second look at a place that seemed wrong. */
 const GUARD_AGAIN_S = 6;
 
+/** One place to try: where the finger is and which switches are lit. */
+interface Stop {
+  name: string;
+  at: Point;
+  lit: readonly boolean[];
+}
+
+const levelOf = (r: Stereo): { lufs: number; peak: number } => ({
+  lufs: gatedLoudness(stepEnergies(r.left, r.right, FS)),
+  peak: peakOf(r),
+});
+
+/** The level of many places, from one render in which the finger jumps from one to the next. */
+function quickLevels(p: Played, stops: readonly Stop[]): { lufs: number; peak: number }[] {
+  const paths = stops.map((s) => playKeys(p.pad, s.at));
+  const stopAt = (t: number): number => Math.min(stops.length - 1, Math.floor(t / GUARD_STAY_S));
+  const r = renderHand(p, {
+    path: (t) => paths[stopAt(t)]!(t - stopAt(t) * GUARD_STAY_S),
+    lit: (t) => stops[stopAt(t)]!.lit,
+    seconds: stops.length * GUARD_STAY_S,
+    moveAt: 0,
+  });
+  return stops.map((_, i) =>
+    levelOf(cut(r, i * GUARD_STAY_S + GUARD_SKIP_S, (i + 1) * GUARD_STAY_S)),
+  );
+}
+
+/** Every note of the axes that have notes, with the switches off and with all of them on. */
+function noteStops(p: Played): Stop[] {
+  const home = homePoint(p.pad);
+  const off = atHome(p);
+  const on = off.map(() => true);
+  const states = p.pad.switches.length > 0 ? [off, on] : [off];
+  const words = p.pad.switches.map((s) => s.word).join(" + ");
+  return (["x", "y"] as const).flatMap((axis) => {
+    const move = p.pad[axis].moves.find((m) => m.kind !== "knob");
+    if (move === undefined) return [];
+    const count = move.kind === "keys" ? move.notes.length : move.steps.length;
+    const from = axis === "x" ? "from the left" : "from the bottom";
+    return states.flatMap((lit) =>
+      Array.from({ length: count }, (_, i) => ({
+        name: `note ${i + 1} of ${count} ${from}${lit === on ? ` + ${words}` : ""}`,
+        at: { ...home, [axis]: (i + 0.5) / count },
+        lit,
+      })),
+    );
+  });
+}
+
+/** A note this many LU over home in the quick render gets a full measurement. */
+const NOTE_SUSPECT_LU = RULES.overHomeLu - 1;
+
 /**
  * What is wrong at home, at the corners and with each switch of a pad, as sentences: silence,
  * clipping, or more than 5 LU over home. One render in which the finger jumps from place to
@@ -834,7 +902,7 @@ export function guardPad(
   if (p === null) return ["nothing in this patch can be moved"];
   const home = homePoint(p.pad);
   const off = atHome(p);
-  const stops: { name: string; at: Point; lit: readonly boolean[] }[] = [
+  const stops: Stop[] = [
     { name: "home", at: home, lit: off },
     { name: "left bottom", at: { x: 0, y: 0 }, lit: off },
     { name: "right bottom", at: { x: 1, y: 0 }, lit: off },
@@ -846,21 +914,7 @@ export function guardPad(
       lit: off.map((v, k) => (k === i ? !v : v)),
     })),
   ];
-  const paths = stops.map((s) => playKeys(p.pad, s.at));
-  const stopAt = (t: number): number => Math.min(stops.length - 1, Math.floor(t / GUARD_STAY_S));
-  const r = renderHand(p, {
-    path: (t) => paths[stopAt(t)]!(t - stopAt(t) * GUARD_STAY_S),
-    lit: (t) => stops[stopAt(t)]!.lit,
-    seconds: stops.length * GUARD_STAY_S,
-    moveAt: 0,
-  });
-  const level = (x: Stereo) => ({
-    lufs: gatedLoudness(stepEnergies(x.left, x.right, FS)),
-    peak: peakOf(x),
-  });
-  const quick = stops.map((_, i) =>
-    level(cut(r, i * GUARD_STAY_S + GUARD_SKIP_S, (i + 1) * GUARD_STAY_S)),
-  );
+  const quick = quickLevels(p, stops);
   const fault = (here: { lufs: number; peak: number }, atRest: number): string | null => {
     if (here.lufs < SILENT) return "silent";
     if (here.peak > KNEE) return `clips (peak ${here.peak.toFixed(2)})`;
@@ -869,9 +923,9 @@ export function guardPad(
   };
   const suspects = stops.filter((_, i) => fault(quick[i]!, quick[0]!.lufs) !== null);
   if (suspects.length === 0) return [];
-  const atRest = level(renderPlace(p, home, off, GUARD_AGAIN_S)).lufs;
+  const atRest = levelOf(renderPlace(p, home, off, GUARD_AGAIN_S)).lufs;
   return suspects.flatMap((s) => {
-    const f = fault(level(renderPlace(p, s.at, s.lit, GUARD_AGAIN_S)), atRest);
+    const f = fault(levelOf(renderPlace(p, s.at, s.lit, GUARD_AGAIN_S)), atRest);
     return f === null ? [] : [`${s.name}: ${f}`];
   });
 }
@@ -950,6 +1004,8 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
     options: {
       seconds: { type: "string", default: "10" },
       all: { type: "boolean", default: false },
+      jobs: { type: "string", default: "1" },
+      lines: { type: "boolean", default: false }, // one report per line: what --jobs reads
     },
   });
   // Here, not at the top: a test that imports this file brings its own catalog and presets.
@@ -968,23 +1024,50 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
   if (wanted.length === 0 || unknown.length > 0 || !(seconds >= 4)) {
     if (unknown.length > 0) console.error(`no preset called ${unknown.join(", ")}`);
     console.error("usage: npm run pad -- <presetId> [<presetId> ...] [--seconds 10 (at least 4)]");
-    console.error("       npm run pad -- --all");
+    console.error("       npm run pad -- --all [--jobs 3]");
     console.error(`presets: ${known.join(" ")}`);
     process.exit(2);
   }
-  const document = readCatalog();
   const reports: PadReport[] = [];
-  for (const id of wanted) {
-    const r = measurePad(id, files.get(id)!, PAD_SPECS[id], document, seconds);
-    if (r === null) {
-      console.error(`${id}: nothing in this patch can be moved`);
-      process.exitCode = 1;
-      continue;
+  const jobs = Math.max(1, Number(values.jobs) || 1);
+  if (jobs > 1) {
+    // Each process takes every n-th preset and answers with one report per line.
+    const parts = Array.from({ length: jobs }, (_, k) => wanted.filter((_, i) => i % jobs === k));
+    const outputs = await Promise.all(
+      parts
+        .filter((ids) => ids.length > 0)
+        .map(async (ids) => {
+          const args = [process.argv[1]!, ...ids, "--lines", "--seconds", values.seconds];
+          const child = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "inherit"] });
+          let text = "";
+          for await (const chunk of child.stdout) text += chunk;
+          return text;
+        }),
+    );
+    const lines = outputs.flatMap((text) => text.split("\n").filter((l) => l !== ""));
+    const found = new Map(lines.map((l) => JSON.parse(l) as PadReport).map((r) => [r.preset, r]));
+    for (const id of wanted) {
+      const r = found.get(id);
+      if (r !== undefined) reports.push(r);
+      else console.error(`${id}: no report`);
     }
-    reports.push(r);
-    console.log(values.all ? `${id}: ${r.verdicts.join("; ") || "fine"}` : print(r));
-    if (r.verdicts.length > 0) process.exitCode = 1;
+    if (reports.length < wanted.length) process.exit(1);
+  } else {
+    const document = readCatalog();
+    for (const id of wanted) {
+      const r = measurePad(id, files.get(id)!, PAD_SPECS[id], document, seconds);
+      if (r !== null) reports.push(r);
+      else console.error(`${id}: nothing in this patch can be moved`);
+      if (r !== null && values.lines) console.log(JSON.stringify(r));
+    }
   }
+  if (!values.lines) {
+    for (const r of reports) {
+      console.log(values.all ? `${r.preset}: ${r.verdicts.join("; ") || "fine"}` : print(r));
+    }
+  }
+  const broken = reports.some((r) => r.verdicts.length > 0);
+  if (broken || reports.length < wanted.length) process.exitCode = 1;
   if (values.all) {
     writeFileSync(join(REPO_ROOT, "docs/studies/pad-audit.md"), study(reports, seconds));
   }

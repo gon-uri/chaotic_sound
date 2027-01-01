@@ -32,6 +32,7 @@ import { ls as lessonMenu } from "../src/lessons/strings.ts";
 import { rs } from "../src/lessons/strings-rail.ts";
 import { validateLesson } from "../src/lessons/validate.ts";
 import { ns } from "../src/nowplaying/strings.ts";
+import { pt as padText } from "../src/pad/strings.ts";
 import { localizeMeta } from "../src/presets/catalog.ts";
 import { PRESET_META, TAGS } from "../src/presets/meta.ts";
 import { ps } from "../src/presets/strings.ts";
@@ -106,6 +107,7 @@ const ENGLISH = {
   lessonMenu,
   rail: rs,
   stage: ts,
+  pad: padText,
   nowPlaying: ns,
   presetUi: ps,
   share: ss,
@@ -123,6 +125,7 @@ type Part = keyof typeof ENGLISH;
 const SAME_IN_SPANISH = new Set<string>([
   // Names: the app, the Atlas, the module types kept in English (glossary).
   "chaotic_sound",
+  "Pad",
   "Chaotic Sound",
   "CHAOTIC SOUND",
   "Atlas",

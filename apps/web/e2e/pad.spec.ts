@@ -102,6 +102,65 @@ test.describe("on a phone", () => {
     await expect(page.locator(".dock-play")).toHaveAccessibleName(/stop/i);
   });
 
+  /**
+   * An iPhone starts sound only in answer to a finger that lifts, a tap or a key, not to one
+   * that comes down. This gives Chrome the same rule (no iPhone runs these tests).
+   */
+  const iPhoneRule = () => {
+    const Real = globalThis.AudioContext;
+    let answering = false;
+    for (const name of ["touchend", "click", "keydown"]) {
+      const begin = () => {
+        answering = true;
+        setTimeout(() => {
+          answering = false;
+        });
+      };
+      globalThis.addEventListener(name, begin, true);
+    }
+    let waiting: (() => void)[] = [];
+    globalThis.AudioContext = class extends Real {
+      #allowed = false;
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        void super.suspend();
+      }
+      override get state() {
+        return this.#allowed ? super.state : "suspended";
+      }
+      override async resume() {
+        if (!answering && !this.#allowed) return new Promise<void>((done) => waiting.push(done));
+        this.#allowed = true;
+        await super.resume();
+        for (const done of waiting) done();
+        waiting = [];
+      }
+    };
+  };
+
+  test("with the iPhone's rule, the pad sounds under the first finger", async ({ page }) => {
+    await page.addInitScript(iPhoneRule);
+    await openApp(page);
+    await page.locator(".dock-pad").tap(); // this tap prepares the sound
+    const hand = await fingers(page);
+    await expect(glass(page)).toBeVisible();
+    await hand.press(1, ...(await spot(page, 0.5, 0.5)));
+    await expect.poll(() => pitch(page)).toBeGreaterThan(0); // the finger is still down
+    await hand.lift(1);
+  });
+
+  test("with the iPhone's rule and the pad in the address, a short tap is enough", async ({
+    page,
+  }) => {
+    await page.addInitScript(iPhoneRule);
+    await openApp(page, "&pad");
+    await expect(glass(page)).toBeVisible();
+    const hand = await fingers(page);
+    await hand.press(1, ...(await spot(page, 0.5, 0.5)));
+    await hand.lift(1);
+    await expect.poll(() => pitch(page)).toBeGreaterThan(0);
+  });
+
   test("nothing scrolls sideways and nothing is cut, down to 360 px and on its side", async ({
     page,
   }) => {

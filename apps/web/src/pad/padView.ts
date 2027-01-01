@@ -4,6 +4,7 @@
  */
 
 import { create } from "zustand";
+import { prepareAudio } from "../audio/engineBridge.ts";
 import { useLessonStore } from "../lessons/lessonStore.ts";
 import { useCurtainStore } from "../teach/curtain.ts";
 
@@ -30,6 +31,11 @@ let opener: Element | null = null;
 export function openPad(): void {
   if (usePadView.getState().open || !padAllowed()) return;
   opener = document.activeElement;
+  // Inside the tap or the key press that opens the pad, so that the browser allows it. (With
+  // ?pad in the address nobody has pressed anything yet: then the first touch does it.)
+  if (navigator.userActivation?.isActive) {
+    prepareAudio().catch(() => {}); // what is wrong will be said when the sound starts
+  }
   usePadView.setState({ open: true });
 }
 

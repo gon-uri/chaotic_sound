@@ -256,16 +256,15 @@ export function PlayView(): ReactNode {
         <div className="pad-tools">
           {pad !== null && (
             <>
-              <button
-                type="button"
+              <Press
                 className="pad-small"
                 title={pt.homeTitle}
                 aria-keyshortcuts="0"
-                onClick={goHome}
+                onPress={goHome}
               >
                 <span className="pad-ring" aria-hidden="true" />
                 {pt.home}
-              </button>
+              </Press>
               <Keep onKept={() => root.current?.focus()} />
             </>
           )}

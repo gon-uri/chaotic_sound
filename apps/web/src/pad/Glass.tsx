@@ -9,7 +9,7 @@
  */
 
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { audioGraph, useAudioStore } from "../audio/engineBridge.ts";
+import { useAudioStore } from "../audio/engineBridge.ts";
 import { usePatchStore } from "../store/patchStore.ts";
 import { useCoarse } from "../touch/layout.ts";
 import { fieldOf, positionAt, pulledHome, type Rect } from "./geometry.ts";
@@ -22,15 +22,6 @@ import { pt } from "./strings.ts";
 
 /** Has a finger played the pad in this visit? Then it needs no hint any more. */
 let knowsHow = false;
-
-/**
- * A phone lets a page start its sound only when a finger *lifts* (or taps), not when it comes
- * down. The first touch has asked for the sound; this wakes the browser's audio if it waits.
- */
-function wakeAudio(): void {
-  const ctx = audioGraph()?.ctx;
-  if (ctx !== undefined && ctx.state !== "running") void ctx.resume();
-}
 
 /** One direction of the pad as a range input: what a screen reader reads and moves. */
 function AxisSlider({ name, axis }: { name: AxisName; axis: Axis }): ReactNode {
@@ -166,13 +157,9 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
           if (usePadStore.getState().touching) moveTo(placeOf(e));
           else touch(placeOf(e));
         }}
-        onPointerUp={(e) => {
-          wakeAudio();
-          if (e.pointerId === finger.current) letGo();
-        }}
+        onPointerUp={(e) => e.pointerId === finger.current && letGo()}
         onPointerCancel={(e) => e.pointerId === finger.current && letGo()}
         onLostPointerCapture={(e) => e.pointerId === finger.current && letGo()}
-        onTouchEnd={wakeAudio}
         onContextMenu={(e) => e.preventDefault()} // a long press is playing, not a menu
       >
         <AxisSlider name="x" axis={pad.x} />
