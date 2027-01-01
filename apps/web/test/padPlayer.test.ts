@@ -127,6 +127,20 @@ test("a tune that another keyboard has moved: the light is on its key, and Home 
   expect(taps()).toEqual(["pad:home keys 57"]);
 });
 
+test("a tune on a key that the pad does not have: Keep writes that key, and it is home", () => {
+  open("butterfly_sings");
+  publishProbes(new Map([["keys", { values: { note: 53 }, trail: null, dim: 0 }]]));
+  leave = player.startPad();
+  const { at } = usePadStore.getState();
+  expect(player.canKeep()).toBe(true);
+  player.keep();
+  expect(own("keys", "note")).toBe("F3");
+  expect(usePadStore.getState().at).toEqual(at); // the light stays, on the nearest key
+  told.length = 0;
+  player.touch(usePadStore.getState().at);
+  expect(told).toEqual(["pad keys 53"]); // which is now the patch's own
+});
+
 test("a finger that slides after Stop takes the key along: Play and Keep mean the light", () => {
   open("butterfly_sings");
   leave = player.startPad();

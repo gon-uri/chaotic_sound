@@ -143,6 +143,18 @@ test.describe("on a phone", () => {
     await expect(page.locator(".dock-play")).toHaveAccessibleName(/stop/i);
   });
 
+  test("right after a flick, the first tap on a button counts", async ({ page }) => {
+    // Without the "touchmove" listener of Glass.tsx this fails in Chrome on Linux (not on a Mac).
+    await openApp(page, "&pad");
+    await expect(glass(page)).toBeVisible();
+    const hand = await fingers(page);
+    await hand.press(1, ...(await spot(page, 0.9, 0.5)));
+    await hand.slide(1, ...(await spot(page, 0.1, 0.5)));
+    await hand.lift(1);
+    await view(page).getByRole("button", { name: "Next sound" }).tap();
+    await expect(view(page).getByRole("heading")).toHaveText("Butterfly Sings");
+  });
+
   test("a look at the pad starts no sound, also not with the next preset", async ({ page }) => {
     // The live numbers say nothing before Play, so this listens to the master output itself.
     await page.addInitScript(() => {

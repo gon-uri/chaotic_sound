@@ -244,16 +244,24 @@ export function noteAt(pad: PadSpec, at: Point): { box: string; note: number } |
   return null;
 }
 
-/** The place of a key of the pad's Keyboard box, at home in the other direction; or null. */
-export function placeOfKey(pad: PadSpec, note: number): Point | null {
+/** The index of the note in `notes` that is nearest to `note`. */
+function nearest(notes: readonly number[], note: number): number {
+  let near = 0;
+  notes.forEach((n, i) => {
+    if (Math.abs(n - note) < Math.abs(notes[near]! - note)) near = i;
+  });
+  return near;
+}
+
+/** The place of the key nearest to `note`, at home in the other direction. */
+export function placeOfKey(pad: PadSpec, note: number): Point {
   for (const axis of ["x", "y"] as const) {
     for (const m of pad[axis].moves) {
-      const cell = m.kind === "keys" ? m.notes.indexOf(note) : -1;
-      if (m.kind !== "keys" || cell < 0) continue;
-      return { ...homePoint(pad), [axis]: (cell + 0.5) / m.notes.length };
+      if (m.kind !== "keys") continue;
+      return { ...homePoint(pad), [axis]: (nearest(m.notes, note) + 0.5) / m.notes.length };
     }
   }
-  return null;
+  return homePoint(pad);
 }
 
 /**
@@ -338,14 +346,11 @@ function usable(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis 
 }
 
 /** Where the keys stay (`keysStay`), home is the box's own note, whichever it is now. */
-function atOwnKey(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis {
+export function atOwnKey(doc: PatchDocument, axis: Axis, knobDefault: KnobDefault): Axis {
   const keys = axis.moves.find((m) => m.kind === "keys");
   if (keys === undefined || !keysStay(doc, keys.box)) return axis;
   const own = noteToMidi(String(ownValue(doc, keys.box, "note", knobDefault)));
-  let near = 0;
-  keys.notes.forEach((n, i) => {
-    if (Math.abs(n - own) < Math.abs(keys.notes[near]! - own)) near = i;
-  });
+  const near = nearest(keys.notes, own);
   const notes = keys.notes.map((n, i) => (i === near ? own : n));
   const moves = axis.moves.map((m) => (m === keys ? { ...keys, notes } : m));
   return { ...axis, home: (near + 0.5) / notes.length, moves };

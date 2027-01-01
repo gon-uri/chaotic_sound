@@ -84,15 +84,17 @@ let dead = false;
 let loaded = false;
 
 /**
- * A patch is on its way to the engine, which fades the old one out before it takes the new one.
- * Until it says "loaded" its probe frames are about the old patch, and boxes of both often have
- * the same id: a display would draw the old orbit as the new one's. So they are dropped.
+ * The number of the last patch sent to the engine, and of the last one it has answered. While
+ * they differ a patch is on its way: the engine fades the old one out before it takes the new
+ * one. Its probe frames are then about the old patch, and boxes of both often have the same id:
+ * a display would draw the old orbit as the new one's. So those frames are dropped.
  */
-let swapping = false;
+let sentLoad = 0;
+let answeredLoad = 0;
 
 function send(msg: ToWorklet): void {
   if (msg.type === "load") {
-    swapping = true;
+    msg = { ...msg, id: ++sentLoad };
     clearProbes();
   }
   if (loaded || msg.type === "probe") node?.port.postMessage(msg);
@@ -178,7 +180,7 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
     return;
   }
   // A frame that was already on its way when probing stopped is dropped.
-  const wanted = probing && !swapping;
+  const wanted = probing && answeredLoad === sentLoad;
   if (wanted && probeLayout !== null && m.version === probeLayout.version) {
     publishProbes(fadeLevels(decodeProbeFrame(probeLayout, m.frame), m.gain));
   }
@@ -388,8 +390,9 @@ async function makeGraph(): Promise<void> {
     node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
       const m = e.data;
       if (m.type === "error") useAudioStore.setState({ error: m.message });
-      // (A patch that the engine refused leaves the old one running: its frames count again.)
-      if (m.type === "loaded" || m.type === "error") swapping = false;
+      if (m.type === "loaded") answeredLoad = m.id ?? sentLoad;
+      // A patch that the engine refused leaves the old one running: its frames count again.
+      if (m.type === "error" && m.load !== undefined) answeredLoad = m.load;
       if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
       // (Play may have been pressed while this message was on its way: then it plays on.)
       if (m.type === "silent" && ringing) setRinging(false);

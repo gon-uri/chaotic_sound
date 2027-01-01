@@ -102,7 +102,7 @@ export class Player {
           this.loaded = true;
           this.ringing = false;
           this.restartClock();
-          this.post({ type: "loaded" });
+          this.post(msg.id === undefined ? { type: "loaded" } : { type: "loaded", id: msg.id });
           break;
         case "addSystems":
           engine.addSystems(msg.part);
@@ -131,7 +131,9 @@ export class Player {
           break;
       }
     } catch (error) {
-      this.post({ type: "error", message: (error as Error).message });
+      const { message } = error as Error;
+      const load = msg.type === "load" ? msg.id : undefined;
+      this.post(load === undefined ? { type: "error", message } : { type: "error", message, load });
     }
   }
 

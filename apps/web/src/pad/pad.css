@@ -262,6 +262,12 @@ body:has(.pad) .toasts button {
     padding-inline: var(--space-3);
   }
 }
+/* The smallest ones: Undo alone says it, and keeps its distance from Play. */
+@media (max-width: 340px) {
+  .pad-kept-sign {
+    display: none;
+  }
+}
 .pad-play {
   flex: none;
   width: 60px;

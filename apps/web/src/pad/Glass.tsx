@@ -106,7 +106,7 @@ function wordsAside(pad: PadSpec): string {
     // because a long word reaches far into a small phone.)
     if (x <= 0.4) sides.push("home-left");
     if (x >= 0.6) sides.push("home-right");
-    if (y > 0.5) sides.push("word-higher");
+    if (y > 0.45) sides.push("word-higher"); // also past the name of the note over the light
   }
   return ["", ...sides].join(" ");
 }
@@ -142,6 +142,19 @@ export function Glass({ pad }: { pad: PadSpec }): ReactNode {
     };
     show(usePadStore.getState());
     return usePadStore.subscribe(show);
+  }, []);
+
+  // A finger that leaves the glass in full swing looks like the throw of a scrolling page, and
+  // Chrome (seen on Linux) then takes the next tap for "stop the scrolling": no click comes of
+  // it, and × or "next" does nothing. So every move is claimed. React cannot do that: its own
+  // listener is "passive", which means that it may not call preventDefault.
+  useEffect(() => {
+    const el = glass.current!;
+    const claim = (e: TouchEvent): void => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchmove", claim, { passive: false });
+    return () => el.removeEventListener("touchmove", claim);
   }, []);
 
   // No stuck notes: a finger whose end the page never hears of (another app came to the

@@ -31,7 +31,7 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
    where no cable leaves the Keyboard box's `gate`, its keys only move a tune that plays by
    itself (Butterfly Sings): there the last key stays, and Original, Undo and leaving bring
    back the box's own note, with a silent press of its key. If another keyboard moved the tune
-   before the pad was opened, the light starts on that key.
+   before the pad was opened, the light starts on that key, or on the nearest one it has.
 5. **Three kinds of movement**: knobs, steps of notes (all voices together, in a scale), and the
    keys of a Keyboard box. Only settings that change inside the running box without a click
    (spec §6), and only where no cable already moves them. Knobs follow the finger with a glide
@@ -61,6 +61,8 @@ every preset, before any new box. The owner asked to start it on 2027-01-01.
    Opening the pad gets the sound ready but silent (an iPhone does not let a finger that comes
    down start it); only a touch, a key or Play starts it, and after Stop a finger that is still
    down stays silent until it comes down again.
+   The glass claims every move of a finger (`touchmove` with `preventDefault`): otherwise a
+   quick flick looks like a thrown page, and Chrome drops the click of the next tap.
 10. Without a finger: arrow keys move the light, `1` and `2` are the switches, `0` goes home,
     `[` and `]` change the preset, Esc leaves, Space plays and stops. A screen reader gets two
     sliders with the words of the axes.

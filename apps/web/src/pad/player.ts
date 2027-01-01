@@ -22,6 +22,8 @@ import { roundSig } from "../ui/knobMath.ts";
 import { midiToNote } from "../ui/notes.ts";
 import { glideStep } from "./glide.ts";
 import {
+  type Axis,
+  atOwnKey,
   homePoint,
   isOn,
   keptPad,
@@ -182,16 +184,19 @@ function giveBackKey(): void {
   if (box !== null && typeof own === "string") tapKey(box, noteToMidi(own));
 }
 
-/** When the pad opens on a tune that another keyboard has moved, the light is on that key. */
+/**
+ * When the pad opens on a tune that another keyboard has moved, the light is on that key, or on
+ * the nearest one that the pad has.
+ */
 function findKey(): void {
   const { pad } = usePadStore.getState();
   const box = tuneBox();
-  if (pad === null || box === null || !isPlaying()) return;
-  const note = Math.round(getProbe(box)?.values.note ?? Number.NaN);
-  const place = placeOfKey(pad, note);
-  if (place === null || note === noteAt(pad, homePoint(pad))?.note) return;
-  knobs = place;
-  usePadStore.setState({ at: place, key: { box, note } });
+  const sounding = box === null || !isPlaying() ? undefined : getProbe(box)?.values.note;
+  if (pad === null || box === null || sounding === undefined) return;
+  const note = Math.round(sounding);
+  if (note === noteAt(pad, homePoint(pad))?.note) return;
+  knobs = placeOfKey(pad, note);
+  usePadStore.setState({ at: knobs, key: { box, note } });
 }
 
 /** The finger leaves. The knobs stay where they are; a key is released. */
@@ -273,7 +278,10 @@ function setUp(): void {
     return;
   }
   const sound = soundText(doc);
-  if (keeping !== null) keptPads.set(sound, keeping);
+  if (keeping !== null) {
+    const own = (axis: Axis): Axis => atOwnKey(doc, axis, knobDefault);
+    keptPads.set(sound, { ...keeping, x: own(keeping.x), y: own(keeping.y) });
+  }
   const written = PAD_SPECS[presetOf(doc, source)?.id ?? ""];
   const pad = keptPads.get(sound) ?? padFor(doc, written, knobDefault);
   knobs = pad === null ? CENTRE : homePoint(pad);

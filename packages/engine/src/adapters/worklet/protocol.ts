@@ -20,7 +20,8 @@ import type { ParamValue, PatchDocument, PatchEdit } from "../../core/patch.ts";
 import type { Diagnostics, ProbeLayout } from "../../ports.ts";
 
 export type ToWorklet =
-  | { type: "load"; patch: PatchDocument; catalog: CatalogDocument }
+  /** `id`, if the page gives one, comes back in the answer (`loaded`, or `error`). */
+  | { type: "load"; patch: PatchDocument; catalog: CatalogDocument; id?: number }
   /**
    * More systems for the engine's catalog (ADR 0034): `part` is a catalog document holding
    * only them. Sent just before the edit that first names one of them; it changes no
@@ -44,8 +45,10 @@ export type ToWorklet =
   | { type: "probeBuffer"; frame: Float32Array };
 
 export type FromWorklet =
-  | { type: "loaded" }
-  | { type: "error"; message: string }
+  /** A patch is in the engine. A load that another one replaced before its turn has no answer. */
+  | { type: "loaded"; id?: number }
+  /** `load`: the id of the load that the engine refused, if that was the fault. */
+  | { type: "error"; message: string; load?: number }
   | { type: "diagnostics"; diagnostics: Diagnostics; frames: number }
   | { type: "probeLayout"; layout: ProbeLayout }
   /**
