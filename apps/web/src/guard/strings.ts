@@ -11,6 +11,7 @@ const en = {
     learn: "Learn more",
     about: "The About window",
     stage: "The Stage",
+    pad: "The Play view",
     lesson: "The lesson",
     teach: "The teachers' page",
     welcome: "The welcome",

@@ -10,6 +10,8 @@
 import "./nowplaying.css";
 import { normalizePatch } from "@chaotic-sound/engine";
 import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
+import { PadIcon } from "../pad/PadIcon.tsx";
+import { openPad } from "../pad/padView.ts";
 import { PRESETS, type Preset } from "../presets/catalog.ts";
 import { isKnownSystem } from "../store/catalog.ts";
 import { usePatchStore } from "../store/patchStore.ts";
@@ -135,6 +137,9 @@ function PresetCard({ preset: p }: { preset: Preset }): ReactNode {
                 {more ? ns.less : ns.more}
               </button>
             )}
+            <button type="button" className="np-pad" onClick={openPad}>
+              <PadIcon size={14} /> {ns.pad}
+            </button>
             {isKnownSystem(p.system) && (
               <button
                 type="button"

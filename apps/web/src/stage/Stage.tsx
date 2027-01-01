@@ -9,58 +9,25 @@
  * app's global Space still plays and stops.
  */
 
-import { defaultParam, getSystem } from "@chaotic-sound/engine";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAudioStore } from "../audio/engineBridge.ts";
-import { getProbe, onProbeFrame } from "../audio/probes.ts";
 import { chooseQuality, type QualityChoice, useQuality } from "../graphics/quality.ts";
-import { useReducedMotion, useTokens } from "../learn/look.ts";
-import { isKnownSystem } from "../store/catalog.ts";
-import { usePatchStore } from "../store/patchStore.ts";
+import { PadIcon } from "../pad/PadIcon.tsx";
+import { openPad, usePadAllowed } from "../pad/padView.ts";
+import { pt } from "../pad/strings.ts";
 import { togglePlay } from "../Toolbar.tsx";
-import { curtainLetters, useCurtainStore } from "../teach/curtain.ts";
 import { useCoarse } from "../touch/layout.ts";
 import { formatElapsed } from "../ui/format.ts";
-import { gateLinks } from "./gateLinks.ts";
-import { type Cell, layoutWithRing, ringOf } from "./layout.ts";
-import { syncPairs } from "./links.ts";
 import { Scope } from "./Scope.tsx";
-import { type BoxPlace, StageScene } from "./StageScene.tsx";
+import { StageScene } from "./StageScene.tsx";
 import { typingIn } from "./StageSlot.tsx";
 import { useStageStore } from "./stageStore.ts";
 import { ts } from "./strings.ts";
-import { labelParts, stageVoices } from "./voices.ts";
+import { useStageFeed } from "./useStageFeed.ts";
 import "./stage.css";
-import { systemName as localSystemName } from "../i18n/strings.ts";
 
 /** The pointer and the display hide after this long without movement (ms). */
 const IDLE_MS = 3000;
-
-function systemName(name: string): string {
-  try {
-    return localSystemName(getSystem(name));
-  } catch {
-    return name;
-  }
-}
-
-/**
- * The ids of boxes whose probe has carried a trail since the Stage opened. A new Set is
- * made each time an id joins, so React sees the change and recomputes the voices.
- */
-function useTrailIds(): ReadonlySet<string> {
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(
-    () =>
-      onProbeFrame(() => {
-        const blocks = usePatchStore.getState().doc.blocks;
-        const fresh = blocks.filter((b) => getProbe(b.id)?.trail).map((b) => b.id);
-        setSeen((old) => (fresh.every((id) => old.has(id)) ? old : new Set([...old, ...fresh])));
-      }),
-    [],
-  );
-  return seen;
-}
 
 /** Is the Stage (and not just the page) in the browser's full screen? */
 function useFullscreen(el: HTMLElement | null): boolean {
@@ -77,17 +44,6 @@ function toggleFullscreen(el: HTMLElement | null): void {
   if (!el) return;
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   else void el.requestFullscreen?.().catch(() => {});
-}
-
-/** Where every box of the editor is on the screen now, by its id (React Flow's `data-id`). */
-function boxPlaces(): Map<string, BoxPlace> {
-  const places = new Map<string, BoxPlace>();
-  for (const el of document.querySelectorAll<HTMLElement>(".react-flow__node[data-id]")) {
-    const r = el.getBoundingClientRect();
-    const place = { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width };
-    if (r.width > 0) places.set(el.dataset.id ?? "", place);
-  }
-  return places;
 }
 
 /** True after IDLE_MS without pointer or key activity; any movement wakes it. */
@@ -119,6 +75,13 @@ function close(): void {
   requestAnimationFrame(() => document.querySelector<HTMLElement>(".stage-button")?.focus());
 }
 
+/** From watching to playing: the same scene, with the pad in front of it (ADR 0053). */
+function toPad(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  useStageStore.getState().setOpen(false);
+  openPad();
+}
+
 /** Auto / Full / Light: how richly to draw (graphics/quality.ts, ADR 0048). */
 function DrawingChoice(): ReactNode {
   const choice = useQuality((s) => s.choice);
@@ -136,75 +99,16 @@ function DrawingChoice(): ReactNode {
 
 export function Stage(): ReactNode {
   const coarse = useCoarse(); // a touch screen: the hints speak of fingers, not keys
-  const tokens = useTokens();
-  const reduced = useReducedMotion();
+  const padAllowed = usePadAllowed();
   const clean = useStageStore((s) => s.clean);
   const focus = useStageStore((s) => s.focus);
-  const doc = usePatchStore((s) => s.doc);
+  const { scene, focused, letters } = useStageFeed(focus, !clean);
+  const voices = scene.voices;
   const playing = useAudioStore((s) => s.playing);
   const seconds = useAudioStore((s) => s.seconds);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const fullscreen = useFullscreen(root);
   const idle = useIdle(root);
-  const seen = useTrailIds();
-  // Under the curtain (teach/curtain.ts) a voice is named by its cover's letter only.
-  const curtain = useCurtainStore((s) => s.phase === "down");
-  const pins = useCurtainStore((s) => s.pins);
-  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
-
-  const voices = useMemo(
-    () =>
-      stageVoices(
-        doc,
-        (id) => seen.has(id),
-        isKnownSystem,
-        (type, name) => defaultParam(type as never, name),
-      ),
-    [doc, seen],
-  );
-  const focused = focus >= 0 && focus < voices.length ? focus : -1;
-  // Leader → follower pairs, drawn as links that brighten with the lock (StageScene.tsx).
-  // Under the curtain no wiring is drawn (ADR 0035): no links, no ring, no arcs.
-  const pairs = useMemo(() => (curtain ? [] : syncPairs(doc)), [doc, curtain]);
-
-  // The layout: every voice, or just the one in focus.
-  const aspect = size.w / Math.max(1, size.h);
-  const ring = useMemo(() => ringOf(pairs), [pairs]);
-  const layout = useMemo(
-    () =>
-      focused >= 0
-        ? layoutWithRing(["one"], [], aspect)
-        : layoutWithRing(
-            voices.map((v) => v.id),
-            ring,
-            aspect,
-          ),
-    [focused, voices, ring, aspect],
-  );
-  // Gate → voice pairs: arcs that throw a spark at each gate (Sparks.tsx).
-  const gates = useMemo(() => (curtain ? [] : gateLinks(doc)), [doc, curtain]);
-  // Read once, on the first render, while the editor behind still has its boxes in place.
-  const [boxes] = useState(boxPlaces);
-  const cells: (Cell | null)[] = voices.map((_, i) =>
-    focused >= 0 ? (i === focused ? layout.cells[0]! : null) : layout.cells[i]!,
-  );
-  // Many small orbits: the short system id ("rikitake") keeps the labels apart.
-  const nameOf = voices.length > 8 ? (id: string) => id : systemName;
-  const letters = curtain
-    ? curtainLetters(
-        doc.blocks.map((b) => b.id),
-        pins,
-      )
-    : null;
-  const labels = voices.map((v) =>
-    clean ? null : letters !== null ? (letters.get(v.id) ?? "?") : labelParts(v, nameOf),
-  );
-
-  useEffect(() => {
-    const onResize = (): void => setSize({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
 
   // Take the keyboard focus away from the editor behind.
   useEffect(() => root?.focus(), [root]);
@@ -221,6 +125,7 @@ export function Stage(): ReactNode {
       if (k === "Escape" || k === "s" || k === "S") close();
       else if (k === "h" || k === "H") stage.toggleClean();
       else if (k === "f" || k === "F") toggleFullscreen(root);
+      else if ((k === "p" || k === "P") && padAllowed) toPad();
       else if (k === "ArrowRight") stage.stepFocus(1, voiceCount);
       else if (k === "ArrowLeft") stage.stepFocus(-1, voiceCount);
       else handled = false;
@@ -230,7 +135,7 @@ export function Stage(): ReactNode {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [root, voiceCount]);
+  }, [root, voiceCount, padAllowed]);
 
   const focusLabel =
     focused >= 0
@@ -245,19 +150,7 @@ export function Stage(): ReactNode {
       tabIndex={-1}
       data-playing={playing ? "" : undefined}
     >
-      {voices.length > 0 && (
-        <StageScene
-          voices={voices}
-          cells={cells}
-          layout={layout}
-          labels={labels}
-          pairs={pairs}
-          gates={gates}
-          boxes={boxes}
-          tokens={tokens}
-          reduced={reduced}
-        />
-      )}
+      {voices.length > 0 && <StageScene {...scene} />}
 
       {voices.length === 0 ? (
         <div className="stage-message">
@@ -293,6 +186,17 @@ export function Stage(): ReactNode {
           </span>
         )}
         <span className="stage-hud-spacer" />
+        {padAllowed && (
+          <button
+            type="button"
+            className="stage-hud-button"
+            aria-label={pt.button}
+            title={ts.padTitle}
+            onClick={toPad}
+          >
+            <PadIcon size={18} />
+          </button>
+        )}
         <DrawingChoice />
         <button
           type="button"

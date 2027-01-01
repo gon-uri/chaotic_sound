@@ -1,0 +1,472 @@
+/* The Play view (ADR 0053). It loads with the view: the first load only has the buttons that
+   open it. Colours, fonts and sizes come from the tokens of theme.css; the frame (.stage) is
+   in stage/stage-slot.css.
+
+   From back to front: the live orbits (.pad-scene), the light (.pad-light, a canvas as large
+   as the view, so that a glow may shine under the bars), then the two bars and the glass
+   between them. */
+
+.pad {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Fingers play here: no scrolling, no zoom, no text selection, no callout on a long press. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* While the view is open the editor behind is out of reach: for the eye, for Tab and for a
+   screen reader. Its boxes keep their places. */
+body:has(.pad) :is(.toolbar, .canvas, .statusbar, .now-playing, .touch-dock, .box-chips) {
+  visibility: hidden;
+}
+/* (React Flow writes "visible" on every box itself, hence the second rule.) */
+body:has(.pad) .react-flow__node {
+  visibility: hidden !important;
+}
+/* Messages (an error of the sound) come to the front, under the top bar. */
+body:has(.pad) .toasts {
+  z-index: 51;
+  top: calc(64px + env(safe-area-inset-top));
+  bottom: auto;
+}
+
+.pad-scene,
+.pad-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Without a 3D picture the pad still plays: no message in the way of the finger. */
+.pad-scene .view3d-message {
+  display: none;
+}
+.pad-top,
+.pad-glass,
+.pad-bottom,
+.pad-nothing {
+  position: relative; /* above the scene and the light */
+}
+
+/* ---- The bars ------------------------------------------------------------------------ */
+
+.pad-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 52px;
+  padding: env(safe-area-inset-top) max(var(--space-2), env(safe-area-inset-right)) 0
+    max(var(--space-2), env(safe-area-inset-left));
+}
+.pad-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* As on the now-playing card: no longer the preset itself. */
+.pad-title.changed {
+  font-family: var(--font-text);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.pad-button-plain {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 26px;
+  line-height: 1;
+}
+.pad-button-plain:hover {
+  border-color: var(--line-strong);
+}
+.pad-recording {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pad-recording::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--audio);
+  box-shadow: var(--glow-audio);
+}
+
+/* A small phone: the lamp alone, so that the name keeps its room. */
+@media (max-width: 430px) {
+  .pad-recording {
+    font-size: 0;
+  }
+}
+
+.pad-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-2) max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+}
+.pad-switches {
+  display: flex;
+  gap: 10px;
+}
+.pad-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A switch: a large key with a lamp, lit while it is on. What it sends is control, so its
+   light has that colour. */
+.pad-switch {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--panel-raised) 88%, transparent);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.pad-lamp {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.pad-switch[aria-pressed="true"] {
+  border-color: var(--control);
+  background: color-mix(in oklab, var(--control) 26%, var(--panel-raised));
+  box-shadow: var(--glow-control);
+}
+.pad-switch[aria-pressed="true"] .pad-lamp {
+  border-color: var(--control);
+  background: var(--control);
+  box-shadow: var(--glow-control);
+}
+/* The digit that presses it: only where there is a keyboard. */
+.pad-key {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.pad-switch[aria-pressed="true"] .pad-key {
+  color: var(--ink);
+}
+@media (pointer: coarse) {
+  .pad-key {
+    display: none;
+  }
+}
+
+.pad-small {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--panel-raised) 88%, transparent);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.pad-small:hover,
+.pad-switch:hover {
+  border-color: var(--ink);
+}
+/* The home ring of the glass, on the button that leads there. */
+.pad-ring {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.pad-keep {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.pad-kept {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.pad-play {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--panel-raised) 88%, transparent);
+  color: var(--accent);
+}
+.pad-play svg {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.pad-play.playing {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.pad :is(button, a):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---- The glass ------------------------------------------------------------------------ */
+
+.pad-glass {
+  overflow: hidden;
+  cursor: crosshair;
+}
+/* One of the two sliders has the keyboard: they cannot be seen, so the glass shows it. */
+.pad-glass:has(:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px solid var(--control);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+.pad-glass:has([data-axis="x"]:focus-visible) :is(.pad-word-left, .pad-word-right),
+.pad-glass:has([data-axis="y"]:focus-visible) :is(.pad-word-top, .pad-word-bottom) {
+  outline: 1px solid var(--control);
+}
+
+/* The words at the edges. `--near-…` is 1 when the light is at that edge (Glass.tsx). */
+.pad-word {
+  --near: 0;
+  position: absolute;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  /* A quiet backing, so that they read over the brightest orbit. */
+  background: color-mix(in oklab, var(--screen-bg) 78%, transparent);
+  color: color-mix(in oklab, var(--control) calc(100% * var(--near)), var(--ink));
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pad-word-top {
+  --near: var(--near-top);
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pad-word-bottom {
+  --near: var(--near-bottom);
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* Side by side on a small phone, two long words take two lines each and never meet. */
+.pad-word-left,
+.pad-word-right {
+  box-sizing: border-box;
+  max-width: calc(50% - 20px);
+  white-space: normal;
+}
+.pad-word-right {
+  text-align: right;
+}
+.pad-word-left {
+  --near: var(--near-left);
+  left: max(8px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+}
+.pad-word-right {
+  --near: var(--near-right);
+  right: max(8px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pad-hint {
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--screen-bg) 84%, transparent);
+  text-align: center;
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+/* A home in the lower half has the room above it. */
+.pad-hint-high {
+  top: 24%;
+}
+.pad-hint p,
+.pad-nothing p {
+  margin: 0;
+}
+.pad-hint-title {
+  margin-bottom: var(--space-1) !important;
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.pad-nothing {
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 30em;
+  padding: var(--space-4);
+  text-align: center;
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* A tall phone: the bar below is higher than the one above, so the scene ends that much
+   sooner (behind the switches), and its middle is the middle of the glass. */
+@media (max-width: 599px) {
+  .pad-scene {
+    height: calc(100% - 100px);
+  }
+}
+
+/* ---- Wider than tall, or roomy: the bottom bar is one row ------------------------------ */
+
+@media (min-width: 600px) {
+  .pad-bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+  .pad-switches {
+    flex: 0 1 auto;
+  }
+  .pad-switch {
+    flex: 0 1 auto;
+    min-width: 160px;
+  }
+  .pad-tools {
+    flex: 1 0 auto;
+    justify-content: flex-end;
+  }
+  /* Keep stands before Home, so that it comes and goes on the free side. */
+  .pad-keep {
+    order: -1;
+    justify-content: flex-end;
+  }
+}
+/* A phone on its side: every pixel of height belongs to the glass. */
+@media (max-height: 480px) {
+  .pad-top {
+    min-height: 46px;
+  }
+  .pad-button-plain {
+    height: 44px;
+  }
+  .pad-bottom {
+    padding-top: var(--space-1);
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  }
+  .pad-switch {
+    min-height: 54px;
+  }
+  .pad-play {
+    width: 54px;
+    height: 54px;
+  }
+}
+/* A desktop: larger words, and the name in the middle with its arrows beside it. */
+@media (min-width: 901px) and (min-height: 481px) {
+  .pad-top {
+    min-height: 64px;
+    justify-content: center;
+    padding-inline: var(--space-4);
+  }
+  .pad-title {
+    flex: 0 1 auto;
+    min-width: 320px;
+    font-size: 15px;
+  }
+  .pad-exit {
+    position: absolute;
+    right: var(--space-4);
+  }
+  .pad-recording {
+    position: absolute;
+    right: 84px;
+  }
+  .pad-bottom {
+    padding: var(--space-3) var(--space-6) var(--space-6);
+  }
+  .pad-switch {
+    min-width: 190px;
+    min-height: 68px;
+    font-size: 13px;
+  }
+  .pad-word {
+    font-size: 15px;
+  }
+}

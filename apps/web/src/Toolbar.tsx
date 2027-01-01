@@ -1,8 +1,8 @@
 /**
  * The header: the instrument's front panel. From left to right: the mark and wordmark,
  * the patch tools (Add, File, Undo/Redo), the transport (Play/Stop, Record, elapsed time,
- * master meter and scope), and the app tools (Share, Stage, Lessons, Atlas, help with the
- * shortcuts, and the settings: theme, language, About).
+ * master meter and scope), and the app tools (Share, Pad, Stage, Lessons, Atlas, help with
+ * the shortcuts, and the settings: theme, language, About).
  */
 
 import {
@@ -32,6 +32,7 @@ import { isMac, SHORTCUTS, shortcutLabel, withShortcut } from "./editor/shortcut
 import { LanguageSwitch } from "./i18n/LanguageSwitch.tsx";
 import { xt } from "./i18n/strings.ts";
 import { LessonButton } from "./lessons/LessonSlot.tsx";
+import { PadButton } from "./pad/PadSlot.tsx";
 import { ShareTools } from "./share/ShareTools.tsx";
 import { StageButton } from "./stage/StageSlot.tsx";
 import { boxSize, defaultPatch, freeSpot, usePatchStore } from "./store/patchStore.ts";
@@ -452,6 +453,7 @@ export function Toolbar(): ReactNode {
 
       <div id="toolbar-app-tools" className="app-tools">
         <ShareTools />
+        <PadButton />
         <StageButton />
         <LessonButton />
         <button

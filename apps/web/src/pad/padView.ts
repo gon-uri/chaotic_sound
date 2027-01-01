@@ -1,0 +1,51 @@
+/**
+ * Is the Play view open (ADR 0053), and the ways in and out. Small, because it is part of the
+ * first load: the view itself (PlayView.tsx) is a lazy chunk.
+ */
+
+import { create } from "zustand";
+import { useLessonStore } from "../lessons/lessonStore.ts";
+import { useCurtainStore } from "../teach/curtain.ts";
+
+export const usePadView = create<{ open: boolean }>(() => ({ open: false }));
+
+/**
+ * Not during a lesson (its rail talks about boxes that the pad would cover) nor under the
+ * curtain (the preset's name on the pad would give the answer away).
+ */
+export function padAllowed(): boolean {
+  return useLessonStore.getState().active === null && useCurtainStore.getState().phase === "up";
+}
+
+/** The same rule for a button: a component that uses this redraws when the answer changes. */
+export function usePadAllowed(): boolean {
+  const lesson = useLessonStore((s) => s.active !== null);
+  const curtain = useCurtainStore((s) => s.phase !== "up");
+  return !lesson && !curtain;
+}
+
+/** What had the keyboard focus when the view opened: it gets it back. */
+let opener: Element | null = null;
+
+export function openPad(): void {
+  if (usePadView.getState().open || !padAllowed()) return;
+  opener = document.activeElement;
+  usePadView.setState({ open: true });
+}
+
+export function closePad(): void {
+  if (!usePadView.getState().open) return;
+  usePadView.setState({ open: false });
+  // In the next frame, when the editor behind is shown again. The opener may be gone (the
+  // Stage's button), or never have been a control (the key P): then the focus goes to the
+  // button that is on screen, in the toolbar or in a phone's dock.
+  requestAnimationFrame(() => {
+    const buttons = document.querySelectorAll<HTMLElement>(".pad-button, .dock-pad");
+    const shown = [opener, ...buttons].find(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el !== document.body && el.getClientRects().length > 0,
+    );
+    opener = null;
+    shown?.focus({ preventScroll: true });
+  });
+}

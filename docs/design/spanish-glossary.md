@@ -51,6 +51,11 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Share | Compartir | |
 | Help / About | Ayuda / Acerca de | |
 | Stage | Escenario | |
+| Pad | Pad | the button and the name on a phone (ADR 0053) |
+| Play view | Vista para tocar | in help and for screen readers; "tocar" as in Play |
+| Home (on the pad) | Inicio | the sound as it was made: "el sonido original" |
+| Keep (on the pad) | Conservar | not "Guardar", which writes a file (File menu) |
+| the pad's switches | interruptores | |
 | Lessons | Lecciones | |
 | Learn more | Saber más | |
 | Atlas | Atlas | |
@@ -92,6 +97,24 @@ the same thing the same way (ADR 0030). Change a word here first, then everywher
 | Seed | Semilla | |
 | Rand | Azar | |
 | Volume | Volumen | |
+
+## The words on the pad
+
+The ends of the two directions and the switches of the Play view (`apps/web/src/pad/`). They
+describe the sound ("el sonido"), so they are masculine; "separadas", "juntas", "pocas" and
+"muchas" speak of the voices or the notes.
+
+low = grave, high = agudo, calm = tranquilo, wild = salvaje, dark = oscuro, bright =
+brillante, raw = crudo, pure = puro, near = cerca, far = lejos, dry = seco, echoes = ecos,
+slow = lento, fast = rápido, soft = suave, loud = fuerte, short = corto, long = largo, apart
+= separadas, together = juntas, thin = delgado, full = lleno, even = regular, uneven =
+irregular, order = orden, chaos = caos, still = quieto, restless = inquieto, narrow =
+estrecho, wide = ancho, few = pocas, many = muchas, muted = apagado, ringing = resonante,
+smooth = liso, rough = áspero, steady = estable, drifting = a la deriva, octave down =
+octava abajo, octave up = octava arriba, a fifth up = quinta arriba, echo = eco, space =
+espacio, bass = graves, alone = a solas, major = mayor, minor = menor, bounce = rebote, hold
+= sostener, sharp = nítido, blur = difuso, pulse = pulso, pull = tirón, free = libre, double
+= doble, half = mitad, glide = deslizar.
 
 ## Coupling
 

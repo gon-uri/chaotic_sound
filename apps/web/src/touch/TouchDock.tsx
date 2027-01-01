@@ -1,7 +1,8 @@
 /**
  * The dock: a few large buttons at the bottom right of a phone or tablet screen, where the
- * thumb reaches (ADR 0028). Play/Stop and Add are always there; Delete appears while
- * something is selected, Cancel while a cable started by a tap waits for its second tap.
+ * thumb reaches (ADR 0028). Play/Stop and Add are always there, and Pad, the way to the Play
+ * view (ADR 0053). Delete takes the Pad's place while something is selected, and Cancel while
+ * a cable started by a tap waits for its second tap: never more than three buttons.
  *
  * It is drawn on every screen but shown only on compact ones (styles/touch.css): on a
  * desktop `display: none` also hides it from screen readers, so there is one Play button.
@@ -12,6 +13,9 @@ import type { ReactNode } from "react";
 import { togglePlay, useAudioStore } from "../audio/engineBridge.ts";
 import { useEditorStore } from "../editor/editorStore.ts";
 import { deleteEdits } from "../editor/fragment.ts";
+import { PadIcon } from "../pad/PadIcon.tsx";
+import { openPad, usePadAllowed } from "../pad/padView.ts";
+import { pt } from "../pad/strings.ts";
 import { boxSize, freeSpot, usePatchStore } from "../store/patchStore.ts";
 import { t } from "../strings.ts";
 import { cancelTap, portName } from "./portActions.ts";
@@ -36,6 +40,7 @@ export function TouchDock(): ReactNode {
   const selected = selection.size > 0 ? deleteEdits(doc, selection).length : 0;
   const pendingRef = useEditorStore((s) => s.pending?.ref ?? null);
   const pending = pendingRef !== null;
+  const padAllowed = usePadAllowed();
   const { screenToFlowPosition } = useReactFlow();
 
   const add = (): void => {
@@ -76,6 +81,17 @@ export function TouchDock(): ReactNode {
           onClick={deleteSelection}
         >
           {tt.deleteShort}
+        </button>
+      )}
+      {padAllowed && selected === 0 && !pending && (
+        <button
+          type="button"
+          className="dock-button dock-pad"
+          title={pt.buttonTitle}
+          onClick={openPad}
+        >
+          <PadIcon size={20} />
+          {pt.button}
         </button>
       )}
       <button type="button" className="dock-button dock-add" aria-label={tt.addBox} onClick={add}>

@@ -228,6 +228,7 @@ export const app: Shape<AppStrings> = {
     play: "Tocar o parar",
     record: "Grabar o dejar de grabar",
     browse: "Preset anterior, siguiente (no mientras las teclas tocan notas)",
+    pad: "Vista para tocar: toca el patch con un dedo",
     mute: "Silenciar o activar los módulos elegidos",
     solo: "Dejar solas las voces elegidas",
     add: "Añadir un módulo rápido",

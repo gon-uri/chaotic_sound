@@ -155,16 +155,28 @@ export function isHome(s: PadState): boolean {
   );
 }
 
-/** Write the sound of this moment into the patch: one undo step. */
-export function keep(): boolean {
+/** The settings that are not the patch's own now, by box: what "Keep" would write. */
+function moved(): Map<string, Record<string, ParamValue>> {
   const { pad, at, lit } = usePadStore.getState();
-  if (pad === null) return false;
-  const settings = [...settingsAt(patch(), pad, at, knobDefault), ...switchSettings(pad, lit)];
   const byBox = new Map<string, Record<string, ParamValue>>();
+  if (pad === null) return byBox;
+  const settings = [...settingsAt(patch(), pad, at, knobDefault), ...switchSettings(pad, lit)];
   for (const s of settings) {
     if (ownValue(patch(), s.box, s.param, knobDefault) === s.value) continue;
     byBox.set(s.box, { ...byBox.get(s.box), [s.param]: s.value });
   }
+  return byBox;
+}
+
+/**
+ * Is there something to keep? Not the same as `isHome`: a key that was played, or another
+ * place in the home cell of an axis of notes, moves the light but no setting.
+ */
+export const canKeep = (): boolean => moved().size > 0;
+
+/** Write the sound of this moment into the patch: one undo step. */
+export function keep(): boolean {
+  const byBox = moved();
   if (byBox.size === 0) return false;
   const edits = [...byBox].map(([id, params]) => ({ op: "setParams" as const, id, params }));
   if (!usePatchStore.getState().editMany(edits)) return false;

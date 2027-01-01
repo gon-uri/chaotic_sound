@@ -24,6 +24,7 @@ export const SHORTCUTS: readonly (Shortcut & { group: ShortcutGroup })[] = [
   { group: "play", id: "play", keys: ["Space"] },
   { group: "play", id: "record", keys: ["R"] },
   { group: "play", id: "browse", keys: ["[", "]"] },
+  { group: "play", id: "pad", keys: ["P"] },
   { group: "play", id: "mute", keys: ["M"] },
   { group: "play", id: "solo", keys: ["Shift", "M"] },
   { group: "keys", id: "whiteKeys", keys: ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'"] },

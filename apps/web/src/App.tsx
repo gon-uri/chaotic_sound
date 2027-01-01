@@ -10,6 +10,8 @@ import { SlotGuard } from "./guard/SlotGuard.tsx";
 import { LessonSlot } from "./lessons/LessonSlot.tsx";
 import { useLessonStore } from "./lessons/lessonStore.ts";
 import { NowPlaying } from "./nowplaying/NowPlaying.tsx";
+import { PadSlot } from "./pad/PadSlot.tsx";
+import { closePad, usePadView } from "./pad/padView.ts";
 import { installKeyPlayer } from "./play/keyPlayer.ts";
 import { arm, usePlayStore } from "./play/performer.ts";
 import { useGalleryStore } from "./presets/galleryStore.ts";
@@ -186,6 +188,7 @@ function Overlays(): ReactNode {
   const learn = useLearnOpen();
   const about = useUiStore((s) => s.aboutOpen);
   const stage = useStageStore((s) => s.open);
+  const pad = usePadView((s) => s.open);
   const lesson = useLessonStore((s) => s.active !== null);
   const teach = useTeachStore((s) => s.open);
   const welcome = useWelcomeStore((s) => s.open);
@@ -213,6 +216,9 @@ function Overlays(): ReactNode {
       </SlotGuard>
       <SlotGuard name="stage" open={stage} close={() => useStageStore.getState().setOpen(false)}>
         <StageSlot />
+      </SlotGuard>
+      <SlotGuard name="pad" open={pad} close={closePad}>
+        <PadSlot />
       </SlotGuard>
       <SlotGuard name="lesson" open={lesson} close={() => useLessonStore.getState().leave()}>
         <LessonSlot />

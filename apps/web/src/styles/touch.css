@@ -123,6 +123,7 @@ body {
 }
 @media (max-width: 1279px) {
   .play-label,
+  .pad-button-label,
   .stage-button-label,
   .lesson-button-label,
   .atlas-label {
@@ -256,6 +257,7 @@ body {
   }
   /* In the unfolded tools there is room for the words again. */
   .toolbar .sh-label,
+  .toolbar .pad-button-label,
   .toolbar .stage-button-label,
   .toolbar .lesson-button-label,
   .toolbar .atlas-label {
@@ -315,6 +317,11 @@ body {
     background: var(--panel-raised);
     font-size: var(--text-xs);
     color: var(--ink);
+  }
+  .dock-pad {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
   .dock-add {
     padding: 0;
@@ -398,6 +405,12 @@ body {
   }
 }
 
+/* A small phone on its side: the dock in two rows leaves the box beside it free. */
+@media (max-height: 480px) and (max-width: 760px) {
+  .touch-dock:has(.dock-pad) {
+    max-width: 150px;
+  }
+}
 /* A small window that is short as well (a phone on its side): a slimmer header. */
 @media (max-height: 480px) and (max-width: 1024px) {
   .toolbar,

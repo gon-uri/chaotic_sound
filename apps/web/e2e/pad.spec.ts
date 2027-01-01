@@ -1,0 +1,262 @@
+/**
+ * The Play view (ADR 0053): one finger plays the whole patch. What these tests watch is the
+ * sound itself (the live numbers of the engine, `chaoticSoundProbes`) and the patch, which
+ * must not change unless "Keep" says so. Always silent (`?mute`).
+ */
+
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, openApp, test } from "./fixtures.ts";
+
+const view = (page: Page) => page.getByRole("region", { name: "Play view" });
+const glass = (page: Page) => page.locator(".pad-glass");
+const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
+
+/** The pitch (Hz) of the default patch's voice as the engine plays it now; 0: no sound yet. */
+const pitch = (page: Page) =>
+  page.evaluate(() => {
+    type Hook = { getProbe(id: string): { values: Record<string, number> } | undefined };
+    const hook = (globalThis as unknown as { chaoticSoundProbes: Hook }).chaoticSoundProbes;
+    return hook.getProbe("osc1")?.values.hz ?? 0;
+  });
+
+/** Real fingers, through Chrome's own protocol: each has a number and may move on its own. */
+async function fingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const down = new Map<number, { x: number; y: number }>();
+  const send = (type: "touchStart" | "touchMove" | "touchEnd") =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: [...down].map(([id, at]) => ({ id, ...at })),
+    });
+  return {
+    async press(id: number, x: number, y: number): Promise<void> {
+      down.set(id, { x, y });
+      await send("touchStart");
+    },
+    async slide(id: number, x: number, y: number): Promise<void> {
+      const from = down.get(id)!;
+      for (let i = 1; i <= 8; i++) {
+        down.set(id, { x: from.x + ((x - from.x) * i) / 8, y: from.y + ((y - from.y) * i) / 8 });
+        await send("touchMove");
+      }
+    },
+    async lift(id: number): Promise<void> {
+      down.delete(id);
+      await send("touchEnd");
+    },
+  };
+}
+
+/** A place on the glass, as shares of its width and height (from its top left corner). */
+async function spot(page: Page, across: number, down: number): Promise<[number, number]> {
+  const box = (await glass(page).boundingBox())!;
+  return [box.x + across * box.width, box.y + down * box.height];
+}
+
+async function seriousViolations(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).include(".pad").analyze();
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the dock opens it, the first touch starts the sound, a second finger presses a switch", async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.locator(".dock-pad").tap();
+    await expect(view(page)).toBeVisible();
+    await expect(page.getByText("Slide a finger")).toBeVisible();
+
+    const hand = await fingers(page);
+    await hand.press(1, ...(await spot(page, 0.5, 0.5)));
+    await expect(view(page).getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(page.getByText("Slide a finger")).toBeHidden();
+    await expect.poll(() => pitch(page)).toBeGreaterThan(0);
+
+    // To the right edge: a higher note.
+    const before = await pitch(page);
+    await hand.slide(1, ...(await spot(page, 0.97, 0.5)));
+    await expect.poll(() => pitch(page)).toBeGreaterThan(before * 1.5);
+
+    // The first finger stays down; another one presses the switch, and it lights up.
+    const button = page.locator(".pad-switch").first();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    const box = (await button.boundingBox())!;
+    await hand.press(2, box.x + box.width / 2, box.y + box.height / 2);
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await hand.lift(2);
+    await hand.slide(1, ...(await spot(page, 0.03, 0.5)));
+    await expect.poll(() => pitch(page)).toBeLessThan(before);
+    await hand.lift(1);
+    await expect(button).toHaveAttribute("aria-pressed", "true"); // one press, not two
+
+    // Out: the patch's own pitch is back, and the sound goes on.
+    await view(page).getByRole("button", { name: "Leave the Play view" }).tap();
+    await expect(view(page)).toHaveCount(0);
+    await expect.poll(() => pitch(page)).toBeCloseTo(before, 0);
+    await expect(page.locator(".dock-play")).toHaveAccessibleName(/stop/i);
+  });
+
+  test("nothing scrolls sideways and nothing is cut, down to 360 px and on its side", async ({
+    page,
+  }) => {
+    for (const lang of ["en", "es"]) {
+      await page.goto(`./?mute&nowelcome&pad&lang=${lang}`);
+      for (const [width, height] of [
+        [390, 844],
+        [360, 640],
+        [844, 390],
+        [667, 375],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(glass(page)).toBeVisible();
+        const faults = await page.evaluate(() => {
+          const out: string[] = [];
+          if (document.documentElement.scrollWidth > innerWidth) out.push("the page scrolls");
+          const rects = (selector: string) =>
+            [...document.querySelectorAll<HTMLElement>(selector)].map((e) => ({
+              e,
+              r: e.getBoundingClientRect(),
+            }));
+          for (const { e, r } of rects(".pad button, .pad-word, .pad-hint, .pad-title")) {
+            const name = e.textContent || e.className;
+            if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) {
+              out.push(`${name} leaves the screen`);
+            }
+            if (e.scrollWidth > e.clientWidth + 1) out.push(`${name} is cut`);
+          }
+          for (const { e, r } of rects(".pad button")) {
+            if (r.width < 44 || r.height < 44) out.push(`${e.className} is small for a finger`);
+          }
+          const parts = rects(".pad button, .pad-word, .pad-hint");
+          for (const a of parts) {
+            for (const b of parts) {
+              if (a.e === b.e || a.e.compareDocumentPosition(b.e) & 2) continue;
+              const apart =
+                a.r.right <= b.r.left ||
+                b.r.right <= a.r.left ||
+                a.r.bottom <= b.r.top ||
+                b.r.bottom <= a.r.top;
+              if (!apart) out.push(`${a.e.textContent} touches ${b.e.textContent}`);
+            }
+          }
+          return out;
+        });
+        expect(faults, `${lang} ${width}×${height}`).toEqual([]);
+      }
+    }
+  });
+});
+
+test("keys play it, and leaving gives the patch back without an undo step", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("Space");
+  await expect.poll(() => pitch(page)).toBeGreaterThan(0);
+  const own = await pitch(page);
+
+  await page.keyboard.press("p");
+  await expect(view(page)).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await expect.poll(() => pitch(page)).toBeGreaterThan(own * 1.1);
+  await page.keyboard.press("1");
+  await expect(page.locator(".pad-switch").first()).toHaveAttribute("aria-pressed", "true");
+  // The editor behind hears nothing: no box is added (A) or deleted.
+  await page.keyboard.press("a");
+  await page.keyboard.press("Delete");
+
+  await page.keyboard.press("Escape");
+  await expect(view(page)).toHaveCount(0);
+  await expect(page.locator(".pad-button")).toBeFocused();
+  await expect.poll(() => pitch(page)).toBeCloseTo(own, 0);
+  await expect(undo(page)).toBeDisabled();
+  await expect(page.locator(".quick-add")).toHaveCount(0);
+});
+
+test("Keep writes the sound into the patch: one undo step", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("p");
+  const keep = view(page).getByRole("button", { name: "Keep" });
+  await expect(view(page)).toBeVisible();
+  await expect(keep).toHaveCount(0); // nothing moved yet
+
+  // A drag with the mouse, over many places: still one step.
+  await page.mouse.move(...(await spot(page, 0.5, 0.5)));
+  await page.mouse.down();
+  await page.mouse.move(...(await spot(page, 0.97, 0.2)), { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => pitch(page)).toBeGreaterThan(0);
+  await keep.click();
+  await expect(view(page).getByText("Kept in the patch")).toBeVisible();
+  await expect(keep).toHaveCount(0);
+  const kept = await pitch(page);
+
+  await page.keyboard.press("Escape");
+  await expect(undo(page)).toBeEnabled();
+  await page.waitForTimeout(300); // longer than any glide
+  expect(await pitch(page)).toBeCloseTo(kept, 0);
+  await undo(page).click();
+  await expect(undo(page)).toBeDisabled();
+  await expect.poll(() => pitch(page)).toBeLessThan(kept * 0.9);
+});
+
+test("the next preset plays on, and the card opens the pad too", async ({ page }) => {
+  await openApp(page);
+  await page.keyboard.press("]");
+  const card = page.getByRole("complementary", { name: "Now playing" });
+  await card.getByRole("button", { name: "Play it on the Pad" }).click();
+  const title = view(page).getByRole("heading");
+  await expect(title).toHaveText("Butterfly Sings");
+  await page.keyboard.press("Space");
+  await expect(view(page).getByRole("button", { name: "Stop" })).toBeVisible();
+
+  await view(page).getByRole("button", { name: "Next sound" }).click();
+  await expect(title).not.toHaveText("Butterfly Sings");
+  await expect(view(page).getByRole("button", { name: "Stop" })).toBeVisible();
+  await view(page).getByRole("button", { name: "Previous sound" }).click();
+  await expect(title).toHaveText("Butterfly Sings");
+
+  // Moved and kept: the sound has the preset's name, and says that it is no longer the same.
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await view(page).getByRole("button", { name: "Keep" }).click();
+  await expect(title).toHaveText("from Butterfly Sings, changed");
+  await page.keyboard.press("Escape");
+  await expect(card).toContainText("from Butterfly Sings, changed");
+});
+
+test("two sliders for who cannot see the light, and no serious problems", async ({ page }) => {
+  for (const theme of ["phosphor", "neon", "paper"]) {
+    await page.addInitScript((t) => localStorage.setItem("chaotic-sound:theme", t), theme);
+    await openApp(page, "&pad");
+    await expect(glass(page)).toBeVisible();
+    expect(await seriousViolations(page), theme).toEqual([]);
+  }
+  const up = view(page).getByRole("slider", { name: "Bottom to top: calm to wild" });
+  await expect(up).toHaveAttribute("aria-valuetext", "home, as it was made");
+  await up.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(up).toHaveAttribute("aria-valuetext", /^\d+ % toward wild$/);
+  // Tab stays in the view: what lies behind it cannot be reached.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    const inside = await page.evaluate(
+      () => document.activeElement === document.body || !!document.activeElement?.closest(".pad"),
+    );
+    expect(inside).toBe(true);
+  }
+});
+
+test("in Spanish", async ({ page }) => {
+  await page.goto("./?mute&nowelcome&pad&lang=es");
+  const spanish = page.getByRole("region", { name: "Vista para tocar" });
+  await expect(spanish).toBeVisible();
+  await expect(spanish.locator(".pad-word-top")).toHaveText("salvaje");
+  await expect(spanish.getByRole("button", { name: "Inicio" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(spanish).toHaveCount(0);
+});

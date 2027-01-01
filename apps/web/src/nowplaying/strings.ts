@@ -11,6 +11,8 @@ const en = {
   less: "Less",
   /** A link to the page of the preset's system. */
   meet: (system: string) => `Meet ${system}`,
+  /** Opens the Play view (ADR 0053). */
+  pad: "Play it on the Pad",
   previous: "Previous sound",
   next: "Next sound",
   random: "A random sound",
