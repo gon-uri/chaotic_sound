@@ -56,7 +56,7 @@ musicians curious about math.
   (`presets/PresetList.tsx`, shared with the gallery); a reload does not open it again. On a
   phone a patch opens whole ("All"); under `OVERVIEW_ZOOM` one tap on a box opens it and its
   controls are still. Browser tests that need the editor at once use `?nowelcome`.
-- **The Play view** (ADR 0053, `apps/web/src/pad/`, branch `improve/play-view`): one finger on
+- **The Play view** (ADR 0053, `apps/web/src/pad/`, published 2027-01-02): one finger on
   the whole screen plays the patch, without changing it. Every preset has a pad in
   `pad/specs/`; a new preset needs one too (`npm run pad -- <id>` measures it, and
   `test/pad.test.ts` checks it). The words on it come from `pad/words.ts` and must be true of

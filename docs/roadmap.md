@@ -232,13 +232,14 @@ its evidence and the verdict on the old batch 5, is in
   follows the sound, no lost work, no clicks, phones. Not done: the Param knob's tick (two
   smoothers in series gained 3.4 dB at A3, under the bar of 4; the numbers are in ADR 0046).
 - **Batch 6, Lessons you can hear**: the dull lessons reworked, an Atlas with sound.
-- **Batch 7, Hands**: a Play view (its first step, built 2027-01-01 on `improve/play-view`, ADR
+- **Batch 7, Hands**: a Play view (its first step, done, merged and published on 2027-01-02, ADR
   0053), the Pad and Switch boxes, recorded and replayed gestures.
 - **Batch 8, Chance and folding**: Loop of Chance, a Markov chain, true noise colours, Fold.
 - **Batch 9**: two more, chosen by the owner's ear.
 
 Release: batches 1 to 4 were merged into `main` and deployed on 2026-12-22, at the owner's
-request, and batch 5 on 2026-12-23. Still open: the historical photographs, if the owner says yes.
+request, batch 5 on 2026-12-23, the start page on 2027-01-01 and the Play view on 2027-01-02.
+Still open: the historical photographs, if the owner says yes.
 
 ### Verdict on the ideas recorded below
 

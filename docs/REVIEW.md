@@ -1532,7 +1532,7 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      the logo leads to the welcome; in a phone's small view one tap opens a box and its
      controls stay still. *You heard most presets on 2026-12-31 and they sound right. Merged and
      published on 2027-01-01, at your request.*
-119. **The Play view** (2027-01-01, ADR 0053, branch `improve/play-view`, not published). You
+119. **The Play view** (2027-01-01, ADR 0053, branch `improve/play-view`). You
      asked to start it. One finger on the whole screen plays the patch; one or two big
      switches; the live orbits behind. Every one of the 60 presets has a pad written for it
      and measured (`docs/studies/pad-audit.md`). My own choices: playing never changes the
@@ -1540,4 +1540,6 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      ("calm" to "wild") instead of parameter names; a preset still opens on its whole patch on
      a phone, as you asked for, and the card there points to the Pad button. *For your ear:*
      whether the pads are nice to play, and first of all Butterfly Sings, Tug of War, Strange
-     Attractor Choir, Play Me and Road on the Keys. *Not tried yet: a real phone.*
+     Attractor Choir, Play Me and Road on the Keys. *Merged and published on 2027-01-02, at
+     your request; the live page was then opened, muted, at desktop and phone sizes in Chrome
+     and in Safari's engine. Not known to be tried yet: a real phone, and the pads by ear.*
