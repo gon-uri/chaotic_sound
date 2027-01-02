@@ -8,7 +8,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, openApp, test } from "./fixtures.ts";
+import { expect, expectToolbarFits, openApp, test } from "./fixtures.ts";
 
 const play = (page: Page) => page.getByRole("button", { name: /^(tocar|parar)\b/i });
 
@@ -66,18 +66,11 @@ test("a first visit in Spanish: the welcome, a preset that plays, a lesson's fir
 
 test("the toolbar fits every window width in Spanish", async ({ page }) => {
   await openSpanish(page);
-  for (const width of [
-    1600, 1501, 1500, 1440, 1366, 1361, 1360, 1300, 1280, 1241, 1240, 1200, 1121, 1120, 1100, 1024,
-    900, 801, 800, 600, 390,
-  ]) {
-    await page.setViewportSize({ width, height: 800 });
-    const sizes = await page.evaluate(() => ({
-      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
-      page: document.documentElement.scrollWidth,
-    }));
-    expect(sizes.toolbar, `toolbar at ${width} px`).toBeLessThanOrEqual(width);
-    expect(sizes.page, `page at ${width} px`).toBeLessThanOrEqual(width);
-  }
+  await expectToolbarFits(page);
+  await play(page).click();
+  await page.locator(".record-button").click();
+  await expect(page.locator(".record-button.recording")).toBeVisible();
+  await expectToolbarFits(page, "a recording");
 });
 
 test("the editor and the welcome have no serious accessibility problems in Spanish", async ({

@@ -16,6 +16,7 @@ import { getProbe, probeFrame } from "../audio/probes.ts";
 import { View3D } from "../graphics/View3D.tsx";
 import type { Tokens } from "../learn/look.ts";
 import { catalog } from "../store/catalog.ts";
+import { usePatchStore } from "../store/patchStore.ts";
 import { meterPosition } from "../ui/lock.ts";
 import {
   NO_STEP,
@@ -180,11 +181,14 @@ function VoiceOrbit(props: {
   // The still portrait, for the time before the first trail arrives. It needs the system's
   // tables, which may still be downloading (ADR 0032): then it is drawn when they arrive.
   const tables = useSystems(voice.system === null ? [] : [voice.system]);
-  const { system, section } = voice;
+  const { system, section, range } = voice;
   useEffect(() => {
     if (system === null || tables !== "loaded") return;
     try {
-      const a = attractorPoints(catalog, system, voice.u ?? 0.5, PORTRAIT_POINTS, 32, 14);
+      // A cable may turn the knob. On the road to chaos the orbit grows all along the way, so
+      // then the outline is the small loop it begins with, and never larger than the picture.
+      const u = voice.u ?? (range === "route" ? 0 : 0.5);
+      const a = attractorPoints(catalog, system, u, PORTRAIT_POINTS, 32, 14, range);
       const pts = new Float32Array(3 * a.count);
       const axes = axesFor({ system, section }, a.dim);
       pickAxes(a.points, a.dim, a.count, axes, pts);
@@ -207,7 +211,7 @@ function VoiceOrbit(props: {
     } catch {
       // an unknown system or parameter: no portrait, the live trail will do
     }
-  }, [trace, system, section, voice.u, tables]);
+  }, [trace, system, section, range, voice.u, tables]);
 
   // Share the GPU: a few voices keep 32 trails each, sixteen keep 12.
   useEffect(() => trace.setBudget(props.shown), [trace, props.shown]);
@@ -464,6 +468,7 @@ export function StageScene(props: {
     return () => clearTimeout(timer);
   }, []);
   const shown = cells.filter((c) => c !== null).length;
+  const loads = usePatchStore((s) => s.loads);
   return (
     <>
       <View3D
@@ -482,7 +487,10 @@ export function StageScene(props: {
               <Sparks links={props.gates} actors={actors} tokens={tokens} reduced={reduced} />
               {voices.map((v, i) => (
                 <VoiceOrbit
-                  key={v.id}
+                  // Another patch or another system is another orbit: it starts in its own
+                  // place and at its own size, without the dust of the one before (many
+                  // presets call their voice "osc").
+                  key={`${loads} ${v.id} ${v.system} ${v.range}`}
                   voice={v}
                   index={i}
                   cell={cells[i] ?? null}

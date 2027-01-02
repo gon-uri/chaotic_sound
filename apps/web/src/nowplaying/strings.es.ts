@@ -10,6 +10,8 @@ export const nowPlaying: Shape<NowPlayingStrings> = {
   more: "Más",
   less: "Menos",
   meet: (system: string) => `Conoce el sistema ${system}`,
+  pad: "Tocarlo en el Pad",
+  padPeek: "Pulsa Pad y toca este sonido con un dedo",
   previous: "Sonido anterior",
   next: "Sonido siguiente",
   random: "Un sonido al azar",

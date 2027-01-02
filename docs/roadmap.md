@@ -222,7 +222,7 @@ with a teacher's page and six classes, an audit that renders and measures every 
 (`npm run audit`, the booth at `?booth`), sourced history on every system page, and a new
 first preset. Results and open decisions: `docs/REVIEW.md` G5.
 
-### Batches 5 to 9 (batch 5 built 2026-12-23, the others proposed)
+### Batches 5 to 9 (batch 5 built 2026-12-23, batch 7 begun 2027-01-01, the others proposed)
 
 The whole project was evaluated again on 2026-12-22, at the owner's request. The new plan, with
 its evidence and the verdict on the old batch 5, is in
@@ -232,7 +232,8 @@ its evidence and the verdict on the old batch 5, is in
   follows the sound, no lost work, no clicks, phones. Not done: the Param knob's tick (two
   smoothers in series gained 3.4 dB at A3, under the bar of 4; the numbers are in ADR 0046).
 - **Batch 6, Lessons you can hear**: the dull lessons reworked, an Atlas with sound.
-- **Batch 7, Hands**: a Play view, the Pad and Switch boxes, recorded and replayed gestures.
+- **Batch 7, Hands**: a Play view (its first step, built 2027-01-01 on `improve/play-view`, ADR
+  0053), the Pad and Switch boxes, recorded and replayed gestures.
 - **Batch 8, Chance and folding**: Loop of Chance, a Markov chain, true noise colours, Fold.
 - **Batch 9**: two more, chosen by the owner's ear.
 

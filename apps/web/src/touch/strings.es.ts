@@ -49,7 +49,7 @@ export const touch: Shape<TouchStrings> = {
     "Toca un cable para elegirlo; Borrar, en la barra de abajo, lo quita.",
     "Perillas: arrastra arriba o abajo con un dedo. Doble toque: valor inicial; toca el valor para escribir uno.",
     "Con dos dedos, pellizca para acercar y arrastra para moverte. Toca un módulo pequeño, o su botón de arriba, para ampliarlo; Todos (o un doble toque en el lienzo) muestra el patch entero.",
-    "El botón + añade un módulo; Tocar está abajo a la derecha.",
+    "Abajo a la derecha: Pad abre la vista para tocar, donde un dedo toca todo el patch; + añade un módulo; el botón grande toca y para.",
   ],
   keyboardHelpItems: [
     "Teclado: Tab llega a cada módulo, perilla y conector. Intro sobre un conector abre Conectar con… (conectar o desconectar un cable).",

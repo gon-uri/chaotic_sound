@@ -1530,4 +1530,14 @@ Proposed). Each patch changed here is marked **listen again** in the booth.
      a reload of the same tab does not open the welcome again; "Continue with your patch"
      stands first; six big cards instead of four (Melody and Weather and Weather Pad are new);
      the logo leads to the welcome; in a phone's small view one tap opens a box and its
-     controls stay still. *You heard most presets on 2026-12-31 and they sound right.*
+     controls stay still. *You heard most presets on 2026-12-31 and they sound right. Merged and
+     published on 2027-01-01, at your request.*
+119. **The Play view** (2027-01-01, ADR 0053, branch `improve/play-view`, not published). You
+     asked to start it. One finger on the whole screen plays the patch; one or two big
+     switches; the live orbits behind. Every one of the 60 presets has a pad written for it
+     and measured (`docs/studies/pad-audit.md`). My own choices: playing never changes the
+     patch (only "Keep" does); lifting the finger keeps the sound; the words at the edges
+     ("calm" to "wild") instead of parameter names; a preset still opens on its whole patch on
+     a phone, as you asked for, and the card there points to the Pad button. *For your ear:*
+     whether the pads are nice to play, and first of all Butterfly Sings, Tug of War, Strange
+     Attractor Choir, Play Me and Road on the Keys. *Not tried yet: a real phone.*

@@ -225,6 +225,7 @@ const en = {
     play: "Play or stop",
     record: "Record or stop recording",
     browse: "Previous, next preset (not while the keys play notes)",
+    pad: "Play view: play the patch with one finger",
     mute: "Mute or unmute the selected boxes",
     solo: "Solo the selected voices",
     add: "Quick add a box",

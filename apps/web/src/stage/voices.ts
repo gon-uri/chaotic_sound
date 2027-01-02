@@ -9,7 +9,7 @@
  * Stage is not empty before the first Play. No list of box types appears here.
  */
 
-import type { PatchDocument } from "@chaotic-sound/engine";
+import type { PatchDocument, RangeName } from "@chaotic-sound/engine";
 import { midiToNote, safeMidi } from "../ui/notes.ts";
 
 export interface Voice {
@@ -19,8 +19,10 @@ export interface Voice {
   readonly system: string | null;
   /** The note it plays, if it has a `note` parameter (labels only). */
   readonly note: string | null;
-  /** The knob position of its `param` parameter in [0, 1], if any (for the still portrait). */
+  /** The knob position of its `param` parameter in [0, 1], if any (for the still portrait)… */
   readonly u: number | null;
+  /** …and the range that the knob walks through (ADR 0033). */
+  readonly range: RangeName;
   /** A box whose gate watches a section: the variable's index (x 0, y 1, z 2)… */
   readonly section: number | null;
   /** …and the threshold it must rise through, in [0, 1]. */
@@ -67,6 +69,7 @@ export function stageVoices(
       system: known ? system : null,
       note: pick("note"),
       u,
+      range: pick("range") === "route" ? "route" : "chaos",
       section: section >= 0 ? section : null,
       threshold: typeof line === "number" ? line : 0.5,
     });

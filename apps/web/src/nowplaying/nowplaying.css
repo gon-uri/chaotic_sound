@@ -127,6 +127,9 @@
 .np-links button:hover {
   text-decoration: underline;
 }
+.np-pad svg {
+  vertical-align: -2px;
+}
 
 /* On a desktop, while the card is open, the notices stand in the middle of the canvas to its
    right (640px: --np-left + --np-width), so they cover none of its links. */

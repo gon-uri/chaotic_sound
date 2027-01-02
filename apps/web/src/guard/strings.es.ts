@@ -11,6 +11,7 @@ export const guard: Shape<GuardStrings> = {
     learn: "Saber más",
     about: "La ventana Acerca de",
     stage: "El escenario",
+    pad: "La vista para tocar",
     lesson: "La lección",
     teach: "La página para docentes",
     welcome: "La bienvenida",

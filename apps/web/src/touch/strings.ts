@@ -44,7 +44,7 @@ const en = {
     "Tap a cable to select it, then Delete in the bottom bar removes it.",
     "Knobs: drag up or down with one finger. Double-tap resets; tap the value to type one.",
     "Two fingers pinch to zoom and drag to move around. Tap a small box, or its chip at the top, to open it; All (or a double tap on the canvas) shows the whole patch.",
-    "The + button adds a box; Play is at the bottom right.",
+    "At the bottom right: Pad opens the Play view, where one finger plays the whole patch; + adds a box; the large button plays and stops.",
   ],
   keyboardHelpItems: [
     "Keyboard: Tab reaches every box, knob and port. Enter on a port opens Connect to… (connect or disconnect a cable).",

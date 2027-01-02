@@ -94,11 +94,11 @@ body {
 
 /* The header, from wide to narrow. All its break points are here. What gives way first is
    what says least: the tagline, the word on Record (its red ring says it), the word on
-   Share. Stage, Lessons and Atlas keep their words down to 1280 px: they are places a
+   Share. Pad, Stage, Lessons and Atlas keep their words down to 1310 px: they are places a
    newcomer cannot guess from an icon. Spanish words are longer, so in Spanish the first
    steps come sooner (`:lang(es)`, from <html lang>). e2e/editor.spec.ts and
    e2e/spanish.spec.ts check that the header fits at every width. */
-@media (max-width: 1400px) {
+@media (max-width: 1460px) {
   .tagline,
   .sh-label,
   .record-button:not(.recording) .record-time,
@@ -106,26 +106,52 @@ body {
     display: none;
   }
 }
-@media (max-width: 1500px) {
+@media (max-width: 1560px) {
   :lang(es) .tagline,
   :lang(es) .sh-label {
     display: none;
   }
 }
-@media (max-width: 1340px) {
-  .toolbar,
-  .transport {
+@media (max-width: 1500px) {
+  :lang(es) :is(.toolbar, .transport) {
     gap: var(--space-2);
   }
   :lang(es) .play-label {
     display: none;
   }
 }
-@media (max-width: 1279px) {
+@media (max-width: 1345px) {
+  .toolbar,
+  .transport {
+    gap: var(--space-2);
+  }
+  :lang(es) :is(.pad-button-label, .stage-button-label, .lesson-button-label, .atlas-label) {
+    display: none;
+  }
+}
+@media (max-width: 1310px) {
   .play-label,
+  .pad-button-label,
   .stage-button-label,
   .lesson-button-label,
   .atlas-label {
+    display: none;
+  }
+}
+/* While a recording runs, its time needs the room of some words (up to " / 10:00.0"). */
+@media (max-width: 1640px) {
+  .toolbar:has(.record-button.recording) :is(.tagline, .record-cap, .sh-label, .play-label) {
+    display: none;
+  }
+}
+@media (max-width: 1400px) {
+  .toolbar:has(.record-button.recording)
+    :is(.pad-button-label, .stage-button-label, .lesson-button-label, .atlas-label) {
+    display: none;
+  }
+}
+@media (max-width: 1190px) {
+  .toolbar:has(.record-button.recording) .brand-text {
     display: none;
   }
 }
@@ -134,8 +160,14 @@ body {
   min-width: 44px;
   justify-content: center;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1130px) {
   .brand-text {
+    display: none;
+  }
+}
+/* The last step before the compact header, which has no room for the small scope either. */
+@media (max-width: 980px) {
+  .master {
     display: none;
   }
 }
@@ -256,6 +288,7 @@ body {
   }
   /* In the unfolded tools there is room for the words again. */
   .toolbar .sh-label,
+  .toolbar .pad-button-label,
   .toolbar .stage-button-label,
   .toolbar .lesson-button-label,
   .toolbar .atlas-label {
@@ -315,6 +348,11 @@ body {
     background: var(--panel-raised);
     font-size: var(--text-xs);
     color: var(--ink);
+  }
+  .dock-pad {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
   .dock-add {
     padding: 0;
@@ -398,6 +436,12 @@ body {
   }
 }
 
+/* A small phone on its side: the dock in two rows leaves the box beside it free. */
+@media (max-height: 480px) and (max-width: 760px) {
+  .touch-dock:has(.dock-pad) {
+    max-width: 150px;
+  }
+}
 /* A small window that is short as well (a phone on its side): a slimmer header. */
 @media (max-height: 480px) and (max-width: 1024px) {
   .toolbar,

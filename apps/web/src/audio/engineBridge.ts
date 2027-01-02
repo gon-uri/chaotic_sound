@@ -3,7 +3,7 @@
  * AudioWorkletNode that runs the engine core, and forwards the store's messages to it.
  */
 
-import type { ProbeLayout } from "@chaotic-sound/engine";
+import type { ParamValue, ProbeLayout } from "@chaotic-sound/engine";
 import type { FromWorklet, ToWorklet } from "@chaotic-sound/engine/worklet/protocol";
 import {
   DEFAULT_PROBE_FPS,
@@ -76,8 +76,28 @@ export function audioGraph(): { ctx: AudioContext; engine: AudioWorkletNode } | 
 /** Set when the processor crashed: the next Play builds a new context and node. */
 let dead = false;
 
+/**
+ * Has the engine been given a patch? `prepareAudio` makes it without one: until the first Play
+ * sends the whole patch, everything else is about nothing and is dropped. So an early message
+ * is no error, and choosing another preset does not start the sound by itself.
+ */
+let loaded = false;
+
+/**
+ * The number of the last patch sent to the engine, and of the last one it has answered. While
+ * they differ a patch is on its way: the engine fades the old one out before it takes the new
+ * one. Its probe frames are then about the old patch, and boxes of both often have the same id:
+ * a display would draw the old orbit as the new one's. So those frames are dropped.
+ */
+let sentLoad = 0;
+let answeredLoad = 0;
+
 function send(msg: ToWorklet): void {
-  node?.port.postMessage(msg);
+  if (msg.type === "load") {
+    msg = { ...msg, id: ++sentLoad };
+    clearProbes();
+  }
+  if (loaded || msg.type === "probe") node?.port.postMessage(msg);
 }
 
 /**
@@ -88,6 +108,14 @@ function send(msg: ToWorklet): void {
  */
 export function sendNote(type: "noteOn" | "noteOff", blockId: string, note: number): void {
   send({ type, blockId, note });
+}
+
+/**
+ * Move a setting of the running engine and not of the patch (the Play view's pad, ADR 0053):
+ * performance state too. `null` is the setting's default. The engine forgets it on `load`.
+ */
+export function sendSetting(blockId: string, name: string, value: ParamValue | null): void {
+  send({ type: "setParam", blockId, name, value });
 }
 
 // ---------------------------------------------------------------------------------------
@@ -152,7 +180,8 @@ function onProbeMessage(m: Extract<FromWorklet, { type: "probeLayout" | "probeFr
     return;
   }
   // A frame that was already on its way when probing stopped is dropped.
-  if (probing && probeLayout !== null && m.version === probeLayout.version) {
+  const wanted = probing && answeredLoad === sentLoad;
+  if (wanted && probeLayout !== null && m.version === probeLayout.version) {
     publishProbes(fadeLevels(decodeProbeFrame(probeLayout, m.frame), m.gain));
   }
   // Give the buffer back (transferred, not copied): the worklet reuses it for a later frame.
@@ -237,6 +266,7 @@ const workletCatalog = new WorkletCatalog();
 
 /** Load the store's patch into the worklet, with every system downloaded so far. */
 function sendLoad(): void {
+  loaded = true;
   send({ type: "load", patch: usePatchStore.getState().doc, catalog: catalogDocument });
   workletCatalog.loaded(catalogDocument);
   sendAllMutes();
@@ -244,6 +274,7 @@ function sendLoad(): void {
 
 // Forward every accepted patch change to the worklet (if it is running).
 onEngineMessage((msg) => {
+  if (!loaded) return; // Play sends the patch as it is then
   if (msg.type !== "load" && node !== null) {
     // The store sends an edit after it has updated its patch, and only once every system
     // that patch names is downloaded (its queue waits for them): send the ones the worklet
@@ -277,21 +308,38 @@ function preferPlaybackSession(): void {
   }
 }
 
-/**
- * A phone may suspend the audio while the patch "plays" (a call, the screen locked, another
- * app took the sound). The next tap or key press on the page wakes it up again: browsers
- * allow `resume()` only in answer to the visitor.
- */
-function wakeOnGesture(): void {
-  if (ctx !== null && ctx.state !== "running" && useAudioStore.getState().playing) {
-    void ctx.resume();
-  }
-}
-globalThis.addEventListener?.("pointerdown", wakeOnGesture, true);
-globalThis.addEventListener?.("keydown", wakeOnGesture, true);
-
 /** The start in progress, if any. */
 let starting: Promise<void> | null = null;
+/** The preparation in progress, if any (`prepareAudio`). */
+let preparing: Promise<void> | null = null;
+
+/**
+ * Browsers allow `resume()` only in answer to the visitor, so every tap and key press on the
+ * page wakes the sound if it should be running and is not. Two cases:
+ * - a phone suspended the audio while the patch "plays" (a call, the screen locked, another
+ *   app took the sound);
+ * - the sound was asked for when a finger came *down* (the pad, a piano key). An iPhone counts
+ *   only the finger that *lifts* as an answer, so the start waits for that.
+ */
+function wakeOnGesture(): void {
+  const wanted = starting !== null || preparing !== null || useAudioStore.getState().playing;
+  if (wanted && ctx !== null && ctx.state !== "running") void ctx.resume();
+}
+for (const gesture of ["pointerdown", "pointerup", "touchend", "keydown"]) {
+  globalThis.addEventListener?.(gesture, wakeOnGesture, true);
+}
+
+/**
+ * Get the sound ready without playing: the audio context and the engine in its worklet. Called
+ * in a tap that leads to an instrument (opening the pad), it lets the first touch sound at
+ * once, on an iPhone too, where that touch alone could not start the audio.
+ */
+export function prepareAudio(): Promise<void> {
+  preparing ??= makeGraph().finally(() => {
+    preparing = null;
+  });
+  return preparing;
+}
 
 /**
  * Start the sound. Starting takes a moment (the browser loads the worklet), and a second
@@ -305,53 +353,63 @@ export function play(): Promise<void> {
   return starting;
 }
 
+/** The audio context and the engine's node, made once (and again after the engine died). */
+async function makeGraph(): Promise<void> {
+  if (dead && ctx !== null) {
+    void ctx.close(); // the old node can never play again
+    ctx = null;
+    node = null;
+    analyser = null;
+    dead = false;
+    probeLayout = null; // the new worklet sends its own
+    probing = false;
+    workletCatalog.forget(); // the new worklet has no catalog until its first load
+  }
+  ctx ??= await createContext();
+  if (node === null) {
+    await ctx.audioWorklet.addModule(processorUrl);
+    node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
+    loaded = false;
+    // engine → analyser (a pass-through tap) → master gain → speakers
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    const master = ctx.createGain();
+    master.gain.value = MUTED ? 0 : 1;
+    node.connect(analyser);
+    analyser.connect(master);
+    master.connect(ctx.destination);
+    // An exception inside the processor stops it for good (the engine guards against this).
+    node.onprocessorerror = () => {
+      dead = true;
+      useAudioStore.setState({
+        playing: false,
+        error: xt.audioStopped,
+      });
+      setRinging(false); // a dead engine rings no more: clear the probes now
+    };
+    node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
+      const m = e.data;
+      if (m.type === "error") useAudioStore.setState({ error: m.message });
+      if (m.type === "loaded") answeredLoad = m.id ?? sentLoad;
+      // A patch that the engine refused leaves the old one running: its frames count again.
+      if (m.type === "error" && m.load !== undefined) answeredLoad = m.load;
+      if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
+      // (Play may have been pressed while this message was on its way: then it plays on.)
+      if (m.type === "silent" && ringing) setRinging(false);
+      if (m.type === "diagnostics") {
+        useAudioStore.setState({
+          diagnostics: m.diagnostics,
+          seconds: m.frames / (ctx?.sampleRate ?? 48_000),
+        });
+      }
+    };
+  }
+}
+
 async function start(): Promise<void> {
   try {
-    if (dead && ctx !== null) {
-      void ctx.close(); // the old node can never play again
-      ctx = null;
-      node = null;
-      analyser = null;
-      dead = false;
-      probeLayout = null; // the new worklet sends its own
-      probing = false;
-      workletCatalog.forget(); // the new worklet has no catalog until its first load
-    }
-    if (ctx === null) {
-      ctx = await createContext();
-      await ctx.audioWorklet.addModule(processorUrl);
-      node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { outputChannelCount: [2] });
-      // engine → analyser (a pass-through tap) → master gain → speakers
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
-      const master = ctx.createGain();
-      master.gain.value = MUTED ? 0 : 1;
-      node.connect(analyser);
-      analyser.connect(master);
-      master.connect(ctx.destination);
-      // An exception inside the processor stops it for good (the engine guards against this).
-      node.onprocessorerror = () => {
-        dead = true;
-        useAudioStore.setState({
-          playing: false,
-          error: xt.audioStopped,
-        });
-        setRinging(false); // a dead engine rings no more: clear the probes now
-      };
-      node.port.onmessage = (e: MessageEvent<FromWorklet>) => {
-        const m = e.data;
-        if (m.type === "error") useAudioStore.setState({ error: m.message });
-        if (m.type === "probeLayout" || m.type === "probeFrame") onProbeMessage(m);
-        // (Play may have been pressed while this message was on its way: then it plays on.)
-        if (m.type === "silent" && ringing) setRinging(false);
-        if (m.type === "diagnostics") {
-          useAudioStore.setState({
-            diagnostics: m.diagnostics,
-            seconds: m.frames / (ctx?.sampleRate ?? 48_000),
-          });
-        }
-      };
-    }
+    await prepareAudio();
+    if (ctx === null) return; // (for the types: the line above made it)
     await ctx.resume();
     // The tables of the patch's systems may still be downloading (ADR 0032): wait for them.
     try {

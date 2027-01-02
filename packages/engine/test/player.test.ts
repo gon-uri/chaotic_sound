@@ -134,6 +134,22 @@ describe("load", () => {
     expect(p.engine.log.at(-1)).toBe("noteOff 60");
   });
 
+  test("the answer names the load: a page knows when its newest patch is in", () => {
+    const p = playing();
+    p.posted.length = 0;
+    const numbered = (name: string, id: number): ToWorklet => ({ ...load(name), id }) as ToWorklet;
+    const answers = () => p.posted.filter((m) => m.type === "loaded" || m.type === "error");
+    p.send(numbered("first", 1), numbered("second", 2));
+    p.run(LOAD_Q + 1);
+    expect(answers()).toEqual([{ type: "loaded", id: 2 }]); // the first one never had its turn
+    p.engine.load = () => {
+      throw new Error("no");
+    };
+    p.send(numbered("third", 3));
+    p.run(LOAD_Q + 1);
+    expect(answers().at(-1)).toEqual({ type: "error", message: "no", load: 3 });
+  });
+
   test("a second load replaces the first and what belonged to it, but not Stop", () => {
     const p = playing();
     p.send(load("first"), { type: "mute", blockId: "first", muted: true });

@@ -42,3 +42,27 @@ export async function boxCount(page: Page): Promise<number> {
   const text = await page.getByText(/\d+ boxes/).textContent();
   return Number(/(\d+) boxes/.exec(text ?? "")?.[1] ?? Number.NaN);
 }
+
+/** Around every break point of the header (styles/touch.css), and some sizes between them. */
+const WIDTHS = [
+  1700, 1641, 1640, 1600, 1561, 1560, 1536, 1501, 1500, 1461, 1460, 1440, 1401, 1400, 1366, 1346,
+  1345, 1311, 1310, 1300, 1280, 1241, 1240, 1200, 1191, 1190, 1131, 1130, 1120, 1100, 1024, 981,
+  980, 960, 930, 905, 900, 801, 800, 600, 390,
+];
+
+/** The header fits at every width of the window, and the name of the page is whole or away. */
+export async function expectToolbarFits(page: Page, what = "the toolbar"): Promise<void> {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    const sizes = await page.evaluate(() => ({
+      toolbar: document.querySelector(".toolbar")?.scrollWidth ?? 0,
+      page: document.documentElement.scrollWidth,
+      name:
+        (document.querySelector(".brand")?.scrollWidth ?? 0) -
+        (document.querySelector(".brand")?.clientWidth ?? 0),
+    }));
+    expect(sizes.name, `the name is cut at ${width} px (${what})`).toBeLessThanOrEqual(0);
+    expect(sizes.toolbar, `${what} at ${width} px`).toBeLessThanOrEqual(width);
+    expect(sizes.page, `page at ${width} px (${what})`).toBeLessThanOrEqual(width);
+  }
+}

@@ -13,6 +13,7 @@ import type { LearnStrings } from "../learn/strings.ts";
 import type { LessonMenuStrings } from "../lessons/strings.ts";
 import type { RailStrings } from "../lessons/strings-rail.ts";
 import type { NowPlayingStrings } from "../nowplaying/strings.ts";
+import type { PadStrings } from "../pad/strings.ts";
 import type { Tag } from "../presets/meta.ts";
 import type { PresetStrings } from "../presets/strings.ts";
 import type { PwaStrings } from "../pwa/strings.ts";
@@ -77,6 +78,7 @@ export interface Pack {
   readonly rail: Shape<RailStrings>;
   readonly stage: Shape<StageStrings>;
   readonly nowPlaying: Shape<NowPlayingStrings>;
+  readonly pad: Shape<PadStrings>;
   readonly presetUi: Shape<PresetStrings>;
   readonly share: Shape<ShareStrings>;
   readonly more: Shape<MoreStrings>;

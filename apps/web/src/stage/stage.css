@@ -152,6 +152,23 @@
     height: 44px;
   }
 }
+/* A small phone: the clock leaves, so that every button keeps those 44 px (the longest word
+   for the drawing is Spanish, and a 360 px phone has just enough room for it). */
+@media (pointer: coarse) and (max-width: 430px) {
+  .stage-hud {
+    gap: 2px;
+    padding: var(--space-2) 5px;
+  }
+  .stage-elapsed {
+    display: none;
+  }
+  .stage-hud-button {
+    flex: none;
+  }
+  .stage-drawing {
+    flex: none;
+  }
+}
 
 /* The hint while nothing plays, and the kind message when there is nothing to show. */
 .stage-hint,

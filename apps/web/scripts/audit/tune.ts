@@ -293,7 +293,11 @@ const BAND_EDGES = Array.from({ length: 27 }, (_, b) => 40 * 2 ** (b / 3)).filte
 /** Band powers in dB of one stretch (Welch, 4096 points). */
 function bandDb(left: Float64Array, right: Float64Array, fs: number): number[] {
   const N = 4096;
-  const power = welch(left, right, N);
+  return thirdOctavesDb(welch(left, right, N), N, fs);
+}
+
+/** The power in each third of an octave, in dB, of a spectrum from `welch` with `N` points. */
+export function thirdOctavesDb(power: Float64Array, N: number, fs: number): number[] {
   const out: number[] = [];
   for (let b = 0; b + 1 < BAND_EDGES.length; b++) {
     const k0 = Math.max(1, Math.round((BAND_EDGES[b]! * N) / fs));

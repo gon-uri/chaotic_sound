@@ -5,7 +5,7 @@
  * The logo and the File menu's "Welcome…" open it at any time.
  *
  * It never opens by itself when the address asks for something else: a patch link, a lesson,
- * the teacher's page, or `?nowelcome` (automated tests rely on this).
+ * the teacher's page, the Play view (`?pad`), or `?nowelcome` (automated tests rely on this).
  */
 
 import { create } from "zustand";
@@ -17,7 +17,7 @@ const NEVER_KEY = "chaotic-sound:welcome-never";
 const TAB_KEY = "chaotic-sound:welcome-tab";
 
 /** Address flags that say what to open instead. */
-const ELSEWHERE = ["nowelcome", "lesson", "teach", "curtain", "booth"];
+const ELSEWHERE = ["nowelcome", "lesson", "teach", "curtain", "booth", "pad"];
 
 /** Should the welcome open by itself? Pure, for the tests. */
 export function shouldOpenAtStart(search: string, withLink: boolean, closed: boolean): boolean {
